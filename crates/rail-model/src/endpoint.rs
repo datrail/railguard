@@ -2,6 +2,7 @@
 
 use std::str::FromStr;
 
+use crate::body::mcp::McpReading;
 use crate::sanitize::MAX_CHARS;
 
 /// Messages that open a session or describe it, besides `notifications/…`.
@@ -43,20 +44,19 @@ impl Endpoint {
     }
 }
 
-/// From the path the upstream serves a message at, and its method and tool name, in the key's
-/// order. A message whose method is missing or not a string is passed as `""`.
-pub(crate) fn resolve_endpoint(path: &str, method: &str, tool_name: Option<&str>) -> Resolution {
+/// What a message reading as `mcp`, sent to the path the upstream serves it at, asks for.
+pub(crate) fn resolve_endpoint(path: &str, mcp: &McpReading) -> Resolution {
     // Drift or garbage, not a message naming no tool, so it doesn't escape the binding fallback.
-    if method.is_empty() {
+    let Some(method) = mcp.method().filter(|method| !method.is_empty()) else {
         return Resolution::Judged(Endpoint::Unrecognised);
-    }
+    };
     if DISCOVERY_METHODS.contains(&method) || method.starts_with("notifications/") {
         return Resolution::Discovery;
     }
     if method != "tools/call" {
         return Resolution::Judged(Endpoint::Keyless);
     }
-    let Some(tool_name) = tool_name.filter(|name| !name.is_empty()) else {
+    let Some(tool_name) = mcp.tool().filter(|name| !name.is_empty()) else {
         return Resolution::Judged(Endpoint::Unrecognised);
     };
     // A raw `#`, which no conforming client sends, would split the key.

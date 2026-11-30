@@ -2,7 +2,6 @@
 
 use super::Unparsed;
 use super::tree::{Kind, Member, Node};
-use crate::endpoint::{Resolution, resolve_endpoint};
 
 /// What a body names as an MCP message. Each case but `Read` names nothing, for its own reason.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -101,10 +100,4 @@ fn read_text(member: Member<'_>) -> Result<Option<String>, McpReading> {
             .ok_or(McpReading::Ambiguous),
         _ => Ok(None),
     }
-}
-
-/// What a message reading as `mcp`, sent to `path`, asks for. One without a method names no
-/// endpoint this reader can key.
-pub(crate) fn read_endpoint(path: &str, mcp: &McpReading) -> Resolution {
-    resolve_endpoint(path, mcp.method().unwrap_or(""), mcp.tool())
 }
