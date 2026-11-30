@@ -3,9 +3,7 @@ use std::collections::HashMap;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use ed25519_dalek::VerifyingKey;
-use rail_model::policy::{
-    SignedTicketConfig, TicketState, parse_base64_ticket, parse_jwt_ticket, parse_ticket,
-};
+use rail_model::policy::{SignedTicketConfig, TicketState, parse_ticket};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -102,12 +100,7 @@ fn test_base64_vectors() {
         .cases
         .iter()
         .filter_map(|case| {
-            let state = parse_base64_ticket(&case.header, case.now_in_seconds);
-            // No vector's header holds a `.`.
-            assert_eq!(
-                parse_ticket(&case.header, &config, case.now_in_seconds),
-                state
-            );
+            let state = parse_ticket(&case.header, &config, case.now_in_seconds);
             check_case(case, &state)
         })
         .collect();
@@ -141,12 +134,7 @@ fn test_jwt_vectors() {
                     audience: reader.audience.as_deref(),
                 },
             };
-            let state = parse_jwt_ticket(&case.header, &config, case.now_in_seconds);
-            // Every vector's header but the empty one holds a `.`.
-            assert_eq!(
-                parse_ticket(&case.header, &config, case.now_in_seconds),
-                state
-            );
+            let state = parse_ticket(&case.header, &config, case.now_in_seconds);
             check_case(case, &state)
         })
         .collect();

@@ -14,5 +14,5 @@ pub use judge::{
 };
 pub use ticket::{
     DecodedTicket, DroppedKey, ParsedKeySet, SignedTicket, SignedTicketConfig, Ticket, TicketState,
-    decode_ticket, parse_base64_ticket, parse_jwt_ticket, parse_key_set, parse_ticket,
+    decode_ticket, parse_key_set, parse_ticket,
 };

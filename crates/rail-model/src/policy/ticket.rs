@@ -110,25 +110,6 @@ pub fn parse_ticket(
     decode_ticket(value).verify(config, now_epoch_seconds)
 }
 
-/// Reads an unsigned ticket. The caller reads a missing header as `Absent`, and a repeated one
-/// as `Undecodable`.
-pub fn parse_base64_ticket(value: &str, now_epoch_seconds: i64) -> TicketState {
-    match decode_unsigned(value) {
-        Ok(ticket) => check_expiry(ticket, now_epoch_seconds),
-        Err(state) => state,
-    }
-}
-
-/// Reads a signed ticket: first failure wins, and nothing in the payload is read until the
-/// signature holds. The caller handles the header as for `parse_base64_ticket`.
-pub fn parse_jwt_ticket(
-    value: &str,
-    config: &SignedTicketConfig,
-    now_epoch_seconds: i64,
-) -> TicketState {
-    decode_signed(value).verify(config, now_epoch_seconds)
-}
-
 fn decode_unsigned(value: &str) -> Result<Ticket, TicketState> {
     if value.is_empty() {
         return Err(TicketState::Absent);
@@ -150,9 +131,6 @@ fn decode_unsigned(value: &str) -> Result<Ticket, TicketState> {
 
 fn decode_signed(value: &str) -> DecodedTicket {
     let read = DecodedTicket::Read;
-    if value.is_empty() {
-        return read(TicketState::Absent);
-    }
     let parts: Vec<&str> = value.split('.').collect();
     let [header, payload, signature] = parts[..] else {
         return read(TicketState::Undecodable);
