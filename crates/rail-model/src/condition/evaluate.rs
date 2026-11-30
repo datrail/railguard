@@ -493,15 +493,12 @@ fn holds(
     Ok(match (op, value, items) {
         (Op::Existing, value, _) => !matches!(value, Lookup::Absent),
         (Op::NotExisting, value, _) => matches!(value, Lookup::Absent),
-        // On a list, `eq` needs every value to equal, and `ne` any value to differ.
-        (Op::Eq { value: operand }, _, Some(items)) => {
-            !items.is_empty() && items.iter().all(|item| equals(item, operand))
+        (Op::Eq { value: operand }, value, items) => equals_every(value, items, operand),
+        // Where `eq` compares the value, and doesn't hold.
+        (Op::Ne { value: operand }, value, items) => {
+            let compares = items.map_or(is_scalar(value), |items| !items.is_empty());
+            compares && !equals_every(value, items, operand)
         }
-        (Op::Eq { value: operand }, value, None) => equals(value, operand),
-        (Op::Ne { value: operand }, _, Some(items)) => {
-            !items.is_empty() && items.iter().any(|item| !equals(item, operand))
-        }
-        (Op::Ne { value: operand }, value, None) => is_scalar(value) && !equals(value, operand),
         (Op::Lt { value: operand }, Lookup::Number(number), _) => number < operand,
         (Op::Lte { value: operand }, Lookup::Number(number), _) => number <= operand,
         (Op::Gt { value: operand }, Lookup::Number(number), _) => number > operand,
@@ -536,6 +533,14 @@ fn holds(
         },
         _ => false,
     })
+}
+
+// On a list, every value, of which there's at least one.
+fn equals_every(value: &Lookup, items: Option<&[Lookup]>, operand: &Scalar) -> bool {
+    match items {
+        Some(items) => !items.is_empty() && items.iter().all(|item| equals(item, operand)),
+        None => equals(value, operand),
+    }
 }
 
 /// A string or a number: the only kinds that compare, and only with their own kind.
