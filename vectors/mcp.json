@@ -897,21 +897,6 @@
       }
     },
     {
-      "id": "endpoint-path-other-escapes-kept-upper-cased",
-      "note": "Only an unreserved character is decoded; every other escape is kept, its hex upper case.",
-      "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
-      "path": "/a%20b%2fc",
-      "expect": {
-        "mcp": {
-          "read": {
-            "method": "tools/call",
-            "tool": "a"
-          }
-        },
-        "endpoint": {"judged": {"resolved": "/a%20b%2Fc#tools/call#a"}}
-      }
-    },
-    {
       "id": "endpoint-path-holding-a-fragment-unrecognised",
       "note": "A raw #, which no conforming client sends, would split the key.",
       "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",

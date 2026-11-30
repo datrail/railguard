@@ -133,12 +133,12 @@ impl RequestLine {
     }
 
     /// Normalised as RFC 3986 does; bytes that aren't UTF-8 replaced.
-    pub fn path(&self) -> &str {
+    pub(crate) fn path(&self) -> &str {
         &self.path
     }
 
     /// The path by RailMon's redaction rule, as Rail Center writes a plan's paths.
-    pub fn redacted_path(&self) -> &str {
+    pub(crate) fn redacted_path(&self) -> &str {
         &self.redacted_path
     }
 
@@ -176,7 +176,7 @@ impl RequestLine {
     }
 
     /// Why the path matches no plan entry, if it can't. On the path normalised, before redaction.
-    pub fn unmatchable(&self) -> Option<Unmatchable> {
+    pub(crate) fn unmatchable(&self) -> Option<Unmatchable> {
         if self.path_lossy {
             return Some(Unmatchable::NotUtf8);
         }
@@ -216,24 +216,26 @@ impl fmt::Debug for RequestLine {
     }
 }
 
-/// A request path as every use reads it: without its query, `/` if empty, then normalised as RFC
+/// A request path, without its query, as every use reads it: `/` if empty, then normalised as RFC
 /// 3986 does (§6.2.2): an unreserved character's escape decoded, every other escape's hex upper
-/// case, nothing else changed, so a path read twice reads the same.
+/// case, a `%` beginning none escaped, nothing else changed, so a path read twice reads the same.
 pub(crate) fn read_path(path: &str) -> String {
-    let path = path.split_once('?').map_or(path, |(path, _)| path);
     if path.is_empty() {
         return "/".to_owned();
     }
     let mut normalised = String::with_capacity(path.len());
     let mut copied = 0;
     for (index, _) in path.match_indices('%') {
+        normalised.push_str(&path[copied..index]);
         let Some(hex) = path
             .get(index + 1..index + 3)
             .filter(|hex| hex.bytes().all(|byte| byte.is_ascii_hexdigit()))
         else {
+            // A literal `%`, escaped, so the escapes decoded after it can't spell a new one.
+            normalised.push_str("%25");
+            copied = index + 1;
             continue;
         };
-        normalised.push_str(&path[copied..index]);
         let byte = u8::from_str_radix(hex, 16).unwrap_or_default();
         if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~') {
             normalised.push(char::from(byte));

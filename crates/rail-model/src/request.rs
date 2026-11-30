@@ -9,7 +9,7 @@ use serde_json::Value;
 use crate::body::mcp::read_endpoint;
 use crate::body::{BodyRead, Charge, Unread};
 use crate::endpoint::Resolution;
-use crate::request_line::{RequestLine, read_path};
+use crate::request_line::RequestLine;
 
 /// An agent's request as a host received it, before any rewrite.
 pub struct ObservedRequest {
@@ -114,7 +114,7 @@ impl ObservedRequest {
             BodyRead::Unread(why) => Err(*why),
             BodyRead::Whole(body) => Ok(self
                 .endpoint
-                .get_or_init(|| read_endpoint(&read_path(self.path.as_str()), body.mcp()))),
+                .get_or_init(|| read_endpoint(self.request_line().path(), body.mcp()))),
         }
     }
 }
