@@ -5,12 +5,11 @@ use serde_json::{Map, Value, json};
 
 use super::environment::Named;
 use super::plans::NamedPlans;
-use super::value::{encode_body_unread, encode_refusal};
+use super::value::{encode_body_unread, encode_marker, encode_refusal};
 use super::{Outcome, build_budget, read_cases, run_each};
 use crate::capture::{
     KeptValue, MeasureReading, PathReading, Record, RecordReading, Replacement, read_record,
 };
-use crate::request_line::PathMarker;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -100,13 +99,5 @@ fn encode_kept(value: &KeptValue) -> Value {
         KeptValue::Replaced(Replacement::PastLongest) => json!({"replaced": "past_longest"}),
         KeptValue::Marker(marker) => json!({"marker": encode_marker(*marker)}),
         KeptValue::NotAString => json!("not_a_string"),
-    }
-}
-
-fn encode_marker(marker: PathMarker) -> &'static str {
-    match marker {
-        PathMarker::UnparseableHost => "unparseable_host",
-        PathMarker::HostPastLongest => "host_past_longest",
-        PathMarker::OtherMethod => "other_method",
     }
 }

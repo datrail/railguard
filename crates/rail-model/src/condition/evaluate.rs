@@ -13,7 +13,8 @@ use crate::body::mcp::McpReading;
 use crate::body::tree::{self, Kind, Member, Step};
 use crate::body::{BodyRead, RequestBody, Unparsed, Unread};
 use crate::endpoint::Endpoint;
-use crate::request_line::RequestLine;
+use crate::redaction::REDACTED;
+use crate::request_line::{Marker, RequestLine};
 
 /// The steps one judgement may take, unless the caller sets its own.
 pub const DEFAULT_STEP_LIMIT: u64 = 100_000;
@@ -150,6 +151,8 @@ pub enum Lookup<'a> {
     /// A body value that can't be told: readers differ on it.
     Ambiguous,
     BodyUnread(BodyUnread),
+    /// The request line's value not told as sent, compared as its marker's spelling.
+    Marker(Marker),
 }
 
 /// A list's items, from where it's read.
@@ -365,6 +368,11 @@ fn resolve_request<'a>(
     let text = |text: Option<&'a str>| {
         text.map_or(Lookup::Absent, |text| Lookup::String(Cow::Borrowed(text)))
     };
+    let marked = |read: Option<Result<&'a str, Marker>>| match read {
+        Some(Err(marker)) => Lookup::Marker(marker),
+        Some(Ok(read)) => text(Some(read)),
+        None => Lookup::Absent,
+    };
     let lookup = match path {
         RequestPath::Whole | RequestPath::Headers => Lookup::Object,
         RequestPath::EndpointKey => match environment.endpoint() {
@@ -379,16 +387,22 @@ fn resolve_request<'a>(
                 Some(values) => Lookup::List(Items::Values(values)),
             }
         }
-        RequestPath::Host => text(request_line().map(RequestLine::host)),
-        RequestPath::Method => text(request_line().map(RequestLine::method)),
+        RequestPath::Host => marked(request_line().map(RequestLine::host_or_marker)),
+        RequestPath::Method => marked(request_line().map(RequestLine::method_or_marker)),
         RequestPath::Path(None) => text(request_line().map(RequestLine::path)),
         RequestPath::RedactedPath(None) => text(request_line().map(RequestLine::redacted_path)),
         RequestPath::Path(Some(index)) => {
             text(request_line().and_then(|line| line.path_segment(*index)))
         }
-        RequestPath::RedactedPath(Some(index)) => {
-            text(request_line().and_then(|line| line.redacted_path_segment(*index)))
-        }
+        // Only a segment the rule replaced holds just its marker: brackets in one are escaped.
+        RequestPath::RedactedPath(Some(index)) => marked(
+            request_line()
+                .and_then(|line| line.redacted_path_segment(*index))
+                .map(|segment| match segment {
+                    REDACTED => Err(Marker::RedactedSegment),
+                    segment => Ok(segment),
+                }),
+        ),
         RequestPath::Query { name, index } => match (
             request_line().map_or(&[][..], |line| line.query_values(name)),
             index,
@@ -562,21 +576,36 @@ fn holds(
             }
             false
         }
-        (Test::Matches(glob), Lookup::String(text), None) => glob.matches(text, budget)?,
+        (Test::Matches(glob), value, None) => match spelling(value) {
+            Some(text) => glob.matches(text, budget)?,
+            None => false,
+        },
         _ => false,
     })
 }
 
 /// A string or a number: the only kinds that compare, and only with their own kind.
 fn is_scalar(value: &Lookup) -> bool {
-    matches!(value, Lookup::String(_) | Lookup::Number(_))
+    matches!(
+        value,
+        Lookup::String(_) | Lookup::Number(_) | Lookup::Marker(_)
+    )
 }
 
 fn equals(value: &Lookup, operand: &Scalar) -> bool {
     match (value, operand) {
         (Lookup::Number(number), Scalar::Number(operand)) => number == operand,
-        (Lookup::String(text), Scalar::String(operand)) => text == operand,
+        (value, Scalar::String(operand)) => spelling(value) == Some(operand.as_str()),
         _ => false,
+    }
+}
+
+// A string, or the marker read in a value's place, as conditions compare it.
+fn spelling<'v>(value: &'v Lookup) -> Option<&'v str> {
+    match value {
+        Lookup::String(text) => Some(text),
+        Lookup::Marker(marker) => Some(marker.as_str()),
+        _ => None,
     }
 }
 

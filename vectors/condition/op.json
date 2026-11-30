@@ -225,6 +225,16 @@
       "expect": "holds"
     },
     {
+      "id": "eq-on-marker-compares-its-spelling",
+      "note": "A marker compares as the string it reads as.",
+      "value": {
+        "marker": "other_method"
+      },
+      "op": "eq",
+      "operand": "[other]",
+      "expect": "holds"
+    },
+    {
       "id": "eq-on-number-does-not-hold",
       "value": {
         "number": 1
@@ -325,6 +335,16 @@
       "op": "ne",
       "operand": "a",
       "expect": "does_not_hold"
+    },
+    {
+      "id": "ne-on-marker-holds",
+      "note": "A marker is a string to ne, so another string differs from it.",
+      "value": {
+        "marker": "unparseable_host"
+      },
+      "op": "ne",
+      "operand": "a",
+      "expect": "holds"
     },
     {
       "id": "ne-on-number-holds",
@@ -833,6 +853,16 @@
       "expect": "holds"
     },
     {
+      "id": "in-on-marker-compares-its-spelling",
+      "note": "A marker compares as the string it reads as.",
+      "value": {
+        "marker": "other_method"
+      },
+      "op": "in",
+      "operand": ["GET", "[other]"],
+      "expect": "holds"
+    },
+    {
       "id": "in-on-number-holds",
       "value": {
         "number": 1
@@ -1137,6 +1167,16 @@
       },
       "op": "matches",
       "operand": "a*",
+      "expect": "holds"
+    },
+    {
+      "id": "matches-on-marker-compares-its-spelling",
+      "note": "A marker compares as the string it reads as.",
+      "value": {
+        "marker": "redacted_segment"
+      },
+      "op": "matches",
+      "operand": "[red*",
       "expect": "holds"
     },
     {

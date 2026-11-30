@@ -261,7 +261,7 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "past_longest",
+        "host": {"marker": "host_past_longest"},
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
@@ -277,7 +277,7 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
+        "host": {"marker": "unparseable_host"},
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
@@ -293,7 +293,7 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
+        "host": {"marker": "unparseable_host"},
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
@@ -309,7 +309,7 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
+        "host": {"marker": "unparseable_host"},
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
@@ -325,7 +325,7 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
+        "host": {"marker": "unparseable_host"},
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
@@ -341,7 +341,7 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
+        "host": {"marker": "unparseable_host"},
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
@@ -357,7 +357,7 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
+        "host": {"marker": "unparseable_host"},
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
@@ -373,7 +373,7 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
+        "host": {"marker": "unparseable_host"},
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
@@ -389,7 +389,7 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
+        "host": {"marker": "unparseable_host"},
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
@@ -405,7 +405,7 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
+        "host": {"marker": "unparseable_host"},
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
@@ -421,7 +421,7 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
+        "host": {"marker": "unparseable_host"},
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
@@ -437,7 +437,7 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
+        "host": {"marker": "unparseable_host"},
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
@@ -453,7 +453,7 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
+        "host": {"marker": "unparseable_host"},
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
@@ -469,7 +469,7 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
+        "host": {"marker": "unparseable_host"},
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
@@ -485,7 +485,7 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
+        "host": {"marker": "unparseable_host"},
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
@@ -501,7 +501,7 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
+        "host": {"marker": "unparseable_host"},
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
@@ -517,7 +517,7 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
+        "host": {"marker": "unparseable_host"},
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
@@ -535,7 +535,7 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
+        "host": {"marker": "unparseable_host"},
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",

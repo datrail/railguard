@@ -3,7 +3,7 @@
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::value::{Bytes, encode_host_reading, encode_unmatchable};
+use super::value::{Bytes, encode_host, encode_unmatchable};
 use super::{Outcome, read_cases, run_each};
 use crate::request_line::RequestLine;
 
@@ -39,7 +39,7 @@ fn run_case(case: &Case) -> Result<Value, String> {
             .collect::<Vec<_>>()
     };
     Ok(json!({
-        "host": encode_host_reading(line.host_reading()),
+        "host": encode_host(line.host_or_marker()),
         "method": line.method(),
         "path": line.path(),
         "redacted_path": line.redacted_path(),

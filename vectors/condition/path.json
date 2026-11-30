@@ -400,7 +400,7 @@
       "use": "capture_plan",
       "path": ["request", "method"],
       "expect": {
-        "string": "[other]"
+        "marker": "other_method"
       }
     },
     {
@@ -1211,7 +1211,7 @@
       "use": "capture_plan",
       "path": ["request", "host"],
       "expect": {
-        "string": "[unparseable]"
+        "marker": "unparseable_host"
       }
     },
     {
@@ -1840,7 +1840,7 @@
       "use": "record",
       "path": ["request", "redacted_path", 0],
       "expect": {
-        "string": "[redacted]"
+        "marker": "redacted_segment"
       }
     },
     {

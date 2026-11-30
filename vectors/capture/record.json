@@ -963,7 +963,7 @@
         "context_keys": {
           "k": {
             "found": {
-              "string": "[redacted]"
+              "marker": "redacted_segment"
             }
           }
         },
@@ -1321,7 +1321,7 @@
         "context_keys": {
           "k": {
             "found": {
-              "string": "[redacted]"
+              "marker": "redacted_segment"
             }
           }
         },
@@ -2033,7 +2033,7 @@
           },
           "segment": {
             "found": {
-              "string": "[redacted]"
+              "marker": "redacted_segment"
             }
           },
           "method": {
