@@ -149,22 +149,16 @@ fn test_sanitizes_what_a_refusal_quotes() {
     assert!(!why.contains(['\n', '\u{1b}']), "{why:?}");
 }
 
-// Passed over unread, as anywhere else in the plan, so what serde_json can't hold doesn't refuse it.
+// Passed over unread, as anywhere else in the plan, so what serde_json can't hold doesn't refuse it;
+// a key's and a measure's fields are read alike.
 #[test]
 fn test_passes_over_a_key_or_measures_unknown_field_unread() {
-    for (from, to) in [
-        (
-            r#""field_type":"repository""#,
-            r#""field_type":"repository","x":1e400"#,
-        ),
-        (
-            r#""paths":[["request"]],"type":"sum"}"#,
-            r#""paths":[["request"]],"type":"sum","x":1e400}"#,
-        ),
-    ] {
-        let plan = vectors().plan.to_string().replacen(from, to, 1);
+    let (from, to) = (
+        r#""field_type":"repository""#,
+        r#""field_type":"repository","x":1e400"#,
+    );
+    let plan = vectors().plan.to_string().replacen(from, to, 1);
 
-        assert!(plan.contains(to), "{from} not in the plan");
-        assert!(parse_plan(&plan).is_ok(), "{to}");
-    }
+    assert!(plan.contains(to), "{from} not in the plan");
+    assert!(parse_plan(&plan).is_ok(), "{to}");
 }

@@ -11,9 +11,7 @@ use crate::condition::{
 };
 use crate::redaction::{REDACTED, is_secret_token};
 use crate::request::ObservedRequest;
-use crate::request_line::{
-    HostReading, OTHER_METHOD, ReportedMethod, RequestLine, UNPARSEABLE, Unmatchable,
-};
+use crate::request_line::{PathMarker, RequestLine, Unmatchable};
 
 // Past this, a kept value could carry data of any length.
 const MAX_KEPT_CHARS: usize = 256;
@@ -103,32 +101,6 @@ pub enum KeptValue {
     Marker(PathMarker),
     /// Anything else, which a context key doesn't keep.
     NotAString,
-}
-
-/// A marker a path reads in a value's place.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PathMarker {
-    /// A host that doesn't parse: `[unparseable]`.
-    UnparseableHost,
-    /// A host past DNS's longest name: `[unparseable]`, so its length can't carry data.
-    HostPastLongest,
-    /// A method outside the standard nine: `[other]`.
-    OtherMethod,
-}
-
-impl PathMarker {
-    /// As a document writes it.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::UnparseableHost | Self::HostPastLongest => UNPARSEABLE,
-            Self::OtherMethod => OTHER_METHOD,
-        }
-    }
-
-    /// Whether it stands for a value the call sent, replaced so it can't carry data.
-    pub fn is_replacement(self) -> bool {
-        matches!(self, Self::HostPastLongest | Self::OtherMethod)
-    }
 }
 
 /// Why a string found isn't kept.
@@ -285,6 +257,12 @@ fn read_key(
     }
     match lookup {
         Lookup::String(text) => PathReading::Found(match function {
+            // Bounded by their paths already, and written as the hosts' totals write them.
+            KeyFunction::None
+                if matches!(path, Path::Request(RequestPath::Host | RequestPath::Method)) =>
+            {
+                KeptValue::String(text.into_owned())
+            }
             KeyFunction::None => keep(&text),
             // The redaction's marker, kept so the loss still reads as one.
             KeyFunction::Sha256
@@ -314,14 +292,8 @@ fn read_key(
 // The marker the host or the method reads as, where it does.
 fn path_marker(path: &Path, request_line: &RequestLine) -> Option<PathMarker> {
     match path {
-        Path::Request(RequestPath::Host) => match request_line.host_reading() {
-            HostReading::Read(_) => None,
-            HostReading::Refused => Some(PathMarker::UnparseableHost),
-            HostReading::PastLongest => Some(PathMarker::HostPastLongest),
-        },
-        Path::Request(RequestPath::Method) => (request_line.reported_method()
-            == ReportedMethod::Other)
-            .then_some(PathMarker::OtherMethod),
+        Path::Request(RequestPath::Host) => request_line.host_marker(),
+        Path::Request(RequestPath::Method) => request_line.method_marker(),
         _ => None,
     }
 }

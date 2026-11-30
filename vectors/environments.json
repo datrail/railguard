@@ -368,6 +368,14 @@
       "body": "{}",
       "body_bytes": 2,
       "method": "POST"
+    },
+    "capture-host-key-shaped": {
+      "for": "capture",
+      "authority": "sk-payments",
+      "method": "POST",
+      "path": "/mcp",
+      "body": "{}",
+      "body_bytes": 2
     }
   }
 }

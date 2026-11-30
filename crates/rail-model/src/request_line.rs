@@ -11,13 +11,13 @@ use crate::authority::parse_authority;
 use crate::redaction::{redact_path, segments};
 
 // What a host that can't be read reads as, compared and reported.
-pub(crate) const UNPARSEABLE: &str = "[unparseable]";
+const UNPARSEABLE: &str = "[unparseable]";
 
 // DNS's longest name.
 const MAX_HOST_CHARS: usize = 253;
 
 // What a method outside the standard nine reads as, compared and reported.
-pub(crate) const OTHER_METHOD: &str = "[other]";
+const OTHER_METHOD: &str = "[other]";
 
 const STANDARD_METHODS: [&str; 9] = [
     "GET", "HEAD", "POST", "PUT", "DELETE", "CONNECT", "OPTIONS", "TRACE", "PATCH",
@@ -62,7 +62,7 @@ pub enum Unmatchable {
 
 /// How a call's method was read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ReportedMethod {
+pub(crate) enum ReportedMethod {
     /// One of the nine standard methods, as sent.
     Standard(&'static str),
     /// Any other, so a custom method can't carry data: `[other]`.
@@ -70,11 +70,37 @@ pub enum ReportedMethod {
 }
 
 impl ReportedMethod {
-    pub fn as_str(&self) -> &'static str {
+    pub(crate) fn as_str(&self) -> &'static str {
         match self {
             Self::Standard(method) => method,
             Self::Other => OTHER_METHOD,
         }
+    }
+}
+
+/// A marker the host or the method reads as, in a value's place.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PathMarker {
+    /// A host that doesn't parse: `[unparseable]`.
+    UnparseableHost,
+    /// A host past DNS's longest name: `[unparseable]`, so its length can't carry data.
+    HostPastLongest,
+    /// A method outside the standard nine: `[other]`.
+    OtherMethod,
+}
+
+impl PathMarker {
+    /// As it's compared and written.
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            Self::UnparseableHost | Self::HostPastLongest => UNPARSEABLE,
+            Self::OtherMethod => OTHER_METHOD,
+        }
+    }
+
+    /// Whether it stands for a value the call sent, replaced so it can't carry data.
+    pub(crate) fn is_replacement(self) -> bool {
+        matches!(self, Self::HostPastLongest | Self::OtherMethod)
     }
 }
 
@@ -193,9 +219,18 @@ impl RequestLine {
         None
     }
 
-    /// Whether the method is a standard one, or read as `[other]`.
-    pub fn reported_method(&self) -> ReportedMethod {
-        self.method
+    /// The marker the host reads as, if it does.
+    pub(crate) fn host_marker(&self) -> Option<PathMarker> {
+        match self.host {
+            HostReading::Read(_) => None,
+            HostReading::Refused => Some(PathMarker::UnparseableHost),
+            HostReading::PastLongest => Some(PathMarker::HostPastLongest),
+        }
+    }
+
+    /// The marker the method reads as, if it does.
+    pub(crate) fn method_marker(&self) -> Option<PathMarker> {
+        (self.method == ReportedMethod::Other).then_some(PathMarker::OtherMethod)
     }
 }
 

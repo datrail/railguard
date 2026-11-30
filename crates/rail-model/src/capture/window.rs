@@ -93,6 +93,14 @@ struct Written {
     measures_lost: Lost,
 }
 
+impl Written {
+    // The catch-all's calls are of any kind, so a path finding nothing there is no sign of a loss.
+    fn as_catch_alls(&mut self) {
+        self.keys_lost.path_unresolved = false;
+        self.measures_lost.path_unresolved = false;
+    }
+}
+
 // What a call's keys, or its measures, lost.
 #[derive(Default)]
 struct Lost {
@@ -158,6 +166,9 @@ impl Window {
                 record_id: catch_all.id.clone(),
                 values,
             };
+        }
+        if coarsened || matches!(taken, Taken::CatchAll(..)) {
+            written.as_catch_alls();
         }
         let index = match self.records.get_index_of(&key) {
             Some(index) => index,
@@ -429,7 +440,7 @@ fn add_up<T>(paths: &[PathReading<T>], number: impl Fn(&T) -> u64, lost: &mut Lo
 }
 
 // A value found, kept, hashed, replaced or its path's marker; `null` for nothing found or a value a
-// key doesn't keep, counted as unresolved.
+// key doesn't keep, counted as unresolved unless the catch-all's.
 fn write_value(reading: &PathReading<KeptValue>, lost: &mut Lost) -> Option<String> {
     match reading {
         PathReading::Found(KeptValue::String(text) | KeptValue::Hashed(text)) => Some(text.clone()),

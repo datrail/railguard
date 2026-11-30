@@ -167,16 +167,14 @@ fn check_plan(plan: &Plan) -> Result<(), String> {
         ));
     }
     check_budget(&plan.budget)?;
-    // The catch-all's id among them, so a record's id names one record whatever it's written as.
+    // The catch-all's and the overflow record's among them, so a record's id names one record
+    // whatever it's written as.
     let entries = plan.entries.iter().map(|entry| entry.id.as_str());
-    let ids: Vec<&str> = entries.chain([plan.catch_all.id.as_str()]).collect();
+    let ids: Vec<&str> = entries
+        .chain([plan.catch_all.id.as_str(), OVERFLOW_ID])
+        .collect();
     if ids.contains(&"") {
         return Err("a record's id is empty".to_owned());
-    }
-    if ids.contains(&OVERFLOW_ID) {
-        return Err(format!(
-            "a record's id is {OVERFLOW_ID}, the overflow record's"
-        ));
     }
     unique("record", ids.into_iter())?;
     for entry in &plan.entries {

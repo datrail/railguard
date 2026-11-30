@@ -83,11 +83,13 @@ By module:
     - what that record, the entry's or the catch-all's, reads of the call (**`RecordReading`**): each key and measure
       the plan lists, each path's finding kept apart (a value, nothing, one that can't be told, a body unread, the step
       budget spent); a key's string kept, or its SHA-256, as its `function`, `none` or `sha256`, says, a marker the host
-      or the method reads as (`[unparseable]`, `[other]`) kept as it is;
+      or the method reads as (`[unparseable]`, `[other]`) kept as it is, the host and the method kept whole;
   - a **`Window`** counts the calls captured between two times:
     - grouped into call records by their record and its context keys' values, up to the plan's group ceiling (past it,
       an entry's new group in the catch-all, a catch-all's in the `overflow` record, which holds no key);
     - with each host's total (as many hosts as groups, a host first seen past either under `[overflow]`);
+    - with what its calls lost, a path that found nothing counted for an entry's record, not the catch-all's, whose
+      calls are of any kind;
     - with the calls' order, up to the plan's `max_steps_per_window`;
   - **`close`** gives a **`ClosedWindow`**, which tells:
     - its records and steps;

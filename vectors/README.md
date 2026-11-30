@@ -53,7 +53,7 @@ the call, and a window writes them.
 | `condition/condition.json`  | 4. A condition read, compiled for a use, checked             | `condition` as sent; `use`; the file's `ticket_claims_schema`                                             | `reading`; `compiled`: `evaluable` or a refusal; `problems`, Rail Center's check's, each without its wording                    |
 | `condition/op.json`         | 5. An op on a value                                          | `value`; `op`; `operand`, none for no operand; `step_limit`                                               | a verdict                                                                                                                       |
 | `capture/entry.json`        | 6. An entry's "and"                                          | `environment`; `match`, an entry's conditions; `step_limit`                                               | a verdict                                                                                                                       |
-| `capture/record.json`       | 7. What a record reads of a call                             | `environment`; `record_of`: `entry` or `catch_all`; `record`, as a plan writes it; `step_limit`           | `context_keys` and `measures`, each reading by its name                                                                         |
+| `capture/record.json`       | 7. What a record reads of a call                             | `environment`; `record`, as a plan writes it, an entry's and the catch-all's read alike; `step_limit`     | `context_keys` and `measures`, each reading by its name                                                                         |
 | `capture/matching.json`     | 8. A plan compiled, and the record taking a call             | `plan`; `entries`; `call`                                                                                 | `refused` entries, `entries_skipped`, `taken`                                                                                   |
 | `capture/window.json`       | 9. A window's calls, closed into its document                | `plan`; `entries`; `start`, `end`; `calls`, each at a time; `calls_dropped`; `sent`, the sender's values  | the whole document                                                                                                              |
 | `capture/windowing.json`    | 10. Windowing over chosen times                              | `plans`, those its events name; `events`                                                                  | each event's output                                                                                                             |
@@ -91,7 +91,8 @@ a Rust test's.
   - `one-entry` is the plan layers 6 and 7 write their `match` or `record` into;
   - `matching`, layer 8's, two MCP tools on one host and an HTTP operation on another, their records without measures;
   - `worked-example` is the capture design's (railxia/docs' `design/2026-11-10-rc-dg-capture-plan/design.md` at
-    `95b5c7b`, its section 2) with its measures as this reader reads them;
+    `95b5c7b`, its section 2) with its measures, and its catch-all's keys (each a name and a path, `path_prefix` a
+    `segment` key on `request.redacted_path`'s first segment), as this reader reads them;
   - `two-groups` is `worked-example` with a smaller budget;
   - `sixty-seconds` and `five-minutes` are `worked-example` with another window and their own `plan_version`s, 1 and 2,
     by which layer 10 tells their windows apart.
@@ -190,13 +191,13 @@ What changed on the way:
   publishes. The file's reader is its `kid` and `public_key`, the key it holds, and its `issuer` and `audience`; a
   case's `reader` replaces it: `holds_keys` false is an empty key set, a `null` issuer or audience one not configured.
   Removed: 2 about requiring signatures, which the runtime decides. The keys sign nothing but these cases.
-- **`capture/plan.json`:** the worked example, a record's `measure` named `measures`, its paths under `request`; each
-  case that plan with its RFC 6902 `patch` applied (add, remove, replace). A field the reader doesn't know is passed
-  over. A context key is a name, a `path` and, optionally, a `field_type` and a `function`, `none` (also absent or
-  `null`) or `sha256`; no name is special. `overflow` names no entry nor the catch-all: it's the overflow record's. The
-  proxy's ceilings: `window_seconds` 60 to 86400, `max_groups_per_window` up to 100000, `max_steps_per_window` up to
-  1000000, `max_unsent_windows` up to 1000. Not here, since they're the caller's to check: the `content_hash`'s form,
-  the `schema_version`'s major, the agent, the `redaction_version`.
+- **`capture/plan.json`:** the worked example, a record's `measure` named `measures`, its paths under `request`, its
+  catch-all's keys each a name and a path; each case that plan with its RFC 6902 `patch` applied (add, remove, replace).
+  A field the reader doesn't know is passed over. A context key is a name, a `path` and, optionally, a `field_type` and
+  a `function`, `none` (also absent or `null`) or `sha256`; no name is special. `overflow` names no entry nor the
+  catch-all: it's the overflow record's. The proxy's ceilings: `window_seconds` 60 to 86400, `max_groups_per_window` up
+  to 100000, `max_steps_per_window` up to 1000000, `max_unsent_windows` up to 1000. Not here, since they're the caller's
+  to check: the `content_hash`'s form, the `schema_version`'s major, the agent, the `redaction_version`.
 
 Layers 3 to 5 hold, among their own, the condition cases of datrail/gateway's
 `gateway-core/tests/vectors/v2/decide.json` at `041c92f`, each split into its path, its reading and its op. Four of

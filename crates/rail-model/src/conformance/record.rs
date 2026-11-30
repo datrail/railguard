@@ -8,9 +8,9 @@ use super::plans::NamedPlans;
 use super::value::{encode_body_unread, encode_refusal};
 use super::{Outcome, build_budget, read_cases, run_each};
 use crate::capture::{
-    KeptValue, MeasureReading, PathMarker, PathReading, Plan, Record, RecordReading, Replacement,
-    read_record,
+    KeptValue, MeasureReading, PathReading, Record, RecordReading, Replacement, read_record,
 };
+use crate::request_line::PathMarker;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -19,17 +19,9 @@ struct Case {
     #[serde(rename = "note")]
     _note: Option<String>,
     environment: String,
-    record_of: RecordOf,
     record: Value,
     step_limit: Option<u64>,
     expect: Value,
-}
-
-#[derive(Clone, Copy, Deserialize)]
-#[serde(rename_all = "snake_case")]
-enum RecordOf {
-    Entry,
-    CatchAll,
 }
 
 pub(super) fn run_cases(
@@ -46,18 +38,15 @@ pub(super) fn run_cases(
 fn run_case(case: &Case, environments: &Named, plans: &NamedPlans) -> Result<Value, String> {
     let built = environments.build(&case.environment)?;
     let call = built.call()?;
-    let (pointer, written): (&str, fn(&Plan) -> &Record) = match case.record_of {
-        RecordOf::Entry => ("/entries/0/record", |plan| &plan.entries[0].record),
-        RecordOf::CatchAll => ("/catch_all/record", |plan| &plan.catch_all.record),
-    };
+    // An entry's and the catch-all's records are read alike.
     let plan = plans.compile_edited("one-entry", |plan| {
         let record = plan
-            .pointer_mut(pointer)
-            .ok_or_else(|| format!("one-entry has no {pointer}"))?;
+            .pointer_mut("/entries/0/record")
+            .ok_or("one-entry has no entry")?;
         *record = case.record.clone();
         Ok(())
     })?;
-    let record = written(plan.plan());
+    let record = &plan.plan().entries[0].record;
     let mut budget = build_budget(case.step_limit);
     let reading = read_record(record, call, &mut budget);
     Ok(encode_record_reading(record, &reading))
