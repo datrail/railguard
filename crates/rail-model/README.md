@@ -121,7 +121,8 @@ By module:
   - as conditions read them under `request` (a record writing a marker as a loss): the host as `parse_authority` spells
     it, or `[unparseable]`; a standard method as sent, any other `[other]`; the path up to its query (`/` if empty, and
     for a `CONNECT`), normalised as RFC 3986 does (an unreserved character's escape decoded, every other escape's hex
-    upper case, nothing else decoded), and redacted, its segments, and its query up to a `#`, read as a form's;
+    upper case, a `%` beginning no escape written `%25`, nothing else decoded), and redacted, its segments, and its
+    query up to a `#`, read as a form's;
   - why a path can match no capture plan entry (**`unmatchable`**): bytes that aren't UTF-8, a path not starting with
     `/`, a `#`, a bracket, an encoded slash, a dot segment (`%2e%2e` included) or an empty one;
   - the marker the host, the method or a redacted segment reads as in place of what the call sent (**`Marker`**).

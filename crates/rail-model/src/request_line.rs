@@ -204,7 +204,7 @@ impl RequestLine {
     }
 }
 
-// The path as received can hold a secret.
+// The unredacted path can hold a secret.
 impl fmt::Debug for RequestLine {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter
@@ -219,7 +219,7 @@ impl fmt::Debug for RequestLine {
 /// A request path, without its query, as every use reads it: `/` if empty, then normalised as RFC
 /// 3986 does (§6.2.2): an unreserved character's escape decoded, every other escape's hex upper
 /// case, a `%` beginning none escaped, nothing else changed, so a path read twice reads the same.
-pub(crate) fn read_path(path: &str) -> String {
+fn read_path(path: &str) -> String {
     if path.is_empty() {
         return "/".to_owned();
     }

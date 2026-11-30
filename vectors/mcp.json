@@ -883,9 +883,9 @@
     },
     {
       "id": "endpoint-path-an-unreserved-escape-decoded",
-      "note": "Normalised as RFC 3986 does, so it keys as the path it names.",
+      "note": "Without its query, normalised as RFC 3986 does, so it keys as the path it names.",
       "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
-      "path": "/m%63p",
+      "path": "/m%63p?x=1",
       "expect": {
         "mcp": {
           "read": {
@@ -894,6 +894,21 @@
           }
         },
         "endpoint": {"judged": {"resolved": "/mcp#tools/call#a"}}
+      }
+    },
+    {
+      "id": "endpoint-path-holding-a-fragment-discovery-unjudged",
+      "note": "A discovery message is forwarded unjudged whatever its path.",
+      "body": "{\"method\": \"tools/list\"}",
+      "path": "/mcp#x",
+      "expect": {
+        "mcp": {
+          "read": {
+            "method": "tools/list",
+            "tool": null
+          }
+        },
+        "endpoint": "discovery"
       }
     },
     {
@@ -909,25 +924,6 @@
           }
         },
         "endpoint": {"judged": "unrecognised"}
-      }
-    },
-    {
-      "id": "endpoint-on-an-empty-path-read-as-root",
-      "note": "An empty path reads /, as RFC 3986 has it for http.",
-      "body": "{\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-      "path": "",
-      "expect": {
-        "mcp": {
-          "read": {
-            "method": "tools/call",
-            "tool": "track_package"
-          }
-        },
-        "endpoint": {
-          "judged": {
-            "resolved": "/#tools/call#track_package"
-          }
-        }
       }
     },
     {

@@ -20,18 +20,18 @@ struct Case {
 pub(super) fn run_cases(text: &str) -> Result<Vec<Outcome>, String> {
     let mut outcomes = Vec::new();
     for case in read_cases::<Case>(text)? {
-        outcomes.push(Outcome {
-            id: case.id.clone(),
+        let outcome = |id: String, path: &str| Outcome {
+            id,
             expect: Value::from(case.redacted.as_str()),
-            got: Value::from(redact_path(&case.path)),
-        });
+            got: Value::from(redact_path(path)),
+        };
+        outcomes.push(outcome(case.id.clone(), &case.path));
         // Already redacted, it's the first outcome over again.
         if case.path != case.redacted {
-            outcomes.push(Outcome {
-                id: format!("{} redacted again", case.id),
-                expect: Value::from(case.redacted.as_str()),
-                got: Value::from(redact_path(&case.redacted)),
-            });
+            outcomes.push(outcome(
+                format!("{} redacted again", case.id),
+                &case.redacted,
+            ));
         }
     }
     Ok(outcomes)

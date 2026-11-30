@@ -705,35 +705,33 @@
     },
     {
       "id": "path-of-a-lower-case-connect-read-as-sent",
-      "note": "Not a CONNECT, so its authority is its path, which never matches.",
+      "note": "Not a CONNECT, so its authority is its path, which never matches: not starting with /, told before its #.",
       "authority": "mcp.example.com:443",
       "method": "connect",
-      "path": "mcp.example.com:443",
+      "path": "mcp.example.com:443#x",
       "expect": {
         "host": {"read": "mcp.example.com"},
         "method": {"marker": "other_method"},
-        "path": "mcp.example.com:443",
-        "redacted_path": "/mcp.example.com:443",
-        "segments": ["mcp.example.com:443"],
-        "redacted_segments": [{"read": "mcp.example.com:443"}],
+        "path": "mcp.example.com:443#x",
+        "redacted_path": "/[redacted]",
+        "segments": ["mcp.example.com:443#x"],
+        "redacted_segments": [{"marker": "redacted_segment"}],
         "query": {},
         "unmatchable": "not_absolute"
       }
     },
     {
       "id": "path-not-utf8-read-lossily",
-      "note": "A bracket too, so not UTF-8 is the reason told first.",
+      "note": "Not starting with / and a bracket too, so not UTF-8 is the reason told first.",
       "authority": "mcp.example.com",
       "method": "POST",
       "path": {
-        "hex": "2f5b6d63705d2fff"
+        "hex": "5b6d63705d2fff"
       },
       "expect": {
-        "host": {
-          "read": "mcp.example.com"
-        },
+        "host": {"read": "mcp.example.com"},
         "method": {"read": "POST"},
-        "path": "/[mcp]/�",
+        "path": "[mcp]/�",
         "redacted_path": "/%5Bmcp%5D/�",
         "segments": ["[mcp]", "�"],
         "redacted_segments": [{"read": "%5Bmcp%5D"}, {"read": "�"}],
