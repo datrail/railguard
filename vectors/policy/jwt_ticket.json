@@ -17,9 +17,7 @@
             "level": "low"
           }
         },
-        "skills": [
-          "finretail.orders"
-        ],
+        "skills": ["finretail.orders"],
         "exp": 1785326400,
         "nbf": 1785240000,
         "jti": "f0000000-0000-4000-8000-000000000001",
@@ -116,9 +114,7 @@
             "level": "low"
           }
         },
-        "skills": [
-          "finretail.orders"
-        ],
+        "skills": ["finretail.orders"],
         "exp": 1785326400,
         "nbf": 1785240000,
         "jti": "f0000000-0000-4000-8000-000000000001",
@@ -140,9 +136,7 @@
             "level": "low"
           }
         },
-        "skills": [
-          "finretail.orders"
-        ],
+        "skills": ["finretail.orders"],
         "exp": 1785326400,
         "nbf": 1785240000,
         "jti": "f0000000-0000-4000-8000-000000000001",
@@ -343,9 +337,7 @@
             "level": "low"
           }
         },
-        "skills": [
-          "finretail.orders"
-        ],
+        "skills": ["finretail.orders"],
         "exp": 1785326400,
         "nbf": 1785240060,
         "jti": "f0000000-0000-4000-8000-000000000001",
@@ -424,9 +416,7 @@
       "now_in_seconds": 1785240000,
       "state": "valid",
       "token": {
-        "skills": [
-          "finretail.orders"
-        ],
+        "skills": ["finretail.orders"],
         "exp": 1785326400,
         "nbf": 1785240000,
         "jti": "f0000000-0000-4000-8000-000000000001",
@@ -532,9 +522,7 @@
             "level": "low"
           }
         },
-        "skills": [
-          "finretail.orders"
-        ],
+        "skills": ["finretail.orders"],
         "exp": 1785326400,
         "nbf": 1785240000,
         "jti": "f0000000-0000-4000-8000-000000000001",

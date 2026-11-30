@@ -4,10 +4,7 @@
       "for": "judging",
       "ticket": {
         "team": "payments",
-        "roles": [
-          "writer",
-          "reviewer"
-        ],
+        "roles": ["writer", "reviewer"],
         "limits": {
           "daily": 100
         },
@@ -19,22 +16,10 @@
         "resolved": "/finretail-production-mcp/mcp#tools/call#create_or_update_file"
       },
       "headers": [
-        [
-          "Content-Type",
-          "application/json"
-        ],
-        [
-          "Accept",
-          "application/json, text/event-stream"
-        ],
-        [
-          "X-Trace",
-          "a"
-        ],
-        [
-          "x-trace",
-          "b"
-        ]
+        ["Content-Type", "application/json"],
+        ["Accept", "application/json, text/event-stream"],
+        ["X-Trace", "a"],
+        ["x-trace", "b"]
       ]
     },
     "judging-sample-without-a-ticket": {
@@ -44,22 +29,10 @@
         "resolved": "/finretail-production-mcp/mcp#tools/call#create_or_update_file"
       },
       "headers": [
-        [
-          "Content-Type",
-          "application/json"
-        ],
-        [
-          "Accept",
-          "application/json, text/event-stream"
-        ],
-        [
-          "X-Trace",
-          "a"
-        ],
-        [
-          "x-trace",
-          "b"
-        ]
+        ["Content-Type", "application/json"],
+        ["Accept", "application/json, text/event-stream"],
+        ["X-Trace", "a"],
+        ["x-trace", "b"]
       ]
     },
     "judging-keyless": {
@@ -79,18 +52,9 @@
       "ticket": null,
       "endpoint": "keyless",
       "headers": [
-        [
-          "X-A",
-          "1, 2"
-        ],
-        [
-          "x-a",
-          "3"
-        ],
-        [
-          "x-b",
-          "a,,b "
-        ]
+        ["X-A", "1, 2"],
+        ["x-a", "3"],
+        ["x-b", "a,,b "]
       ]
     },
     "judging-ticket-dotted-claim": {
@@ -115,13 +79,7 @@
         "alignment": {
           "drifted": []
         },
-        "skills": [
-          "acme",
-          null,
-          {},
-          true,
-          1
-        ],
+        "skills": ["acme", null, {}, true, 1],
         "lapsed": null,
         "count": 5,
         "grants": [

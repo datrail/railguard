@@ -95,9 +95,7 @@
           {
             "endpoint_key": "delivery#/mcp#tools/call#track_package",
             "mode": "gated",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-000000000002"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-000000000002"]
           }
         ],
         "binding_fallback": "pass",
@@ -221,9 +219,7 @@
           {
             "endpoint_key": "delivery#/mcp#tools/call#track_package",
             "mode": "gated",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-000000000001"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-000000000001"]
           }
         ],
         "binding_fallback": "pass",
@@ -290,9 +286,7 @@
           {
             "endpoint_key": "delivery#/mcp#tools/call#track_package",
             "mode": "gated",
-            "policy_ids": [
-              "5C8F1E42-0000-4000-8000-000000000002"
-            ]
+            "policy_ids": ["5C8F1E42-0000-4000-8000-000000000002"]
           }
         ],
         "binding_fallback": "pass",
@@ -621,9 +615,7 @@
           "decision": {
             "denied": "5c8f1e42-0000-4000-8000-000000000002"
           },
-          "alerts": [
-            "5c8f1e42-0000-4000-8000-000000000001"
-          ]
+          "alerts": ["5c8f1e42-0000-4000-8000-000000000001"]
         }
       },
       "note": "An implementation reporting the first rule in its chain produces a record that is wrong and that nothing downstream will contradict."
@@ -698,10 +690,7 @@
           "decision": {
             "denied": "5c8f1e42-0000-4000-8000-000000000003"
           },
-          "alerts": [
-            "5c8f1e42-0000-4000-8000-000000000001",
-            "5c8f1e42-0000-4000-8000-000000000002"
-          ]
+          "alerts": ["5c8f1e42-0000-4000-8000-000000000001", "5c8f1e42-0000-4000-8000-000000000002"]
         }
       },
       "note": "An alert that matched on a request a later denial stopped is still something an operator asked to be told about."
@@ -822,9 +811,7 @@
         "fallbacks": [],
         "chain": {
           "decision": "allowed",
-          "alerts": [
-            "5c8f1e42-0000-4000-8000-000000000001"
-          ]
+          "alerts": ["5c8f1e42-0000-4000-8000-000000000001"]
         }
       }
     },
@@ -1364,10 +1351,7 @@
             "condition": {
               "path": "ticket.posture.overall.level",
               "op": "in",
-              "value": [
-                "critical",
-                "high"
-              ]
+              "value": ["critical", "high"]
             },
             "action": "block",
             "enabled": true
@@ -1396,9 +1380,7 @@
             "id": "5c8f1e42-0000-4000-8000-00000000b001",
             "label": "prod"
           },
-          "drifted": [
-            "llm_model"
-          ]
+          "drifted": ["llm_model"]
         }
       },
       "headers": [],
@@ -1408,9 +1390,7 @@
           "decision": {
             "denied": "5c8f1e42-0000-4000-8000-0000000000e3"
           },
-          "alerts": [
-            "5c8f1e42-0000-4000-8000-0000000000e1"
-          ]
+          "alerts": ["5c8f1e42-0000-4000-8000-0000000000e1"]
         }
       }
     },
@@ -1631,9 +1611,7 @@
       },
       "headers": [],
       "expect": {
-        "fallbacks": [
-          "binding"
-        ],
+        "fallbacks": ["binding"],
         "chain": null
       },
       "note": "The rule the whole file is about. No entry, so the fallback answers and the chain is never reached."
@@ -1663,9 +1641,7 @@
           {
             "endpoint_key": "delivery#/mcp#tools/call#refund_order",
             "mode": "gated",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-0000000000d1"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-0000000000d1"]
           }
         ],
         "binding_fallback": "block",
@@ -1694,9 +1670,7 @@
       },
       "headers": [],
       "expect": {
-        "fallbacks": [
-          "binding"
-        ],
+        "fallbacks": ["binding"],
         "chain": null
       },
       "note": "A bundle with bindings is not a bundle where every endpoint is bound. Reading a non-empty `bindings` as 'this bundle narrows, so walk it' refuses nothing here."
@@ -1726,9 +1700,7 @@
           {
             "endpoint_key": "delivery#/mcp#tools/call#track_package",
             "mode": "gated",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-0000000000d1"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-0000000000d1"]
           }
         ],
         "binding_fallback": "block",
@@ -1908,9 +1880,7 @@
           {
             "endpoint_key": "delivery#/mcp#tools/call#track_package",
             "mode": "gated",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-0000000000d1"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-0000000000d1"]
           }
         ],
         "binding_fallback": "pass",
@@ -1994,9 +1964,7 @@
       },
       "headers": [],
       "expect": {
-        "fallbacks": [
-          "binding"
-        ],
+        "fallbacks": ["binding"],
         "chain": {
           "decision": "allowed",
           "alerts": []
@@ -2159,9 +2127,7 @@
       },
       "headers": [],
       "expect": {
-        "fallbacks": [
-          "binding"
-        ],
+        "fallbacks": ["binding"],
         "chain": null
       },
       "note": "It named an endpoint; the reader declined to compose a key for it. No binding can match a key that was never composed, and the input a reader understands least is not the one to give the benefit of the doubt."
@@ -2414,9 +2380,7 @@
       },
       "headers": [],
       "expect": {
-        "fallbacks": [
-          "binding"
-        ],
+        "fallbacks": ["binding"],
         "chain": null
       },
       "note": "The same request the case above allows. `block` refuses it without consulting the chain, which is what makes 'the chain is not consulted' observable: consult it and this call is allowed."
@@ -2460,10 +2424,7 @@
           {
             "endpoint_key": "delivery#/mcp#tools/call#track_package",
             "mode": "gated",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-0000000000a2",
-              "5c8f1e42-0000-4000-8000-0000000000a1"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-0000000000a2", "5c8f1e42-0000-4000-8000-0000000000a1"]
           }
         ],
         "binding_fallback": "pass",
@@ -2534,9 +2495,7 @@
       "ticket": null,
       "headers": [],
       "expect": {
-        "fallbacks": [
-          "ticket"
-        ],
+        "fallbacks": ["ticket"],
         "chain": null
       }
     },
@@ -2573,14 +2532,10 @@
       "ticket": null,
       "headers": [],
       "expect": {
-        "fallbacks": [
-          "ticket"
-        ],
+        "fallbacks": ["ticket"],
         "chain": {
           "decision": "allowed",
-          "alerts": [
-            "5c8f1e42-0000-4000-8000-0000000000b1"
-          ]
+          "alerts": ["5c8f1e42-0000-4000-8000-0000000000b1"]
         }
       }
     },
@@ -2659,15 +2614,10 @@
       "ticket": null,
       "headers": [],
       "expect": {
-        "fallbacks": [
-          "ticket",
-          "binding"
-        ],
+        "fallbacks": ["ticket", "binding"],
         "chain": {
           "decision": "allowed",
-          "alerts": [
-            "5c8f1e42-0000-4000-8000-0000000000b1"
-          ]
+          "alerts": ["5c8f1e42-0000-4000-8000-0000000000b1"]
         }
       }
     },
@@ -2704,9 +2654,7 @@
       "ticket": null,
       "headers": [],
       "expect": {
-        "fallbacks": [
-          "ticket"
-        ],
+        "fallbacks": ["ticket"],
         "chain": null
       }
     },
@@ -2859,9 +2807,7 @@
           {
             "endpoint_key": "finretail#/mcp#tools/call#refund_order",
             "mode": "gated",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-0000000000c1"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-0000000000c1"]
           },
           {
             "endpoint_key": "finretail#/other#tools/call#refund_order",

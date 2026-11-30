@@ -152,13 +152,9 @@
             "id": "5c8f1e42-0000-4000-8000-00000000b001",
             "label": "prod"
           },
-          "drifted": [
-            "llm_model"
-          ]
+          "drifted": ["llm_model"]
         },
-        "skills": [
-          "x"
-        ]
+        "skills": ["x"]
       },
       "exp_in_seconds": 1700000060
     },
@@ -828,9 +824,7 @@
         "sandbox_id": "sandbox-1",
         "sandbox_type": "kubernetes",
         "environment_fingerprint": "fingerprint-1",
-        "skills": [
-          "finretail#/mcp#tools/call#get_order"
-        ],
+        "skills": ["finretail#/mcp#tools/call#get_order"],
         "posture": {
           "overall": {
             "score": 92.0,
@@ -870,9 +864,7 @@
         "sandbox_id": "sandbox-1",
         "sandbox_type": "kubernetes",
         "environment_fingerprint": "fingerprint-1",
-        "skills": [
-          "finretail#/mcp#tools/call#get_order"
-        ],
+        "skills": ["finretail#/mcp#tools/call#get_order"],
         "exp": 1700000060,
         "posture": {
           "overall": {

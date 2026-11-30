@@ -5,10 +5,7 @@
       "environment": "capture-sample",
       "match": [
         {
-          "path": [
-            "request",
-            "host"
-          ],
+          "path": ["request", "host"],
           "op": "eq",
           "value": "api.github.com"
         }
@@ -20,27 +17,17 @@
       "environment": "capture-sample",
       "match": [
         {
-          "path": [
-            "request",
-            "host"
-          ],
+          "path": ["request", "host"],
           "op": "eq",
           "value": "api.github.com"
         },
         {
-          "path": [
-            "request",
-            "method"
-          ],
+          "path": ["request", "method"],
           "op": "eq",
           "value": "POST"
         },
         {
-          "path": [
-            "request",
-            "mcp",
-            "tool"
-          ],
+          "path": ["request", "mcp", "tool"],
           "op": "eq",
           "value": "create_or_update_file"
         }
@@ -52,19 +39,12 @@
       "environment": "capture-sample",
       "match": [
         {
-          "path": [
-            "request",
-            "host"
-          ],
+          "path": ["request", "host"],
           "op": "eq",
           "value": "api.github.com"
         },
         {
-          "path": [
-            "request",
-            "mcp",
-            "tool"
-          ],
+          "path": ["request", "mcp", "tool"],
           "op": "eq",
           "value": "delete_file"
         }
@@ -76,21 +56,12 @@
       "environment": "capture-sample",
       "match": [
         {
-          "path": [
-            "request",
-            "host"
-          ],
+          "path": ["request", "host"],
           "op": "eq",
           "value": "api.github.com"
         },
         {
-          "path": [
-            "request",
-            "body",
-            "params",
-            "arguments",
-            "labels"
-          ],
+          "path": ["request", "body", "params", "arguments", "labels"],
           "op": "existing"
         }
       ],
@@ -102,20 +73,12 @@
       "environment": "capture-body-values",
       "match": [
         {
-          "path": [
-            "request",
-            "body",
-            "dup"
-          ],
+          "path": ["request", "body", "dup"],
           "op": "eq",
           "value": 1
         },
         {
-          "path": [
-            "request",
-            "body",
-            "esc"
-          ],
+          "path": ["request", "body", "esc"],
           "op": "eq",
           "value": "x"
         }
@@ -127,20 +90,12 @@
       "environment": "capture-body-values",
       "match": [
         {
-          "path": [
-            "request",
-            "body",
-            "esc"
-          ],
+          "path": ["request", "body", "esc"],
           "op": "eq",
           "value": "x"
         },
         {
-          "path": [
-            "request",
-            "body",
-            "dup"
-          ],
+          "path": ["request", "body", "dup"],
           "op": "eq",
           "value": 1
         }
@@ -152,19 +107,12 @@
       "environment": "capture-body-not-sent",
       "match": [
         {
-          "path": [
-            "request",
-            "host"
-          ],
+          "path": ["request", "host"],
           "op": "eq",
           "value": "mcp.example.com"
         },
         {
-          "path": [
-            "request",
-            "mcp",
-            "tool"
-          ],
+          "path": ["request", "mcp", "tool"],
           "op": "eq",
           "value": "create_or_update_file"
         }
@@ -181,19 +129,11 @@
       "environment": "capture-body-batch-holding-what-cant-be-told",
       "match": [
         {
-          "path": [
-            "request",
-            "mcp",
-            "tool"
-          ],
+          "path": ["request", "mcp", "tool"],
           "op": "existing"
         },
         {
-          "path": [
-            "request",
-            "body",
-            1
-          ],
+          "path": ["request", "body", 1],
           "op": "existing"
         }
       ],
@@ -206,19 +146,11 @@
       "environment": "capture-body-batch-holding-what-cant-be-told",
       "match": [
         {
-          "path": [
-            "request",
-            "body",
-            1
-          ],
+          "path": ["request", "body", 1],
           "op": "existing"
         },
         {
-          "path": [
-            "request",
-            "mcp",
-            "tool"
-          ],
+          "path": ["request", "mcp", "tool"],
           "op": "existing"
         }
       ],
@@ -230,20 +162,12 @@
       "environment": "capture-body-values",
       "match": [
         {
-          "path": [
-            "request",
-            "body",
-            "dup"
-          ],
+          "path": ["request", "body", "dup"],
           "op": "eq",
           "value": 1
         },
         {
-          "path": [
-            "request",
-            "body",
-            "esc"
-          ],
+          "path": ["request", "body", "esc"],
           "op": "eq",
           "value": "payroll"
         }
@@ -255,20 +179,11 @@
       "environment": "capture-body-batch-holding-what-cant-be-told",
       "match": [
         {
-          "path": [
-            "request",
-            "mcp",
-            "tool"
-          ],
+          "path": ["request", "mcp", "tool"],
           "op": "existing"
         },
         {
-          "path": [
-            "request",
-            "body",
-            0,
-            "method"
-          ],
+          "path": ["request", "body", 0, "method"],
           "op": "eq",
           "value": "x"
         }
@@ -280,19 +195,11 @@
       "environment": "capture-body-not-sent",
       "match": [
         {
-          "path": [
-            "request",
-            "mcp",
-            "tool"
-          ],
+          "path": ["request", "mcp", "tool"],
           "op": "existing"
         },
         {
-          "path": [
-            "request",
-            "body",
-            "x"
-          ],
+          "path": ["request", "body", "x"],
           "op": "not_existing"
         }
       ],
@@ -307,21 +214,12 @@
       "environment": "capture-body-batch-holding-what-cant-be-told",
       "match": [
         {
-          "path": [
-            "request",
-            "body",
-            0,
-            "method"
-          ],
+          "path": ["request", "body", 0, "method"],
           "op": "eq",
           "value": "x"
         },
         {
-          "path": [
-            "request",
-            "mcp",
-            "tool"
-          ],
+          "path": ["request", "mcp", "tool"],
           "op": "existing"
         }
       ],
@@ -333,20 +231,12 @@
       "environment": "capture-body-values",
       "match": [
         {
-          "path": [
-            "request",
-            "body",
-            "dup"
-          ],
+          "path": ["request", "body", "dup"],
           "op": "eq",
           "value": 1
         },
         {
-          "path": [
-            "request",
-            "body",
-            "esc"
-          ],
+          "path": ["request", "body", "esc"],
           "op": "eq",
           "value": "payroll"
         }
@@ -362,18 +252,11 @@
       "environment": "capture-body-ten-members",
       "match": [
         {
-          "path": [
-            "request",
-            "body",
-            "a"
-          ],
+          "path": ["request", "body", "a"],
           "op": "existing"
         },
         {
-          "path": [
-            "request",
-            "host"
-          ],
+          "path": ["request", "host"],
           "op": "eq",
           "value": "other.example.com"
         }

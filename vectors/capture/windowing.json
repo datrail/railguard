@@ -2,9 +2,7 @@
   "cases": [
     {
       "id": "the-same-plan-in-its-span-keeps-its-window",
-      "plans": [
-        "sixty-seconds"
-      ],
+      "plans": ["sixty-seconds"],
       "events": [
         {
           "hold": {
@@ -33,10 +31,7 @@
     {
       "id": "a-plan-changed-past-the-boundary-closes-at-the-boundary-and-opens-at-the-time-read",
       "note": "No window opens for the old plan past its boundary.",
-      "plans": [
-        "sixty-seconds",
-        "five-minutes"
-      ],
+      "plans": ["sixty-seconds", "five-minutes"],
       "events": [
         {
           "hold": {
@@ -86,9 +81,7 @@
     },
     {
       "id": "a-quiet-boundary-under-the-same-plan-opens-the-next-at-the-time-read",
-      "plans": [
-        "sixty-seconds"
-      ],
+      "plans": ["sixty-seconds"],
       "events": [
         {
           "hold": {
@@ -138,9 +131,7 @@
     },
     {
       "id": "a-call-past-the-end-closes-the-window-first",
-      "plans": [
-        "sixty-seconds"
-      ],
+      "plans": ["sixty-seconds"],
       "events": [
         {
           "hold": {
@@ -195,9 +186,7 @@
             "plan": "sixty-seconds",
             "start": 60,
             "end": 70,
-            "calls_at": [
-              60
-            ],
+            "calls_at": [60],
             "calls_dropped": 0
           },
           "open_until": null
@@ -206,10 +195,7 @@
     },
     {
       "id": "a-call-under-another-plan-closes-the-window-at-its-time",
-      "plans": [
-        "sixty-seconds",
-        "five-minutes"
-      ],
+      "plans": ["sixty-seconds", "five-minutes"],
       "events": [
         {
           "hold": {
@@ -264,9 +250,7 @@
             "plan": "five-minutes",
             "start": 30,
             "end": 40,
-            "calls_at": [
-              30
-            ],
+            "calls_at": [30],
             "calls_dropped": 0
           },
           "open_until": null
@@ -275,9 +259,7 @@
     },
     {
       "id": "the-plan-gone-closes-the-window",
-      "plans": [
-        "sixty-seconds"
-      ],
+      "plans": ["sixty-seconds"],
       "events": [
         {
           "hold": {
@@ -311,9 +293,7 @@
     },
     {
       "id": "a-clock-stepped-back-a-little-reads-as-the-latest-time-written",
-      "plans": [
-        "sixty-seconds"
-      ],
+      "plans": ["sixty-seconds"],
       "events": [
         {
           "hold": {
@@ -386,10 +366,7 @@
             "plan": "sixty-seconds",
             "start": 0,
             "end": 55,
-            "calls_at": [
-              50,
-              50
-            ],
+            "calls_at": [50, 50],
             "calls_dropped": 0
           },
           "open_until": null
@@ -399,9 +376,7 @@
     {
       "id": "a-clock-stepped-back-a-little-reads-as-the-last-windows-end",
       "note": "With no window open, the latest time written is the last one's end.",
-      "plans": [
-        "sixty-seconds"
-      ],
+      "plans": ["sixty-seconds"],
       "events": [
         {
           "hold": {
@@ -476,9 +451,7 @@
             "plan": "sixty-seconds",
             "start": 50,
             "end": 55,
-            "calls_at": [
-              50
-            ],
+            "calls_at": [50],
             "calls_dropped": 0
           },
           "open_until": null
@@ -487,9 +460,7 @@
     },
     {
       "id": "a-clock-stepped-back-past-a-minute-with-none-open-reads-as-it-is",
-      "plans": [
-        "sixty-seconds"
-      ],
+      "plans": ["sixty-seconds"],
       "events": [
         {
           "hold": {
@@ -550,10 +521,7 @@
     {
       "id": "a-minute-back-absorbed-across-a-plan-change",
       "note": "60 s back, the most absorbed, reads as the latest time written, 110.",
-      "plans": [
-        "sixty-seconds",
-        "five-minutes"
-      ],
+      "plans": ["sixty-seconds", "five-minutes"],
       "events": [
         {
           "hold": {
@@ -623,9 +591,7 @@
             "plan": "sixty-seconds",
             "start": 100,
             "end": 110,
-            "calls_at": [
-              110
-            ],
+            "calls_at": [110],
             "calls_dropped": 0
           },
           "open_until": 300
@@ -644,9 +610,7 @@
             "plan": "five-minutes",
             "start": 110,
             "end": 110,
-            "calls_at": [
-              110
-            ],
+            "calls_at": [110],
             "calls_dropped": 0
           },
           "open_until": null
@@ -655,9 +619,7 @@
     },
     {
       "id": "a-clock-stepped-back-just-past-a-minute-reads-as-it-is",
-      "plans": [
-        "five-minutes"
-      ],
+      "plans": ["five-minutes"],
       "events": [
         {
           "hold": {
@@ -712,9 +674,7 @@
             "plan": "five-minutes",
             "start": 0,
             "end": 110,
-            "calls_at": [
-              110
-            ],
+            "calls_at": [110],
             "calls_dropped": 0
           },
           "open_until": 300
@@ -734,9 +694,7 @@
     {
       "id": "further-back-than-a-minute-closes-at-the-latest-time-and-opens-at-the-time-read",
       "note": "Inside the window's span, the next window overlaps the one closed.",
-      "plans": [
-        "five-minutes"
-      ],
+      "plans": ["five-minutes"],
       "events": [
         {
           "hold": {
@@ -800,9 +758,7 @@
             "plan": "five-minutes",
             "start": 0,
             "end": 200,
-            "calls_at": [
-              200
-            ],
+            "calls_at": [200],
             "calls_dropped": 0
           },
           "outcome": {
@@ -817,9 +773,7 @@
             "plan": "five-minutes",
             "start": 100,
             "end": 110,
-            "calls_at": [
-              100
-            ],
+            "calls_at": [100],
             "calls_dropped": 0
           },
           "open_until": null
@@ -828,9 +782,7 @@
     },
     {
       "id": "drops-count-in-the-window-open",
-      "plans": [
-        "sixty-seconds"
-      ],
+      "plans": ["sixty-seconds"],
       "events": [
         {
           "hold": {
@@ -877,9 +829,7 @@
     {
       "id": "drops-told-past-the-end-count-in-the-window-they-close",
       "note": "Told before the call that closes it, they're the window's open until then.",
-      "plans": [
-        "sixty-seconds"
-      ],
+      "plans": ["sixty-seconds"],
       "events": [
         {
           "hold": {
@@ -940,9 +890,7 @@
             "plan": "sixty-seconds",
             "start": 90,
             "end": 100,
-            "calls_at": [
-              90
-            ],
+            "calls_at": [90],
             "calls_dropped": 0
           },
           "open_until": null
@@ -951,9 +899,7 @@
     },
     {
       "id": "drops-past-the-largest-count-stay-at-it",
-      "plans": [
-        "sixty-seconds"
-      ],
+      "plans": ["sixty-seconds"],
       "events": [
         {
           "hold": {
@@ -999,9 +945,7 @@
     },
     {
       "id": "drops-with-no-window-open-are-no-windows",
-      "plans": [
-        "sixty-seconds"
-      ],
+      "plans": ["sixty-seconds"],
       "events": [
         {
           "hold": {
@@ -1106,9 +1050,7 @@
     {
       "id": "a-body-unread-for-an-entry-that-could-take-the-call-told",
       "note": "An outcome's reason is its name in a document's truncated.body_unread.",
-      "plans": [
-        "sixty-seconds"
-      ],
+      "plans": ["sixty-seconds"],
       "events": [
         {
           "hold": {
@@ -1151,9 +1093,7 @@
     {
       "id": "the-reasons-a-call-tells-why-its-body-went-unread-named-as-a-document-names-them",
       "note": "Named as a document's truncated.body_unread names it; a body read tells none.",
-      "plans": [
-        "sixty-seconds"
-      ],
+      "plans": ["sixty-seconds"],
       "events": [
         {
           "hold": {

@@ -339,9 +339,7 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
         "headers": []
       },
@@ -378,9 +376,7 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
         "headers": []
       },
@@ -410,9 +406,7 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
         "headers": []
       },
@@ -444,9 +438,7 @@
           {
             "endpoint_key": "delivery#/mcp#tools/call#track_package",
             "mode": "gated",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-0000000000d2"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-0000000000d2"]
           }
         ],
         "enforcement": {
@@ -462,9 +454,7 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
         "headers": []
       },
@@ -494,9 +484,7 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
         "headers": []
       },
@@ -528,9 +516,7 @@
           {
             "endpoint_key": "delivery#/mcp#tools/call#track_package",
             "mode": "gated",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-0000000000d1"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-0000000000d1"]
           }
         ],
         "enforcement": {
@@ -856,9 +842,7 @@
           {
             "endpoint_key": "delivery#/mcp#tools/call#track_package",
             "mode": "gated",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-0000000000d1"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-0000000000d1"]
           }
         ],
         "enforcement": {
@@ -874,9 +858,7 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"initialize\"}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
         "headers": []
       },
@@ -909,9 +891,7 @@
           {
             "endpoint_key": "delivery#/mcp#tools/call#track_package",
             "mode": "gated",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-0000000000d1"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-0000000000d1"]
           }
         ],
         "enforcement": {
@@ -927,9 +907,7 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
         "headers": []
       },
@@ -1016,9 +994,7 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"resources/read\"}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
         "headers": []
       },
@@ -1060,9 +1036,7 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"resources/read\"}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
         "headers": []
       },
@@ -1099,9 +1073,7 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\\n\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
         "headers": []
       },
@@ -1151,9 +1123,7 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\\n\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
         "headers": []
       },
@@ -1196,9 +1166,7 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
         "headers": []
       },
@@ -1247,9 +1215,7 @@
         "method": "POST",
         "path": "/mcp",
         "body": "not json at all",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
         "headers": []
       },
@@ -1298,9 +1264,7 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\", \"Name\": \"cancel_order\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
         "headers": []
       },
@@ -1350,9 +1314,7 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/list\", \"\\method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
         "headers": []
       },
@@ -1401,9 +1363,7 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/list\", \"method\\u0000x\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
         "headers": []
       },
@@ -1452,9 +1412,7 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/list\", \"method\\u0000\\ud800\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
         "headers": []
       },
@@ -1491,9 +1449,7 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\\u0000x\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
         "headers": []
       },
@@ -1595,10 +1551,7 @@
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
         "x_rail": [],
-        "x_rail_status": [
-          "not-found",
-          "expired"
-        ],
+        "x_rail_status": ["not-found", "expired"],
         "headers": []
       },
       "expect": {
@@ -1920,9 +1873,7 @@
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
         "x_rail": [],
-        "x_rail_status": [
-          "issuer-unreachable"
-        ],
+        "x_rail_status": ["issuer-unreachable"],
         "headers": []
       },
       "expect": {
@@ -1972,9 +1923,7 @@
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
         "x_rail": [],
-        "x_rail_status": [
-          "not-found[31mFAKE"
-        ],
+        "x_rail_status": ["not-found[31mFAKE"],
         "headers": []
       },
       "expect": {
@@ -2928,9 +2877,7 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "!!!"
-        ],
+        "x_rail": ["!!!"],
         "x_rail_status": [],
         "headers": []
       },
@@ -2967,9 +2914,7 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "eyJleHAiOiAic29vbiIsICJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTcifQ"
-        ],
+        "x_rail": ["eyJleHAiOiAic29vbiIsICJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTcifQ"],
         "x_rail_status": [],
         "headers": []
       },
@@ -3006,9 +2951,7 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "eyJleHAiOiAxLCAiYWdlbnRfaWQiOiAiNWM4ZjFlNDItMDAwMC00MDAwLTgwMDAtMDAwMDAwMDBhOWU3In0"
-        ],
+        "x_rail": ["eyJleHAiOiAxLCAiYWdlbnRfaWQiOiAiNWM4ZjFlNDItMDAwMC00MDAwLTgwMDAtMDAwMDAwMDBhOWU3In0"],
         "x_rail_status": [],
         "headers": []
       },
@@ -3084,9 +3027,7 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
         "headers": []
       },
@@ -3265,10 +3206,7 @@
         "status": null,
         "refusal_body": null,
         "report": null,
-        "python_logged": [
-          "would deny ",
-          "(ticket absent, ticket_fallback=block) — this mode enforces nothing"
-        ]
+        "python_logged": ["would deny ", "(ticket absent, ticket_fallback=block) — this mode enforces nothing"]
       }
     },
     {
@@ -3419,9 +3357,7 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
         "headers": []
       },
@@ -3464,16 +3400,9 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
-        "headers": [
-          [
-            "X-Tenant",
-            "acme"
-          ]
-        ]
+        "headers": [["X-Tenant", "acme"]]
       },
       "expect": {
         "status": 403,
@@ -3521,16 +3450,9 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
-        "headers": [
-          [
-            "x-tenant",
-            "other"
-          ]
-        ]
+        "headers": [["x-tenant", "other"]]
       },
       "expect": {
         "status": null,
@@ -3571,9 +3493,7 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
         "headers": []
       },
@@ -3616,19 +3536,11 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
         "headers": [
-          [
-            "X-Tenant",
-            "acme"
-          ],
-          [
-            "x-tenant",
-            "acme"
-          ]
+          ["X-Tenant", "acme"],
+          ["x-tenant", "acme"]
         ]
       },
       "expect": {
@@ -3688,16 +3600,9 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
-        "headers": [
-          [
-            "x-tenant",
-            "acme"
-          ]
-        ]
+        "headers": [["x-tenant", "acme"]]
       },
       "expect": {
         "status": null,
@@ -3749,19 +3654,11 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
         "headers": [
-          [
-            "x-tenant",
-            "acme"
-          ],
-          [
-            "x-tenant",
-            "acme"
-          ]
+          ["x-tenant", "acme"],
+          ["x-tenant", "acme"]
         ]
       },
       "expect": {
@@ -3814,16 +3711,9 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
-        "headers": [
-          [
-            "x-tenant",
-            "evil"
-          ]
-        ]
+        "headers": [["x-tenant", "evil"]]
       },
       "expect": {
         "status": 403,
@@ -3882,9 +3772,7 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
         "headers": []
       },
@@ -3945,19 +3833,11 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
         "headers": [
-          [
-            "x-tenant",
-            "evil"
-          ],
-          [
-            "x-tenant",
-            "evil"
-          ]
+          ["x-tenant", "evil"],
+          ["x-tenant", "evil"]
         ]
       },
       "expect": {
@@ -4017,19 +3897,11 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
         "headers": [
-          [
-            "x-tenant",
-            "acme"
-          ],
-          [
-            "x-tenant",
-            "evil"
-          ]
+          ["x-tenant", "acme"],
+          ["x-tenant", "evil"]
         ]
       },
       "expect": {
@@ -4089,16 +3961,9 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
-        "headers": [
-          [
-            "x-tenant",
-            "acme, evil"
-          ]
-        ]
+        "headers": [["x-tenant", "acme, evil"]]
       },
       "expect": {
         "status": 403,
@@ -4146,16 +4011,9 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
-        "headers": [
-          [
-            "User-Agent",
-            "sqlmap/1.7"
-          ]
-        ]
+        "headers": [["User-Agent", "sqlmap/1.7"]]
       },
       "expect": {
         "status": 403,
@@ -4203,16 +4061,9 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
-        "headers": [
-          [
-            "User-Agent",
-            "sqlmap/1.7, x"
-          ]
-        ]
+        "headers": [["User-Agent", "sqlmap/1.7, x"]]
       },
       "expect": {
         "status": 403,
@@ -4260,16 +4111,9 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
-        ],
+        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
         "x_rail_status": [],
-        "headers": [
-          [
-            "User-Agent",
-            "Mozilla/5.0 (KHTML, like Gecko) Chrome/129.0"
-          ]
-        ]
+        "headers": [["User-Agent", "Mozilla/5.0 (KHTML, like Gecko) Chrome/129.0"]]
       },
       "expect": {
         "status": null,
