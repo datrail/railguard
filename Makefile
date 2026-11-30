@@ -26,7 +26,7 @@ PRETTIER = npx --yes prettier@3.6.2
 fmt-md:
 	$(PRETTIER) --write "**/*.md"
 
-# Prettier keeps keys in order and number and escape literals as written.
+# Prettier keeps keys in order, strings as written, and each number's value and integer-or-double spelling.
 fmt-vectors:
 	$(PRETTIER) --write "vectors/**/*.json"
 

@@ -46,7 +46,7 @@
     },
     {
       "id": "reads-an-integer-past-u64-as-a-double",
-      "condition": { "path": "ticket.posture.overall.score", "op": "lt", "value": 18446744073709551616 },
+      "condition": {"path": "ticket.posture.overall.score", "op": "lt", "value": 18446744073709551616},
       "use": "gateway_policy",
       "expect": {
         "reading": "valid",
@@ -129,7 +129,7 @@
     },
     {
       "id": "unreadable-an-exponent-past-a-double",
-      "condition": { "path": "ticket.posture.overall.score", "op": "lt", "value": 1e400 },
+      "condition": {"path": "ticket.posture.overall.score", "op": "lt", "value": 1e400},
       "use": "gateway_policy",
       "expect": {
         "reading": "invalid",
@@ -594,7 +594,7 @@
     },
     {
       "id": "unreadable-a-lone-surrogate",
-      "condition": { "path": "ticket.sandbox_type", "op": "eq", "value": "\ud800" },
+      "condition": {"path": "ticket.sandbox_type", "op": "eq", "value": "\ud800"},
       "use": "gateway_policy",
       "expect": {
         "reading": "invalid",

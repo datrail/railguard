@@ -56,11 +56,11 @@ Each host's README has its own flow: [rail-apigee](crates/rail-apigee/README.md#
 ## Development
 
 ```sh
-make lint      # rustfmt and clippy
-make test      # the Rust tests
-make test-py   # builds the datrail-model wheel and runs its tests; needs uv
-make check     # all three, plus the Python lint
-make fmt-md    # formats the markdown with Prettier; make lint-md checks it; needs npx
+make lint         # rustfmt and clippy
+make test         # the Rust tests
+make test-py      # builds the datrail-model wheel and runs its tests; needs uv
+make check        # all three, plus the Python lint
+make fmt-md       # formats the markdown with Prettier; make lint-md checks it; needs npx
 make fmt-vectors  # formats the conformance vectors with Prettier; make lint-vectors checks it; needs npx
 ```
 
