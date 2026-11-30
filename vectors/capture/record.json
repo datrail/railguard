@@ -176,7 +176,7 @@
       "expect": {
         "context_keys": {
           "k": {
-            "found": "not_a_string"
+            "found": "not_text"
           }
         },
         "measures": {}
@@ -256,7 +256,7 @@
       "expect": {
         "context_keys": {
           "k": {
-            "found": "not_a_string"
+            "found": "not_text"
           }
         },
         "measures": {}
@@ -293,6 +293,7 @@
     },
     {
       "id": "key-body-false",
+      "note": "A bool as the body writes it.",
       "environment": "capture-sample",
       "record": {
         "context_keys": [
@@ -307,7 +308,9 @@
       "expect": {
         "context_keys": {
           "k": {
-            "found": "not_a_string"
+            "found": {
+              "string": "false"
+            }
           }
         },
         "measures": {}
@@ -344,6 +347,7 @@
     },
     {
       "id": "key-body-number",
+      "note": "A number as the body writes it.",
       "environment": "capture-sample",
       "record": {
         "context_keys": [
@@ -358,7 +362,9 @@
       "expect": {
         "context_keys": {
           "k": {
-            "found": "not_a_string"
+            "found": {
+              "string": "12"
+            }
           }
         },
         "measures": {}
@@ -576,6 +582,31 @@
       }
     },
     {
+      "id": "key-body-number-as-written",
+      "note": "Its text, not the number it reads as.",
+      "environment": "capture-body-written-forms",
+      "record": {
+        "context_keys": [
+          {
+            "name": "k",
+            "path": ["request", "body", "price"],
+            "field_type": "unknown"
+          }
+        ],
+        "measures": []
+      },
+      "expect": {
+        "context_keys": {
+          "k": {
+            "found": {
+              "string": "12.50"
+            }
+          }
+        },
+        "measures": {}
+      }
+    },
+    {
       "id": "key-body-whole",
       "environment": "capture-sample",
       "record": {
@@ -591,7 +622,7 @@
       "expect": {
         "context_keys": {
           "k": {
-            "found": "not_a_string"
+            "found": "not_text"
           }
         },
         "measures": {}
@@ -1379,7 +1410,7 @@
       }
     },
     {
-      "id": "key-hashed-not-a-string",
+      "id": "key-hashed-not-text",
       "environment": "capture-body-strings",
       "record": {
         "context_keys": [
@@ -1395,7 +1426,7 @@
       "expect": {
         "context_keys": {
           "k": {
-            "found": "not_a_string"
+            "found": "not_text"
           }
         },
         "measures": {}
@@ -2378,7 +2409,9 @@
       "expect": {
         "context_keys": {
           "k": {
-            "found": "not_a_string"
+            "found": {
+              "string": "0"
+            }
           }
         },
         "measures": {}
@@ -2517,7 +2550,9 @@
       "expect": {
         "context_keys": {
           "k": {
-            "found": "not_a_string"
+            "found": {
+              "string": "0"
+            }
           },
           "j": {
             "refused": "budget_exceeded"

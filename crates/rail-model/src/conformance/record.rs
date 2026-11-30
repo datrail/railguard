@@ -98,6 +98,6 @@ fn encode_kept(value: &KeptValue) -> Value {
         KeptValue::Replaced(Replacement::KeyShape) => json!({"replaced": "key_shape"}),
         KeptValue::Replaced(Replacement::PastLongest) => json!({"replaced": "past_longest"}),
         KeptValue::Marker(marker) => json!({"marker": encode_marker(*marker)}),
-        KeptValue::NotAString => json!("not_a_string"),
+        KeptValue::NotText => json!("not_text"),
     }
 }

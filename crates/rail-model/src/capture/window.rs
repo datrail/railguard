@@ -12,17 +12,14 @@ use super::call::{
 };
 use super::compile::CompiledPlan;
 use super::document::{
-    BodyUnreadCounts, CallRecord, Captured, Document, HostTotal, Step, Truncated,
+    BodyUnreadCounts, CallRecord, Captured, Document, HostTotal, KeyValue, Loss, Step, Truncated,
 };
 use super::plan::{OVERFLOW_ID, Record};
 use crate::body::{Unparsed, Unread};
 use crate::condition::BodyUnread;
-use crate::redaction::REDACTED;
 use crate::request::ObservedRequest;
+use crate::request_line::Marker;
 use crate::timestamp::Timestamp;
-
-// What a value that can't be told is written as.
-const AMBIGUOUS: &str = "[ambiguous]";
 
 // The host totalled for a host first seen past the group ceiling, or past as many hosts as groups.
 const OVERFLOW: &str = "[overflow]";
@@ -82,7 +79,7 @@ pub struct Window {
 #[derive(Debug, PartialEq, Eq, Hash)]
 struct GroupKey {
     record_id: String,
-    values: Vec<Option<String>>,
+    values: Vec<KeyValue>,
 }
 
 // What a record writes of one call, and what its keys and its measures lost.
@@ -289,7 +286,7 @@ impl Window {
     fn push_record(
         &mut self,
         key: GroupKey,
-        context_keys: IndexMap<String, Option<String>>,
+        context_keys: IndexMap<String, KeyValue>,
         field_types: IndexMap<String, String>,
         spec: &Record,
     ) -> usize {
@@ -400,7 +397,7 @@ fn body_unread_reason(taken: &Taken) -> Option<BodyUnreadReason> {
 }
 
 // Its context keys' values, and its measures with what they lost.
-fn write(spec: &Record, record: &RecordReading) -> (Vec<Option<String>>, Written) {
+fn write(spec: &Record, record: &RecordReading) -> (Vec<KeyValue>, Written) {
     debug_assert_eq!(spec.context_keys.len(), record.context_keys.len());
     let mut written = Written::default();
     let lost = &mut written.keys_lost;
@@ -439,29 +436,45 @@ fn add_up<T>(paths: &[PathReading<T>], number: impl Fn(&T) -> u64, lost: &mut Lo
         .sum()
 }
 
-// A value found, kept, hashed, replaced or its path's marker; `null` for nothing found or a value a
-// key doesn't keep, counted as unresolved unless the catch-all's.
-fn write_value(reading: &PathReading<KeptValue>, lost: &mut Lost) -> Option<String> {
-    match reading {
-        PathReading::Found(KeptValue::String(text) | KeptValue::Hashed(text)) => Some(text.clone()),
+// A value found, kept or hashed; `null` for nothing found; else why it's lost. Nothing found, or a
+// value a key doesn't keep, counts as unresolved unless the catch-all's.
+fn write_value(reading: &PathReading<KeptValue>, lost: &mut Lost) -> KeyValue {
+    let loss = match reading {
+        PathReading::Found(KeptValue::String(text) | KeptValue::Hashed(text)) => {
+            return KeyValue::Text(text.clone());
+        }
         PathReading::Found(KeptValue::Replaced(_)) => {
             lost.values_replaced += 1;
-            Some(REDACTED.to_owned())
+            Loss::Replaced
         }
         PathReading::Found(KeptValue::Marker(marker)) => {
             lost.values_replaced += u64::from(marker.is_replacement());
-            Some(marker.as_str().to_owned())
+            match marker {
+                Marker::UnparseableHost | Marker::HostPastLongest => Loss::Unparseable,
+                Marker::OtherMethod => Loss::Other,
+                Marker::RedactedSegment => Loss::Redacted,
+            }
         }
         PathReading::Ambiguous => {
             lost.ambiguous = true;
-            Some(AMBIGUOUS.to_owned())
+            Loss::Ambiguous
         }
-        PathReading::Found(KeptValue::NotAString)
-        | PathReading::Absent
-        | PathReading::BodyUnread(_)
-        | PathReading::Refused(_) => {
+        PathReading::Absent => {
             lost.path_unresolved = true;
-            None
+            return KeyValue::Nothing;
         }
-    }
+        PathReading::Found(KeptValue::NotText) => {
+            lost.path_unresolved = true;
+            Loss::NotText
+        }
+        PathReading::BodyUnread(_) => {
+            lost.path_unresolved = true;
+            Loss::BodyUnread
+        }
+        PathReading::Refused(_) => {
+            lost.path_unresolved = true;
+            Loss::Budget
+        }
+    };
+    KeyValue::Lost { lost: loss }
 }

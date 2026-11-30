@@ -92,15 +92,16 @@ pub enum PathReading<T> {
 /// A context key's value found.
 #[derive(Debug, PartialEq)]
 pub enum KeptValue {
+    /// A string, or a number or a bool as the body writes it.
     String(String),
-    /// A string too, its SHA-256 kept, as 64 lower-case hex digits.
+    /// That text's SHA-256, as 64 lower-case hex digits.
     Hashed(String),
-    /// A string too, not kept.
+    /// That text, not kept.
     Replaced(Replacement),
     /// A marker its path reads in the value's place, kept as it is, never hashed.
     Marker(Marker),
-    /// Anything else, which a context key doesn't keep.
-    NotAString,
+    /// A list or an object, which a context key doesn't keep.
+    NotText,
 }
 
 /// Why a string found isn't kept.
@@ -246,35 +247,39 @@ fn read_key(
     environment: &Environment,
     budget: &mut Budget,
 ) -> PathReading<KeptValue> {
-    let lookup = match resolve_path(path, environment, budget) {
-        Ok((lookup, _)) => lookup,
+    let (lookup, node) = match resolve_path(path, environment, budget) {
+        Ok(found) => found,
         Err(refusal) => return PathReading::Refused(refusal),
     };
-    match lookup {
-        Lookup::String(text) => PathReading::Found(match function {
-            // Within DNS's longest name already, and written as the hosts' totals write it.
-            KeyFunction::None if matches!(path, Path::Request(RequestPath::Host)) => {
-                KeptValue::String(text.into_owned())
-            }
-            KeyFunction::None => keep(&text),
-            // Its bounds are on what leaves, and a hash leaves none of the string.
-            KeyFunction::Sha256 => KeptValue::Hashed(hash(&text)),
-        }),
+    let text = match (lookup, node) {
+        (Lookup::String(text), _) => text,
+        // A number or a bool as the body writes it, so a numeric id is kept.
+        (Lookup::Number(_) | Lookup::Bool(_), Some(node)) => String::from_utf8_lossy(node.raw()),
         // A parameter sent several times: which one a server reads differs.
-        Lookup::List(_)
+        (Lookup::List(_), _)
             if matches!(path, Path::Request(RequestPath::Query { index: None, .. })) =>
         {
-            PathReading::Ambiguous
+            return PathReading::Ambiguous;
         }
-        Lookup::Number(_) | Lookup::Bool(_) | Lookup::List(_) | Lookup::Object => {
-            PathReading::Found(KeptValue::NotAString)
+        // A number or a bool is only ever the body's.
+        (Lookup::Number(_) | Lookup::Bool(_) | Lookup::List(_) | Lookup::Object, _) => {
+            return PathReading::Found(KeptValue::NotText);
         }
         // Kept so the loss still reads as one.
-        Lookup::Marker(marker) => PathReading::Found(KeptValue::Marker(marker)),
-        Lookup::Absent => PathReading::Absent,
-        Lookup::Ambiguous => PathReading::Ambiguous,
-        Lookup::BodyUnread(why) => PathReading::BodyUnread(why),
-    }
+        (Lookup::Marker(marker), _) => return PathReading::Found(KeptValue::Marker(marker)),
+        (Lookup::Absent, _) => return PathReading::Absent,
+        (Lookup::Ambiguous, _) => return PathReading::Ambiguous,
+        (Lookup::BodyUnread(why), _) => return PathReading::BodyUnread(why),
+    };
+    PathReading::Found(match function {
+        // Within DNS's longest name already, and written as the hosts' totals write it.
+        KeyFunction::None if matches!(path, Path::Request(RequestPath::Host)) => {
+            KeptValue::String(text.into_owned())
+        }
+        KeyFunction::None => keep(&text),
+        // Its bounds are on what leaves, and a hash leaves none of the string.
+        KeyFunction::Sha256 => KeptValue::Hashed(hash(&text)),
+    })
 }
 
 // Any value but a JSON `null`: a parameter sent several times is set, whichever a server reads.
