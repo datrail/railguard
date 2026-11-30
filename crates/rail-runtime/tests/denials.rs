@@ -1,6 +1,8 @@
 use rail_model::condition::Refusal;
 use rail_model::endpoint::Endpoint;
-use rail_model::policy::{ChainOutcome, Decision, FallbackDenial, Outcome, TicketState};
+use rail_model::policy::{
+    ChainOutcome, Decision, FallbackDenial, JudgingEnd, Outcome, TicketState,
+};
 use rail_runtime::{Denial, DenialSink, DeniedBy, PostBody, RailCenterDenials};
 use reqwest::StatusCode;
 use serde_json::{Value, json};
@@ -143,8 +145,8 @@ async fn a_claimed_status_is_reported_apart_made_safe_to_show() {
     assert_eq!(report["metadata"]["x-rail-status"], "absent");
 }
 
-fn chain(decision: Decision) -> Option<ChainOutcome> {
-    Some(ChainOutcome {
+fn chain(decision: Decision) -> JudgingEnd {
+    JudgingEnd::Walked(ChainOutcome {
         decision,
         alerts: Vec::new(),
     })
@@ -156,27 +158,24 @@ fn what_denied_is_the_first_fallback_else_the_policy_and_never_a_refusal() {
         (
             Outcome {
                 fallback_denials: vec![FallbackDenial::Ticket, FallbackDenial::Binding],
-                chain: chain(Decision::Denied(POLICY)),
-                past_budget: false,
+                end: chain(Decision::Denied(POLICY)),
             },
             Some(DeniedBy::Fallback(FallbackDenial::Ticket)),
         ),
         (
             Outcome {
                 fallback_denials: Vec::new(),
-                chain: chain(Decision::Denied(POLICY)),
-                past_budget: false,
+                end: chain(Decision::Denied(POLICY)),
             },
             Some(DeniedBy::Policy(POLICY)),
         ),
         (
             Outcome {
                 fallback_denials: Vec::new(),
-                chain: chain(Decision::Refused {
+                end: chain(Decision::Refused {
                     policy: POLICY,
                     refusal: Refusal::BudgetExceeded,
                 }),
-                past_budget: false,
             },
             None,
         ),

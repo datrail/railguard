@@ -54,12 +54,29 @@ pub struct Outcome {
     /// The fallbacks that deny the call, ticket first. At `enforce` the first one ends the
     /// judgement, so there's at most one.
     pub fallback_denials: Vec<FallbackDenial>,
-    /// What the policies concluded, or `None`: at `enforce` after a fallback denied, or in either
-    /// mode past the budget.
-    pub chain: Option<ChainOutcome>,
+    pub end: JudgingEnd,
+}
+
+impl Outcome {
+    /// What the policies concluded, if they were walked.
+    pub fn chain(&self) -> Option<&ChainOutcome> {
+        match &self.end {
+            JudgingEnd::Walked(chain) => Some(chain),
+            JudgingEnd::StoppedByFallback | JudgingEnd::PastBudget => None,
+        }
+    }
+}
+
+/// How judging a call ended.
+#[derive(Debug, PartialEq)]
+pub enum JudgingEnd {
+    /// The policies were walked, to this conclusion.
+    Walked(ChainOutcome),
+    /// At `enforce`, a fallback denied the call before the walk.
+    StoppedByFallback,
     /// What it read passed the byte budget, its body's tree (after any ticket fallback) or its
-    /// headers (in the walk): the call can't be judged.
-    pub past_budget: bool,
+    /// headers (in the walk), in either mode: the call can't be judged.
+    PastBudget,
 }
 
 /// A fallback that denies a call. No policy is named.
@@ -175,12 +192,12 @@ pub fn judge_traced(
     if !usable && bundle.ticket_fallback == Fallback::Block {
         fallback_denials.push(FallbackDenial::Ticket);
         if enforcing {
-            return without_chain(fallback_denials, false);
+            return ended(fallback_denials, JudgingEnd::StoppedByFallback);
         }
     }
     // Before its endpoint, which would read a tree past the budget as an unrecognised one.
     if environment.is_tree_past_budget() {
-        return without_chain(fallback_denials, true);
+        return ended(fallback_denials, JudgingEnd::PastBudget);
     }
     // A message naming no tool by design isn't an unbound endpoint: it faces the whole chain.
     // None, for a session message or an unread body, neither ever judged: unbound.
@@ -195,7 +212,7 @@ pub fn judge_traced(
     if unbound && bundle.binding_fallback == Fallback::Block {
         fallback_denials.push(FallbackDenial::Binding);
         if enforcing {
-            return without_chain(fallback_denials, false);
+            return ended(fallback_denials, JudgingEnd::StoppedByFallback);
         }
     }
     let chain = match narrowed {
@@ -212,20 +229,15 @@ pub fn judge_traced(
         ..
     } = chain.decision
     {
-        return without_chain(fallback_denials, true);
+        return ended(fallback_denials, JudgingEnd::PastBudget);
     }
-    Outcome {
-        fallback_denials,
-        chain: Some(chain),
-        past_budget: false,
-    }
+    ended(fallback_denials, JudgingEnd::Walked(chain))
 }
 
-fn without_chain(fallback_denials: Vec<FallbackDenial>, past_budget: bool) -> Outcome {
+fn ended(fallback_denials: Vec<FallbackDenial>, end: JudgingEnd) -> Outcome {
     Outcome {
         fallback_denials,
-        chain: None,
-        past_budget,
+        end,
     }
 }
 

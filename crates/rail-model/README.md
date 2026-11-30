@@ -22,8 +22,9 @@ By module:
 - **`policy`:**
   - **`parse_bundle`** reads a policy bundle, refusing one it can't use with why;
   - **`compile_bundle`** makes it a `CompiledBundle`, ready to judge with;
-  - **`judge`** judges one call against a `CompiledBundle`, its `Outcome` telling a call whose body's tree (after any
-    ticket fallback) or headers passed the byte budget;
+  - **`judge`** judges one call against a `CompiledBundle`, its `Outcome` telling how judging ended (`JudgingEnd`): the
+    policies walked, a fallback denying at `enforce`, or the body's tree (after any ticket fallback) or headers past the
+    byte budget;
   - **`judge_traced`** also hands a `Tracer` each policy evaluated;
   - **`parse_ticket`** reads an `x-rail` value: base64, or a signed JWT checked against a `SignedTicketConfig`'s keys,
     issuer and audience;

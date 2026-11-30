@@ -16,8 +16,8 @@ mod _native {
     };
     use rail_model::endpoint::Endpoint;
     use rail_model::policy::{
-        Decision, EnforcementMode, FallbackDenial, JudgingMode, SignedTicketConfig, TicketState,
-        Tracer, judge_traced, parse_bundle, parse_ticket,
+        Decision, EnforcementMode, FallbackDenial, JudgingEnd, JudgingMode, SignedTicketConfig,
+        TicketState, Tracer, judge_traced, parse_bundle, parse_ticket,
     };
     use rail_model::request::Headers;
     use rail_model::sanitize::sanitize;
@@ -103,7 +103,10 @@ mod _native {
                 SampleResult::Judged {
                     mode,
                     fallback_denials: outcome.fallback_denials,
-                    chain: outcome.chain.map(ChainOutcome::from),
+                    chain: match outcome.end {
+                        JudgingEnd::Walked(chain) => Some(chain.into()),
+                        JudgingEnd::StoppedByFallback | JudgingEnd::PastBudget => None,
+                    },
                     trace: recorder.0,
                 }
             }

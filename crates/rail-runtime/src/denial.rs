@@ -72,7 +72,7 @@ impl DeniedBy {
         if let Some(&fallback) = outcome.fallback_denials.first() {
             return Some(Self::Fallback(fallback));
         }
-        match outcome.chain.as_ref()?.decision {
+        match outcome.chain()?.decision {
             Decision::Denied(policy) => Some(Self::Policy(policy)),
             Decision::Allowed | Decision::Refused { .. } => None,
         }
