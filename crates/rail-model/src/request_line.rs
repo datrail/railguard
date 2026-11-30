@@ -35,8 +35,8 @@ pub struct RequestLine {
 }
 
 /// How a call's host was read.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum HostReading {
+#[derive(Debug)]
+pub(crate) enum HostReading {
     /// Spelled as `parse_authority` spells it.
     Read(String),
     /// An authority `parse_authority` refuses, or one that isn't UTF-8: `[unparseable]`.
@@ -62,7 +62,7 @@ pub enum Unmatchable {
 
 /// How a call's method was read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum MethodReading {
+enum MethodReading {
     /// One of the nine standard methods, as sent.
     Standard(&'static str),
     /// Any other, so a custom method can't carry data: `[other]`.
@@ -70,7 +70,7 @@ pub(crate) enum MethodReading {
 }
 
 impl MethodReading {
-    pub(crate) fn as_str(&self) -> &'static str {
+    fn as_str(&self) -> &'static str {
         match self {
             Self::Standard(method) => method,
             Self::Other => OTHER_METHOD,
@@ -149,7 +149,8 @@ impl RequestLine {
     }
 
     /// Whether `host` is the name, or `[unparseable]` and why.
-    pub fn host_reading(&self) -> &HostReading {
+    #[cfg(feature = "conformance")]
+    pub(crate) fn host_reading(&self) -> &HostReading {
         &self.host
     }
 

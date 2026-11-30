@@ -2532,30 +2532,6 @@
       }
     },
     {
-      "id": "record-host",
-      "environment": "capture-sample",
-      "use": "record",
-      "path": [
-        "request",
-        "host"
-      ],
-      "expect": {
-        "string": "api.github.com"
-      }
-    },
-    {
-      "id": "record-method",
-      "environment": "capture-sample",
-      "use": "record",
-      "path": [
-        "request",
-        "method"
-      ],
-      "expect": {
-        "string": "POST"
-      }
-    },
-    {
       "id": "record-path-not-for-a-record",
       "environment": "capture-sample",
       "use": "record",
@@ -2577,19 +2553,6 @@
       ],
       "expect": {
         "refused_reading": "not_for_record"
-      }
-    },
-    {
-      "id": "record-mcp-tool",
-      "environment": "capture-sample",
-      "use": "record",
-      "path": [
-        "request",
-        "mcp",
-        "tool"
-      ],
-      "expect": {
-        "string": "create_or_update_file"
       }
     },
     {

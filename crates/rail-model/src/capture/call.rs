@@ -257,10 +257,8 @@ fn read_key(
     }
     match lookup {
         Lookup::String(text) => PathReading::Found(match function {
-            // Bounded by their paths already, and written as the hosts' totals write them.
-            KeyFunction::None
-                if matches!(path, Path::Request(RequestPath::Host | RequestPath::Method)) =>
-            {
+            // Within DNS's longest name already, and written as the hosts' totals write it.
+            KeyFunction::None if matches!(path, Path::Request(RequestPath::Host)) => {
                 KeptValue::String(text.into_owned())
             }
             KeyFunction::None => keep(&text),

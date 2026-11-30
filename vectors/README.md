@@ -91,8 +91,8 @@ a Rust test's.
   - `one-entry` is the plan layers 6 and 7 write their `match` or `record` into;
   - `matching`, layer 8's, two MCP tools on one host and an HTTP operation on another, their records without measures;
   - `worked-example` is the capture design's (railxia/docs' `design/2026-11-10-rc-dg-capture-plan/design.md` at
-    `95b5c7b`, its section 2) with its measures, and its catch-all's keys (each a name and a path, `path_prefix` a
-    `segment` key on `request.redacted_path`'s first segment), as this reader reads them;
+    `95b5c7b`, its section 2) with its measures, and its catch-all's keys (each a name and a path; the design's
+    `path_prefix` a key named `segment` on `request.redacted_path`'s first segment), as this reader reads them;
   - `two-groups` is `worked-example` with a smaller budget;
   - `sixty-seconds` and `five-minutes` are `worked-example` with another window and their own `plan_version`s, 1 and 2,
     by which layer 10 tells their windows apart.

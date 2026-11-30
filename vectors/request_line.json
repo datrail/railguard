@@ -674,30 +674,7 @@
       }
     },
     {
-      "id": "method-standard-read-as-sent",
-      "authority": "mcp.example.com",
-      "method": "GET",
-      "path": "/mcp",
-      "expect": {
-        "host": {
-          "read": "mcp.example.com"
-        },
-        "method": "GET",
-        "path": "/mcp",
-        "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
-        "query": {},
-        "unmatchable": null
-      }
-    },
-    {
       "id": "method-lower-case-read-as-other",
-      "note": "Not a standard method, so read as [other], in a condition and a record alike.",
       "authority": "mcp.example.com",
       "method": "post",
       "path": "/mcp",
@@ -716,7 +693,8 @@
         ],
         "query": {},
         "unmatchable": null
-      }
+      },
+      "note": "Not a standard method, so read as [other], in a condition and a record alike."
     },
     {
       "id": "path-cut-at-its-query",

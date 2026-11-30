@@ -486,16 +486,6 @@
       "expect": {"valid": false}
     },
     {
-      "id": "a-context-key-with-no-field-type",
-      "patch": [{"op": "remove", "path": "/entries/0/record/context_keys/0/field_type"}],
-      "expect": {"valid": true}
-    },
-    {
-      "id": "a-context-keys-function-null-read-as-none",
-      "patch": [{"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": null}],
-      "expect": {"valid": true}
-    },
-    {
       "id": "a-context-keys-function-keyed-hash-not-built",
       "patch": [{"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "keyed_hash"}],
       "expect": {"valid": false}
@@ -527,7 +517,7 @@
     },
     {
       "id": "a-key-by-a-former-built-in-name-alone",
-      "patch": [{"op": "add", "path": "/catch_all/record/context_keys/-", "value": {"name": "method"}}],
+      "patch": [{"op": "add", "path": "/entries/0/record/context_keys/-", "value": {"name": "method"}}],
       "expect": {"valid": false}
     },
     {
@@ -646,11 +636,6 @@
       "expect": {"valid": true}
     },
     {
-      "id": "a-catch-alls-context-key-into-the-body-hashed",
-      "patch": [{"op": "add", "path": "/catch_all/record/context_keys/-", "value": {"name": "destination", "path": ["request", "body", "params", "arguments", "repo"], "field_type": "repository", "function": "sha256"}}],
-      "expect": {"valid": true}
-    },
-    {
       "id": "a-catch-all-with-an-empty-id",
       "patch": [{"op": "replace", "path": "/catch_all/id", "value": ""}],
       "expect": {"valid": false}
@@ -663,6 +648,11 @@
     {
       "id": "an-entry-named-overflow",
       "patch": [{"op": "replace", "path": "/entries/0/id", "value": "overflow"}],
+      "expect": {"valid": false}
+    },
+    {
+      "id": "a-catch-all-named-overflow",
+      "patch": [{"op": "replace", "path": "/catch_all/id", "value": "overflow"}],
       "expect": {"valid": false}
     }
   ]

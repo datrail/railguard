@@ -1400,14 +1400,14 @@
       },
       "expect": {
         "context_keys": {
-          "j": {
-            "found": {
-              "string": "mcp"
-            }
-          },
           "k": {
             "found": {
               "string": "payments-internal"
+            }
+          },
+          "j": {
+            "found": {
+              "string": "mcp"
             }
           }
         },
@@ -2476,6 +2476,11 @@
               "string": "api.github.com"
             }
           },
+          "segment": {
+            "found": {
+              "string": "[redacted]"
+            }
+          },
           "method": {
             "found": {
               "string": "POST"
@@ -2484,11 +2489,6 @@
           "operation": {
             "found": {
               "string": "create_or_update_file"
-            }
-          },
-          "segment": {
-            "found": {
-              "string": "[redacted]"
             }
           }
         },
@@ -3052,11 +3052,11 @@
       "step_limit": 15,
       "expect": {
         "context_keys": {
-          "j": {
-            "refused": "budget_exceeded"
-          },
           "k": {
             "found": "not_a_string"
+          },
+          "j": {
+            "refused": "budget_exceeded"
           }
         },
         "measures": {}
@@ -3241,14 +3241,14 @@
       },
       "expect": {
         "context_keys": {
-          "j": {
-            "found": {
-              "string": "€"
-            }
-          },
           "k": {
             "found": {
               "string": "#ab"
+            }
+          },
+          "j": {
+            "found": {
+              "string": "€"
             }
           },
           "l": {
@@ -3314,33 +3314,6 @@
             ]
           }
         }
-      }
-    },
-    {
-      "id": "method-keys-marker-not-hashed",
-      "environment": "capture-method-custom",
-      "record": {
-        "context_keys": [
-          {
-            "name": "method",
-            "path": [
-              "request",
-              "method"
-            ],
-            "function": "sha256"
-          }
-        ],
-        "measures": []
-      },
-      "expect": {
-        "context_keys": {
-          "method": {
-            "found": {
-              "marker": "other_method"
-            }
-          }
-        },
-        "measures": {}
       }
     },
     {

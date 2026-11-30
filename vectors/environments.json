@@ -356,18 +356,18 @@
     "capture-method-custom": {
       "for": "capture",
       "authority": "mcp.example.com",
+      "method": "PURGE",
       "path": "/mcp",
       "body": "{}",
-      "body_bytes": 2,
-      "method": "PURGE"
+      "body_bytes": 2
     },
     "capture-host-past-longest": {
       "for": "capture",
       "authority": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "method": "POST",
       "path": "/mcp",
       "body": "{}",
-      "body_bytes": 2,
-      "method": "POST"
+      "body_bytes": 2
     },
     "capture-host-key-shaped": {
       "for": "capture",

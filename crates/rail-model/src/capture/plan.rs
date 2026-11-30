@@ -25,7 +25,7 @@ const MAX_NAME_CHARS: usize = 32;
 
 // The id of the record counting, past the group ceiling, the calls that would open a new
 // catch-all group; no record of the plan's may take it.
-pub(crate) const OVERFLOW_ID: &str = "overflow";
+pub(super) const OVERFLOW_ID: &str = "overflow";
 
 /// The body of Rail Center's `GET /v1/capture-plan`.
 #[derive(Debug, Deserialize)]
