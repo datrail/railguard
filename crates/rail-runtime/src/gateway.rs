@@ -13,7 +13,7 @@ use rail_model::policy::{
 use rail_model::request::ObservedRequest;
 
 use crate::bundle_holder::HeldBundle;
-use crate::denial::{Denial, DeniedBy, ticket_state};
+use crate::denial::{Denial, DeniedBy};
 use crate::key_set::KeySet;
 use crate::xrail::{XRAIL, XRAIL_STATUS};
 
@@ -139,7 +139,7 @@ pub(crate) fn judge_call(unit: Unit, report: &dyn Fn(&Denial)) -> Answer {
     if stop.swap(true, Ordering::AcqRel) {
         return Answer::Forward;
     }
-    log_outcome(&outcome, mode, named, ticket_state(&ticket));
+    log_outcome(&outcome, mode, named, ticket.name());
     if outcome.past_budget {
         return answer_unjudged(
             unjudged_fallback(&bundle),

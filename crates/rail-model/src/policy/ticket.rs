@@ -32,6 +32,21 @@ pub enum TicketState {
     Valid(Box<Ticket>),
 }
 
+impl TicketState {
+    /// The state's name, as logs, denial reports and the binding write it.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Absent => "absent",
+            Self::Undecodable => "undecodable",
+            Self::BadSignature => "bad_signature",
+            Self::Malformed => "malformed",
+            Self::WrongAudience => "wrong_audience",
+            Self::Expired => "expired",
+            Self::Valid(_) => "valid",
+        }
+    }
+}
+
 #[derive(Debug, PartialEq)]
 pub struct Ticket {
     /// The ticket is dead at this instant, since the epoch.

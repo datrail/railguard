@@ -140,16 +140,15 @@ mod _native {
             audience: audience.as_deref(),
         };
         let state = parse_ticket(raw_ticket.unwrap_or(""), &config, now_epoch_seconds);
-        let (state, claims) = match state {
-            TicketState::Absent => ("absent", None),
-            TicketState::Undecodable => ("undecodable", None),
-            TicketState::BadSignature => ("bad_signature", None),
-            TicketState::Malformed => ("malformed", None),
-            TicketState::WrongAudience => ("wrong_audience", None),
-            TicketState::Expired => ("expired", None),
-            TicketState::Valid(ticket) => ("valid", Some(ticket.claims)),
+        let name = state.name();
+        let claims = match state {
+            TicketState::Valid(ticket) => Some(ticket.claims),
+            _ => None,
         };
-        Ok(write_json(&TicketReading { state, claims }))
+        Ok(write_json(&TicketReading {
+            state: name,
+            claims,
+        }))
     }
 
     /// Every problem with the condition, for its `use_case` (`gateway_policy` or `capture_plan`),

@@ -221,7 +221,7 @@ fn build_report(denial: &Denial, now: std::time::SystemTime) -> PostBody {
         ticket_id: ticket_id(denial.ticket),
         metadata: Metadata {
             endpoint_resolution: denial.endpoint.kind(),
-            ticket_state: ticket_state(denial.ticket),
+            ticket_state: denial.ticket.name(),
             claimed_status: denial
                 .claimed_status
                 // The caller's text, which Rail Center stores unbounded and shows on its dashboard.
@@ -249,16 +249,4 @@ fn ticket_id(ticket: &TicketState) -> Option<Uuid> {
         return None;
     };
     Uuid::parse_str(ticket.claims.get("id")?.as_str()?).ok()
-}
-
-pub(crate) fn ticket_state(ticket: &TicketState) -> &'static str {
-    match ticket {
-        TicketState::Absent => "absent",
-        TicketState::Undecodable => "undecodable",
-        TicketState::BadSignature => "bad_signature",
-        TicketState::Malformed => "malformed",
-        TicketState::WrongAudience => "wrong_audience",
-        TicketState::Expired => "expired",
-        TicketState::Valid(_) => "valid",
-    }
 }

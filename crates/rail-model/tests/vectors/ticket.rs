@@ -44,20 +44,8 @@ struct JwtVectors {
     cases: Vec<Case>,
 }
 
-fn get_state_name(state: &TicketState) -> &'static str {
-    match state {
-        TicketState::Absent => "absent",
-        TicketState::Undecodable => "undecodable",
-        TicketState::BadSignature => "bad_signature",
-        TicketState::Malformed => "malformed",
-        TicketState::WrongAudience => "wrong_audience",
-        TicketState::Expired => "expired",
-        TicketState::Valid(_) => "valid",
-    }
-}
-
 fn check_case(case: &Case, state: &TicketState) -> Option<String> {
-    let name = get_state_name(state);
+    let name = state.name();
     if name != case.state {
         return Some(format!("{}: want {}, got {name}", case.id, case.state));
     }
