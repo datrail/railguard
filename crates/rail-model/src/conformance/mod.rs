@@ -20,14 +20,16 @@ mod op;
 mod path;
 mod plans;
 mod record;
+mod redaction;
 mod request_line;
 mod value;
 mod window;
 mod windowing;
 
 /// Every file of cases the runner reads, by its path under `vectors/`.
-pub const FILES: [&str; 10] = [
+pub const FILES: [&str; 11] = [
     "request_line.json",
+    "redaction.json",
     "mcp.json",
     "condition/path.json",
     "condition/condition.json",
@@ -64,6 +66,7 @@ pub fn run_vectors(file: &str, texts: &BTreeMap<String, String>) -> Result<Vec<O
     let environments = || environment::Named::read(read("environments.json")?);
     let outcomes = match file {
         "request_line.json" => request_line::run_cases(cases),
+        "redaction.json" => redaction::run_cases(cases),
         "mcp.json" => mcp::run_cases(cases),
         "condition/path.json" => path::run_cases(cases, &environments()?),
         "condition/condition.json" => condition::run_cases(cases),
