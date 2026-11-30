@@ -93,7 +93,13 @@ pub fn decode_ticket(value: &str) -> DecodedTicket {
     if value.contains('.') {
         return decode_signed(value);
     }
-    decode_unsigned(value).map_or_else(DecodedTicket::Read, DecodedTicket::Unsigned)
+    if value.is_empty() {
+        return DecodedTicket::Read(TicketState::Absent);
+    }
+    decode_base64(value)
+        .ok_or(TicketState::Undecodable)
+        .and_then(|payload| read_claims(&payload))
+        .map_or_else(DecodedTicket::Read, DecodedTicket::Unsigned)
 }
 
 impl DecodedTicket {
@@ -122,16 +128,6 @@ pub fn parse_ticket(
     now_epoch_seconds: i64,
 ) -> TicketState {
     decode_ticket(value).verify(config, now_epoch_seconds)
-}
-
-fn decode_unsigned(value: &str) -> Result<Ticket, TicketState> {
-    if value.is_empty() {
-        return Err(TicketState::Absent);
-    }
-    let Some(payload) = decode_base64(value) else {
-        return Err(TicketState::Undecodable);
-    };
-    read_claims(&payload)
 }
 
 /// Either kind's payload: JSON, an object, with an `exp`.

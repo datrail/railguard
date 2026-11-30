@@ -4,7 +4,6 @@
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
-use std::fmt;
 
 use serde_json::Value;
 
@@ -25,6 +24,7 @@ const STANDARD_METHODS: [&str; 9] = [
 ];
 
 /// A call's host, method, path and query, as conditions and records read them under `request`.
+// No `Debug`: the unredacted path can hold a secret.
 pub(crate) struct RequestLine {
     host: Result<String, Marker>,
     method: Result<&'static str, Marker>,
@@ -201,18 +201,6 @@ impl RequestLine {
             return Some(Unmatchable::EmptySegment);
         }
         None
-    }
-}
-
-// The unredacted path can hold a secret.
-impl fmt::Debug for RequestLine {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter
-            .debug_struct("RequestLine")
-            .field("host", &self.host)
-            .field("method", &self.method)
-            .field("redacted_path", &self.redacted_path)
-            .finish_non_exhaustive()
     }
 }
 

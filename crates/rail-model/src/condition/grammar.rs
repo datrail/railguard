@@ -63,7 +63,7 @@ pub struct Predicate {
     pub op: Op,
 }
 
-/// An op and the `value` it takes, tagged on `op`; as compiled, evaluated.
+/// An op and the `value` it takes, tagged on `op`; compiled as read.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum Op {
@@ -104,7 +104,7 @@ pub enum Op {
     },
 }
 
-// Any JSON list: an item that isn't a scalar is dropped.
+// Any JSON list, as `In` keeps it.
 fn read_scalars<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<Scalar>, D::Error> {
     let items = Vec::<Value>::deserialize(deserializer)?;
     Ok(items
@@ -154,7 +154,7 @@ impl Path {
     }
 
     /// From a list's steps; `None` for a source, a field or a step this reader doesn't know.
-    pub fn from_steps(steps: &[Value]) -> Option<Self> {
+    pub(crate) fn from_steps(steps: &[Value]) -> Option<Self> {
         let (source, steps) = steps.split_first()?;
         Some(match source.as_str()? {
             "ticket" => Self::Ticket(TicketPath(

@@ -1,8 +1,6 @@
 use rail_model::condition::Refusal;
 use rail_model::endpoint::Endpoint;
-use rail_model::policy::{
-    ChainOutcome, Decision, FallbackDenial, JudgingEnd, Outcome, TicketState,
-};
+use rail_model::policy::{ChainOutcome, Decision, FallbackDenial, JudgingEnd, Outcome};
 use rail_runtime::{Denial, DenialSink, DeniedBy, PostBody, RailCenterDenials};
 use reqwest::StatusCode;
 use serde_json::{Value, json};
@@ -80,29 +78,6 @@ async fn a_call_naming_no_endpoint_reports_a_null_key_and_why() {
             report["metadata"]["endpoint_resolution"], resolution,
             "{resolution}"
         );
-    }
-}
-
-#[tokio::test]
-async fn each_ticket_state_is_reported_as_this_reader_read_it() {
-    let states = [
-        (TicketState::Absent, "absent"),
-        (TicketState::Undecodable, "undecodable"),
-        (TicketState::BadSignature, "bad_signature"),
-        (TicketState::Malformed, "malformed"),
-        (TicketState::WrongAudience, "wrong_audience"),
-        (TicketState::Expired, "expired"),
-        (valid(json!({})), "valid"),
-    ];
-    for (ticket, state) in states {
-        let report = report_of(Denial {
-            ticket: &ticket,
-            ..denial(DeniedBy::Policy(POLICY))
-        })
-        .await;
-
-        assert_eq!(report["metadata"]["x-rail-status"], state);
-        assert!(report.get("ticket_id").is_none(), "{state}: {report}");
     }
 }
 

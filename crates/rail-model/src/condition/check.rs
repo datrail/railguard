@@ -180,7 +180,7 @@ pub fn check_condition(
             )];
         }
     };
-    let Value::Object(fields) = &condition else {
+    if !condition.is_object() {
         let message = "not a JSON object".to_string();
         return vec![build_problem(
             loc![],
@@ -188,9 +188,9 @@ pub fn check_condition(
             ProblemScope::Enforcement,
             message,
         )];
-    };
+    }
     let mut problems = Vec::new();
-    let parsed = check_grammar(&condition, fields, use_case, &mut problems);
+    let parsed = check_grammar(&condition, use_case, &mut problems);
     check_authoring(
         &condition,
         parsed,
@@ -211,12 +211,11 @@ struct Parsed<'a> {
 
 /// As a reader parses and compiles a condition: the op, then the path and the operand.
 fn check_grammar<'a>(
-    condition: &Value,
-    fields: &'a Map<String, Value>,
+    condition: &'a Value,
     use_case: ConditionUse,
     problems: &mut Vec<ConditionProblem>,
 ) -> Parsed<'a> {
-    let op = fields.get("op").and_then(Value::as_str);
+    let op = condition.get("op").and_then(Value::as_str);
     let known_op = match op {
         None => {
             problems.push(build_problem(
@@ -244,7 +243,7 @@ fn check_grammar<'a>(
     } else {
         ProblemScope::Enforcement
     };
-    let path = check_path(fields.get("path"), use_case, scope, problems);
+    let path = check_path(condition.get("path"), use_case, scope, problems);
     // As a reader reads it: with the op known, only its `value` can fail.
     if let Some(op) = known_op
         && let Some(expected) = get_operand_shape(op)

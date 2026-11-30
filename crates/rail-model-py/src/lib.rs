@@ -16,8 +16,8 @@ mod _native {
     };
     use rail_model::endpoint::Endpoint;
     use rail_model::policy::{
-        Decision, EnforcementMode, FallbackDenial, JudgingEnd, JudgingMode, SignedTicketConfig,
-        TicketState, Tracer, judge_traced, parse_bundle, parse_ticket,
+        Decision, EnforcementMode, FallbackDenial, JudgingMode, SignedTicketConfig, TicketState,
+        Tracer, judge_traced, parse_bundle, parse_ticket,
     };
     use rail_model::request::Headers;
     use rail_model::sanitize::sanitize;
@@ -102,11 +102,8 @@ mod _native {
                 );
                 SampleResult::Judged {
                     mode,
+                    chain: outcome.chain().map(ChainOutcome::from),
                     fallback_denials: outcome.fallback_denials,
-                    chain: match outcome.end {
-                        JudgingEnd::Walked(chain) => Some(chain.into()),
-                        JudgingEnd::StoppedByFallback | JudgingEnd::PastBudget => None,
-                    },
                     trace: recorder.0,
                 }
             }
@@ -236,8 +233,8 @@ mod _native {
         alerts: Vec<Uuid>,
     }
 
-    impl From<rail_model::policy::ChainOutcome> for ChainOutcome {
-        fn from(chain: rail_model::policy::ChainOutcome) -> Self {
+    impl From<&rail_model::policy::ChainOutcome> for ChainOutcome {
+        fn from(chain: &rail_model::policy::ChainOutcome) -> Self {
             let (decision, policy, refusal) = match chain.decision {
                 Decision::Allowed => ("allowed", None, None),
                 Decision::Denied(policy) => ("denied", Some(policy), None),
@@ -247,7 +244,7 @@ mod _native {
                 decision,
                 policy,
                 refusal,
-                alerts: chain.alerts,
+                alerts: chain.alerts.clone(),
             }
         }
     }

@@ -54,6 +54,7 @@ pub struct Outcome {
     /// The fallbacks that deny the call, ticket first. At `enforce` the first one ends the
     /// judgement, so there's at most one.
     pub fallback_denials: Vec<FallbackDenial>,
+    /// Whether the policies were walked, and if not, why.
     pub end: JudgingEnd,
 }
 

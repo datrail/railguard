@@ -7,7 +7,8 @@ use serde_json::Value;
 
 use super::environment::Environment;
 use super::grammar::{
-    BodyPath, BodyStep, Condition, ConditionUse, Op, Path, RequestPath, Scalar, TicketPath,
+    BodyPath, BodyStep, Condition, ConditionUse, Op, Path, Predicate, RequestPath, Scalar,
+    TicketPath,
 };
 use crate::body::mcp::McpReading;
 use crate::body::tree::{self, Kind, Member, Step};
@@ -82,40 +83,31 @@ pub enum Refusal {
 
 /// A condition in the form it is evaluated in.
 #[derive(Debug)]
-pub struct CompiledCondition(Node);
+pub struct CompiledCondition(Result<Predicate, Refusal>);
 
 impl CompiledCondition {
     /// Why it's refused whatever it's evaluated in, if it is.
     pub(crate) fn refusal(&self) -> Option<Refusal> {
-        match self.0 {
-            Node::Refused(refusal) => Some(refusal),
-            Node::Test(..) => None,
-        }
+        self.0.as_ref().err().copied()
     }
 
     /// Whether it reads the body, which a reader may hold only once the request is whole.
     pub(crate) fn reads_the_body(&self) -> bool {
-        matches!(&self.0, Node::Test(Path::Request(path), _) if path.reads_the_body())
+        matches!(&self.0, Ok(Predicate { path: Path::Request(path), .. }) if path.reads_the_body())
     }
 
     /// The host every call it holds for is to, where it requires one: an `eq` on a string.
     pub(crate) fn implied_host(&self) -> Option<&str> {
         match &self.0 {
-            Node::Test(
-                Path::Request(RequestPath::Host),
-                Op::Eq {
+            Ok(Predicate {
+                path: Path::Request(RequestPath::Host),
+                op: Op::Eq {
                     value: Scalar::String(host),
                 },
-            ) => Some(host),
+            }) => Some(host),
             _ => None,
         }
     }
-}
-
-#[derive(Debug)]
-enum Node {
-    Refused(Refusal),
-    Test(Path, Op),
 }
 
 /// What a path resolves to, borrowed from the environment where it can be.
@@ -173,7 +165,7 @@ pub enum BodyUnread {
 /// `condition` as its `use_case` evaluates it: one this reader can't evaluate, or whose path
 /// that use case doesn't read, is refused with its cause.
 pub fn compile_condition(condition: &Condition, use_case: ConditionUse) -> CompiledCondition {
-    let refused = |why| CompiledCondition(Node::Refused(why));
+    let refused = |why| CompiledCondition(Err(why));
     let predicate = match condition {
         Condition::Valid(predicate) => predicate,
         Condition::Unknown(_) => return refused(Refusal::UnknownOp),
@@ -182,7 +174,7 @@ pub fn compile_condition(condition: &Condition, use_case: ConditionUse) -> Compi
     if !use_case.reads(&predicate.path) {
         return refused(Refusal::NotForUse);
     }
-    CompiledCondition(Node::Test(predicate.path.clone(), predicate.op.clone()))
+    CompiledCondition(Ok(predicate.clone()))
 }
 
 /// What evaluating a condition found.
@@ -224,15 +216,15 @@ pub fn evaluate_condition<'a>(
         resolved: None,
         verdict: Verdict::Refused(refusal),
     };
-    let (path, test) = match start(condition, budget) {
+    let (path, op) = match start(condition, budget) {
         Ok(started) => started,
         Err(refusal) => return refuse(refusal),
     };
-    let value = match resolve(path, environment, budget) {
-        Ok(value) => value,
+    let value = match resolve_path(path, environment, budget) {
+        Ok((value, _)) => value,
         Err(refusal) => return refuse(refusal),
     };
-    let verdict = apply(test, &value, budget);
+    let verdict = apply(op, &value, budget);
     Evaluation {
         resolved: Some(value),
         verdict,
@@ -248,7 +240,7 @@ pub(crate) fn apply_condition(
     budget: &mut Budget,
 ) -> Verdict {
     match start(condition, budget) {
-        Ok((_, test)) => apply(test, value, budget),
+        Ok((_, op)) => apply(op, value, budget),
         Err(refusal) => Verdict::Refused(refusal),
     }
 }
@@ -260,17 +252,9 @@ fn start<'c>(
 ) -> Result<(&'c Path, &'c Op), Refusal> {
     budget.charge(1)?;
     match &condition.0 {
-        Node::Refused(refusal) => Err(*refusal),
-        Node::Test(path, op) => Ok((path, op)),
+        Ok(predicate) => Ok((&predicate.path, &predicate.op)),
+        Err(refusal) => Err(*refusal),
     }
-}
-
-fn resolve<'a>(
-    path: &Path,
-    environment: &Environment<'a>,
-    budget: &mut Budget,
-) -> Result<Lookup<'a>, Refusal> {
-    resolve_path(path, environment, budget).map(|(lookup, _)| lookup)
 }
 
 /// What `path` resolves to, with the body's node it was read from, if it was one: a record's
@@ -458,7 +442,7 @@ fn read_node(node: tree::Node<'_>) -> Lookup<'_> {
 }
 
 // What can't be told, or isn't read, is its own verdict whatever the op. A list's items are read
-// once, so the tests see them as values; one that can't be told makes the list so.
+// once, so the ops see them as values; one that can't be told makes the list so.
 fn apply(op: &Op, value: &Lookup, budget: &mut Budget) -> Verdict {
     let mut items = None;
     match value {
