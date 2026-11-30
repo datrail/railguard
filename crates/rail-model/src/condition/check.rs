@@ -268,17 +268,11 @@ fn check_path(
     scope: ProblemScope,
     problems: &mut Vec<ConditionProblem>,
 ) -> Option<(String, Path)> {
-    let (text, source, read) = match path {
-        Some(Value::String(text)) => (
-            text.clone(),
-            text.split('.').next(),
-            Path::try_from(text.clone()).ok(),
-        ),
-        Some(steps @ Value::Array(list)) => (
-            steps.to_string(),
-            list.first().and_then(Value::as_str),
-            Path::from_steps(list),
-        ),
+    let (text, source) = match path {
+        Some(Value::String(text)) => (text.clone(), text.split('.').next()),
+        Some(steps @ Value::Array(list)) => {
+            (steps.to_string(), list.first().and_then(Value::as_str))
+        }
         _ => {
             let message = "not a string or a list".to_string();
             problems.push(build_problem(
@@ -290,11 +284,9 @@ fn check_path(
             return None;
         }
     };
-    let sources: &[&str] = match use_case {
-        ConditionUse::GatewayPolicy => &["ticket", "request"],
-        ConditionUse::CapturePlan => &["request"],
-    };
+    let sources = use_case.sources();
     let under_a_source = source.is_some_and(|source| sources.contains(&source));
+    let read = path.and_then(Path::read);
     if under_a_source && let Some(path) = read.filter(|path| use_case.reads(path)) {
         return Some((text, path));
     }

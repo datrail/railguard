@@ -144,28 +144,25 @@ pub enum Path {
     Request(RequestPath),
 }
 
-impl TryFrom<String> for Path {
-    type Error = String;
-
-    fn try_from(text: String) -> Result<Self, String> {
-        let steps: Vec<Value> = text.split('.').map(Value::from).collect();
-        Self::from_steps(&steps).ok_or_else(|| format!("path {text:?}"))
-    }
-}
-
 impl<'de> Deserialize<'de> for Path {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let spelled = Value::deserialize(deserializer)?;
-        let path = match &spelled {
-            Value::String(text) => Self::try_from(text.clone()).ok(),
-            Value::Array(steps) => Self::from_steps(steps),
-            _ => None,
-        };
-        path.ok_or_else(|| D::Error::custom(format!("path {spelled}")))
+        Self::read(&spelled).ok_or_else(|| D::Error::custom(format!("path {spelled}")))
     }
 }
 
 impl Path {
+    /// From either spelling; `None` for any other value, or a path this reader doesn't know.
+    pub(crate) fn read(spelled: &Value) -> Option<Self> {
+        match spelled {
+            Value::String(text) => {
+                Self::from_steps(&text.split('.').map(Value::from).collect::<Vec<_>>())
+            }
+            Value::Array(steps) => Self::from_steps(steps),
+            _ => None,
+        }
+    }
+
     /// From a list's steps; `None` for a source, a field or a step this reader doesn't know.
     pub fn from_steps(steps: &[Value]) -> Option<Self> {
         let (source, steps) = steps.split_first()?;
@@ -192,6 +189,14 @@ pub enum ConditionUse {
 }
 
 impl ConditionUse {
+    /// The sources its paths are under.
+    pub(crate) fn sources(self) -> &'static [&'static str] {
+        match self {
+            Self::GatewayPolicy => &["ticket", "request"],
+            Self::CapturePlan => &["request"],
+        }
+    }
+
     pub(crate) fn reads(self, path: &Path) -> bool {
         match self {
             Self::GatewayPolicy => matches!(
