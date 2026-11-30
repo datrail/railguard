@@ -61,6 +61,7 @@ make test      # the Rust tests
 make test-py   # builds the datrail-model wheel and runs its tests; needs uv
 make check     # all three, plus the Python lint
 make fmt-md    # formats the markdown with Prettier; make lint-md checks it; needs npx
+make fmt-vectors  # formats the conformance vectors with Prettier; make lint-vectors checks it; needs npx
 ```
 
 The end-to-end stacks need Docker and run separately; see [`e2e`](e2e/README.md).

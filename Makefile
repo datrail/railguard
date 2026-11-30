@@ -1,4 +1,4 @@
-.PHONY: build test test-py fmt fmt-py fmt-md lint lint-py lint-md check coverage coverage-vectors proto notices e2e-envoy-proxy-images e2e-envoy-proxy e2e-envoy-gateway-images e2e-envoy-gateway e2e-apigee-images e2e-apigee e2e-down
+.PHONY: build test test-py fmt fmt-py fmt-md fmt-vectors lint lint-py lint-md lint-vectors check coverage coverage-vectors proto notices e2e-envoy-proxy-images e2e-envoy-proxy e2e-envoy-gateway-images e2e-envoy-gateway e2e-apigee-images e2e-apigee e2e-down
 
 build:
 	cargo build --locked
@@ -26,6 +26,10 @@ PRETTIER = npx --yes prettier@3.6.2
 fmt-md:
 	$(PRETTIER) --write "**/*.md"
 
+# Prettier keeps keys in order and number and escape literals as written.
+fmt-vectors:
+	$(PRETTIER) --write "vectors/**/*.json"
+
 # rail-model alone too, so a seam outside the conformance feature shows as dead code.
 lint:
 	cargo fmt --check
@@ -40,6 +44,9 @@ lint-py:
 
 lint-md:
 	$(PRETTIER) --check "**/*.md"
+
+lint-vectors:
+	$(PRETTIER) --check "vectors/**/*.json"
 
 check: lint lint-py test test-py
 
