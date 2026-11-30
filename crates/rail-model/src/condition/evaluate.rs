@@ -369,7 +369,7 @@ fn resolve_request<'a>(
     };
     let marked = |read: Option<Result<&'a str, Marker>>| match read {
         Some(Err(marker)) => Lookup::Marker(marker),
-        Some(Ok(read)) => text(Some(read)),
+        Some(Ok(read)) => Lookup::String(Cow::Borrowed(read)),
         None => Lookup::Absent,
     };
     let lookup = match path {

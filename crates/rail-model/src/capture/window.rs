@@ -436,8 +436,8 @@ fn add_up<T>(paths: &[PathReading<T>], number: impl Fn(&T) -> u64, lost: &mut Lo
         .sum()
 }
 
-// A value found, kept or hashed; `null` for nothing found; else why it's lost. Nothing found, or a
-// value a key doesn't keep, counts as unresolved unless the catch-all's.
+// A value found, kept or hashed; `null` for nothing found; else why it's lost. Nothing found, a list
+// or an object, a body unread or the budget spent counts as unresolved unless the catch-all's.
 fn write_value(reading: &PathReading<KeptValue>, lost: &mut Lost) -> KeyValue {
     let loss = match reading {
         PathReading::Found(KeptValue::String(text) | KeptValue::Hashed(text)) => {

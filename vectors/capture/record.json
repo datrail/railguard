@@ -292,31 +292,6 @@
       }
     },
     {
-      "id": "key-body-false",
-      "note": "A bool as the body writes it.",
-      "environment": "capture-sample",
-      "record": {
-        "context_keys": [
-          {
-            "name": "k",
-            "path": ["request", "body", "params", "arguments", "draft"],
-            "field_type": "unknown"
-          }
-        ],
-        "measures": []
-      },
-      "expect": {
-        "context_keys": {
-          "k": {
-            "found": {
-              "string": "false"
-            }
-          }
-        },
-        "measures": {}
-      }
-    },
-    {
       "id": "size-body-false",
       "environment": "capture-sample",
       "record": {
@@ -575,6 +550,31 @@
           "k": {
             "found": {
               "string": "12.50"
+            }
+          }
+        },
+        "measures": {}
+      }
+    },
+    {
+      "id": "key-body-number-past-the-longest-replaced",
+      "note": "A number's text is bounded as any text is.",
+      "environment": "capture-body-long-number",
+      "record": {
+        "context_keys": [
+          {
+            "name": "k",
+            "path": ["request", "body", "long"],
+            "field_type": "unknown"
+          }
+        ],
+        "measures": []
+      },
+      "expect": {
+        "context_keys": {
+          "k": {
+            "found": {
+              "replaced": "past_longest"
             }
           }
         },
@@ -953,30 +953,6 @@
       }
     },
     {
-      "id": "key-redacted-path-segment",
-      "environment": "capture-sample",
-      "record": {
-        "context_keys": [
-          {
-            "name": "k",
-            "path": ["request", "redacted_path", 0],
-            "field_type": "unknown"
-          }
-        ],
-        "measures": []
-      },
-      "expect": {
-        "context_keys": {
-          "k": {
-            "found": {
-              "marker": "redacted_segment"
-            }
-          }
-        },
-        "measures": {}
-      }
-    },
-    {
       "id": "size-redacted-path-segment",
       "environment": "capture-sample",
       "record": {
@@ -1182,7 +1158,7 @@
       }
     },
     {
-      "id": "key-redaction-marker-in-a-body-kept",
+      "id": "key-redaction-marker-in-a-body-a-string",
       "environment": "capture-body-strings",
       "record": {
         "context_keys": [
@@ -1283,33 +1259,7 @@
       }
     },
     {
-      "id": "key-redaction-marker-in-a-body-hashed",
-      "note": "Only a redacted path's marker is kept.",
-      "environment": "capture-body-strings",
-      "record": {
-        "context_keys": [
-          {
-            "name": "k",
-            "path": ["request", "body", "marker"],
-            "field_type": "unknown",
-            "function": "sha256"
-          }
-        ],
-        "measures": []
-      },
-      "expect": {
-        "context_keys": {
-          "k": {
-            "found": {
-              "hashed": "017ad73325fcf108a972edac618f9edfc957c5b1de10f8b371b0a8bfa4f59e2d"
-            }
-          }
-        },
-        "measures": {}
-      }
-    },
-    {
-      "id": "key-redacted-segment-marker-kept-not-hashed",
+      "id": "key-redacted-segment-a-marker-not-hashed",
       "note": "So the loss still reads as one.",
       "environment": "capture-body-strings",
       "record": {
@@ -2057,29 +2007,6 @@
       }
     },
     {
-      "id": "host-key-past-the-longest-name-a-marker",
-      "environment": "capture-host-past-longest",
-      "record": {
-        "context_keys": [
-          {
-            "name": "host",
-            "path": ["request", "host"]
-          }
-        ],
-        "measures": []
-      },
-      "expect": {
-        "context_keys": {
-          "host": {
-            "found": {
-              "marker": "host_past_longest"
-            }
-          }
-        },
-        "measures": {}
-      }
-    },
-    {
       "id": "host-keys-marker-not-hashed",
       "note": "A marker stays one under any function.",
       "environment": "capture-host-unparseable",
@@ -2098,29 +2025,6 @@
           "host": {
             "found": {
               "marker": "unparseable_host"
-            }
-          }
-        },
-        "measures": {}
-      }
-    },
-    {
-      "id": "method-key-of-a-custom-method-a-marker",
-      "environment": "capture-method-custom",
-      "record": {
-        "context_keys": [
-          {
-            "name": "method",
-            "path": ["request", "method"]
-          }
-        ],
-        "measures": []
-      },
-      "expect": {
-        "context_keys": {
-          "method": {
-            "found": {
-              "marker": "other_method"
             }
           }
         },

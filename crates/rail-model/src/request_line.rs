@@ -1,5 +1,6 @@
-//! A call's request line, read once, its host, method and path spelled one way wherever they're
-//! read, by a condition or a record alike, its path's segments and its query too.
+//! A call's request line, read once, its host, method and path read one way wherever they're
+//! read, a marker compared by a condition as its spelling and written by a record as a loss, its
+//! path's segments and its query too.
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
@@ -16,7 +17,7 @@ const UNPARSEABLE: &str = "[unparseable]";
 // DNS's longest name.
 const MAX_HOST_CHARS: usize = 253;
 
-// What a method outside the standard nine reads as, compared and reported.
+// What a method outside the standard nine reads as, as a condition compares it.
 const OTHER_METHOD: &str = "[other]";
 
 const STANDARD_METHODS: [&str; 9] = [
@@ -111,7 +112,7 @@ impl RequestLine {
     }
 
     /// As `parse_authority` spells it, or `[unparseable]`.
-    pub fn host(&self) -> &str {
+    pub(crate) fn host(&self) -> &str {
         self.host_or_marker()
             .unwrap_or_else(|marker| marker.as_str())
     }

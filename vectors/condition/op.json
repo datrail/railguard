@@ -235,6 +235,16 @@
       "expect": "holds"
     },
     {
+      "id": "eq-on-marker-with-a-number-operand-does-not-hold",
+      "note": "A marker is a string, so it equals no number.",
+      "value": {
+        "marker": "other_method"
+      },
+      "op": "eq",
+      "operand": 1,
+      "expect": "does_not_hold"
+    },
+    {
       "id": "eq-on-number-does-not-hold",
       "value": {
         "number": 1

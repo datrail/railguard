@@ -104,7 +104,7 @@ pub enum KeptValue {
     NotText,
 }
 
-/// Why a string found isn't kept.
+/// Why the text found isn't kept.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Replacement {
     /// The whole of it in a shape some vendor issues credentials in.
@@ -277,7 +277,7 @@ fn read_key(
             KeptValue::String(text.into_owned())
         }
         KeyFunction::None => keep(&text),
-        // Its bounds are on what leaves, and a hash leaves none of the string.
+        // Its bounds are on what leaves, and a hash leaves none of the text.
         KeyFunction::Sha256 => KeptValue::Hashed(hash(&text)),
     })
 }

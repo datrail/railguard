@@ -417,8 +417,10 @@ def _read_capture(documents):
         for record in document["records"]:
             keys, measures = record["context_keys"], record["measures"]
             if record["entry_id"] == "e1":
-                calls, size = records.get(keys["destination"], (0, 0))
-                records[keys["destination"]] = (
+                # A loss is an object, not hashable: as text, it fails the comparison.
+                destination = str(keys["destination"])
+                calls, size = records.get(destination, (0, 0))
+                records[destination] = (
                     calls + measures["call_count"],
                     size + measures["request_bytes"],
                 )

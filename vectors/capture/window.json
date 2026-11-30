@@ -2911,7 +2911,7 @@
     },
     {
       "id": "each-loss-written-under-its-reason",
-      "note": "A segment the redaction rule replaced is redacted, counted nowhere; an object is not_text, counted in path_unresolved.",
+      "note": "A segment the redaction rule replaced is redacted, counted nowhere; an object is not_text and a body that isn't JSON body_unread, each counted in path_unresolved for an entry.",
       "plan": "worked-example",
       "entries": [
         {
@@ -2937,6 +2937,16 @@
             "path": "/services/T000/B000/XXXXXXXXXXXXXXXXXXXXXXXX",
             "body": {"text": "{\"options\": {\"a\": 1}, \"count\": 7}"},
             "body_bytes": 33
+          }
+        },
+        {
+          "at": 1794304802,
+          "call": {
+            "authority": "api.example.com",
+            "method": "POST",
+            "path": "/services/T000/B000/XXXXXXXXXXXXXXXXXXXXXXXX",
+            "body": {"text": "not json"},
+            "body_bytes": 8
           }
         }
       ],
@@ -2970,12 +2980,12 @@
             "step_budget": 0
           },
           "windows_dropped": 0,
-          "path_unresolved": 1,
+          "path_unresolved": 2,
           "values_replaced": 0,
           "values_ambiguous": 0,
           "steps_dropped": 0
         },
-        "hosts": [{"host": "api.example.com", "count": 1}],
+        "hosts": [{"host": "api.example.com", "count": 2}],
         "records": [
           {
             "record_id": "r1",
@@ -2986,9 +2996,22 @@
             },
             "field_types": {"token": "unknown", "options": "unknown"},
             "measures": {"call_count": 1}
+          },
+          {
+            "record_id": "r2",
+            "entry_id": "e1",
+            "context_keys": {
+              "token": {"lost": "redacted"},
+              "options": {"lost": "body_unread"}
+            },
+            "field_types": {"token": "unknown", "options": "unknown"},
+            "measures": {"call_count": 1}
           }
         ],
-        "sequence": [{"at": "2026-11-10T10:00:01Z", "record_id": "r1"}]
+        "sequence": [
+          {"at": "2026-11-10T10:00:01Z", "record_id": "r1"},
+          {"at": "2026-11-10T10:00:02Z", "record_id": "r2"}
+        ]
       }
     },
     {
