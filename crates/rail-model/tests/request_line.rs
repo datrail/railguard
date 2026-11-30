@@ -13,12 +13,3 @@ fn test_debugs_a_request_line_without_its_path() {
     assert!(!printed.contains("s3cret"), "{printed}");
     assert!(printed.contains("/[redacted]/mcp"), "{printed}");
 }
-
-#[test]
-fn test_cuts_the_redacted_path_to_its_first_segments() {
-    for (path, segments, prefix) in [("/team/fr/mcp", 2, "/team/fr"), ("/team/fr/mcp", 0, "/")] {
-        let line = read("mcp.example.com", "POST", path);
-
-        assert_eq!(line.path_prefix(segments), prefix, "{path} {segments}");
-    }
-}

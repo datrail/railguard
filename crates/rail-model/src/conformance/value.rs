@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use super::DEFAULT_BYTE_BUDGET;
 use crate::body::{BodyBuffer, ByteBudget, RequestBody, Unparsed, Unread};
 use crate::condition::{BodyUnread, Items, Lookup, Refusal, Verdict};
-use crate::request_line::{HostReading, ReportedMethod, Unmatchable};
+use crate::request_line::{HostReading, Unmatchable};
 
 /// Bytes as a vector writes them: text, or `{"hex": …}` for bytes that aren't UTF-8.
 #[derive(Deserialize)]
@@ -124,13 +124,6 @@ pub(super) fn encode_host_reading(host: &HostReading) -> Value {
         HostReading::Read(host) => json!({"read": host}),
         HostReading::Refused => json!("refused"),
         HostReading::PastLongest => json!("past_longest"),
-    }
-}
-
-pub(super) fn encode_reported_method(method: ReportedMethod) -> Value {
-    match method {
-        ReportedMethod::Standard(method) => json!(method),
-        ReportedMethod::Other => json!("other"),
     }
 }
 

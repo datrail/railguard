@@ -23,10 +23,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "payments-internal"
-              }
+            "found": {
+              "string": "payments-internal"
             }
           }
         },
@@ -94,10 +92,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "café"
-              }
+            "found": {
+              "string": "café"
             }
           }
         },
@@ -168,10 +164,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "b.txt"
-              }
+            "found": {
+              "string": "b.txt"
             }
           }
         },
@@ -241,9 +235,7 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": "not_a_string"
-            }
+            "found": "not_a_string"
           }
         },
         "measures": {}
@@ -345,9 +337,7 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": "not_a_string"
-            }
+            "found": "not_a_string"
           }
         },
         "measures": {}
@@ -413,9 +403,7 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": "not_a_string"
-            }
+            "found": "not_a_string"
           }
         },
         "measures": {}
@@ -482,9 +470,7 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": "not_a_string"
-            }
+            "found": "not_a_string"
           }
         },
         "measures": {}
@@ -550,9 +536,7 @@
       },
       "expect": {
         "context_keys": {
-          "k": {
-            "path": "absent"
-          }
+          "k": "absent"
         },
         "measures": {}
       }
@@ -651,9 +635,7 @@
       },
       "expect": {
         "context_keys": {
-          "k": {
-            "path": "absent"
-          }
+          "k": "absent"
         },
         "measures": {}
       }
@@ -715,9 +697,7 @@
       },
       "expect": {
         "context_keys": {
-          "k": {
-            "path": "ambiguous"
-          }
+          "k": "ambiguous"
         },
         "measures": {}
       }
@@ -810,9 +790,7 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": "not_a_string"
-            }
+            "found": "not_a_string"
           }
         },
         "measures": {}
@@ -874,10 +852,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "docs"
-              }
+            "found": {
+              "string": "docs"
             }
           }
         },
@@ -941,9 +917,7 @@
       },
       "expect": {
         "context_keys": {
-          "k": {
-            "path": "ambiguous"
-          }
+          "k": "ambiguous"
         },
         "measures": {}
       }
@@ -1076,10 +1050,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "b c"
-              }
+            "found": {
+              "string": "b c"
             }
           }
         },
@@ -1144,10 +1116,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": ""
-              }
+            "found": {
+              "string": ""
             }
           }
         },
@@ -1211,10 +1181,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "finretail-production-mcp"
-              }
+            "found": {
+              "string": "finretail-production-mcp"
             }
           }
         },
@@ -1278,10 +1246,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "[redacted]"
-              }
+            "found": {
+              "string": "[redacted]"
             }
           }
         },
@@ -1345,10 +1311,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "mcp"
-              }
+            "found": {
+              "string": "mcp"
             }
           }
         },
@@ -1479,18 +1443,14 @@
       },
       "expect": {
         "context_keys": {
-          "k": {
-            "path": {
-              "found": {
-                "string": "payments-internal"
-              }
+          "j": {
+            "found": {
+              "string": "mcp"
             }
           },
-          "j": {
-            "path": {
-              "found": {
-                "string": "mcp"
-              }
+          "k": {
+            "found": {
+              "string": "payments-internal"
             }
           }
         },
@@ -1519,10 +1479,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
-              }
+            "found": {
+              "string": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
             }
           }
         },
@@ -1550,10 +1508,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "past_longest"
-              }
+            "found": {
+              "replaced": "past_longest"
             }
           }
         },
@@ -1581,10 +1537,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "[redacted]"
-              }
+            "found": {
+              "string": "[redacted]"
             }
           }
         },
@@ -1614,10 +1568,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "hashed": "b7c5ddcbb130c790cdd943748d06ada55e979f282805a58b04443301ede180c3"
-              }
+            "found": {
+              "hashed": "b7c5ddcbb130c790cdd943748d06ada55e979f282805a58b04443301ede180c3"
             }
           }
         },
@@ -1646,10 +1598,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "hashed": "4a15b04cb7d210f268a833cbc41da641367d9d633855742f33185b1041b3b2fe"
-              }
+            "found": {
+              "hashed": "4a15b04cb7d210f268a833cbc41da641367d9d633855742f33185b1041b3b2fe"
             }
           }
         },
@@ -1679,10 +1629,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "hashed": "db33c4ce9e8a72562c8f24aa67b7abbabdb848426e8ddfff4ee08f6ae04d1b17"
-              }
+            "found": {
+              "hashed": "db33c4ce9e8a72562c8f24aa67b7abbabdb848426e8ddfff4ee08f6ae04d1b17"
             }
           }
         },
@@ -1712,10 +1660,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "hashed": "017ad73325fcf108a972edac618f9edfc957c5b1de10f8b371b0a8bfa4f59e2d"
-              }
+            "found": {
+              "hashed": "017ad73325fcf108a972edac618f9edfc957c5b1de10f8b371b0a8bfa4f59e2d"
             }
           }
         },
@@ -1745,10 +1691,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "[redacted]"
-              }
+            "found": {
+              "string": "[redacted]"
             }
           }
         },
@@ -1777,10 +1721,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "hashed": "10182ab855ff772753c05b2fea333666b5f312835d32936b6b03e08ef2cbd6d3"
-              }
+            "found": {
+              "hashed": "10182ab855ff772753c05b2fea333666b5f312835d32936b6b03e08ef2cbd6d3"
             }
           }
         },
@@ -1809,10 +1751,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "hashed": "4a3057fd3371720d01f5d351fecab0d7948fd22e15a5c2c2b92b0b2696d3eeca"
-              }
+            "found": {
+              "hashed": "4a3057fd3371720d01f5d351fecab0d7948fd22e15a5c2c2b92b0b2696d3eeca"
             }
           }
         },
@@ -1840,9 +1780,7 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": "not_a_string"
-            }
+            "found": "not_a_string"
           }
         },
         "measures": {}
@@ -1869,9 +1807,7 @@
       },
       "expect": {
         "context_keys": {
-          "k": {
-            "path": "absent"
-          }
+          "k": "absent"
         },
         "measures": {}
       }
@@ -1898,10 +1834,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": " Ué "
-              }
+            "found": {
+              "string": " Ué "
             }
           }
         },
@@ -1930,10 +1864,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "key_shape"
-              }
+            "found": {
+              "replaced": "key_shape"
             }
           }
         },
@@ -1961,10 +1893,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "sk-abc1234"
-              }
+            "found": {
+              "string": "sk-abc1234"
             }
           }
         },
@@ -1992,10 +1922,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "key_shape"
-              }
+            "found": {
+              "replaced": "key_shape"
             }
           }
         },
@@ -2023,10 +1951,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "sk_live_aaaaaaaaaaaaaaaaaaa_"
-              }
+            "found": {
+              "string": "sk_live_aaaaaaaaaaaaaaaaaaa_"
             }
           }
         },
@@ -2054,10 +1980,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "key_shape"
-              }
+            "found": {
+              "replaced": "key_shape"
             }
           }
         },
@@ -2085,10 +2009,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "ghp_A1A1A1A1A1A"
-              }
+            "found": {
+              "string": "ghp_A1A1A1A1A1A"
             }
           }
         },
@@ -2116,10 +2038,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "key_shape"
-              }
+            "found": {
+              "replaced": "key_shape"
             }
           }
         },
@@ -2147,10 +2067,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "github_pat_a-a-a-a-a-a-a-a-a-a-"
-              }
+            "found": {
+              "string": "github_pat_a-a-a-a-a-a-a-a-a-a-"
             }
           }
         },
@@ -2178,10 +2096,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "key_shape"
-              }
+            "found": {
+              "replaced": "key_shape"
             }
           }
         },
@@ -2209,10 +2125,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "key_shape"
-              }
+            "found": {
+              "replaced": "key_shape"
             }
           }
         },
@@ -2240,10 +2154,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "xoxb-123_abc_de"
-              }
+            "found": {
+              "string": "xoxb-123_abc_de"
             }
           }
         },
@@ -2271,10 +2183,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "key_shape"
-              }
+            "found": {
+              "replaced": "key_shape"
             }
           }
         },
@@ -2302,10 +2212,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "key_shape"
-              }
+            "found": {
+              "replaced": "key_shape"
             }
           }
         },
@@ -2333,10 +2241,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "key_shape"
-              }
+            "found": {
+              "replaced": "key_shape"
             }
           }
         },
@@ -2364,10 +2270,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "shpat_0A0A0A0A0A0A0A0A0A0A"
-              }
+            "found": {
+              "string": "shpat_0A0A0A0A0A0A0A0A0A0A"
             }
           }
         },
@@ -2395,10 +2299,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "key_shape"
-              }
+            "found": {
+              "replaced": "key_shape"
             }
           }
         },
@@ -2426,10 +2328,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "key_shape"
-              }
+            "found": {
+              "replaced": "key_shape"
             }
           }
         },
@@ -2457,10 +2357,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "dop_v1_fffffffffffffffffffffffffffffff"
-              }
+            "found": {
+              "string": "dop_v1_fffffffffffffffffffffffffffffff"
             }
           }
         },
@@ -2488,10 +2386,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "key_shape"
-              }
+            "found": {
+              "replaced": "key_shape"
             }
           }
         },
@@ -2519,10 +2415,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "key_shape"
-              }
+            "found": {
+              "replaced": "key_shape"
             }
           }
         },
@@ -2550,10 +2444,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "key_shape"
-              }
+            "found": {
+              "replaced": "key_shape"
             }
           }
         },
@@ -2581,10 +2473,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "AKIAABCD1234EFGH56789"
-              }
+            "found": {
+              "string": "AKIAABCD1234EFGH56789"
             }
           }
         },
@@ -2612,10 +2502,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "AKIAabcd1234efgh5678"
-              }
+            "found": {
+              "string": "AKIAabcd1234efgh5678"
             }
           }
         },
@@ -2623,23 +2511,40 @@
       }
     },
     {
-      "id": "built-in-keys-of-the-sample",
+      "id": "catch-alls-keys-of-the-sample",
       "environment": "capture-sample",
       "record_of": "catch_all",
       "record": {
         "context_keys": [
           {
-            "name": "host"
+            "name": "host",
+            "path": [
+              "request",
+              "host"
+            ]
           },
           {
-            "name": "path_prefix",
-            "segments": 1
+            "name": "segment",
+            "path": [
+              "request",
+              "redacted_path",
+              0
+            ]
           },
           {
-            "name": "method"
+            "name": "method",
+            "path": [
+              "request",
+              "method"
+            ]
           },
           {
-            "name": "operation"
+            "name": "operation",
+            "path": [
+              "request",
+              "mcp",
+              "tool"
+            ]
           }
         ],
         "measures": []
@@ -2647,21 +2552,23 @@
       "expect": {
         "context_keys": {
           "host": {
-            "host": {
-              "read": "api.github.com"
+            "found": {
+              "string": "api.github.com"
             }
-          },
-          "path_prefix": {
-            "path_prefix": "/[redacted]"
           },
           "method": {
-            "method": "POST"
+            "found": {
+              "string": "POST"
+            }
           },
           "operation": {
-            "operation": {
-              "found": {
-                "string": "create_or_update_file"
-              }
+            "found": {
+              "string": "create_or_update_file"
+            }
+          },
+          "segment": {
+            "found": {
+              "string": "[redacted]"
             }
           }
         },
@@ -2669,44 +2576,17 @@
       }
     },
     {
-      "id": "built-in-path-prefix-of-3-segments",
-      "note": "The redacted path's first segments, as many as there are.",
-      "environment": "capture-sample",
-      "record_of": "catch_all",
-      "record": {
-        "context_keys": [
-          {
-            "name": "host"
-          },
-          {
-            "name": "path_prefix",
-            "segments": 3
-          }
-        ],
-        "measures": []
-      },
-      "expect": {
-        "context_keys": {
-          "host": {
-            "host": {
-              "read": "api.github.com"
-            }
-          },
-          "path_prefix": {
-            "path_prefix": "/[redacted]/mcp"
-          }
-        },
-        "measures": {}
-      }
-    },
-    {
-      "id": "built-in-host-unparseable",
+      "id": "host-key-unparseable-a-marker",
       "environment": "capture-host-unparseable",
       "record_of": "catch_all",
       "record": {
         "context_keys": [
           {
-            "name": "host"
+            "name": "host",
+            "path": [
+              "request",
+              "host"
+            ]
           }
         ],
         "measures": []
@@ -2714,23 +2594,117 @@
       "expect": {
         "context_keys": {
           "host": {
-            "host": "refused"
+            "found": {
+              "marker": "unparseable_host"
+            }
           }
         },
         "measures": {}
       }
     },
     {
-      "id": "built-in-operation-of-a-batch-unread",
+      "id": "host-key-past-the-longest-name-a-marker",
+      "environment": "capture-host-past-longest",
+      "record_of": "catch_all",
+      "record": {
+        "context_keys": [
+          {
+            "name": "host",
+            "path": [
+              "request",
+              "host"
+            ]
+          }
+        ],
+        "measures": []
+      },
+      "expect": {
+        "context_keys": {
+          "host": {
+            "found": {
+              "marker": "host_past_longest"
+            }
+          }
+        },
+        "measures": {}
+      }
+    },
+    {
+      "id": "host-keys-marker-not-hashed",
+      "note": "A marker stays one under any function.",
+      "environment": "capture-host-unparseable",
+      "record_of": "catch_all",
+      "record": {
+        "context_keys": [
+          {
+            "name": "host",
+            "path": [
+              "request",
+              "host"
+            ],
+            "function": "sha256"
+          }
+        ],
+        "measures": []
+      },
+      "expect": {
+        "context_keys": {
+          "host": {
+            "found": {
+              "marker": "unparseable_host"
+            }
+          }
+        },
+        "measures": {}
+      }
+    },
+    {
+      "id": "method-key-of-a-custom-method-a-marker",
+      "environment": "capture-method-custom",
+      "record_of": "catch_all",
+      "record": {
+        "context_keys": [
+          {
+            "name": "method",
+            "path": [
+              "request",
+              "method"
+            ]
+          }
+        ],
+        "measures": []
+      },
+      "expect": {
+        "context_keys": {
+          "method": {
+            "found": {
+              "marker": "other_method"
+            }
+          }
+        },
+        "measures": {}
+      }
+    },
+    {
+      "id": "tool-key-of-a-batch-unread",
       "environment": "capture-body-batch",
       "record_of": "catch_all",
       "record": {
         "context_keys": [
           {
-            "name": "host"
+            "name": "host",
+            "path": [
+              "request",
+              "host"
+            ]
           },
           {
-            "name": "operation"
+            "name": "operation",
+            "path": [
+              "request",
+              "mcp",
+              "tool"
+            ]
           }
         ],
         "measures": []
@@ -2738,30 +2712,37 @@
       "expect": {
         "context_keys": {
           "host": {
-            "host": {
-              "read": "mcp.example.com"
+            "found": {
+              "string": "mcp.example.com"
             }
           },
           "operation": {
-            "operation": {
-              "body_unread": "batch"
-            }
+            "body_unread": "batch"
           }
         },
         "measures": {}
       }
     },
     {
-      "id": "built-in-operation-of-an-empty-body-absent",
+      "id": "tool-key-of-an-empty-body-absent",
       "environment": "capture-body-empty",
       "record_of": "catch_all",
       "record": {
         "context_keys": [
           {
-            "name": "host"
+            "name": "host",
+            "path": [
+              "request",
+              "host"
+            ]
           },
           {
-            "name": "operation"
+            "name": "operation",
+            "path": [
+              "request",
+              "mcp",
+              "tool"
+            ]
           }
         ],
         "measures": []
@@ -2769,28 +2750,35 @@
       "expect": {
         "context_keys": {
           "host": {
-            "host": {
-              "read": "mcp.example.com"
+            "found": {
+              "string": "mcp.example.com"
             }
           },
-          "operation": {
-            "operation": "absent"
-          }
+          "operation": "absent"
         },
         "measures": {}
       }
     },
     {
-      "id": "built-in-operation-ambiguous",
+      "id": "tool-key-ambiguous",
       "environment": "capture-body-mcp-ambiguous",
       "record_of": "catch_all",
       "record": {
         "context_keys": [
           {
-            "name": "host"
+            "name": "host",
+            "path": [
+              "request",
+              "host"
+            ]
           },
           {
-            "name": "operation"
+            "name": "operation",
+            "path": [
+              "request",
+              "mcp",
+              "tool"
+            ]
           }
         ],
         "measures": []
@@ -2798,13 +2786,11 @@
       "expect": {
         "context_keys": {
           "host": {
-            "host": {
-              "read": "mcp.example.com"
+            "found": {
+              "string": "mcp.example.com"
             }
           },
-          "operation": {
-            "operation": "ambiguous"
-          }
+          "operation": "ambiguous"
         },
         "measures": {}
       }
@@ -2832,10 +2818,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "body_unread": {
-                "unread": "not_sent"
-              }
+            "body_unread": {
+              "unread": "not_sent"
             }
           }
         },
@@ -3011,10 +2995,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "body_unread": {
-                "unparsed": "malformed"
-              }
+            "body_unread": {
+              "unparsed": "malformed"
             }
           }
         },
@@ -3077,9 +3059,7 @@
       },
       "expect": {
         "context_keys": {
-          "k": {
-            "path": "absent"
-          }
+          "k": "absent"
         },
         "measures": {}
       }
@@ -3105,10 +3085,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "finretail-production-mcp"
-              }
+            "found": {
+              "string": "finretail-production-mcp"
             }
           }
         },
@@ -3122,10 +3100,19 @@
       "record": {
         "context_keys": [
           {
-            "name": "host"
+            "name": "host",
+            "path": [
+              "request",
+              "host"
+            ]
           },
           {
-            "name": "operation"
+            "name": "operation",
+            "path": [
+              "request",
+              "mcp",
+              "tool"
+            ]
           }
         ],
         "measures": []
@@ -3133,15 +3120,13 @@
       "expect": {
         "context_keys": {
           "host": {
-            "host": {
-              "read": "mcp.example.com"
+            "found": {
+              "string": "mcp.example.com"
             }
           },
           "operation": {
-            "operation": {
-              "body_unread": {
-                "unread": "not_sent"
-              }
+            "body_unread": {
+              "unread": "not_sent"
             }
           }
         },
@@ -3170,9 +3155,7 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": "not_a_string"
-            }
+            "found": "not_a_string"
           }
         },
         "measures": {}
@@ -3200,9 +3183,7 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "refused": "budget_exceeded"
-            }
+            "refused": "budget_exceeded"
           }
         },
         "measures": {}
@@ -3346,15 +3327,11 @@
       "step_limit": 15,
       "expect": {
         "context_keys": {
-          "k": {
-            "path": {
-              "found": "not_a_string"
-            }
-          },
           "j": {
-            "path": {
-              "refused": "budget_exceeded"
-            }
+            "refused": "budget_exceeded"
+          },
+          "k": {
+            "found": "not_a_string"
           }
         },
         "measures": {}
@@ -3427,9 +3404,7 @@
       },
       "expect": {
         "context_keys": {
-          "k": {
-            "path": "ambiguous"
-          }
+          "k": "ambiguous"
         },
         "measures": {}
       }
@@ -3546,25 +3521,19 @@
       },
       "expect": {
         "context_keys": {
-          "k": {
-            "path": {
-              "found": {
-                "string": "#ab"
-              }
+          "j": {
+            "found": {
+              "string": "€"
             }
           },
-          "j": {
-            "path": {
-              "found": {
-                "string": "€"
-              }
+          "k": {
+            "found": {
+              "string": "#ab"
             }
           },
           "l": {
-            "path": {
-              "found": {
-                "string": "/x/"
-              }
+            "found": {
+              "string": "/x/"
             }
           }
         },

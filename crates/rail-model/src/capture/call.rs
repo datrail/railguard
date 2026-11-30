@@ -4,14 +4,16 @@
 use sha2::{Digest, Sha256};
 
 use super::compile::{CompiledEntry, CompiledPlan, EntryRefusal};
-use super::plan::{CatchAll, ContextKey, Entry, KeyFunction, Measure, MeasureFunction, Record};
+use super::plan::{CatchAll, Entry, KeyFunction, Measure, MeasureFunction, Record};
 use crate::condition::{
     BodyPath, BodyUnread, Budget, Environment, Items, Lookup, Path, Refusal, RequestPath, Verdict,
     evaluate_condition, resolve_path,
 };
 use crate::redaction::{REDACTED, is_secret_token};
 use crate::request::ObservedRequest;
-use crate::request_line::{HostReading, ReportedMethod, Unmatchable};
+use crate::request_line::{
+    HostReading, OTHER_METHOD, ReportedMethod, RequestLine, UNPARSEABLE, Unmatchable,
+};
 
 // Past this, a kept value could carry data of any length.
 const MAX_KEPT_CHARS: usize = 256;
@@ -62,21 +64,9 @@ pub enum Untaken<'p> {
 #[derive(Debug, PartialEq)]
 pub struct RecordReading {
     /// One per context key.
-    pub context_keys: Vec<KeyReading>,
+    pub context_keys: Vec<PathReading<KeptValue>>,
     /// One per measure.
     pub measures: Vec<MeasureReading>,
-}
-
-#[derive(Debug, PartialEq)]
-pub enum KeyReading {
-    Method(ReportedMethod),
-    Host(HostReading),
-    /// The redacted path's first segments.
-    PathPrefix(String),
-    /// The tool a `tools/call` names, read as a path to it is.
-    Operation(PathReading<KeptValue>),
-    /// A named key's path.
-    Path(PathReading<KeptValue>),
 }
 
 #[derive(Debug, PartialEq)]
@@ -109,8 +99,36 @@ pub enum KeptValue {
     Hashed(String),
     /// A string too, not kept.
     Replaced(Replacement),
+    /// A marker its path reads in the value's place, kept as it is, never hashed.
+    Marker(PathMarker),
     /// Anything else, which a context key doesn't keep.
     NotAString,
+}
+
+/// A marker a path reads in a value's place.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PathMarker {
+    /// A host that doesn't parse: `[unparseable]`.
+    UnparseableHost,
+    /// A host past DNS's longest name: `[unparseable]`, so its length can't carry data.
+    HostPastLongest,
+    /// A method outside the standard nine: `[other]`.
+    OtherMethod,
+}
+
+impl PathMarker {
+    /// As a document writes it.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::UnparseableHost | Self::HostPastLongest => UNPARSEABLE,
+            Self::OtherMethod => OTHER_METHOD,
+        }
+    }
+
+    /// Whether it stands for a value the call sent, replaced so it can't carry data.
+    pub fn is_replacement(self) -> bool {
+        matches!(self, Self::HostPastLongest | Self::OtherMethod)
+    }
 }
 
 /// Why a string found isn't kept.
@@ -221,20 +239,7 @@ pub(crate) fn read_record(
     let context_keys = record
         .context_keys
         .iter()
-        .map(|key| match key {
-            ContextKey::Method => KeyReading::Method(request_line.reported_method()),
-            ContextKey::Host => KeyReading::Host(request_line.host_reading().clone()),
-            ContextKey::PathPrefix { segments } => {
-                KeyReading::PathPrefix(request_line.path_prefix(*segments as usize).to_owned())
-            }
-            ContextKey::Operation => {
-                let tool = Path::Request(RequestPath::McpTool);
-                KeyReading::Operation(read_key(&tool, KeyFunction::None, environment, budget))
-            }
-            ContextKey::Named { path, function, .. } => {
-                KeyReading::Path(read_key(path, *function, environment, budget))
-            }
-        })
+        .map(|key| read_key(&key.path, key.function, request_line, environment, budget))
         .collect();
     let measures = record
         .measures
@@ -267,6 +272,7 @@ pub(crate) fn read_record(
 fn read_key(
     path: &Path,
     function: KeyFunction,
+    request_line: &RequestLine,
     environment: &Environment,
     budget: &mut Budget,
 ) -> PathReading<KeptValue> {
@@ -274,6 +280,9 @@ fn read_key(
         Ok((lookup, _)) => lookup,
         Err(refusal) => return PathReading::Refused(refusal),
     };
+    if let Some(marker) = path_marker(path, request_line) {
+        return PathReading::Found(KeptValue::Marker(marker));
+    }
     match lookup {
         Lookup::String(text) => PathReading::Found(match function {
             KeyFunction::None => keep(&text),
@@ -299,6 +308,21 @@ fn read_key(
         Lookup::Absent => PathReading::Absent,
         Lookup::Ambiguous => PathReading::Ambiguous,
         Lookup::BodyUnread(why) => PathReading::BodyUnread(why),
+    }
+}
+
+// The marker the host or the method reads as, where it does.
+fn path_marker(path: &Path, request_line: &RequestLine) -> Option<PathMarker> {
+    match path {
+        Path::Request(RequestPath::Host) => match request_line.host_reading() {
+            HostReading::Read(_) => None,
+            HostReading::Refused => Some(PathMarker::UnparseableHost),
+            HostReading::PastLongest => Some(PathMarker::HostPastLongest),
+        },
+        Path::Request(RequestPath::Method) => (request_line.reported_method()
+            == ReportedMethod::Other)
+            .then_some(PathMarker::OtherMethod),
+        _ => None,
     }
 }
 

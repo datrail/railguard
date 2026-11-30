@@ -10,7 +10,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -33,7 +32,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -56,7 +54,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -79,7 +76,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -102,7 +98,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -125,7 +120,6 @@
           "read": "999.0.0.1"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -149,7 +143,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -172,7 +165,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -195,7 +187,6 @@
           "read": "my_host-1"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -218,7 +209,6 @@
           "read": "10.0.0.7"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -241,7 +231,6 @@
           "read": "2001:db8::1"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -264,7 +253,6 @@
           "read": "2001:db8::1"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -288,7 +276,6 @@
           "read": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -311,7 +298,6 @@
           "read": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -333,7 +319,6 @@
       "expect": {
         "host": "past_longest",
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -354,7 +339,6 @@
       "expect": {
         "host": "refused",
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -375,7 +359,6 @@
       "expect": {
         "host": "refused",
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -396,7 +379,6 @@
       "expect": {
         "host": "refused",
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -417,7 +399,6 @@
       "expect": {
         "host": "refused",
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -438,7 +419,6 @@
       "expect": {
         "host": "refused",
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -459,7 +439,6 @@
       "expect": {
         "host": "refused",
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -480,7 +459,6 @@
       "expect": {
         "host": "refused",
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -501,7 +479,6 @@
       "expect": {
         "host": "refused",
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -522,7 +499,6 @@
       "expect": {
         "host": "refused",
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -543,7 +519,6 @@
       "expect": {
         "host": "refused",
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -564,7 +539,6 @@
       "expect": {
         "host": "refused",
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -585,7 +559,6 @@
       "expect": {
         "host": "refused",
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -606,7 +579,6 @@
       "expect": {
         "host": "refused",
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -627,7 +599,6 @@
       "expect": {
         "host": "refused",
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -648,7 +619,6 @@
       "expect": {
         "host": "refused",
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -669,7 +639,6 @@
       "expect": {
         "host": "refused",
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -692,7 +661,6 @@
       "expect": {
         "host": "refused",
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -715,7 +683,6 @@
           "read": "mcp.example.com"
         },
         "method": "PATCH",
-        "reported_method": "PATCH",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -738,7 +705,6 @@
           "read": "mcp.example.com"
         },
         "method": "GET",
-        "reported_method": "GET",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -761,7 +727,6 @@
           "read": "mcp.example.com"
         },
         "method": "HEAD",
-        "reported_method": "HEAD",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -784,7 +749,6 @@
           "read": "mcp.example.com"
         },
         "method": "PUT",
-        "reported_method": "PUT",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -807,7 +771,6 @@
           "read": "mcp.example.com"
         },
         "method": "DELETE",
-        "reported_method": "DELETE",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -830,7 +793,6 @@
           "read": "mcp.example.com"
         },
         "method": "OPTIONS",
-        "reported_method": "OPTIONS",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -853,7 +815,6 @@
           "read": "mcp.example.com"
         },
         "method": "TRACE",
-        "reported_method": "TRACE",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -876,8 +837,7 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "post",
-        "reported_method": "other",
+        "method": "[other]",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -899,8 +859,7 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "PURGE",
-        "reported_method": "other",
+        "method": "[other]",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -924,8 +883,7 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "P�",
-        "reported_method": "other",
+        "method": "[other]",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -948,7 +906,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -975,7 +932,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -998,7 +954,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/m%63p",
         "redacted_path": "/m%63p",
         "segments": [
@@ -1021,7 +976,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "",
         "redacted_path": "/",
         "segments": [],
@@ -1044,7 +998,6 @@
           "read": "2001:db8::1"
         },
         "method": "CONNECT",
-        "reported_method": "CONNECT",
         "path": "/",
         "redacted_path": "/",
         "segments": [],
@@ -1062,8 +1015,7 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "connect",
-        "reported_method": "other",
+        "method": "[other]",
         "path": "mcp.example.com:443",
         "redacted_path": "/mcp.example.com:443",
         "segments": [
@@ -1089,7 +1041,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/[mcp]/�",
         "redacted_path": "/%5Bmcp%5D/�",
         "segments": [
@@ -1114,7 +1065,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp/�",
         "redacted_path": "/mcp/�",
         "segments": [
@@ -1139,7 +1089,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/s3cret-s3cret-s3cret/mcp",
         "redacted_path": "/[redacted]/mcp",
         "segments": [
@@ -1164,7 +1113,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp/",
         "redacted_path": "/mcp",
         "segments": [
@@ -1188,7 +1136,6 @@
           "read": "2001:db8::1"
         },
         "method": "CONNECT",
-        "reported_method": "CONNECT",
         "path": "/",
         "redacted_path": "/",
         "segments": [],
@@ -1207,7 +1154,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/a.b/..c/.d",
         "redacted_path": "/a.b/..c/.d",
         "segments": [
@@ -1234,7 +1180,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -1261,7 +1206,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/[redacted]/mcp",
         "redacted_path": "/[redacted]/mcp",
         "segments": [
@@ -1286,7 +1230,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/a[",
         "redacted_path": "/a%5B",
         "segments": [
@@ -1309,7 +1252,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/a]",
         "redacted_path": "/a%5D",
         "segments": [
@@ -1333,7 +1275,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/%5Bredacted%5D/mcp",
         "redacted_path": "/[redacted]/mcp",
         "segments": [
@@ -1358,7 +1299,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/%5bredacted/mcp",
         "redacted_path": "/%5Bredacted/mcp",
         "segments": [
@@ -1383,7 +1323,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/a%5d",
         "redacted_path": "/a%5D",
         "segments": [
@@ -1406,7 +1345,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/a%2Fb",
         "redacted_path": "/a%2Fb",
         "segments": [
@@ -1429,7 +1367,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/a%2fb",
         "redacted_path": "/a%2fb",
         "segments": [
@@ -1452,7 +1389,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/a]%2Fb/..//c",
         "redacted_path": "/a%5D%2Fb/../c",
         "segments": [
@@ -1479,7 +1415,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/a%2Fb/..//c",
         "redacted_path": "/a%2Fb/../c",
         "segments": [
@@ -1506,7 +1441,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/../a/c",
         "redacted_path": "/../a/c",
         "segments": [
@@ -1533,7 +1467,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/../a//c",
         "redacted_path": "/../a/c",
         "segments": [
@@ -1560,7 +1493,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/./mcp",
         "redacted_path": "/./mcp",
         "segments": [
@@ -1585,7 +1517,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp//",
         "redacted_path": "/mcp",
         "segments": [
@@ -1608,7 +1539,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -1635,7 +1565,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -1662,7 +1591,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -1689,7 +1617,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -1717,7 +1644,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -1744,7 +1670,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -1771,7 +1696,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -1798,7 +1722,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -1825,7 +1748,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -1852,7 +1774,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -1879,7 +1800,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -1909,7 +1829,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -1936,7 +1855,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [
@@ -1966,7 +1884,6 @@
           "read": "mcp.example.com"
         },
         "method": "POST",
-        "reported_method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": [

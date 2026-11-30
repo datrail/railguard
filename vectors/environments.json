@@ -352,6 +352,22 @@
       "path": "/mcp",
       "body": "{\"blocks\": [\t\"a\\\" b\",\r\n1 ]}",
       "body_bytes": 27
+    },
+    "capture-method-custom": {
+      "for": "capture",
+      "authority": "mcp.example.com",
+      "path": "/mcp",
+      "body": "{}",
+      "body_bytes": 2,
+      "method": "PURGE"
+    },
+    "capture-host-past-longest": {
+      "for": "capture",
+      "authority": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "path": "/mcp",
+      "body": "{}",
+      "body_bytes": 2,
+      "method": "POST"
     }
   }
 }

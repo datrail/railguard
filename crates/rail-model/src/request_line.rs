@@ -1,6 +1,5 @@
-//! A call's request line, read once, its host and path spelled one way wherever they're compared,
-//! its path's segments and its query read as a record reads them, and what a call record reports
-//! of it.
+//! A call's request line, read once, its host, method and path spelled one way wherever they're
+//! read, by a condition or a record alike, its path's segments and its query too.
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
@@ -12,13 +11,13 @@ use crate::authority::parse_authority;
 use crate::redaction::{redact_path, segments};
 
 // What a host that can't be read reads as, compared and reported.
-const UNPARSEABLE: &str = "[unparseable]";
+pub(crate) const UNPARSEABLE: &str = "[unparseable]";
 
 // DNS's longest name.
 const MAX_HOST_CHARS: usize = 253;
 
-// What a method outside the standard nine is reported as.
-const OTHER_METHOD: &str = "[other]";
+// What a method outside the standard nine reads as, compared and reported.
+pub(crate) const OTHER_METHOD: &str = "[other]";
 
 const STANDARD_METHODS: [&str; 9] = [
     "GET", "HEAD", "POST", "PUT", "DELETE", "CONNECT", "OPTIONS", "TRACE", "PATCH",
@@ -27,7 +26,7 @@ const STANDARD_METHODS: [&str; 9] = [
 /// A call's host, method, path and query, as conditions and records read them under `request`.
 pub struct RequestLine {
     host: HostReading,
-    method: String,
+    method: ReportedMethod,
     path: String,
     path_lossy: bool,
     redacted_path: String,
@@ -61,7 +60,7 @@ pub enum Unmatchable {
     EmptySegment,
 }
 
-/// The method a call record reports.
+/// How a call's method was read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ReportedMethod {
     /// One of the nine standard methods, as sent.
@@ -84,8 +83,12 @@ impl RequestLine {
     /// `#`, the query between them, and `/` with no query for a `CONNECT`.
     pub fn read(authority: &[u8], method: &[u8], path: &[u8]) -> Self {
         let host = read_host(authority);
-        let method = String::from_utf8_lossy(method).into_owned();
-        let target = if method == "CONNECT" { b"/" } else { path };
+        let method = read_method(method);
+        let target = if method == ReportedMethod::Standard("CONNECT") {
+            b"/"
+        } else {
+            path
+        };
         let end = target
             .iter()
             .position(|byte| matches!(byte, b'?' | b'#'))
@@ -124,9 +127,9 @@ impl RequestLine {
         &self.host
     }
 
-    /// As sent.
+    /// A standard method as sent, any other `[other]`.
     pub fn method(&self) -> &str {
-        &self.method
+        self.method.as_str()
     }
 
     /// As received, never percent-decoded; bytes that aren't UTF-8 replaced.
@@ -190,23 +193,9 @@ impl RequestLine {
         None
     }
 
-    /// The method a call record reports.
+    /// Whether the method is a standard one, or read as `[other]`.
     pub fn reported_method(&self) -> ReportedMethod {
-        STANDARD_METHODS
-            .into_iter()
-            .find(|standard| *standard == self.method)
-            .map_or(ReportedMethod::Other, ReportedMethod::Standard)
-    }
-
-    /// The redacted path's first `segments` segments, `/` for none.
-    pub fn path_prefix(&self, segments: usize) -> &str {
-        // The redacted path starts with `/` and has no empty segment.
-        let path = &self.redacted_path;
-        let end = path
-            .match_indices('/')
-            .nth(segments)
-            .map_or(path.len(), |(at, _)| at);
-        &path[..end.max(1)]
+        self.method
     }
 }
 
@@ -234,6 +223,13 @@ fn read_query(query: &[u8]) -> BTreeMap<String, Vec<Value>> {
         parameters.entry(name.into_owned()).or_default().push(value);
     }
     parameters
+}
+
+fn read_method(method: &[u8]) -> ReportedMethod {
+    STANDARD_METHODS
+        .into_iter()
+        .find(|standard| standard.as_bytes() == method)
+        .map_or(ReportedMethod::Other, ReportedMethod::Standard)
 }
 
 fn read_host(authority: &[u8]) -> HostReading {

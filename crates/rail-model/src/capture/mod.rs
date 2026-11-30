@@ -9,7 +9,7 @@ mod window;
 mod windowing;
 
 pub use call::{
-    CapturedCall, KeptValue, KeyReading, MeasureReading, PathReading, RecordReading, Replacement,
+    CapturedCall, KeptValue, MeasureReading, PathMarker, PathReading, RecordReading, Replacement,
     Taken, Untaken,
 };
 #[cfg(feature = "conformance")]

@@ -5,12 +5,10 @@ use serde_json::{Map, Value, json};
 
 use super::environment::Named;
 use super::plans::NamedPlans;
-use super::value::{
-    encode_body_unread, encode_host_reading, encode_refusal, encode_reported_method,
-};
+use super::value::{encode_body_unread, encode_refusal};
 use super::{Outcome, build_budget, read_cases, run_each};
 use crate::capture::{
-    KeptValue, KeyReading, MeasureReading, PathReading, Plan, Record, RecordReading, Replacement,
+    KeptValue, MeasureReading, PathMarker, PathReading, Plan, Record, RecordReading, Replacement,
     read_record,
 };
 
@@ -71,7 +69,7 @@ fn encode_record_reading(record: &Record, reading: &RecordReading) -> Value {
         .context_keys
         .iter()
         .zip(&reading.context_keys)
-        .map(|(key, reading)| (key.name().to_owned(), encode_key_reading(reading)))
+        .map(|(key, reading)| (key.name.clone(), encode_path_reading(reading, encode_kept)))
         .collect();
     let measures: Map<String, Value> = record
         .measures
@@ -80,18 +78,6 @@ fn encode_record_reading(record: &Record, reading: &RecordReading) -> Value {
         .map(|(measure, reading)| (measure.name.clone(), encode_measure_reading(reading)))
         .collect();
     json!({"context_keys": keys, "measures": measures})
-}
-
-fn encode_key_reading(reading: &KeyReading) -> Value {
-    match reading {
-        KeyReading::Method(method) => json!({"method": encode_reported_method(*method)}),
-        KeyReading::Host(host) => json!({"host": encode_host_reading(host)}),
-        KeyReading::PathPrefix(prefix) => json!({"path_prefix": prefix}),
-        KeyReading::Operation(reading) => {
-            json!({"operation": encode_path_reading(reading, encode_kept)})
-        }
-        KeyReading::Path(reading) => json!({"path": encode_path_reading(reading, encode_kept)}),
-    }
 }
 
 fn encode_measure_reading(reading: &MeasureReading) -> Value {
@@ -123,6 +109,15 @@ fn encode_kept(value: &KeptValue) -> Value {
         KeptValue::Hashed(hex) => json!({"hashed": hex}),
         KeptValue::Replaced(Replacement::KeyShape) => json!({"replaced": "key_shape"}),
         KeptValue::Replaced(Replacement::PastLongest) => json!({"replaced": "past_longest"}),
+        KeptValue::Marker(marker) => json!({"marker": encode_marker(*marker)}),
         KeptValue::NotAString => json!("not_a_string"),
+    }
+}
+
+fn encode_marker(marker: PathMarker) -> &'static str {
+    match marker {
+        PathMarker::UnparseableHost => "unparseable_host",
+        PathMarker::HostPastLongest => "host_past_longest",
+        PathMarker::OtherMethod => "other_method",
     }
 }

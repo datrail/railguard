@@ -103,125 +103,101 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
-        "generated_at": "2026-11-10T10:15:01Z",
-        "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
-        "plan_version": 7,
-        "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
-        "redaction_version": 1,
-        "window": {
-          "start": "2026-11-10T10:00:00Z",
-          "end": "2026-11-10T10:15:00Z"
-        },
-        "truncated": {
-          "calls_coarsened": 0,
-          "calls_dropped": 0,
-          "entries_skipped": 0,
-          "body_unread": {
-            "past_cap": 0,
-            "past_budget": 0,
-            "not_sent": 0,
-            "cut_short": 0,
-            "not_json": 0,
-            "batch": 0,
-            "ambiguous": 0,
-            "step_budget": 0
-          },
-          "windows_dropped": 0,
-          "path_unresolved": 1,
-          "values_replaced": 0,
-          "values_ambiguous": 0,
-          "steps_dropped": 0
-        },
+        "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "generated_at": "2026-11-10T10:15:01Z",
         "hosts": [
           {
-            "host": "api.github.com",
-            "count": 5
+            "count": 5,
+            "host": "api.github.com"
           },
           {
-            "host": "hooks.slack.com",
-            "count": 2
+            "count": 2,
+            "host": "hooks.slack.com"
           }
         ],
+        "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
+        "plan_version": 7,
         "records": [
           {
-            "record_id": "r1",
-            "entry_id": "e1",
             "context_keys": {
               "destination": "payments-internal"
             },
+            "entry_id": "e1",
             "field_types": {
               "destination": "repository"
             },
             "measures": {
+              "argument_bytes": 40964,
               "call_count": 2,
-              "request_bytes": 41384,
-              "argument_bytes": 40964
-            }
+              "request_bytes": 41384
+            },
+            "record_id": "r1"
           },
           {
-            "record_id": "r2",
-            "entry_id": "e1",
             "context_keys": {
               "destination": "public-dump"
             },
+            "entry_id": "e1",
             "field_types": {
               "destination": "repository"
             },
             "measures": {
+              "argument_bytes": 512002,
               "call_count": 1,
-              "request_bytes": 512214,
-              "argument_bytes": 512002
-            }
+              "request_bytes": 512214
+            },
+            "record_id": "r2"
           },
           {
-            "record_id": "r3",
-            "entry_id": "e1",
             "context_keys": {
               "destination": null
             },
+            "entry_id": "e1",
             "field_types": {
               "destination": "repository"
             },
             "measures": {
+              "argument_bytes": 5122,
               "call_count": 1,
-              "request_bytes": 5318,
-              "argument_bytes": 5122
-            }
+              "request_bytes": 5318
+            },
+            "record_id": "r3"
           },
           {
-            "record_id": "r4",
-            "entry_id": "catch_all",
             "context_keys": {
               "host": "api.github.com",
-              "path_prefix": "/mcp",
               "method": "POST",
-              "operation": "search_code"
+              "operation": "search_code",
+              "segment": "mcp"
             },
+            "entry_id": "catch_all",
             "measures": {
               "call_count": 1,
               "request_bytes": 300
-            }
+            },
+            "record_id": "r4"
           },
           {
-            "record_id": "r5",
-            "entry_id": "catch_all",
             "context_keys": {
               "host": "hooks.slack.com",
-              "path_prefix": "/services",
               "method": "POST",
-              "operation": null
+              "operation": null,
+              "segment": "services"
             },
+            "entry_id": "catch_all",
             "measures": {
               "call_count": 2,
               "request_bytes": 3072
-            }
+            },
+            "record_id": "r5"
           }
         ],
+        "redaction_version": 1,
+        "schema_version": "1.0",
         "sequence": [
           {
             "at": "2026-11-10T10:01:12Z",
@@ -251,7 +227,31 @@
             "at": "2026-11-10T10:12:48Z",
             "record_id": "r5"
           }
-        ]
+        ],
+        "truncated": {
+          "body_unread": {
+            "ambiguous": 0,
+            "batch": 0,
+            "cut_short": 0,
+            "not_json": 0,
+            "not_sent": 0,
+            "past_budget": 0,
+            "past_cap": 0,
+            "step_budget": 0
+          },
+          "calls_coarsened": 0,
+          "calls_dropped": 0,
+          "entries_skipped": 0,
+          "path_unresolved": 3,
+          "steps_dropped": 0,
+          "values_ambiguous": 0,
+          "values_replaced": 0,
+          "windows_dropped": 0
+        },
+        "window": {
+          "end": "2026-11-10T10:15:00Z",
+          "start": "2026-11-10T10:00:00Z"
+        }
       },
       "note": "The capture design's worked example (section 3), but where the proxy departs from it: no error_count, a string's size counts its quotes, and truncated adds values_replaced and values_ambiguous."
     },
@@ -427,119 +427,95 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
-        "generated_at": "2026-11-10T10:15:01Z",
-        "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
-        "plan_version": 7,
-        "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
-        "redaction_version": 1,
-        "window": {
-          "start": "2026-11-10T10:00:00Z",
-          "end": "2026-11-10T10:15:00Z"
-        },
-        "truncated": {
-          "calls_coarsened": 0,
-          "calls_dropped": 0,
-          "entries_skipped": 0,
-          "body_unread": {
-            "past_cap": 0,
-            "past_budget": 0,
-            "not_sent": 0,
-            "cut_short": 0,
-            "not_json": 0,
-            "batch": 0,
-            "ambiguous": 0,
-            "step_budget": 0
-          },
-          "windows_dropped": 0,
-          "path_unresolved": 1,
-          "values_replaced": 0,
-          "values_ambiguous": 0,
-          "steps_dropped": 0
-        },
+        "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "generated_at": "2026-11-10T10:15:01Z",
         "hosts": [
           {
-            "host": "api.github.com",
-            "count": 5
+            "count": 5,
+            "host": "api.github.com"
           },
           {
-            "host": "hooks.slack.com",
-            "count": 2
+            "count": 2,
+            "host": "hooks.slack.com"
           }
         ],
+        "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
+        "plan_version": 7,
         "records": [
           {
-            "record_id": "r1",
-            "entry_id": "e1",
             "context_keys": {
               "destination": "c01e3faf352f3bd4ee068a82c6ef61e059cfb1129fd141e8e44d8a88bb6768bf"
             },
+            "entry_id": "e1",
             "field_types": {
               "destination": "repository"
             },
             "measures": {
               "call_count": 2
-            }
+            },
+            "record_id": "r1"
           },
           {
-            "record_id": "r2",
-            "entry_id": "e1",
             "context_keys": {
               "destination": "40f3ecec52acb538a32b329684386015c2a91e0122bc4c36212ac5c313a3c611"
             },
+            "entry_id": "e1",
             "field_types": {
               "destination": "repository"
             },
             "measures": {
               "call_count": 1
-            }
+            },
+            "record_id": "r2"
           },
           {
-            "record_id": "r3",
-            "entry_id": "e1",
             "context_keys": {
               "destination": null
             },
+            "entry_id": "e1",
             "field_types": {
               "destination": "repository"
             },
             "measures": {
               "call_count": 1
-            }
+            },
+            "record_id": "r3"
           },
           {
-            "record_id": "r4",
-            "entry_id": "catch_all",
             "context_keys": {
               "host": "api.github.com",
-              "path_prefix": "/mcp",
               "method": "POST",
-              "operation": "search_code"
+              "operation": "search_code",
+              "segment": "mcp"
             },
+            "entry_id": "catch_all",
             "measures": {
               "call_count": 1,
               "request_bytes": 300
-            }
+            },
+            "record_id": "r4"
           },
           {
-            "record_id": "r5",
-            "entry_id": "catch_all",
             "context_keys": {
               "host": "hooks.slack.com",
-              "path_prefix": "/services",
               "method": "POST",
-              "operation": null
+              "operation": null,
+              "segment": "services"
             },
+            "entry_id": "catch_all",
             "measures": {
               "call_count": 2,
               "request_bytes": 3072
-            }
+            },
+            "record_id": "r5"
           }
         ],
+        "redaction_version": 1,
+        "schema_version": "1.0",
         "sequence": [
           {
             "at": "2026-11-10T10:01:12Z",
@@ -569,7 +545,31 @@
             "at": "2026-11-10T10:12:48Z",
             "record_id": "r5"
           }
-        ]
+        ],
+        "truncated": {
+          "body_unread": {
+            "ambiguous": 0,
+            "batch": 0,
+            "cut_short": 0,
+            "not_json": 0,
+            "not_sent": 0,
+            "past_budget": 0,
+            "past_cap": 0,
+            "step_budget": 0
+          },
+          "calls_coarsened": 0,
+          "calls_dropped": 0,
+          "entries_skipped": 0,
+          "path_unresolved": 3,
+          "steps_dropped": 0,
+          "values_ambiguous": 0,
+          "values_replaced": 0,
+          "windows_dropped": 0
+        },
+        "window": {
+          "end": "2026-11-10T10:15:00Z",
+          "start": "2026-11-10T10:00:00Z"
+        }
       }
     },
     {
@@ -664,17 +664,34 @@
           "record": {
             "context_keys": [
               {
-                "name": "host"
+                "name": "host",
+                "path": [
+                  "request",
+                  "host"
+                ]
               },
               {
-                "name": "path_prefix",
-                "segments": 1
+                "name": "segment",
+                "path": [
+                  "request",
+                  "redacted_path",
+                  0
+                ]
               },
               {
-                "name": "method"
+                "name": "method",
+                "path": [
+                  "request",
+                  "method"
+                ]
               },
               {
-                "name": "operation"
+                "name": "operation",
+                "path": [
+                  "request",
+                  "mcp",
+                  "tool"
+                ]
               }
             ],
             "measures": [
@@ -831,17 +848,34 @@
           "record": {
             "context_keys": [
               {
-                "name": "host"
+                "name": "host",
+                "path": [
+                  "request",
+                  "host"
+                ]
               },
               {
-                "name": "path_prefix",
-                "segments": 1
+                "name": "segment",
+                "path": [
+                  "request",
+                  "redacted_path",
+                  0
+                ]
               },
               {
-                "name": "method"
+                "name": "method",
+                "path": [
+                  "request",
+                  "method"
+                ]
               },
               {
-                "name": "operation"
+                "name": "operation",
+                "path": [
+                  "request",
+                  "mcp",
+                  "tool"
+                ]
               }
             ],
             "measures": []
@@ -1069,17 +1103,34 @@
           "record": {
             "context_keys": [
               {
-                "name": "host"
+                "name": "host",
+                "path": [
+                  "request",
+                  "host"
+                ]
               },
               {
-                "name": "path_prefix",
-                "segments": 1
+                "name": "segment",
+                "path": [
+                  "request",
+                  "redacted_path",
+                  0
+                ]
               },
               {
-                "name": "method"
+                "name": "method",
+                "path": [
+                  "request",
+                  "method"
+                ]
               },
               {
-                "name": "operation"
+                "name": "operation",
+                "path": [
+                  "request",
+                  "mcp",
+                  "tool"
+                ]
               }
             ],
             "measures": [
@@ -1340,75 +1391,51 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
-        "generated_at": "2026-11-10T10:15:01Z",
-        "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
-        "plan_version": 7,
-        "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
-        "redaction_version": 1,
-        "window": {
-          "start": "2026-11-10T10:00:00Z",
-          "end": "2026-11-10T10:15:00Z"
-        },
-        "truncated": {
-          "calls_coarsened": 1,
-          "calls_dropped": 0,
-          "entries_skipped": 0,
-          "body_unread": {
-            "past_cap": 0,
-            "past_budget": 0,
-            "not_sent": 0,
-            "cut_short": 0,
-            "not_json": 0,
-            "batch": 0,
-            "ambiguous": 0,
-            "step_budget": 0
-          },
-          "windows_dropped": 0,
-          "path_unresolved": 0,
-          "values_replaced": 0,
-          "values_ambiguous": 0,
-          "steps_dropped": 0
-        },
+        "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "generated_at": "2026-11-10T10:15:01Z",
         "hosts": [
           {
-            "host": "api.github.com",
-            "count": 3
+            "count": 3,
+            "host": "api.github.com"
           }
         ],
+        "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
+        "plan_version": 7,
         "records": [
           {
-            "record_id": "r1",
-            "entry_id": "catch_all",
             "context_keys": {
               "host": "api.github.com",
-              "path_prefix": "/mcp",
               "method": "POST",
-              "operation": "create_or_update_file"
+              "operation": "create_or_update_file",
+              "segment": "mcp"
             },
+            "entry_id": "catch_all",
             "measures": {
               "call_count": 2,
               "request_bytes": 289
-            }
+            },
+            "record_id": "r1"
           },
           {
-            "record_id": "r2",
-            "entry_id": "e1",
             "context_keys": {
               "destination": "a"
             },
+            "entry_id": "e1",
             "field_types": {
               "destination": "repository"
             },
             "measures": {
               "call_count": 1
-            }
+            },
+            "record_id": "r2"
           }
         ],
+        "redaction_version": 1,
+        "schema_version": "1.0",
         "sequence": [
           {
             "at": "2026-11-10T10:00:01Z",
@@ -1422,7 +1449,31 @@
             "at": "2026-11-10T10:00:03Z",
             "record_id": "r1"
           }
-        ]
+        ],
+        "truncated": {
+          "body_unread": {
+            "ambiguous": 0,
+            "batch": 0,
+            "cut_short": 0,
+            "not_json": 0,
+            "not_sent": 0,
+            "past_budget": 0,
+            "past_cap": 0,
+            "step_budget": 0
+          },
+          "calls_coarsened": 1,
+          "calls_dropped": 0,
+          "entries_skipped": 0,
+          "path_unresolved": 0,
+          "steps_dropped": 0,
+          "values_ambiguous": 0,
+          "values_replaced": 0,
+          "windows_dropped": 0
+        },
+        "window": {
+          "end": "2026-11-10T10:15:00Z",
+          "start": "2026-11-10T10:00:00Z"
+        }
       }
     },
     {
@@ -1692,17 +1743,34 @@
           "record": {
             "context_keys": [
               {
-                "name": "host"
+                "name": "host",
+                "path": [
+                  "request",
+                  "host"
+                ]
               },
               {
-                "name": "path_prefix",
-                "segments": 1
+                "name": "segment",
+                "path": [
+                  "request",
+                  "redacted_path",
+                  0
+                ]
               },
               {
-                "name": "method"
+                "name": "method",
+                "path": [
+                  "request",
+                  "method"
+                ]
               },
               {
-                "name": "operation"
+                "name": "operation",
+                "path": [
+                  "request",
+                  "mcp",
+                  "tool"
+                ]
               }
             ],
             "measures": [
@@ -1827,88 +1895,62 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
-        "generated_at": "2026-11-10T10:15:01Z",
-        "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
-        "plan_version": 7,
-        "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
-        "redaction_version": 1,
-        "window": {
-          "start": "2026-11-10T10:00:00Z",
-          "end": "2026-11-10T10:15:00Z"
-        },
-        "truncated": {
-          "calls_coarsened": 4,
-          "calls_dropped": 0,
-          "entries_skipped": 0,
-          "body_unread": {
-            "past_cap": 0,
-            "past_budget": 0,
-            "not_sent": 0,
-            "cut_short": 0,
-            "not_json": 0,
-            "batch": 0,
-            "ambiguous": 0,
-            "step_budget": 0
-          },
-          "windows_dropped": 0,
-          "path_unresolved": 0,
-          "values_replaced": 0,
-          "values_ambiguous": 0,
-          "steps_dropped": 0
-        },
+        "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "generated_at": "2026-11-10T10:15:01Z",
         "hosts": [
           {
-            "host": "api.github.com",
-            "count": 7
+            "count": 7,
+            "host": "api.github.com"
           },
           {
-            "host": "[overflow]",
-            "count": 1
+            "count": 1,
+            "host": "[overflow]"
           }
         ],
+        "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
+        "plan_version": 7,
         "records": [
           {
-            "record_id": "r1",
-            "entry_id": "e1",
             "context_keys": {
               "destination": "a"
             },
+            "entry_id": "e1",
             "field_types": {
               "destination": "repository"
             },
             "measures": {
               "call_count": 2
-            }
+            },
+            "record_id": "r1"
           },
           {
-            "record_id": "r2",
-            "entry_id": "fallback",
             "context_keys": {
               "host": "api.github.com",
-              "path_prefix": "/mcp",
               "method": "POST",
-              "operation": "search_code"
+              "operation": "search_code",
+              "segment": "mcp"
             },
+            "entry_id": "fallback",
             "measures": {
               "call_count": 2
-            }
+            },
+            "record_id": "r2"
           },
           {
-            "record_id": "r3",
-            "entry_id": "fallback",
-            "context_keys": {
-              "host": "[overflow]"
-            },
+            "context_keys": {},
+            "entry_id": "overflow",
             "measures": {
               "call_count": 4
-            }
+            },
+            "record_id": "r3"
           }
         ],
+        "redaction_version": 1,
+        "schema_version": "1.0",
         "sequence": [
           {
             "at": "2026-11-10T10:00:01Z",
@@ -1942,7 +1984,31 @@
             "at": "2026-11-10T10:00:08Z",
             "record_id": "r1"
           }
-        ]
+        ],
+        "truncated": {
+          "body_unread": {
+            "ambiguous": 0,
+            "batch": 0,
+            "cut_short": 0,
+            "not_json": 0,
+            "not_sent": 0,
+            "past_budget": 0,
+            "past_cap": 0,
+            "step_budget": 0
+          },
+          "calls_coarsened": 4,
+          "calls_dropped": 0,
+          "entries_skipped": 0,
+          "path_unresolved": 0,
+          "steps_dropped": 0,
+          "values_ambiguous": 0,
+          "values_replaced": 0,
+          "windows_dropped": 0
+        },
+        "window": {
+          "end": "2026-11-10T10:15:00Z",
+          "start": "2026-11-10T10:00:00Z"
+        }
       }
     },
     {
@@ -1970,17 +2036,34 @@
           "record": {
             "context_keys": [
               {
-                "name": "host"
+                "name": "host",
+                "path": [
+                  "request",
+                  "host"
+                ]
               },
               {
-                "name": "path_prefix",
-                "segments": 1
+                "name": "segment",
+                "path": [
+                  "request",
+                  "redacted_path",
+                  0
+                ]
               },
               {
-                "name": "method"
+                "name": "method",
+                "path": [
+                  "request",
+                  "method"
+                ]
               },
               {
-                "name": "operation"
+                "name": "operation",
+                "path": [
+                  "request",
+                  "mcp",
+                  "tool"
+                ]
               }
             ],
             "measures": [
@@ -2057,77 +2140,51 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
-        "generated_at": "2026-11-10T10:15:01Z",
-        "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
-        "plan_version": 7,
-        "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
-        "redaction_version": 1,
-        "window": {
-          "start": "2026-11-10T10:00:00Z",
-          "end": "2026-11-10T10:15:00Z"
-        },
-        "truncated": {
-          "calls_coarsened": 2,
-          "calls_dropped": 0,
-          "entries_skipped": 0,
-          "body_unread": {
-            "past_cap": 0,
-            "past_budget": 0,
-            "not_sent": 0,
-            "cut_short": 0,
-            "not_json": 0,
-            "batch": 0,
-            "ambiguous": 0,
-            "step_budget": 0
-          },
-          "windows_dropped": 0,
-          "path_unresolved": 1,
-          "values_replaced": 0,
-          "values_ambiguous": 1,
-          "steps_dropped": 0
-        },
+        "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "generated_at": "2026-11-10T10:15:01Z",
         "hosts": [
           {
-            "host": "a.example",
-            "count": 1
+            "count": 1,
+            "host": "a.example"
           },
           {
-            "host": "[overflow]",
-            "count": 2
+            "count": 2,
+            "host": "[overflow]"
           }
         ],
+        "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
+        "plan_version": 7,
         "records": [
           {
-            "record_id": "r1",
-            "entry_id": "fallback",
             "context_keys": {
               "host": "a.example",
               "method": "POST",
               "operation": null,
-              "path_prefix": "/x"
+              "segment": "x"
             },
+            "entry_id": "fallback",
             "measures": {
               "call_count": 1,
               "content_bytes": 4
-            }
+            },
+            "record_id": "r1"
           },
           {
-            "record_id": "r2",
-            "entry_id": "fallback",
-            "context_keys": {
-              "host": "[overflow]"
-            },
+            "context_keys": {},
+            "entry_id": "overflow",
             "measures": {
               "call_count": 2,
               "content_bytes": 0
-            }
+            },
+            "record_id": "r2"
           }
         ],
+        "redaction_version": 1,
+        "schema_version": "1.0",
         "sequence": [
           {
             "at": "2026-11-10T10:00:01Z",
@@ -2141,7 +2198,31 @@
             "at": "2026-11-10T10:00:03Z",
             "record_id": "r2"
           }
-        ]
+        ],
+        "truncated": {
+          "body_unread": {
+            "ambiguous": 0,
+            "batch": 0,
+            "cut_short": 0,
+            "not_json": 0,
+            "not_sent": 0,
+            "past_budget": 0,
+            "past_cap": 0,
+            "step_budget": 0
+          },
+          "calls_coarsened": 2,
+          "calls_dropped": 0,
+          "entries_skipped": 0,
+          "path_unresolved": 2,
+          "steps_dropped": 0,
+          "values_ambiguous": 1,
+          "values_replaced": 0,
+          "windows_dropped": 0
+        },
+        "window": {
+          "end": "2026-11-10T10:15:00Z",
+          "start": "2026-11-10T10:00:00Z"
+        }
       }
     },
     {
@@ -2254,83 +2335,59 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
-        "generated_at": "2026-11-10T10:15:01Z",
-        "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
-        "plan_version": 7,
-        "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
-        "redaction_version": 1,
-        "window": {
-          "start": "2026-11-10T10:00:00Z",
-          "end": "2026-11-10T10:15:00Z"
-        },
-        "truncated": {
-          "calls_coarsened": 0,
-          "calls_dropped": 0,
-          "entries_skipped": 0,
-          "body_unread": {
-            "past_cap": 0,
-            "past_budget": 0,
-            "not_sent": 0,
-            "cut_short": 0,
-            "not_json": 0,
-            "batch": 0,
-            "ambiguous": 0,
-            "step_budget": 0
-          },
-          "windows_dropped": 0,
-          "path_unresolved": 0,
-          "values_replaced": 0,
-          "values_ambiguous": 0,
-          "steps_dropped": 0
-        },
+        "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "generated_at": "2026-11-10T10:15:01Z",
         "hosts": [
           {
-            "host": "api.github.com",
-            "count": 1
+            "count": 1,
+            "host": "api.github.com"
           },
           {
-            "host": "hooks.slack.com",
-            "count": 1
+            "count": 1,
+            "host": "hooks.slack.com"
           },
           {
-            "host": "[overflow]",
-            "count": 1
+            "count": 1,
+            "host": "[overflow]"
           }
         ],
+        "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
+        "plan_version": 7,
         "records": [
           {
-            "record_id": "r1",
-            "entry_id": "e1",
             "context_keys": {
               "destination": "a"
             },
+            "entry_id": "e1",
             "field_types": {
               "destination": "repository"
             },
             "measures": {
               "call_count": 2
-            }
+            },
+            "record_id": "r1"
           },
           {
-            "record_id": "r2",
-            "entry_id": "catch_all",
             "context_keys": {
               "host": "hooks.slack.com",
-              "path_prefix": "/mcp",
               "method": "POST",
-              "operation": "search_code"
+              "operation": "search_code",
+              "segment": "mcp"
             },
+            "entry_id": "catch_all",
             "measures": {
               "call_count": 1,
               "request_bytes": 115
-            }
+            },
+            "record_id": "r2"
           }
         ],
+        "redaction_version": 1,
+        "schema_version": "1.0",
         "sequence": [
           {
             "at": "2026-11-10T10:00:01Z",
@@ -2344,7 +2401,31 @@
             "at": "2026-11-10T10:00:03Z",
             "record_id": "r1"
           }
-        ]
+        ],
+        "truncated": {
+          "body_unread": {
+            "ambiguous": 0,
+            "batch": 0,
+            "cut_short": 0,
+            "not_json": 0,
+            "not_sent": 0,
+            "past_budget": 0,
+            "past_cap": 0,
+            "step_budget": 0
+          },
+          "calls_coarsened": 0,
+          "calls_dropped": 0,
+          "entries_skipped": 0,
+          "path_unresolved": 0,
+          "steps_dropped": 0,
+          "values_ambiguous": 0,
+          "values_replaced": 0,
+          "windows_dropped": 0
+        },
+        "window": {
+          "end": "2026-11-10T10:15:00Z",
+          "start": "2026-11-10T10:00:00Z"
+        }
       }
     },
     {
@@ -2755,94 +2836,70 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
-        "generated_at": "2026-11-10T10:15:01Z",
-        "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
-        "plan_version": 7,
-        "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
-        "redaction_version": 1,
-        "window": {
-          "start": "2026-11-10T10:00:00Z",
-          "end": "2026-11-10T10:15:00Z"
-        },
-        "truncated": {
-          "calls_coarsened": 0,
-          "calls_dropped": 0,
-          "entries_skipped": 0,
-          "body_unread": {
-            "past_cap": 0,
-            "past_budget": 0,
-            "not_sent": 0,
-            "cut_short": 0,
-            "not_json": 0,
-            "batch": 0,
-            "ambiguous": 0,
-            "step_budget": 0
-          },
-          "windows_dropped": 0,
-          "path_unresolved": 0,
-          "values_replaced": 4,
-          "values_ambiguous": 0,
-          "steps_dropped": 0
-        },
+        "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "generated_at": "2026-11-10T10:15:01Z",
         "hosts": [
           {
-            "host": "api.github.com",
-            "count": 2
+            "count": 2,
+            "host": "api.github.com"
           },
           {
-            "host": "[unparseable]",
-            "count": 1
+            "count": 1,
+            "host": "[unparseable]"
           }
         ],
+        "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
+        "plan_version": 7,
         "records": [
           {
-            "record_id": "r1",
-            "entry_id": "catch_all",
             "context_keys": {
               "host": "api.github.com",
-              "path_prefix": "/mcp",
               "method": "POST",
-              "operation": "[redacted]"
+              "operation": "[redacted]",
+              "segment": "mcp"
             },
+            "entry_id": "catch_all",
             "measures": {
               "call_count": 1,
               "request_bytes": 132
-            }
+            },
+            "record_id": "r1"
           },
           {
-            "record_id": "r2",
-            "entry_id": "catch_all",
             "context_keys": {
               "host": "api.github.com",
-              "path_prefix": "/mcp",
               "method": "[other]",
-              "operation": null
+              "operation": null,
+              "segment": "mcp"
             },
+            "entry_id": "catch_all",
             "measures": {
               "call_count": 1,
               "request_bytes": 0
-            }
+            },
+            "record_id": "r2"
           },
           {
-            "record_id": "r3",
-            "entry_id": "catch_all",
             "context_keys": {
               "host": "[unparseable]",
-              "path_prefix": "/mcp",
               "method": "[other]",
-              "operation": null
+              "operation": null,
+              "segment": "mcp"
             },
+            "entry_id": "catch_all",
             "measures": {
               "call_count": 1,
               "request_bytes": 0
-            }
+            },
+            "record_id": "r3"
           }
         ],
+        "redaction_version": 1,
+        "schema_version": "1.0",
         "sequence": [
           {
             "at": "2026-11-10T10:00:01Z",
@@ -2856,7 +2913,31 @@
             "at": "2026-11-10T10:00:03Z",
             "record_id": "r3"
           }
-        ]
+        ],
+        "truncated": {
+          "body_unread": {
+            "ambiguous": 0,
+            "batch": 0,
+            "cut_short": 0,
+            "not_json": 0,
+            "not_sent": 0,
+            "past_budget": 0,
+            "past_cap": 0,
+            "step_budget": 0
+          },
+          "calls_coarsened": 0,
+          "calls_dropped": 0,
+          "entries_skipped": 0,
+          "path_unresolved": 2,
+          "steps_dropped": 0,
+          "values_ambiguous": 0,
+          "values_replaced": 4,
+          "windows_dropped": 0
+        },
+        "window": {
+          "end": "2026-11-10T10:15:00Z",
+          "start": "2026-11-10T10:00:00Z"
+        }
       }
     },
     {
@@ -2898,62 +2979,38 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
-        "generated_at": "2026-11-10T10:15:01Z",
-        "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
-        "plan_version": 7,
-        "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
-        "redaction_version": 1,
-        "window": {
-          "start": "2026-11-10T10:00:00Z",
-          "end": "2026-11-10T10:04:30Z"
-        },
-        "truncated": {
-          "calls_coarsened": 0,
-          "calls_dropped": 0,
-          "entries_skipped": 0,
-          "body_unread": {
-            "past_cap": 0,
-            "past_budget": 0,
-            "not_sent": 0,
-            "cut_short": 0,
-            "not_json": 0,
-            "batch": 0,
-            "ambiguous": 0,
-            "step_budget": 0
-          },
-          "windows_dropped": 0,
-          "path_unresolved": 0,
-          "values_replaced": 0,
-          "values_ambiguous": 0,
-          "steps_dropped": 0
-        },
+        "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "generated_at": "2026-11-10T10:15:01Z",
         "hosts": [
           {
-            "host": "hooks.slack.com",
-            "count": 2
+            "count": 2,
+            "host": "hooks.slack.com"
           }
         ],
+        "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
+        "plan_version": 7,
         "records": [
           {
-            "record_id": "r1",
-            "entry_id": "catch_all",
             "context_keys": {
               "host": "hooks.slack.com",
-              "path_prefix": "/services",
               "method": "POST",
-              "operation": null
+              "operation": null,
+              "segment": "services"
             },
+            "entry_id": "catch_all",
             "measures": {
               "call_count": 2,
               "request_bytes": 18446744073709551615
-            }
+            },
+            "record_id": "r1"
           }
         ],
+        "redaction_version": 1,
+        "schema_version": "1.0",
         "sequence": [
           {
             "at": "2026-11-10T10:00:01Z",
@@ -2963,7 +3020,31 @@
             "at": "2026-11-10T10:00:02Z",
             "record_id": "r1"
           }
-        ]
+        ],
+        "truncated": {
+          "body_unread": {
+            "ambiguous": 0,
+            "batch": 0,
+            "cut_short": 0,
+            "not_json": 0,
+            "not_sent": 0,
+            "past_budget": 0,
+            "past_cap": 0,
+            "step_budget": 0
+          },
+          "calls_coarsened": 0,
+          "calls_dropped": 0,
+          "entries_skipped": 0,
+          "path_unresolved": 2,
+          "steps_dropped": 0,
+          "values_ambiguous": 0,
+          "values_replaced": 0,
+          "windows_dropped": 0
+        },
+        "window": {
+          "end": "2026-11-10T10:04:30Z",
+          "start": "2026-11-10T10:00:00Z"
+        }
       }
     },
     {
@@ -3295,68 +3376,68 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
-        "generated_at": "2026-11-10T10:15:01Z",
-        "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
-        "plan_version": 7,
-        "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
-        "redaction_version": 1,
-        "window": {
-          "start": "2026-11-10T10:00:00Z",
-          "end": "2026-11-10T10:15:00Z"
-        },
-        "truncated": {
-          "calls_coarsened": 0,
-          "calls_dropped": 0,
-          "entries_skipped": 1,
-          "body_unread": {
-            "past_cap": 0,
-            "past_budget": 0,
-            "not_sent": 0,
-            "cut_short": 0,
-            "not_json": 0,
-            "batch": 0,
-            "ambiguous": 0,
-            "step_budget": 0
-          },
-          "windows_dropped": 0,
-          "path_unresolved": 0,
-          "values_replaced": 0,
-          "values_ambiguous": 0,
-          "steps_dropped": 0
-        },
+        "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "generated_at": "2026-11-10T10:15:01Z",
         "hosts": [
           {
-            "host": "api.github.com",
-            "count": 1
+            "count": 1,
+            "host": "api.github.com"
           }
         ],
+        "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
+        "plan_version": 7,
         "records": [
           {
-            "record_id": "r1",
-            "entry_id": "catch_all",
             "context_keys": {
               "host": "api.github.com",
-              "path_prefix": "/mcp",
               "method": "POST",
-              "operation": "create_or_update_file"
+              "operation": "create_or_update_file",
+              "segment": "mcp"
             },
+            "entry_id": "catch_all",
             "measures": {
               "call_count": 1,
               "request_bytes": 140
-            }
+            },
+            "record_id": "r1"
           }
         ],
+        "redaction_version": 1,
+        "schema_version": "1.0",
         "sequence": [
           {
             "at": "2026-11-10T10:00:01Z",
             "record_id": "r1"
           }
-        ]
+        ],
+        "truncated": {
+          "body_unread": {
+            "ambiguous": 0,
+            "batch": 0,
+            "cut_short": 0,
+            "not_json": 0,
+            "not_sent": 0,
+            "past_budget": 0,
+            "past_cap": 0,
+            "step_budget": 0
+          },
+          "calls_coarsened": 0,
+          "calls_dropped": 0,
+          "entries_skipped": 1,
+          "path_unresolved": 0,
+          "steps_dropped": 0,
+          "values_ambiguous": 0,
+          "values_replaced": 0,
+          "windows_dropped": 0
+        },
+        "window": {
+          "end": "2026-11-10T10:15:00Z",
+          "start": "2026-11-10T10:00:00Z"
+        }
       }
     },
     {
@@ -3462,76 +3543,52 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
-        "generated_at": "2026-11-10T10:15:01Z",
-        "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
-        "plan_version": 7,
-        "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
-        "redaction_version": 1,
-        "window": {
-          "start": "2026-11-10T10:00:00Z",
-          "end": "2026-11-10T10:15:00Z"
-        },
-        "truncated": {
-          "calls_coarsened": 0,
-          "calls_dropped": 0,
-          "entries_skipped": 0,
-          "body_unread": {
-            "past_cap": 1,
-            "past_budget": 2,
-            "not_sent": 1,
-            "cut_short": 1,
-            "not_json": 1,
-            "batch": 1,
-            "ambiguous": 1,
-            "step_budget": 0
-          },
-          "windows_dropped": 0,
-          "path_unresolved": 0,
-          "values_replaced": 0,
-          "values_ambiguous": 1,
-          "steps_dropped": 0
-        },
+        "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "generated_at": "2026-11-10T10:15:01Z",
         "hosts": [
           {
-            "host": "api.github.com",
-            "count": 8
+            "count": 8,
+            "host": "api.github.com"
           }
         ],
+        "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
+        "plan_version": 7,
         "records": [
           {
-            "record_id": "r1",
-            "entry_id": "catch_all",
             "context_keys": {
               "host": "api.github.com",
-              "path_prefix": "/mcp",
               "method": "POST",
-              "operation": null
+              "operation": null,
+              "segment": "mcp"
             },
+            "entry_id": "catch_all",
             "measures": {
               "call_count": 7,
               "request_bytes": 70168
-            }
+            },
+            "record_id": "r1"
           },
           {
-            "record_id": "r2",
-            "entry_id": "catch_all",
             "context_keys": {
               "host": "api.github.com",
-              "path_prefix": "/mcp",
               "method": "POST",
-              "operation": "[ambiguous]"
+              "operation": "[ambiguous]",
+              "segment": "mcp"
             },
+            "entry_id": "catch_all",
             "measures": {
               "call_count": 1,
               "request_bytes": 62
-            }
+            },
+            "record_id": "r2"
           }
         ],
+        "redaction_version": 1,
+        "schema_version": "1.0",
         "sequence": [
           {
             "at": "2026-11-10T10:00:01Z",
@@ -3565,7 +3622,31 @@
             "at": "2026-11-10T10:00:08Z",
             "record_id": "r2"
           }
-        ]
+        ],
+        "truncated": {
+          "body_unread": {
+            "ambiguous": 1,
+            "batch": 1,
+            "cut_short": 1,
+            "not_json": 1,
+            "not_sent": 1,
+            "past_budget": 2,
+            "past_cap": 1,
+            "step_budget": 0
+          },
+          "calls_coarsened": 0,
+          "calls_dropped": 0,
+          "entries_skipped": 0,
+          "path_unresolved": 7,
+          "steps_dropped": 0,
+          "values_ambiguous": 1,
+          "values_replaced": 0,
+          "windows_dropped": 0
+        },
+        "window": {
+          "end": "2026-11-10T10:15:00Z",
+          "start": "2026-11-10T10:00:00Z"
+        }
       },
       "note": "A body past the budget and a tree past it are both past_budget."
     }

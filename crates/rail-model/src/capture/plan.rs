@@ -23,6 +23,10 @@ const MAX_UNSENT_WINDOWS: u32 = 1_000;
 const MAX_ENDPOINT_ID_CHARS: usize = 64;
 const MAX_NAME_CHARS: usize = 32;
 
+// The id of the record counting, past the group ceiling, the calls that would open a new
+// catch-all group; no record of the plan's may take it.
+pub(crate) const OVERFLOW_ID: &str = "overflow";
+
 /// The body of Rail Center's `GET /v1/capture-plan`.
 #[derive(Debug, Deserialize)]
 pub struct Plan {
@@ -66,8 +70,7 @@ pub struct Entry {
     pub record: Record,
 }
 
-/// What a call's record holds: an entry's, or the catch-all's, whose keys are only the built-in
-/// ones.
+/// What a call's record holds, an entry's or the catch-all's alike.
 #[derive(Debug, Deserialize)]
 pub struct Record {
     pub context_keys: Vec<ContextKey>,
@@ -82,24 +85,15 @@ pub struct CatchAll {
     pub record: Record,
 }
 
+/// A value a record groups its calls by: what its function keeps of what its path finds.
 #[derive(Debug, PartialEq, Deserialize)]
 #[serde(try_from = "Fields")]
-pub enum ContextKey {
-    Method,
-    /// The catch-all's alone, as are `PathPrefix` and `Operation`.
-    Host,
-    PathPrefix {
-        segments: u32,
-    },
-    Operation,
-    /// An entry's alone.
-    Named {
-        name: String,
-        path: Path,
-        /// What the value is, copied into its entry's records' `field_types`, never interpreted.
-        field_type: String,
-        function: KeyFunction,
-    },
+pub struct ContextKey {
+    pub name: String,
+    pub path: Path,
+    /// What the value is, copied into its records' `field_types` where given, never interpreted.
+    pub field_type: Option<String>,
+    pub function: KeyFunction,
 }
 
 /// What its function makes of the values its paths find, added up over the paths and the calls.
@@ -137,18 +131,6 @@ pub enum MeasureFunction {
     SizeInBytes,
     /// 1 for a value other than `null`, 0 for none; over `["request"]`, always 1.
     IsSet,
-}
-
-impl ContextKey {
-    pub(crate) fn name(&self) -> &str {
-        match self {
-            Self::Method => "method",
-            Self::Host => "host",
-            Self::PathPrefix { .. } => "path_prefix",
-            Self::Operation => "operation",
-            Self::Named { name, .. } => name,
-        }
-    }
 }
 
 /// Why a plan can't be used. It is refused whole.
@@ -191,11 +173,16 @@ fn check_plan(plan: &Plan) -> Result<(), String> {
     if ids.contains(&"") {
         return Err("a record's id is empty".to_owned());
     }
+    if ids.contains(&OVERFLOW_ID) {
+        return Err(format!(
+            "a record's id is {OVERFLOW_ID}, the overflow record's"
+        ));
+    }
     unique("record", ids.into_iter())?;
     for entry in &plan.entries {
         check_entry(entry).map_err(|why| format!("entry {}: {why}", entry.id))?;
     }
-    check_catch_all(&plan.catch_all).map_err(|why| format!("catch_all: {why}"))
+    check_record(&plan.catch_all.record).map_err(|why| format!("catch_all: {why}"))
 }
 
 fn check_budget(budget: &PlanBudget) -> Result<(), String> {
@@ -229,40 +216,14 @@ fn check_entry(entry: &Entry) -> Result<(), String> {
     if entry.conditions.is_empty() {
         return Err("its match is empty".to_owned());
     }
-    let keys = &entry.record.context_keys;
-    unique("context key", keys.iter().map(ContextKey::name))?;
-    if let Some(key) = keys.iter().find(|key| {
-        matches!(
-            key,
-            ContextKey::Host | ContextKey::PathPrefix { .. } | ContextKey::Operation
-        )
-    }) {
-        return Err(format!("context key {}: the catch-all's alone", key.name()));
-    }
-    let measures = &entry.record.measures;
-    unique(
-        "measure",
-        measures.iter().map(|measure| measure.name.as_str()),
-    )
+    check_record(&entry.record)
 }
 
-fn check_catch_all(catch_all: &CatchAll) -> Result<(), String> {
-    let keys = &catch_all.record.context_keys;
-    unique("context key", keys.iter().map(ContextKey::name))?;
-    if let Some(named) = keys
-        .iter()
-        .find(|key| matches!(key, ContextKey::Named { .. }))
-    {
-        return Err(format!("context key {}: not a built-in one", named.name()));
-    }
-    if !keys.contains(&ContextKey::Host) {
-        return Err("no host context key".to_owned());
-    }
-    let measures = &catch_all.record.measures;
-    unique(
-        "measure",
-        measures.iter().map(|measure| measure.name.as_str()),
-    )
+fn check_record(record: &Record) -> Result<(), String> {
+    let keys = record.context_keys.iter().map(|key| key.name.as_str());
+    unique("context key", keys)?;
+    let measures = record.measures.iter().map(|measure| measure.name.as_str());
+    unique("measure", measures)
 }
 
 fn unique<'a>(what: &str, names: impl Iterator<Item = &'a str>) -> Result<(), String> {
@@ -281,58 +242,36 @@ struct Fields {
     name: Option<Value>,
     path: Option<Value>,
     field_type: Option<Value>,
-    segments: Option<Value>,
     #[serde(rename = "type")]
     combine: Option<Value>,
     function: Option<Value>,
     paths: Option<Value>,
 }
 
-// A key's fields depend on its name; which record may hold it is the plan's check.
+// A key's fields, its name and path required; `function` is `none` where not given.
 impl TryFrom<Fields> for ContextKey {
     type Error = String;
 
     fn try_from(fields: Fields) -> Result<Self, String> {
         let name = read_name(fields.name, "context key")?;
         let at = format!("context key {name}");
-        let built_in = match name.as_str() {
-            "method" => Self::Method,
-            "host" => Self::Host,
-            "operation" => Self::Operation,
-            "path_prefix" => {
-                let segments = present(fields.segments, "segments", &at)?;
-                match segments
-                    .as_u64()
-                    .and_then(|segments| u32::try_from(segments).ok())
-                {
-                    Some(segments @ 1..) => Self::PathPrefix { segments },
-                    _ => return Err(format!("{at}: its segments aren't a whole number from 1")),
-                }
-            }
-            _ => {
-                let path = present(fields.path, "path", &at)?;
-                let field_type = match present(fields.field_type, "field_type", &at)? {
-                    Value::String(field_type) if is_name(&field_type) => field_type,
-                    _ => return Err(format!("{at}: its field_type isn't a name")),
-                };
-                let function = match fields.function {
-                    Some(function) => read_listed(function)
-                        .ok_or_else(|| format!("{at}: its function isn't none or sha256"))?,
-                    None => KeyFunction::None,
-                };
-                return Ok(Self::Named {
-                    path: read_record_path(&path).map_err(|why| format!("{at}: {why}"))?,
-                    name,
-                    field_type,
-                    function,
-                });
-            }
+        let path = present(fields.path, "path", &at)?;
+        let field_type = match fields.field_type {
+            None => None,
+            Some(Value::String(field_type)) if is_name(&field_type) => Some(field_type),
+            Some(_) => return Err(format!("{at}: its field_type isn't a name")),
         };
-        // A built-in is sanitized its own way: a function given would be passed over.
-        if fields.function.is_some() {
-            return Err(format!("{at}: a built-in one takes no function"));
-        }
-        Ok(built_in)
+        let function = match fields.function {
+            Some(function) => read_listed(function)
+                .ok_or_else(|| format!("{at}: its function isn't none or sha256"))?,
+            None => KeyFunction::None,
+        };
+        Ok(Self {
+            path: read_record_path(&path).map_err(|why| format!("{at}: {why}"))?,
+            name,
+            field_type,
+            function,
+        })
     }
 }
 
@@ -377,7 +316,7 @@ impl TryFrom<Fields> for Measure {
     }
 }
 
-// A built-in name, or one Rail Center gives: every one a name.
+// A name Rail Center gives a key or a measure.
 fn read_name(name: Option<Value>, what: &str) -> Result<String, String> {
     let Some(Value::String(name)) = name else {
         return Err(format!("a {what} with no name that's a string"));
@@ -410,12 +349,16 @@ fn is_name(text: &str) -> bool {
         && bytes.all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
 }
 
-// A record keeps what a call carries beyond its endpoint: from its body, its query or a segment.
+// What a record may read of a call: its host, its method, the MCP tool it names, its body, its
+// query or a path segment.
 fn is_record_path(path: &Path) -> bool {
     matches!(
         path,
         Path::Request(
-            RequestPath::Body(_)
+            RequestPath::Host
+                | RequestPath::Method
+                | RequestPath::McpTool
+                | RequestPath::Body(_)
                 | RequestPath::Path(Some(_))
                 | RequestPath::RedactedPath(Some(_))
                 | RequestPath::Query { .. }
@@ -428,7 +371,7 @@ pub(crate) fn read_record_path(steps: &Value) -> Result<Path, String> {
         .as_array()
         .and_then(|steps| Path::from_steps(steps))
         .filter(is_record_path)
-        .ok_or("a path not into the body, the query or a path segment")?;
+        .ok_or("a path a record doesn't read")?;
     if let Path::Request(RequestPath::Body(body)) = &path
         && body
             .0

@@ -516,6 +516,19 @@
       }
     },
     {
+      "id": "plan-method-custom-read-as-other",
+      "note": "A record reads it so too.",
+      "environment": "capture-method-custom",
+      "use": "capture_plan",
+      "path": [
+        "request",
+        "method"
+      ],
+      "expect": {
+        "string": "[other]"
+      }
+    },
+    {
       "id": "policy-path",
       "environment": "judging-sample",
       "use": "gateway_policy",
@@ -2519,7 +2532,7 @@
       }
     },
     {
-      "id": "record-host-not-for-a-record",
+      "id": "record-host",
       "environment": "capture-sample",
       "use": "record",
       "path": [
@@ -2527,11 +2540,11 @@
         "host"
       ],
       "expect": {
-        "refused_reading": "not_for_record"
+        "string": "api.github.com"
       }
     },
     {
-      "id": "record-method-not-for-a-record",
+      "id": "record-method",
       "environment": "capture-sample",
       "use": "record",
       "path": [
@@ -2539,7 +2552,7 @@
         "method"
       ],
       "expect": {
-        "refused_reading": "not_for_record"
+        "string": "POST"
       }
     },
     {
@@ -2567,7 +2580,7 @@
       }
     },
     {
-      "id": "record-mcp-tool-not-for-a-record",
+      "id": "record-mcp-tool",
       "environment": "capture-sample",
       "use": "record",
       "path": [
@@ -2576,7 +2589,7 @@
         "tool"
       ],
       "expect": {
-        "refused_reading": "not_for_record"
+        "string": "create_or_update_file"
       }
     },
     {
