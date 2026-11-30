@@ -42,89 +42,79 @@ impl<'de> Deserialize<'de> for Condition {
 
 // Either spelling of its path; which paths a use reads is checked when compiling.
 fn read_condition(value: Value, raw: &str) -> Condition {
-    // Not only for `op`: `Predicate` alone would accept a positional array.
+    // Not only for `op`: a positional array would otherwise read as an `Op`.
     let Some(op) = value["op"].as_str() else {
         return Condition::Invalid(raw.to_string());
     };
     if !OPS.contains(&op) {
         return Condition::Unknown(value);
     }
-    match Predicate::deserialize(&value) {
-        Ok(predicate) => Condition::Valid(predicate),
-        Err(_) => Condition::Invalid(raw.to_string()),
+    let path = value.get("path").and_then(Path::read);
+    match (path, Op::deserialize(&value)) {
+        (Some(path), Ok(op)) => Condition::Valid(Predicate { path, op }),
+        _ => Condition::Invalid(raw.to_string()),
     }
 }
 
-/// `{path, op, value}`, tagged on `op`.
-#[derive(Debug, PartialEq, Deserialize)]
+/// `{path, op, value}`: what the path resolves to, tested by the op.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Predicate {
+    pub path: Path,
+    pub op: Op,
+}
+
+/// An op and the `value` it takes, tagged on `op`; as compiled, evaluated.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
-pub enum Predicate {
-    Existing {
-        path: Path,
-    },
-    NotExisting {
-        path: Path,
-    },
+pub enum Op {
+    Existing,
+    NotExisting,
     Eq {
-        path: Path,
         value: Scalar,
     },
     Ne {
-        path: Path,
         value: Scalar,
     },
     Lt {
-        path: Path,
         value: f64,
     },
     Lte {
-        path: Path,
         value: f64,
     },
     Gt {
-        path: Path,
         value: f64,
     },
     Gte {
-        path: Path,
         value: f64,
     },
     In {
-        path: Path,
-        // Any JSON: an item that isn't a scalar is just a member of nothing.
-        value: Vec<Value>,
+        /// Only the operand's strings and numbers: anything else is a member of nothing.
+        #[serde(deserialize_with = "read_scalars")]
+        value: Vec<Scalar>,
     },
     Contains {
-        path: Path,
         value: Scalar,
     },
     NotContains {
-        path: Path,
         value: Scalar,
     },
+    /// A whole-string pattern where `*` is the only metacharacter.
     Matches {
-        path: Path,
         value: String,
     },
 }
 
-impl Predicate {
-    pub fn path(&self) -> &Path {
-        match self {
-            Self::Existing { path }
-            | Self::NotExisting { path }
-            | Self::Eq { path, .. }
-            | Self::Ne { path, .. }
-            | Self::Lt { path, .. }
-            | Self::Lte { path, .. }
-            | Self::Gt { path, .. }
-            | Self::Gte { path, .. }
-            | Self::In { path, .. }
-            | Self::Contains { path, .. }
-            | Self::NotContains { path, .. }
-            | Self::Matches { path, .. } => path,
-        }
-    }
+// Any JSON list: an item that isn't a scalar is dropped.
+fn read_scalars<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<Scalar>, D::Error> {
+    let items = Vec::<Value>::deserialize(deserializer)?;
+    Ok(items
+        .into_iter()
+        .filter_map(|item| match item {
+            Value::String(text) => Some(Scalar::String(text)),
+            Value::Number(number) => number.as_f64().map(Scalar::Number),
+            _ => None,
+        })
+        .collect())
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]

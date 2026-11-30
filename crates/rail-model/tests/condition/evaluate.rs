@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use rail_model::body::{BodyBuffer, BodyRead, ByteBudget};
 use rail_model::condition::{
-    Budget, Condition, ConditionUse, Environment, Predicate, Refusal, Verdict, compile_condition,
+    Budget, Condition, ConditionUse, Environment, Refusal, Verdict, compile_condition,
     evaluate_condition,
 };
 use rail_model::endpoint::Endpoint;
@@ -124,10 +124,10 @@ fn evaluate_on_call(condition: Value, body: &BodyRead, budget: &mut Budget) -> V
         body.clone(),
         0,
     );
-    let predicate: Predicate = serde_json::from_value(condition).unwrap();
+    let condition: Condition = serde_json::from_value(condition).unwrap();
     let environment = Environment::of(&request, None);
     evaluate_condition(
-        &compile_condition(&Condition::Valid(predicate), ConditionUse::CapturePlan),
+        &compile_condition(&condition, ConditionUse::CapturePlan),
         &environment,
         budget,
     )

@@ -1,9 +1,9 @@
 use std::collections::BTreeMap;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use super::grammar::{ConditionUse, OPS, Path, RequestPath, TicketPath};
+use super::grammar::{ConditionUse, OPS, Op, Path, RequestPath, TicketPath};
 use crate::sanitize::sanitize;
 
 /// Rail Center nests a condition no deeper than this, so it can render it back out.
@@ -190,7 +190,7 @@ pub fn check_condition(
         )];
     };
     let mut problems = Vec::new();
-    let parsed = check_grammar(fields, use_case, &mut problems);
+    let parsed = check_grammar(&condition, fields, use_case, &mut problems);
     check_authoring(
         &condition,
         parsed,
@@ -211,6 +211,7 @@ struct Parsed<'a> {
 
 /// As a reader parses and compiles a condition: the op, then the path and the operand.
 fn check_grammar<'a>(
+    condition: &Value,
     fields: &'a Map<String, Value>,
     use_case: ConditionUse,
     problems: &mut Vec<ConditionProblem>,
@@ -244,9 +245,10 @@ fn check_grammar<'a>(
         ProblemScope::Enforcement
     };
     let path = check_path(fields.get("path"), use_case, scope, problems);
+    // As a reader reads it: with the op known, only its `value` can fail.
     if let Some(op) = known_op
         && let Some(expected) = get_operand_shape(op)
-        && !is_shaped(fields.get("value"), expected)
+        && Op::deserialize(condition).is_err()
     {
         problems.push(ConditionProblem {
             expected_shape: Some(expected),
@@ -419,7 +421,7 @@ fn build_problem(
     }
 }
 
-/// As `Predicate` reads `value`.
+/// As `Op` reads `value`.
 fn get_operand_shape(op: &str) -> Option<OperandShape> {
     match op {
         "eq" | "ne" | "contains" | "not_contains" => Some(OperandShape::Scalar),
@@ -428,19 +430,6 @@ fn get_operand_shape(op: &str) -> Option<OperandShape> {
         "matches" => Some(OperandShape::String),
         _ => None,
     }
-}
-
-fn is_shaped(value: Option<&Value>, shape: OperandShape) -> bool {
-    matches!(
-        (shape, value),
-        (OperandShape::Number, Some(Value::Number(_)))
-            | (OperandShape::List, Some(Value::Array(_)))
-            | (OperandShape::String, Some(Value::String(_)))
-            | (
-                OperandShape::Scalar,
-                Some(Value::String(_) | Value::Number(_))
-            )
-    )
 }
 
 /// Any other op on a kind is a rule that can never hold.

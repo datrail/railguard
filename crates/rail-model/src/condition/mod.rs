@@ -18,5 +18,6 @@ pub use evaluate::{
     Verdict, compile_condition, evaluate_condition,
 };
 pub use grammar::{
-    BodyPath, BodyStep, Condition, ConditionUse, Path, Predicate, RequestPath, Scalar, TicketPath,
+    BodyPath, BodyStep, Condition, ConditionUse, Op, Path, Predicate, RequestPath, Scalar,
+    TicketPath,
 };
