@@ -26,7 +26,7 @@ const STANDARD_METHODS: [&str; 9] = [
 /// A call's host, method, path and query, as conditions and records read them under `request`.
 pub struct RequestLine {
     host: HostReading,
-    method: ReportedMethod,
+    method: MethodReading,
     path: String,
     path_lossy: bool,
     redacted_path: String,
@@ -62,14 +62,14 @@ pub enum Unmatchable {
 
 /// How a call's method was read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum ReportedMethod {
+pub(crate) enum MethodReading {
     /// One of the nine standard methods, as sent.
     Standard(&'static str),
     /// Any other, so a custom method can't carry data: `[other]`.
     Other,
 }
 
-impl ReportedMethod {
+impl MethodReading {
     pub(crate) fn as_str(&self) -> &'static str {
         match self {
             Self::Standard(method) => method,
@@ -110,7 +110,7 @@ impl RequestLine {
     pub fn read(authority: &[u8], method: &[u8], path: &[u8]) -> Self {
         let host = read_host(authority);
         let method = read_method(method);
-        let target = if method == ReportedMethod::Standard("CONNECT") {
+        let target = if method == MethodReading::Standard("CONNECT") {
             b"/"
         } else {
             path
@@ -230,7 +230,7 @@ impl RequestLine {
 
     /// The marker the method reads as, if it does.
     pub(crate) fn method_marker(&self) -> Option<PathMarker> {
-        (self.method == ReportedMethod::Other).then_some(PathMarker::OtherMethod)
+        (self.method == MethodReading::Other).then_some(PathMarker::OtherMethod)
     }
 }
 
@@ -260,11 +260,11 @@ fn read_query(query: &[u8]) -> BTreeMap<String, Vec<Value>> {
     parameters
 }
 
-fn read_method(method: &[u8]) -> ReportedMethod {
+fn read_method(method: &[u8]) -> MethodReading {
     STANDARD_METHODS
         .into_iter()
         .find(|standard| standard.as_bytes() == method)
-        .map_or(ReportedMethod::Other, ReportedMethod::Standard)
+        .map_or(MethodReading::Other, MethodReading::Standard)
 }
 
 fn read_host(authority: &[u8]) -> HostReading {

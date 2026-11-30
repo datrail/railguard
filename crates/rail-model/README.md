@@ -116,7 +116,7 @@ By module:
     standard method as sent, any other `[other]`; the path up to its query or fragment (`/` for a `CONNECT`), as
     received and redacted, its segments, and its query, read as a form's;
   - why a path can match no capture plan entry (**`unmatchable`**);
-  - why the host or the method reads as a marker (**`host_reading`**, **`reported_method`**).
+  - why the host reads as a marker (**`host_reading`**).
 - **`redaction`:** RailMon's rule for a path, at **`REDACTION_VERSION`**, as Rail Center writes a capture plan's paths.
 - **`sanitize`:** **`sanitize`**, **`sanitize_quoted`**, **`sanitize_unquoted`** and **`sanitize_for_json`** make text
   from a call safe to log.
