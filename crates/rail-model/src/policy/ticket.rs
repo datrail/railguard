@@ -128,7 +128,15 @@ fn decode_unsigned(value: &str) -> Result<Ticket, TicketState> {
     if value.is_empty() {
         return Err(TicketState::Absent);
     }
-    let Some(payload) = decode_base64(value).and_then(|bytes| read_json(&bytes)) else {
+    let Some(payload) = decode_base64(value) else {
+        return Err(TicketState::Undecodable);
+    };
+    read_claims(&payload)
+}
+
+/// Either kind's payload: JSON, an object, with an `exp`.
+fn read_claims(payload: &[u8]) -> Result<Ticket, TicketState> {
+    let Some(payload) = read_json(payload) else {
         return Err(TicketState::Undecodable);
     };
     let Value::Object(claims) = payload else {
@@ -193,16 +201,11 @@ impl SignedTicket {
             return TicketState::BadSignature;
         }
 
-        let Some(payload) = read_json(&self.payload) else {
-            return TicketState::Undecodable;
+        let ticket = match read_claims(&self.payload) {
+            Ok(ticket) => ticket,
+            Err(state) => return state,
         };
-        let Value::Object(claims) = payload else {
-            return TicketState::Malformed;
-        };
-        let (Some(exp_epoch_seconds), Some(nbf_epoch_seconds)) = (
-            claims.get("exp").and_then(read_seconds),
-            claims.get("nbf").and_then(read_seconds),
-        ) else {
+        let Some(nbf_epoch_seconds) = ticket.claims.get("nbf").and_then(read_seconds) else {
             return TicketState::Malformed;
         };
 
@@ -214,15 +217,11 @@ impl SignedTicket {
             return TicketState::WrongAudience;
         };
         if now_epoch_seconds < nbf_epoch_seconds - NBF_ALLOWANCE_IN_SECONDS
-            || claims.get("iss").and_then(Value::as_str) != Some(issuer)
-            || claims.get("aud").and_then(Value::as_str) != Some(audience)
+            || ticket.claims.get("iss").and_then(Value::as_str) != Some(issuer)
+            || ticket.claims.get("aud").and_then(Value::as_str) != Some(audience)
         {
             return TicketState::WrongAudience;
         }
-        let ticket = Ticket {
-            exp_epoch_seconds,
-            claims,
-        };
         check_expiry(ticket, now_epoch_seconds)
     }
 }
