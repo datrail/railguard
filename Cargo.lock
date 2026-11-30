@@ -1051,7 +1051,6 @@ dependencies = [
  "ed25519-dalek",
  "form_urlencoded",
  "indexmap",
- "percent-encoding",
  "rail-model",
  "serde",
  "serde_json",

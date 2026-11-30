@@ -40,6 +40,10 @@ pub struct RequestLine {
 pub enum Unmatchable {
     /// Bytes that aren't UTF-8.
     NotUtf8,
+    /// Not starting with `/`, as `OPTIONS *`'s.
+    NotAbsolute,
+    /// A raw `#`, which no conforming client sends.
+    Fragment,
     /// A `[` or `]`, raw or percent-encoded, so a path can't spell the redaction marker.
     Bracket,
     /// A `/` percent-encoded.
@@ -80,15 +84,16 @@ impl Marker {
 }
 
 impl RequestLine {
-    /// From a call's `:authority`, `:method` and `:path` as sent: the path up to its first `?` or
-    /// `#`, the query between them, and `/` with no query for a `CONNECT`.
+    /// From a call's `:authority`, `:method` and `:path` as sent: the path up to its first `?`,
+    /// normalised (`/` if empty), the query past it up to a `#`, and `/` with no query for a
+    /// `CONNECT`.
     pub fn read(authority: &[u8], method: &[u8], path: &[u8]) -> Self {
         let host = read_host(authority);
         let method = read_method(method);
         let target = if method == Ok("CONNECT") { b"/" } else { path };
         let end = target
             .iter()
-            .position(|byte| matches!(byte, b'?' | b'#'))
+            .position(|&byte| byte == b'?')
             .unwrap_or(target.len());
         let (path, rest) = target.split_at(end);
         let query = match rest.split_first() {
@@ -100,7 +105,7 @@ impl RequestLine {
         let path = String::from_utf8_lossy(path);
         // Borrowed exactly when the bytes are UTF-8.
         let path_lossy = matches!(path, Cow::Owned(_));
-        let path = path.into_owned();
+        let path = read_path(&path);
         Self {
             host,
             method,
@@ -127,7 +132,7 @@ impl RequestLine {
         self.method
     }
 
-    /// As received, never percent-decoded; bytes that aren't UTF-8 replaced.
+    /// Normalised as RFC 3986 does; bytes that aren't UTF-8 replaced.
     pub fn path(&self) -> &str {
         &self.path
     }
@@ -170,21 +175,23 @@ impl RequestLine {
         &self.query
     }
 
-    /// Why the path matches no plan entry, if it can't. On the path as received, before redaction.
+    /// Why the path matches no plan entry, if it can't. On the path normalised, before redaction.
     pub fn unmatchable(&self) -> Option<Unmatchable> {
         if self.path_lossy {
             return Some(Unmatchable::NotUtf8);
         }
         let path = self.path.as_str();
-        let encodes = |code: &[u8]| {
-            path.as_bytes()
-                .windows(3)
-                .any(|window| window.eq_ignore_ascii_case(code))
-        };
-        if path.contains(['[', ']']) || encodes(b"%5b") || encodes(b"%5d") {
+        if !path.starts_with('/') {
+            return Some(Unmatchable::NotAbsolute);
+        }
+        if path.contains('#') {
+            return Some(Unmatchable::Fragment);
+        }
+        // Normalised, so every escape's hex is upper case.
+        if path.contains(['[', ']']) || path.contains("%5B") || path.contains("%5D") {
             return Some(Unmatchable::Bracket);
         }
-        if encodes(b"%2f") {
+        if path.contains("%2F") {
             return Some(Unmatchable::EncodedSlash);
         }
         if path.split('/').any(|segment| matches!(segment, "." | "..")) {
@@ -207,6 +214,37 @@ impl fmt::Debug for RequestLine {
             .field("redacted_path", &self.redacted_path)
             .finish_non_exhaustive()
     }
+}
+
+/// A request path as every use reads it: without its query, `/` if empty, then normalised as RFC
+/// 3986 does (§6.2.2): an unreserved character's escape decoded, every other escape's hex upper
+/// case, nothing else changed, so a path read twice reads the same.
+pub(crate) fn read_path(path: &str) -> String {
+    let path = path.split_once('?').map_or(path, |(path, _)| path);
+    if path.is_empty() {
+        return "/".to_owned();
+    }
+    let mut normalised = String::with_capacity(path.len());
+    let mut copied = 0;
+    for (index, _) in path.match_indices('%') {
+        let Some(hex) = path
+            .get(index + 1..index + 3)
+            .filter(|hex| hex.bytes().all(|byte| byte.is_ascii_hexdigit()))
+        else {
+            continue;
+        };
+        normalised.push_str(&path[copied..index]);
+        let byte = u8::from_str_radix(hex, 16).unwrap_or_default();
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~') {
+            normalised.push(char::from(byte));
+        } else {
+            normalised.push('%');
+            normalised.push_str(&hex.to_ascii_uppercase());
+        }
+        copied = index + 3;
+    }
+    normalised.push_str(&path[copied..]);
+    normalised
 }
 
 fn segment(path: &str, index: usize) -> Option<&str> {

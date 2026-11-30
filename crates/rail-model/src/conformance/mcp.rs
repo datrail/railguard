@@ -8,6 +8,7 @@ use super::{DEFAULT_BYTE_BUDGET, Outcome, read_cases, run_each};
 use crate::body::Unparsed;
 use crate::body::mcp::{McpReading, read_endpoint};
 use crate::endpoint::{Endpoint, Resolution};
+use crate::request_line::read_path;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -32,7 +33,7 @@ pub(super) fn run_cases(text: &str) -> Result<Vec<Outcome>, String> {
             let mcp = McpReading::read(&body);
             Ok(json!({
                 "mcp": encode_mcp_reading(&mcp),
-                "endpoint": encode_resolution(&read_endpoint(&case.path, &mcp)),
+                "endpoint": encode_resolution(&read_endpoint(&read_path(&case.path), &mcp)),
             }))
         });
         (case.id, case.expect, got)

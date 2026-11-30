@@ -47,8 +47,8 @@ By module:
     header lines its host passes (capture's carry none), its body as a `BodyRead` and its length;
   - each read once, when first read: its **`RequestLine`**, its **`Headers`** as conditions read them (names lowercased,
     values split on commas, its authority as `host` where no `host` line was sent; charged to its body's budget, refused
-    past it) and the endpoint it names;
-  - **`read_path`** reads a URI's path as an endpoint key reads it.
+    past it) and the endpoint it names, from its path read as capture reads it (a `#` in it leaving the endpoint
+    unrecognised).
 - **`endpoint`:** **`Endpoint`** and **`ResolvedKey`**, the endpoint a call asks for, keyed as a bundle binds it, and
   **`Resolution`**, whether a message is judged at all.
 - **`agent`:** **`AgentId`**, which agent a host serves, as Rail Center names it: its tickets are fetched for it, and a
@@ -119,9 +119,11 @@ By module:
   nanosecond the clock gives.
 - **`request_line`:** **`RequestLine::read`** reads a call's `:authority`, `:method` and `:path` once:
   - as conditions read them under `request` (a record writing a marker as a loss): the host as `parse_authority` spells
-    it, or `[unparseable]`; a standard method as sent, any other `[other]`; the path up to its query or fragment (`/`
-    for a `CONNECT`), as received and redacted, its segments, and its query, read as a form's;
-  - why a path can match no capture plan entry (**`unmatchable`**);
+    it, or `[unparseable]`; a standard method as sent, any other `[other]`; the path up to its query (`/` if empty, and
+    for a `CONNECT`), normalised as RFC 3986 does (an unreserved character's escape decoded, every other escape's hex
+    upper case, nothing else decoded), and redacted, its segments, and its query up to a `#`, read as a form's;
+  - why a path can match no capture plan entry (**`unmatchable`**): bytes that aren't UTF-8, a path not starting with
+    `/`, a `#`, a bracket, an encoded slash, a dot segment (`%2e%2e` included) or an empty one;
   - the marker the host, the method or a redacted segment reads as in place of what the call sent (**`Marker`**).
 - **`redaction`:** RailMon's rule for a path, at **`REDACTION_VERSION`**, as Rail Center writes a capture plan's paths.
 - **`sanitize`:** **`sanitize`**, **`sanitize_quoted`**, **`sanitize_unquoted`** and **`sanitize_for_json`** make text

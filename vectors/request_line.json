@@ -585,14 +585,98 @@
       }
     },
     {
-      "id": "path-cut-at-its-fragment",
+      "id": "path-holding-a-fragment-never-matches",
+      "note": "A raw # is in the path, up to the first ?, so it never matches; the secret past it is still redacted.",
       "authority": "mcp.example.com",
       "method": "POST",
       "path": "/mcp#sk-live-abc12345?x",
       "expect": {
-        "host": {
-          "read": "mcp.example.com"
-        },
+        "host": {"read": "mcp.example.com"},
+        "method": {"read": "POST"},
+        "path": "/mcp#sk-live-abc12345",
+        "redacted_path": "/[redacted]",
+        "segments": ["mcp#sk-live-abc12345"],
+        "redacted_segments": [{"marker": "redacted_segment"}],
+        "query": {"x": [""]},
+        "unmatchable": "fragment"
+      }
+    },
+    {
+      "id": "unmatchable-encoded-dot-segment",
+      "note": "Its dots decoded, a dot segment, which never matches.",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": "/a/%2e%2E/b",
+      "expect": {
+        "host": {"read": "mcp.example.com"},
+        "method": {"read": "POST"},
+        "path": "/a/../b",
+        "redacted_path": "/a/../b",
+        "segments": ["a", "..", "b"],
+        "redacted_segments": [{"read": "a"}, {"read": ".."}, {"read": "b"}],
+        "query": {},
+        "unmatchable": "dot_segment"
+      }
+    },
+    {
+      "id": "path-double-encoding-kept",
+      "note": "A % is never decoded, so an escape of one stays one.",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": "/m%2563p",
+      "expect": {
+        "host": {"read": "mcp.example.com"},
+        "method": {"read": "POST"},
+        "path": "/m%2563p",
+        "redacted_path": "/m%2563p",
+        "segments": ["m%2563p"],
+        "redacted_segments": [{"read": "m%2563p"}],
+        "query": {},
+        "unmatchable": null
+      }
+    },
+    {
+      "id": "path-invalid-escape-kept",
+      "note": "Not an escape, so kept as sent.",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": "/a%zz%4",
+      "expect": {
+        "host": {"read": "mcp.example.com"},
+        "method": {"read": "POST"},
+        "path": "/a%zz%4",
+        "redacted_path": "/a%zz%4",
+        "segments": ["a%zz%4"],
+        "redacted_segments": [{"read": "a%zz%4"}],
+        "query": {},
+        "unmatchable": null
+      }
+    },
+    {
+      "id": "unmatchable-asterisk-not-absolute",
+      "note": "OPTIONS * names no path.",
+      "authority": "mcp.example.com",
+      "method": "OPTIONS",
+      "path": "*",
+      "expect": {
+        "host": {"read": "mcp.example.com"},
+        "method": {"read": "OPTIONS"},
+        "path": "*",
+        "redacted_path": "/*",
+        "segments": ["*"],
+        "redacted_segments": [{"read": "*"}],
+        "query": {},
+        "unmatchable": "not_absolute"
+      }
+    },
+    {
+      "id": "path-an-unreserved-escape-decoded",
+      "note": "Normalised as RFC 3986 does: an unreserved character needs no escape.",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": "/m%63p",
+      "expect": {
+        "host": {"read": "mcp.example.com"},
         "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
@@ -603,40 +687,18 @@
       }
     },
     {
-      "id": "path-never-percent-decoded",
-      "authority": "mcp.example.com",
-      "method": "POST",
-      "path": "/m%63p",
-      "expect": {
-        "host": {
-          "read": "mcp.example.com"
-        },
-        "method": {"read": "POST"},
-        "path": "/m%63p",
-        "redacted_path": "/m%63p",
-        "segments": ["m%63p"],
-        "redacted_segments": [{"read": "m%63p"}],
-        "query": {},
-        "unmatchable": null
-      }
-    },
-    {
-      "id": "path-empty-before-its-query",
+      "id": "path-empty-read-as-root",
       "authority": "mcp.example.com",
       "method": "POST",
       "path": "?x",
       "expect": {
-        "host": {
-          "read": "mcp.example.com"
-        },
+        "host": {"read": "mcp.example.com"},
         "method": {"read": "POST"},
-        "path": "",
+        "path": "/",
         "redacted_path": "/",
         "segments": [],
         "redacted_segments": [],
-        "query": {
-          "x": [""]
-        },
+        "query": {"x": [""]},
         "unmatchable": null
       }
     },
@@ -660,20 +722,19 @@
     },
     {
       "id": "path-of-a-lower-case-connect-read-as-sent",
+      "note": "Not a CONNECT, so its authority is its path, which never matches.",
       "authority": "mcp.example.com:443",
       "method": "connect",
       "path": "mcp.example.com:443",
       "expect": {
-        "host": {
-          "read": "mcp.example.com"
-        },
+        "host": {"read": "mcp.example.com"},
         "method": {"marker": "other_method"},
         "path": "mcp.example.com:443",
         "redacted_path": "/mcp.example.com:443",
         "segments": ["mcp.example.com:443"],
         "redacted_segments": [{"read": "mcp.example.com:443"}],
         "query": {},
-        "unmatchable": null
+        "unmatchable": "not_absolute"
       }
     },
     {
@@ -887,13 +948,11 @@
       "method": "POST",
       "path": "/%5bredacted/mcp",
       "expect": {
-        "host": {
-          "read": "mcp.example.com"
-        },
+        "host": {"read": "mcp.example.com"},
         "method": {"read": "POST"},
-        "path": "/%5bredacted/mcp",
+        "path": "/%5Bredacted/mcp",
         "redacted_path": "/%5Bredacted/mcp",
-        "segments": ["%5bredacted", "mcp"],
+        "segments": ["%5Bredacted", "mcp"],
         "redacted_segments": [{"read": "%5Bredacted"}, {"read": "mcp"}],
         "query": {},
         "unmatchable": "bracket"
@@ -905,13 +964,11 @@
       "method": "POST",
       "path": "/a%5d",
       "expect": {
-        "host": {
-          "read": "mcp.example.com"
-        },
+        "host": {"read": "mcp.example.com"},
         "method": {"read": "POST"},
-        "path": "/a%5d",
+        "path": "/a%5D",
         "redacted_path": "/a%5D",
-        "segments": ["a%5d"],
+        "segments": ["a%5D"],
         "redacted_segments": [{"read": "a%5D"}],
         "query": {},
         "unmatchable": "bracket"
@@ -941,14 +998,12 @@
       "method": "POST",
       "path": "/a%2fb",
       "expect": {
-        "host": {
-          "read": "mcp.example.com"
-        },
+        "host": {"read": "mcp.example.com"},
         "method": {"read": "POST"},
-        "path": "/a%2fb",
-        "redacted_path": "/a%2fb",
-        "segments": ["a%2fb"],
-        "redacted_segments": [{"read": "a%2fb"}],
+        "path": "/a%2Fb",
+        "redacted_path": "/a%2Fb",
+        "segments": ["a%2Fb"],
+        "redacted_segments": [{"read": "a%2Fb"}],
         "query": {},
         "unmatchable": "encoded_slash"
       }

@@ -882,7 +882,53 @@
       }
     },
     {
-      "id": "endpoint-on-an-empty-path-unrecognised",
+      "id": "endpoint-path-an-unreserved-escape-decoded",
+      "note": "Normalised as RFC 3986 does, so it keys as the path it names.",
+      "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
+      "path": "/m%63p",
+      "expect": {
+        "mcp": {
+          "read": {
+            "method": "tools/call",
+            "tool": "a"
+          }
+        },
+        "endpoint": {"judged": {"resolved": "/mcp#tools/call#a"}}
+      }
+    },
+    {
+      "id": "endpoint-path-other-escapes-kept-upper-cased",
+      "note": "Only an unreserved character is decoded; every other escape is kept, its hex upper case.",
+      "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
+      "path": "/a%20b%2fc",
+      "expect": {
+        "mcp": {
+          "read": {
+            "method": "tools/call",
+            "tool": "a"
+          }
+        },
+        "endpoint": {"judged": {"resolved": "/a%20b%2Fc#tools/call#a"}}
+      }
+    },
+    {
+      "id": "endpoint-path-holding-a-fragment-unrecognised",
+      "note": "A raw #, which no conforming client sends, would split the key.",
+      "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
+      "path": "/mcp#x",
+      "expect": {
+        "mcp": {
+          "read": {
+            "method": "tools/call",
+            "tool": "a"
+          }
+        },
+        "endpoint": {"judged": "unrecognised"}
+      }
+    },
+    {
+      "id": "endpoint-on-an-empty-path-read-as-root",
+      "note": "An empty path reads /, as RFC 3986 has it for http.",
       "body": "{\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
       "path": "",
       "expect": {
@@ -893,7 +939,9 @@
           }
         },
         "endpoint": {
-          "judged": "unrecognised"
+          "judged": {
+            "resolved": "/#tools/call#track_package"
+          }
         }
       }
     },
