@@ -6,11 +6,10 @@ use base64::engine::{DecodePaddingMode, GeneralPurpose, GeneralPurposeConfig};
 use ed25519_dalek::{Signature, VerifyingKey};
 use serde_json::{Map, Value};
 
+use super::MAX_SAFE_INTEGER;
+
 /// A reader's clock may lag Rail Center's, so a fresh ticket's `nbf` gets this much. `exp` gets none.
 const NBF_ALLOWANCE_IN_SECONDS: i64 = 60;
-
-/// The largest whole number a double holds exactly, and so the bound on `exp` and `nbf`.
-const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
 
 /// Decodes a body already stripped of its padding and mapped to the url-safe alphabet.
 const BASE64: GeneralPurpose = GeneralPurpose::new(
@@ -349,7 +348,7 @@ fn read_json(bytes: &[u8]) -> Option<Value> {
 /// A whole number of seconds a double holds exactly, written with a fraction or without.
 fn read_seconds(value: &Value) -> Option<i64> {
     let seconds = value.as_f64()?;
-    if seconds.fract() != 0.0 || seconds.abs() > MAX_SAFE_INTEGER {
+    if seconds.fract() != 0.0 || seconds.abs() > MAX_SAFE_INTEGER as f64 {
         return None;
     }
     Some(seconds as i64)

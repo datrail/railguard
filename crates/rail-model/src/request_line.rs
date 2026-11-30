@@ -25,7 +25,7 @@ const STANDARD_METHODS: [&str; 9] = [
 ];
 
 /// A call's host, method, path and query, as conditions and records read them under `request`.
-pub struct RequestLine {
+pub(crate) struct RequestLine {
     host: Result<String, Marker>,
     method: Result<&'static str, Marker>,
     path: String,
@@ -87,7 +87,7 @@ impl RequestLine {
     /// From a call's `:authority`, `:method` and `:path` as sent: the path up to its first `?`,
     /// normalised (`/` if empty), the query past it up to a `#`, and `/` with no query for a
     /// `CONNECT`.
-    pub fn read(authority: &[u8], method: &[u8], path: &[u8]) -> Self {
+    pub(crate) fn read(authority: &[u8], method: &[u8], path: &[u8]) -> Self {
         let host = read_host(authority);
         let method = read_method(method);
         let target = if method == Ok("CONNECT") { b"/" } else { path };

@@ -364,14 +364,12 @@ fn resolve_request<'a>(
 ) -> Result<(Lookup<'a>, Option<tree::Node<'a>>), Refusal> {
     // Built only for a path into it.
     let request_line = || environment.request_line();
-    let text = |text: Option<&'a str>| {
-        text.map_or(Lookup::Absent, |text| Lookup::String(Cow::Borrowed(text)))
-    };
     let marked = |read: Option<Result<&'a str, Marker>>| match read {
         Some(Err(marker)) => Lookup::Marker(marker),
         Some(Ok(read)) => Lookup::String(Cow::Borrowed(read)),
         None => Lookup::Absent,
     };
+    let text = |text: Option<&'a str>| marked(text.map(Ok));
     let lookup = match path {
         RequestPath::Whole | RequestPath::Headers => Lookup::Object,
         RequestPath::EndpointKey => match environment.endpoint() {

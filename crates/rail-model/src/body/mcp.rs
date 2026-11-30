@@ -51,18 +51,12 @@ impl McpReading {
             return Self::Batch;
         }
         let method = root.get("method");
-        if method.is_ambiguous() {
-            return Self::Ambiguous;
-        }
         let params = root.get("params");
-        if params.is_ambiguous() {
-            return Self::Ambiguous;
-        }
         let name = params.get("name");
-        if name.is_ambiguous() {
-            return Self::Ambiguous;
-        }
-        if params.get("arguments").is_ambiguous() {
+        if [method, params, name, params.get("arguments")]
+            .into_iter()
+            .any(Member::is_ambiguous)
+        {
             return Self::Ambiguous;
         }
         let method = match read_text(method) {

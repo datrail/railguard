@@ -207,7 +207,7 @@ pub(crate) fn read_record(
     budget: &mut Budget,
 ) -> RecordReading {
     let environment = &capture_environment(call);
-    let body_bytes = call.body_bytes;
+    let body_bytes = call.body_bytes();
     let context_keys = record
         .context_keys
         .iter()
