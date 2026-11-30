@@ -28,7 +28,8 @@ pub enum Resolution {
 pub enum Endpoint {
     /// A method naming no tool, such as `resources/read`. No binding fallback applies.
     Keyless,
-    /// A `tools/call` naming no tool this reader can key. The binding fallback applies.
+    /// A message without a method, or a `tools/call` naming no tool this reader can key. The
+    /// binding fallback applies.
     Unrecognised,
     Resolved(ResolvedKey),
 }

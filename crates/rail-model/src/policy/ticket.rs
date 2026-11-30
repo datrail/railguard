@@ -197,6 +197,7 @@ impl SignedTicket {
             return TicketState::BadSignature;
         }
 
+        // The payload unread until the signature holds.
         let ticket = match read_claims(&self.payload) {
             Ok(ticket) => ticket,
             Err(state) => return state,

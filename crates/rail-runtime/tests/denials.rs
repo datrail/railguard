@@ -120,7 +120,7 @@ async fn a_claimed_status_is_reported_apart_made_safe_to_show() {
     assert_eq!(report["metadata"]["x-rail-status"], "absent");
 }
 
-fn chain(decision: Decision) -> JudgingEnd {
+fn walked(decision: Decision) -> JudgingEnd {
     JudgingEnd::Walked(ChainOutcome {
         decision,
         alerts: Vec::new(),
@@ -133,24 +133,31 @@ fn what_denied_is_the_first_fallback_else_the_policy_and_never_a_refusal() {
         (
             Outcome {
                 fallback_denials: vec![FallbackDenial::Ticket, FallbackDenial::Binding],
-                end: chain(Decision::Denied(POLICY)),
+                end: walked(Decision::Denied(POLICY)),
             },
             Some(DeniedBy::Fallback(FallbackDenial::Ticket)),
         ),
         (
             Outcome {
                 fallback_denials: Vec::new(),
-                end: chain(Decision::Denied(POLICY)),
+                end: walked(Decision::Denied(POLICY)),
             },
             Some(DeniedBy::Policy(POLICY)),
         ),
         (
             Outcome {
                 fallback_denials: Vec::new(),
-                end: chain(Decision::Refused {
+                end: walked(Decision::Refused {
                     policy: POLICY,
                     refusal: Refusal::BudgetExceeded,
                 }),
+            },
+            None,
+        ),
+        (
+            Outcome {
+                fallback_denials: Vec::new(),
+                end: JudgingEnd::PastBudget,
             },
             None,
         ),

@@ -216,15 +216,15 @@ pub fn evaluate_condition<'a>(
         resolved: None,
         verdict: Verdict::Refused(refusal),
     };
-    let (path, op) = match start(condition, budget) {
-        Ok(started) => started,
+    let predicate = match start(condition, budget) {
+        Ok(predicate) => predicate,
         Err(refusal) => return refuse(refusal),
     };
-    let value = match resolve_path(path, environment, budget) {
+    let value = match resolve_path(&predicate.path, environment, budget) {
         Ok((value, _)) => value,
         Err(refusal) => return refuse(refusal),
     };
-    let verdict = apply(op, &value, budget);
+    let verdict = apply(&predicate.op, &value, budget);
     Evaluation {
         resolved: Some(value),
         verdict,
@@ -240,21 +240,18 @@ pub(crate) fn apply_condition(
     budget: &mut Budget,
 ) -> Verdict {
     match start(condition, budget) {
-        Ok((_, op)) => apply(op, value, budget),
+        Ok(predicate) => apply(&predicate.op, value, budget),
         Err(refusal) => Verdict::Refused(refusal),
     }
 }
 
-// One step for the condition, then its path and op, or why it's refused.
+// One step for the condition, then its predicate, or why it's refused.
 fn start<'c>(
     condition: &'c CompiledCondition,
     budget: &mut Budget,
-) -> Result<(&'c Path, &'c Op), Refusal> {
+) -> Result<&'c Predicate, Refusal> {
     budget.charge(1)?;
-    match &condition.0 {
-        Ok(predicate) => Ok((&predicate.path, &predicate.op)),
-        Err(refusal) => Err(*refusal),
-    }
+    condition.0.as_ref().map_err(|refusal| *refusal)
 }
 
 /// What `path` resolves to, with the body's node it was read from, if it was one: a record's
@@ -527,7 +524,7 @@ fn equals_every(value: &Lookup, items: Option<&[Lookup]>, operand: &Scalar) -> b
     }
 }
 
-/// A string or a number: the only kinds that compare, and only with their own kind.
+/// A string, a number or a marker: the only kinds that compare, a marker as its spelling.
 fn is_scalar(value: &Lookup) -> bool {
     matches!(
         value,

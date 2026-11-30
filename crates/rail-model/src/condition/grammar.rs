@@ -1,4 +1,3 @@
-use serde::de::Error;
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 use serde_json::value::RawValue;
@@ -104,16 +103,12 @@ pub enum Op {
     },
 }
 
-// Any JSON list, as `In` keeps it.
+// Any JSON list; `In` keeps only its scalars.
 fn read_scalars<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<Scalar>, D::Error> {
     let items = Vec::<Value>::deserialize(deserializer)?;
     Ok(items
         .into_iter()
-        .filter_map(|item| match item {
-            Value::String(text) => Some(Scalar::String(text)),
-            Value::Number(number) => number.as_f64().map(Scalar::Number),
-            _ => None,
-        })
+        .filter_map(|item| Scalar::deserialize(item).ok())
         .collect())
 }
 
@@ -132,13 +127,6 @@ pub enum Scalar {
 pub enum Path {
     Ticket(TicketPath),
     Request(RequestPath),
-}
-
-impl<'de> Deserialize<'de> for Path {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let spelled = Value::deserialize(deserializer)?;
-        Self::read(&spelled).ok_or_else(|| D::Error::custom(format!("path {spelled}")))
-    }
 }
 
 impl Path {
