@@ -112,19 +112,13 @@ impl RequestLine {
 
     /// As `parse_authority` spells it, or `[unparseable]`.
     pub fn host(&self) -> &str {
-        self.host
-            .as_deref()
+        self.host_or_marker()
             .unwrap_or_else(|marker| marker.as_str())
     }
 
     /// As `parse_authority` spells it, or the marker it reads as.
     pub(crate) fn host_or_marker(&self) -> Result<&str, Marker> {
         self.host.as_deref().map_err(|marker| *marker)
-    }
-
-    /// A standard method as sent, any other `[other]`.
-    pub fn method(&self) -> &str {
-        self.method.unwrap_or_else(Marker::as_str)
     }
 
     /// A standard method as sent, or the marker any other reads as.
@@ -148,10 +142,18 @@ impl RequestLine {
         segment(&self.path, index)
     }
 
-    /// The redacted path's segment at `index`, from 0: `[redacted]` for one that looked like a
+    /// The redacted path's segment at `index`, from 0, or the marker for one that looked like a
     /// secret.
-    pub(crate) fn redacted_path_segment(&self, index: usize) -> Option<&str> {
-        segment(&self.redacted_path, index)
+    pub(crate) fn redacted_path_segment_or_marker(
+        &self,
+        index: usize,
+    ) -> Option<Result<&str, Marker>> {
+        // Only a segment the rule replaced reads just `[redacted]`: brackets in any other are
+        // escaped.
+        segment(&self.redacted_path, index).map(|segment| match segment {
+            REDACTED => Err(Marker::RedactedSegment),
+            segment => Ok(segment),
+        })
     }
 
     /// A query parameter's values, as strings, in the order sent: none if it isn't sent. Names

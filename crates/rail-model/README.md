@@ -85,7 +85,7 @@ By module:
     - what that record, the entry's or the catch-all's, reads of the call (**`RecordReading`**): each key and measure
       the plan lists, each path's finding kept apart (a value, nothing, one that can't be told, a body unread, the step
       budget spent); a key's string kept, or its SHA-256, as its `function`, `none` or `sha256`, says, a number or a
-      bool as the body writes it, a list or an object not kept, a marker kept as it is, the host and the method kept
+      bool as the body writes it, a list or an object not kept, a marker never hashed, the host and the method kept
       whole;
   - a **`Window`** counts the calls captured between two times:
     - grouped into call records by their record and its context keys' values, up to the plan's group ceiling (past it,
@@ -118,9 +118,9 @@ By module:
 - **`timestamp`:** **`Timestamp`**, a moment as Rail Center's documents write one: RFC 3339 in UTC, `Z`, to the
   nanosecond the clock gives.
 - **`request_line`:** **`RequestLine::read`** reads a call's `:authority`, `:method` and `:path` once:
-  - as conditions and records read them under `request`: the host as `parse_authority` spells it, or `[unparseable]`; a
-    standard method as sent, any other `[other]`; the path up to its query or fragment (`/` for a `CONNECT`), as
-    received and redacted, its segments, and its query, read as a form's;
+  - as conditions read them under `request` (a record writing a marker as a loss): the host as `parse_authority` spells
+    it, or `[unparseable]`; a standard method as sent, any other `[other]`; the path up to its query or fragment (`/`
+    for a `CONNECT`), as received and redacted, its segments, and its query, read as a form's;
   - why a path can match no capture plan entry (**`unmatchable`**);
   - the marker the host, the method or a redacted segment reads as in place of what the call sent (**`Marker`**).
 - **`redaction`:** RailMon's rule for a path, at **`REDACTION_VERSION`**, as Rail Center writes a capture plan's paths.

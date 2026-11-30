@@ -13,7 +13,6 @@ use crate::body::mcp::McpReading;
 use crate::body::tree::{self, Kind, Member, Step};
 use crate::body::{BodyRead, RequestBody, Unparsed, Unread};
 use crate::endpoint::Endpoint;
-use crate::redaction::REDACTED;
 use crate::request_line::{Marker, RequestLine};
 
 /// The steps one judgement may take, unless the caller sets its own.
@@ -394,15 +393,9 @@ fn resolve_request<'a>(
         RequestPath::Path(Some(index)) => {
             text(request_line().and_then(|line| line.path_segment(*index)))
         }
-        // Only a segment the rule replaced holds just its marker: brackets in one are escaped.
-        RequestPath::RedactedPath(Some(index)) => marked(
-            request_line()
-                .and_then(|line| line.redacted_path_segment(*index))
-                .map(|segment| match segment {
-                    REDACTED => Err(Marker::RedactedSegment),
-                    segment => Ok(segment),
-                }),
-        ),
+        RequestPath::RedactedPath(Some(index)) => {
+            marked(request_line().and_then(|line| line.redacted_path_segment_or_marker(*index)))
+        }
         RequestPath::Query { name, index } => match (
             request_line().map_or(&[][..], |line| line.query_values(name)),
             index,

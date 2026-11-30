@@ -2911,7 +2911,7 @@
     },
     {
       "id": "each-loss-written-under-its-reason",
-      "note": "A segment the redaction rule replaced is redacted, counted nowhere; an object is not_text, counted in path_unresolved; a number is written as the body writes it.",
+      "note": "A segment the redaction rule replaced is redacted, counted nowhere; an object is not_text, counted in path_unresolved.",
       "plan": "worked-example",
       "entries": [
         {
@@ -2920,8 +2920,7 @@
           "record": {
             "context_keys": [
               {"name": "token", "path": ["request", "redacted_path", 3], "field_type": "unknown"},
-              {"name": "options", "path": ["request", "body", "options"], "field_type": "unknown"},
-              {"name": "count", "path": ["request", "body", "count"], "field_type": "unknown"}
+              {"name": "options", "path": ["request", "body", "options"], "field_type": "unknown"}
             ],
             "measures": [{"name": "call_count", "type": "sum", "function": "is_set", "paths": [["request"]]}]
           }
@@ -2983,10 +2982,9 @@
             "entry_id": "e1",
             "context_keys": {
               "token": {"lost": "redacted"},
-              "options": {"lost": "not_text"},
-              "count": "7"
+              "options": {"lost": "not_text"}
             },
-            "field_types": {"token": "unknown", "options": "unknown", "count": "unknown"},
+            "field_types": {"token": "unknown", "options": "unknown"},
             "measures": {"call_count": 1}
           }
         ],

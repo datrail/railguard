@@ -129,9 +129,9 @@ pub(super) fn encode_verdict(verdict: Verdict) -> Value {
     }
 }
 
-pub(super) fn encode_host(host: Result<&str, Marker>) -> Value {
-    match host {
-        Ok(host) => json!({"read": host}),
+pub(super) fn encode_read(read: Result<&str, Marker>) -> Value {
+    match read {
+        Ok(read) => json!({"read": read}),
         Err(marker) => json!({"marker": encode_marker(marker)}),
     }
 }

@@ -463,18 +463,10 @@ fn write_value(reading: &PathReading<KeptValue>, lost: &mut Lost) -> KeyValue {
             lost.path_unresolved = true;
             return KeyValue::Nothing;
         }
-        PathReading::Found(KeptValue::NotText) => {
-            lost.path_unresolved = true;
-            Loss::NotText
-        }
-        PathReading::BodyUnread(_) => {
-            lost.path_unresolved = true;
-            Loss::BodyUnread
-        }
-        PathReading::Refused(_) => {
-            lost.path_unresolved = true;
-            Loss::Budget
-        }
+        PathReading::Found(KeptValue::NotText) => Loss::NotText,
+        PathReading::BodyUnread(_) => Loss::BodyUnread,
+        PathReading::Refused(_) => Loss::Budget,
     };
+    lost.path_unresolved |= matches!(loss, Loss::NotText | Loss::BodyUnread | Loss::Budget);
     KeyValue::Lost { lost: loss }
 }

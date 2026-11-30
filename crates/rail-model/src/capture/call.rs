@@ -98,7 +98,7 @@ pub enum KeptValue {
     Hashed(String),
     /// That text, not kept.
     Replaced(Replacement),
-    /// A marker its path reads in the value's place, kept as it is, never hashed.
+    /// A marker its path reads in the value's place, never hashed, written as a loss.
     Marker(Marker),
     /// A list or an object, which a context key doesn't keep.
     NotText,

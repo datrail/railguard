@@ -141,7 +141,7 @@ pub(crate) enum KeyValue {
     Lost { lost: Loss },
 }
 
-/// Why a context key's value isn't written, coarse so a loss doesn't split groups.
+/// Why a context key's value isn't written, coarse so no detail of a value splits groups.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum Loss {

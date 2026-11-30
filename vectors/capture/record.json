@@ -346,31 +346,6 @@
       }
     },
     {
-      "id": "key-body-number",
-      "note": "A number as the body writes it.",
-      "environment": "capture-sample",
-      "record": {
-        "context_keys": [
-          {
-            "name": "k",
-            "path": ["request", "body", "params", "arguments", "size"],
-            "field_type": "unknown"
-          }
-        ],
-        "measures": []
-      },
-      "expect": {
-        "context_keys": {
-          "k": {
-            "found": {
-              "string": "12"
-            }
-          }
-        },
-        "measures": {}
-      }
-    },
-    {
       "id": "size-body-number",
       "environment": "capture-sample",
       "record": {

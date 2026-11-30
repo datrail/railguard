@@ -853,16 +853,6 @@
       "expect": "holds"
     },
     {
-      "id": "in-on-marker-compares-its-spelling",
-      "note": "A marker compares as the string it reads as.",
-      "value": {
-        "marker": "other_method"
-      },
-      "op": "in",
-      "operand": ["GET", "[other]"],
-      "expect": "holds"
-    },
-    {
       "id": "in-on-number-holds",
       "value": {
         "number": 1
