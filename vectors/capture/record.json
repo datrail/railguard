@@ -954,6 +954,7 @@
     },
     {
       "id": "size-redacted-path-segment",
+      "note": "A marker's size isn't told: what the call sent is hidden.",
       "environment": "capture-sample",
       "record": {
         "context_keys": [],
@@ -970,13 +971,7 @@
         "context_keys": {},
         "measures": {
           "m": {
-            "size_in_bytes": [
-              {
-                "found": {
-                  "bytes": 10
-                }
-              }
-            ]
+            "size_in_bytes": ["ambiguous"]
           }
         }
       }
@@ -2672,7 +2667,7 @@
     },
     {
       "id": "size-of-a-custom-method",
-      "note": "The marker's bytes, as a condition reads it.",
+      "note": "A marker's size isn't told, so a custom method's length can't carry data.",
       "environment": "capture-method-custom",
       "record": {
         "context_keys": [],
@@ -2689,13 +2684,7 @@
         "context_keys": {},
         "measures": {
           "m": {
-            "size_in_bytes": [
-              {
-                "found": {
-                  "bytes": 7
-                }
-              }
-            ]
+            "size_in_bytes": ["ambiguous"]
           }
         }
       }

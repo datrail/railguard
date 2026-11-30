@@ -81,8 +81,8 @@ pub enum PathReading<T> {
     Found(T),
     /// Nothing there, or a JSON `null`.
     Absent,
-    /// A value that can't be told: readers differ on it, or, for a context key, a query parameter
-    /// sent several times.
+    /// A value that can't be told: readers differ on it; for a context key, a query parameter sent
+    /// several times; for a size, a marker read in the value's place.
     Ambiguous,
     BodyUnread(BodyUnread),
     /// The step budget spent.
@@ -332,11 +332,12 @@ fn read_size_in_bytes(
     let bytes = match (lookup, node) {
         (Lookup::Absent, _) => return PathReading::Absent,
         (Lookup::BodyUnread(why), _) => return PathReading::BodyUnread(why),
+        // What the call sent isn't told, so neither is its size.
+        (Lookup::Marker(_), _) => return PathReading::Ambiguous,
         // Read from the body: its bytes whether or not they decode.
         (_, Some(node)) => node.raw().len(),
         (Lookup::Ambiguous, None) => return PathReading::Ambiguous,
         (Lookup::String(text), None) => text.len(),
-        (Lookup::Marker(marker), None) => marker.as_str().len(),
         // A query parameter's values, each a string.
         (Lookup::List(Items::Values(values)), None) => values
             .iter()
