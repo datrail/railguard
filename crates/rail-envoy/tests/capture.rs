@@ -69,7 +69,7 @@ fn start(rail_center: &RailCenter) -> Proxy {
     let mut pairs = settings(&url).to_vec();
     pairs.push(("RAIL_EXT_SOCKET", "/run/rail/ext.sock"));
     let (config, _) = rail_test_support::read(&pairs, ProxyConfig::read).unwrap();
-    start_proxy(config.rail_center.unwrap(), config.max_body_bytes).unwrap()
+    start_proxy(config.rail_center.unwrap(), config.server.max_body_bytes).unwrap()
 }
 
 // A POST of `sent` to GitHub's `/mcp`, as Envoy sends it with `pack_as_bytes`, declaring

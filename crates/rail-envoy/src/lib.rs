@@ -49,12 +49,11 @@ pub async fn run() -> ExitCode {
 
 async fn serve_proxy(settings: Settings<'_>) -> ExitCode {
     let (config, startup) = settings.finish_or_exit("RAIL_", ProxyConfig::read);
-    rail_runtime::logging::set_level(config.log_level);
-    let prepared = match prepare(&config.listener, &startup).await {
+    let prepared = match prepare(&config.server, &startup).await {
         Ok(prepared) => prepared,
         Err(code) => return code,
     };
-    let max_body_bytes = config.max_body_bytes;
+    let max_body_bytes = config.server.max_body_bytes;
     let (tickets, capture, stop) = match start_role(config.rail_center, |rail_center| {
         start_proxy(rail_center, max_body_bytes)
     }) {
@@ -83,8 +82,8 @@ async fn serve_proxy(settings: Settings<'_>) -> ExitCode {
         )],
     )
     .await;
-    tracing::info!(listener = %config.listener, "serving Envoy");
-    let limit = config.max_message_bytes;
+    tracing::info!(listener = %config.server.listener, "serving Envoy");
+    let limit = config.server.max_message_bytes;
     let router = tonic::transport::Server::builder()
         .add_service(HealthServer::new(readiness))
         .add_service(AuthorizationServer::new(callouts.clone()).max_decoding_message_size(limit))
@@ -94,13 +93,12 @@ async fn serve_proxy(settings: Settings<'_>) -> ExitCode {
 
 async fn serve_gateway(settings: Settings<'_>) -> ExitCode {
     let (config, startup) = settings.finish_or_exit("RAIL_", GatewayConfig::read);
-    rail_runtime::logging::set_level(config.log_level);
-    let prepared = match prepare(&config.listener, &startup).await {
+    let prepared = match prepare(&config.server, &startup).await {
         Ok(prepared) => prepared,
         Err(code) => return code,
     };
     let settings = GatewaySettings {
-        max_body_bytes: config.max_body_bytes,
+        max_body_bytes: config.server.max_body_bytes,
         ..GatewaySettings::default()
     };
     let (gateway, stop) = match start_role(config.rail_center, |rail_center| {
@@ -120,8 +118,8 @@ async fn serve_gateway(settings: Settings<'_>) -> ExitCode {
         vec![(Role::Gateway, check_held(gateway, Gateway::readiness))],
     )
     .await;
-    tracing::info!(listener = %config.listener, "serving Envoy");
-    let limit = config.max_message_bytes;
+    tracing::info!(listener = %config.server.listener, "serving Envoy");
+    let limit = config.server.max_message_bytes;
     let router = tonic::transport::Server::builder()
         .add_service(HealthServer::new(readiness))
         .add_service(AuthorizationServer::new(callouts.clone()).max_decoding_message_size(limit))

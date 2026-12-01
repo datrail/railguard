@@ -1,4 +1,5 @@
 use rail_apigee::Config;
+use rail_grpc_host::Listener;
 use rail_runtime::Level;
 
 // Each setting logged at INFO, as (name, value).
@@ -19,9 +20,9 @@ fn read(pairs: &[(&str, &str)]) -> Result<(Config, Entries), Vec<String>> {
 fn unset_the_port_and_limit_take_their_defaults_and_rail_center_needs_its_settings() {
     let (config, entries) = read(&[("RAIL_DISABLED", "true")]).unwrap();
 
-    assert_eq!(config.port, 8080);
-    assert_eq!(config.max_message_bytes, 16 * 1024 * 1024);
-    assert_eq!(config.max_body_bytes, 15 * 1024 * 1024);
+    assert_eq!(config.server.listener, Listener::Tcp(8080));
+    assert_eq!(config.server.max_message_bytes, 16 * 1024 * 1024);
+    assert_eq!(config.server.max_body_bytes, 15 * 1024 * 1024);
     assert!(config.rail_center.is_none());
     assert_eq!(
         entries,
@@ -51,11 +52,11 @@ fn unset_the_port_and_limit_take_their_defaults_and_rail_center_needs_its_settin
     let enabled = enabled.0;
     assert_eq!(
         (
-            enabled.port,
-            enabled.max_message_bytes,
-            enabled.max_body_bytes
+            enabled.server.listener,
+            enabled.server.max_message_bytes,
+            enabled.server.max_body_bytes
         ),
-        (9090, 1024 * 1024, 2 * 1024 * 1024)
+        (Listener::Tcp(9090), 1024 * 1024, 2 * 1024 * 1024)
     );
     let (_, bundle) = enabled.rail_center.unwrap();
     assert_eq!(bundle.gateway_slug, "gw-1");
@@ -84,7 +85,7 @@ fn a_port_or_limit_out_of_range_is_refused_and_the_largest_limit_taken() {
         ("RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB", "100"),
     ])
     .unwrap();
-    assert_eq!(largest.max_message_bytes, 100 * 1024 * 1024);
+    assert_eq!(largest.server.max_message_bytes, 100 * 1024 * 1024);
 }
 
 #[test]

@@ -266,7 +266,7 @@ fn rail_center_and_the_ticket_are_read_together() {
     let config = read(&ENABLED).unwrap();
 
     assert_eq!(
-        config.listener,
+        config.server.listener,
         Listener::Unix(PathBuf::from("/run/rail/ext.sock"))
     );
     let (rail_center, proxy) = config.rail_center.unwrap();
@@ -367,7 +367,7 @@ fn the_socket_path_is_set_absolute() {
     ])
     .unwrap();
     assert_eq!(
-        config.listener,
+        config.server.listener,
         Listener::Unix(PathBuf::from("/tmp/x.sock"))
     );
 
@@ -379,7 +379,7 @@ fn the_socket_path_is_set_absolute() {
 fn it_listens_on_exactly_one_of_the_socket_and_the_port() {
     let (config, startup) =
         read_startup(&[("RAIL_DISABLED", "true"), ("RAIL_CALLOUT_PORT", "8080")]).unwrap();
-    assert_eq!(config.listener, Listener::Tcp(8080));
+    assert_eq!(config.server.listener, Listener::Tcp(8080));
     let described: Vec<_> = startup.entries.iter().map(|entry| entry.name).collect();
     assert!(described.contains(&"RAIL_CALLOUT_PORT"), "{described:?}");
     assert!(!described.contains(&"RAIL_EXT_SOCKET"), "{described:?}");
@@ -437,7 +437,10 @@ fn the_gateway_reads_its_own_settings_and_refuses_a_cap_past_the_message_limit()
     };
     let config = gateway(&[("RAIL_DISABLED", "true")]).unwrap();
     assert_eq!(
-        (config.max_message_bytes, config.max_body_bytes),
+        (
+            config.server.max_message_bytes,
+            config.server.max_body_bytes
+        ),
         (16 * 1024 * 1024, 15 * 1024 * 1024)
     );
     assert!(config.rail_center.is_none());

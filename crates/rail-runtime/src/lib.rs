@@ -34,7 +34,8 @@ pub use bundle::{BundleSettings, BundleSource, RailCenterBundles, read_bundle_se
 pub use bundle_holder::{BundleHolder, HeldBundle, Posture};
 pub use call_record::{CallRecordReporter, CallRecordSink, RailCenterCallRecords};
 pub use callout::{
-    GATEWAY_MAX_BODY_MB, HostLimit, read_callout_port, read_max_body_bytes, read_max_message_bytes,
+    BodyBound, GATEWAY_MAX_BODY_MB, HostLimit, read_callout_port, read_max_body_bytes,
+    read_max_message_bytes,
 };
 pub use capture::{Capture, CaptureSender, CaptureThread, HeldRequest};
 pub use capture_plan::{CapturePlanSource, RailCenterCapturePlans, read_capture_plan_refresh};

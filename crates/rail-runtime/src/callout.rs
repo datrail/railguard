@@ -28,6 +28,16 @@ pub struct HostLimit {
     pub why: &'static str,
 }
 
+/// What else bounds a body the host hands over, beside `RAIL_MAX_BODY_MB`.
+#[derive(Clone, Copy, Debug)]
+pub enum BodyBound {
+    /// The largest gRPC message read, which a body buffered arrives in whole, with the request's
+    /// headers: the cap is refused unless below it.
+    Message,
+    /// A limit of the host's own, which refuses first when lower: described with the cap.
+    Host(HostLimit),
+}
+
 /// `RAIL_CALLOUT_PORT`, where the server listens, or `default` when unset.
 pub fn read_callout_port(
     settings: &mut Settings,
@@ -55,27 +65,37 @@ pub fn read_max_message_bytes(settings: &mut Settings) -> Result<usize, Refused>
     mb.map(|mb| mb * MB)
 }
 
-/// `RAIL_MAX_BODY_MB`, the largest request body read, in bytes, `default_mb` MiB when unset;
-/// described with `host_limit` when that's lower, since it's then what refuses first.
+/// `RAIL_MAX_BODY_MB`, the largest request body read, in bytes, `default_mb` MiB when unset,
+/// within `bound`, the largest message read being `max_message_bytes`.
 pub fn read_max_body_bytes(
     settings: &mut Settings,
     default_mb: usize,
-    host_limit: Option<HostLimit>,
+    bound: BodyBound,
+    max_message_bytes: &Result<usize, Refused>,
 ) -> Result<usize, Refused> {
     let mb = settings
         .get(MAX_BODY_MB)
         .parsed(|text| parse_mb(text, MAX_MAX_BODY_MB))
         .map(|mb| mb.unwrap_or(default_mb));
     if let Ok(mb) = &mb {
-        match host_limit {
-            Some(limit) if limit.bytes < mb * MB => settings.describe(
+        match bound {
+            BodyBound::Host(limit) if limit.bytes < mb * MB => settings.describe(
                 MAX_BODY_MB,
                 format_args!("{mb} ({} bytes in force: {})", limit.bytes, limit.why),
             ),
             _ => settings.describe(MAX_BODY_MB, mb),
         }
     }
-    mb.map(|mb| mb * MB)
+    let bytes = mb? * MB;
+    match (bound, max_message_bytes) {
+        (BodyBound::Message, Ok(message)) if bytes >= *message => {
+            Err(settings.get(MAX_BODY_MB).refuse(format_args!(
+                "must be below {MAX_MESSAGE_MB}, the largest message read: a body Envoy buffers \
+                 arrives as one, with the request's headers"
+            )))
+        }
+        _ => Ok(bytes),
+    }
 }
 
 fn parse_port(text: &str) -> Result<u16, String> {

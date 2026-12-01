@@ -17,8 +17,10 @@ that once for both, so they can't differ. See the [main README](../../README.md)
 - **`check_held`** builds a role's check on what it holds, a role with nothing held (Rail Center disabled) always ready;
 - **`Listener`**, where a host listens: a unix socket (one left by an earlier run replaced, made group-writable for
   Envoy) or a port, on every interface;
-- **`prepare`** logs the settings, handles SIGTERM and binds the listener, before the host starts its role; a listener
-  it can't bind exits as a refused configuration does;
+- **`read_server`** reads the settings every host reads alike into a `Server`, in the startup line's order: the log's
+  format and level, the listener as the host reads it, the largest gRPC message and the largest body;
+- **`prepare`** sets the log level, logs the settings, handles SIGTERM and binds the listener, before the host starts
+  its role; a listener it can't bind exits as a refused configuration does;
 - **`start_role`** starts a role's Rail Center side, unless Rail Center is disabled, and exits if it can't;
 - **`Prepared::serve`** serves until SIGTERM or Ctrl-C, then reports NOT_SERVING and lets the server finish what it's
   serving, for at most 5 s, before cutting the connections still open, and stops the role;

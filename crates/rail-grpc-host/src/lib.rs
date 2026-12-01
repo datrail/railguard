@@ -5,6 +5,7 @@
 mod command;
 mod health;
 mod listener;
+mod server;
 
 use std::error::Error;
 use std::net::Ipv4Addr;
@@ -29,6 +30,7 @@ pub use crate::command::{Command, Role, parse_command};
 pub use crate::health::{READY, Readiness, RoleCheck, RoleState, Statuses, check_held};
 pub use crate::listener::Listener;
 use crate::listener::{Bound, bind};
+pub use crate::server::{Server, read_server};
 
 // Envoy keeps its connections open, and an ext_proc stream lasts as long as its request.
 const SHUTDOWN_DEADLINE: Duration = Duration::from_secs(5);
@@ -69,22 +71,24 @@ pub async fn run(
     }
 }
 
-/// A host ready to start its role: its settings logged, SIGTERM handled and its listener bound.
+/// A host ready to start its role: its log level set, its settings logged, SIGTERM handled and
+/// its listener bound.
 pub struct Prepared {
     terminate: Signal,
     bound: Bound,
 }
 
-/// Logs `startup`, handles SIGTERM and binds `listener`, before anything starts; on a failure,
-/// logged, the exit code.
-pub async fn prepare(listener: &Listener, startup: &Startup) -> Result<Prepared, ExitCode> {
+/// Sets `server`'s log level, logs `startup`, handles SIGTERM and binds `server`'s listener,
+/// before anything starts; on a failure, logged, the exit code.
+pub async fn prepare(server: &Server, startup: &Startup) -> Result<Prepared, ExitCode> {
+    rail_runtime::logging::set_level(server.log_level);
     rail_runtime::logging::log_settings(startup);
     // SIGTERM is how a container is stopped; as PID 1 nothing handles it unless we do.
     let terminate = signal(SignalKind::terminate()).map_err(|error| {
         tracing::error!(error = %error, "can't handle SIGTERM");
         ExitCode::FAILURE
     })?;
-    let bound = bind(listener).await.map_err(|error| {
+    let bound = bind(&server.listener).await.map_err(|error| {
         tracing::error!(error = %error, "can't listen");
         // Where it listens is configuration, so it fails as a refused configuration does.
         ExitCode::from(rail_runtime::EXIT_CODE)
