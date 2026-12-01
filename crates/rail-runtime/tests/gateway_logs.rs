@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use rail_model::body::ByteBudget;
 use rail_runtime::{Answer, BodyEnding, Gateway, GatewaySettings, new_memory_budget};
+use serde_json::json;
 
 use crate::bundles::{self, Script};
 use crate::calls::{Call, call, handle, judged_post, scanned_call};
@@ -77,6 +78,46 @@ async fn a_body_dropped_past_the_memory_budget_is_an_error() {
     let lines = lines_with(&logs, "past the memory budget");
     assert_eq!(lines.len(), 1, "{logs}");
     assert!(lines[0].contains("ERROR"), "{}", lines[0]);
+}
+
+// Judged on a worker, logged as the caller logs: what a policy concluded, and at observe what
+// enforce would have done.
+#[tokio::test(start_paused = true)]
+async fn a_judged_calls_outcome_is_logged() {
+    for (mode, answer, said) in [
+        (
+            "observe",
+            Answer::Forward,
+            "would deny, by a policy; forwarded, at enforcement observe",
+        ),
+        ("enforce", Answer::Deny, "denied by a policy"),
+    ] {
+        let logs = Logs::default();
+        let _logging = logs.capture();
+        let clock = TestClock::new();
+        let bundle = bundles::denying_unticketed(json!({"enforcement": {"mode": mode}}));
+        let gateway = Gateway::new(
+            Arc::new(bundles::start(
+                &Script::new(&clock, move |_| bundles::ok(&bundle)),
+                bundles::MINUTE,
+            )),
+            Arc::new(keys::start(&clock, &Script::new(&clock, |_| keys::ok(&[])))),
+            Arc::new(Sink::accepting().start()),
+            clock.wall(),
+            new_memory_budget(),
+            GatewaySettings::default(),
+        );
+        until(&clock, 0).await;
+
+        assert_eq!(handle(&gateway, call("POST", None)).await.0, answer);
+
+        let logs = logs.text();
+        let lines = lines_with(&logs, said);
+        assert_eq!(lines.len(), 1, "{mode}: {logs}");
+        for field in ["WARN", r#"ticket="absent""#, "policy="] {
+            assert!(lines[0].contains(field), "{mode} {field}: {}", lines[0]);
+        }
+    }
 }
 
 // On real time: a worker holds back paused time, so a deadline can't pass while it runs. Judged,

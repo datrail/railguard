@@ -214,9 +214,13 @@ impl Gateway {
             stop: Arc::clone(&stop),
         };
         let reporter = Arc::clone(&self.reporter);
+        // The caller's subscriber, so what the worker logs goes where the caller's logs do.
+        let logging = tracing::dispatcher::get_default(Clone::clone);
         let mut worker = spawn_blocking(move || {
             let _slot = slot;
-            judge_call(unit, &|denial| reporter.report(denial))
+            tracing::dispatcher::with_default(&logging, || {
+                judge_call(unit, &|denial| reporter.report(denial))
+            })
         });
         let finished = match timeout_at(deadline, &mut worker).await {
             Ok(finished) => finished,
