@@ -150,10 +150,13 @@ impl BodyBuffer {
         }
     }
 
-    /// From now, a first body adopted past the budget is kept outside it, its tree refused, for a
-    /// host that sends it back: it holds it already.
-    pub fn keep_past_budget(&mut self) {
-        self.keep_past_budget = true;
+    /// As `new`, but a first body adopted past the budget is kept outside it, its tree refused, for
+    /// a host that sends it back: it holds it already.
+    pub fn keeping_past_budget(cap_bytes: usize, budget: &Arc<ByteBudget>) -> Self {
+        Self {
+            keep_past_budget: true,
+            ..Self::new(cap_bytes, budget)
+        }
     }
 
     /// Keeps `chunk`, unless the body would pass the cap or the budget: then every byte kept is

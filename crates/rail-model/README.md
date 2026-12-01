@@ -59,7 +59,7 @@ By module:
   compared.
 - **`body`:**
   - **`BodyBuffer`** keeps a body as it arrives, up to a cap and within a **`ByteBudget`** every kept body shares (or,
-    for a host that sends it back, a first body adopted past it outside it, `keep_past_budget`), as a **`RequestBody`**,
+    for a host that sends it back, a first body adopted past it outside it, `keeping_past_budget`), as a **`RequestBody`**,
     read once into:
     - a JSON tree (**`json`**, walked with `tree::Node`, a walk finding a value, nothing, or one that can't be told;
       charged to the budget, refused past it);

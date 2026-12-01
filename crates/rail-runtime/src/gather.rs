@@ -51,11 +51,18 @@ impl RequestGatherer {
         N: AsRef<[u8]>,
         V: AsRef<[u8]> + Into<Vec<u8>>,
     {
-        Self::read(lines, false, cap_bytes, budget)
+        Self::read(
+            lines,
+            false,
+            BodyBuffer::new(cap_bytes, budget),
+            cap_bytes,
+            budget,
+        )
     }
 
-    /// As `start`, keeping every header line but the pseudo-headers.
-    pub(crate) fn keeping_lines<N, V>(
+    /// As `start`, for the gateway: keeping every header line but the pseudo-headers, and a first
+    /// body adopted past the budget, which its host sends back.
+    pub(crate) fn for_gateway<N, V>(
         lines: impl IntoIterator<Item = (N, V)>,
         cap_bytes: usize,
         budget: &Arc<ByteBudget>,
@@ -64,12 +71,14 @@ impl RequestGatherer {
         N: AsRef<[u8]>,
         V: AsRef<[u8]> + Into<Vec<u8>>,
     {
-        Self::read(lines, true, cap_bytes, budget)
+        let body = BodyBuffer::keeping_past_budget(cap_bytes, budget);
+        Self::read(lines, true, body, cap_bytes, budget)
     }
 
     fn read<N, V>(
         lines: impl IntoIterator<Item = (N, V)>,
         keep: bool,
+        body: BodyBuffer,
         cap_bytes: usize,
         budget: &Arc<ByteBudget>,
     ) -> Self
@@ -108,7 +117,7 @@ impl RequestGatherer {
             path,
             header_lines,
             declared,
-            body: BodyBuffer::new(cap_bytes, budget),
+            body,
             cap_bytes,
             budget: Arc::clone(budget),
         }
@@ -120,10 +129,6 @@ impl RequestGatherer {
 
     pub(crate) fn method(&self) -> &[u8] {
         &self.method
-    }
-
-    pub(crate) fn keep_past_budget(&mut self) {
-        self.body.keep_past_budget();
     }
 
     /// Keeps `body`, without a copy if it's the first; whether it's still kept, else past the cap

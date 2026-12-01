@@ -84,9 +84,7 @@ fn test_charges_a_body_kept_outside_the_budget_once_a_chunk_joins_it() {
 }
 
 fn keeping(budget: &Arc<ByteBudget>) -> BodyBuffer {
-    let mut buffer = BodyBuffer::new(usize::MAX, budget);
-    buffer.keep_past_budget();
-    buffer
+    BodyBuffer::keeping_past_budget(usize::MAX, budget)
 }
 
 #[test]

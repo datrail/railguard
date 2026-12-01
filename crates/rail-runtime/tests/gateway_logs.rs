@@ -2,6 +2,7 @@ use std::pin::pin;
 use std::sync::Arc;
 use std::time::Duration;
 
+use rail_model::body::ByteBudget;
 use rail_runtime::{Answer, BodyEnding, Gateway, GatewaySettings, new_memory_budget};
 
 use crate::bundles::{self, Script};
@@ -14,6 +15,14 @@ use crate::sink::Sink;
 
 // A gateway that never holds a bundle: a call refused before the wait for one is all it answers.
 fn holding_nothing(clock: &TestClock, max_body_bytes: usize) -> Gateway {
+    holding_nothing_within(clock, max_body_bytes, new_memory_budget())
+}
+
+fn holding_nothing_within(
+    clock: &TestClock,
+    max_body_bytes: usize,
+    budget: Arc<ByteBudget>,
+) -> Gateway {
     let never = Script {
         takes: Duration::from_secs(3600),
         ..Script::new(clock, |_| bundles::failed())
@@ -23,7 +32,7 @@ fn holding_nothing(clock: &TestClock, max_body_bytes: usize) -> Gateway {
         Arc::new(keys::start(clock, &Script::new(clock, |_| keys::ok(&[])))),
         Arc::new(Sink::accepting().start()),
         clock.wall(),
-        new_memory_budget(),
+        budget,
         GatewaySettings {
             max_body_bytes,
             ..GatewaySettings::default()
@@ -56,10 +65,9 @@ async fn a_body_past_the_cap_is_warned_of_with_its_size_and_the_cap() {
 async fn a_body_dropped_past_the_memory_budget_is_an_error() {
     let logs = Logs::default();
     let _logging = logs.capture();
-    let gateway = holding_nothing(&TestClock::new(), 512 << 20);
+    let gateway = holding_nothing_within(&TestClock::new(), 4 << 10, ByteBudget::new(1 << 10));
     let mut gatherer = judged_post(&gateway);
-    // Zeroed lazily, so it takes no memory until read.
-    gatherer.adopt(vec![0; 257 << 20]);
+    gatherer.adopt(vec![0; 2 << 10]);
     gatherer.adopt(b"0".to_vec());
 
     let (answer, _) = gateway.handle(gatherer, BodyEnding::Whole).await;

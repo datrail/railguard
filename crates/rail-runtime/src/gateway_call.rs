@@ -123,11 +123,10 @@ impl Gateway {
         V: AsRef<[u8]> + Into<Vec<u8>>,
     {
         let mut gatherer =
-            RequestGatherer::keeping_lines(lines, self.settings.max_body_bytes, &self.budget);
+            RequestGatherer::for_gateway(lines, self.settings.max_body_bytes, &self.budget);
         if !is_judged(&gatherer) {
             return Gathering::Unjudged;
         }
-        gatherer.keep_past_budget();
         if !self.settings.checks_declared_length {
             gatherer.ignore_declared_length();
         }

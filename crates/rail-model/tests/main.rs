@@ -24,8 +24,7 @@ fn keep_body(body: &[u8]) -> BodyRead {
 
 // A POST to `/mcp` sending `lines` and `body`, adopted on `budget`, kept outside it if past it.
 fn request_on(budget: &Arc<ByteBudget>, body: &[u8], lines: &[(&str, &str)]) -> ObservedRequest {
-    let mut buffer = BodyBuffer::new(usize::MAX, budget);
-    buffer.keep_past_budget();
+    let mut buffer = BodyBuffer::keeping_past_budget(usize::MAX, budget);
     buffer.adopt(body.to_vec());
     let read = BodyRead::Whole(Arc::new(buffer.finish().unwrap()));
     let lines = lines
