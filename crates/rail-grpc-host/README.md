@@ -5,8 +5,9 @@ that once for both, so they can't differ. See the [main README](../../README.md)
 
 ## Entry points
 
-- **`parse_command`** reads the command line, `<role>` or `probe [--ready]`, against the `Role`s a binary carries; a
-  role has no default;
+- **`run`** is a binary's whole process: it reads the command line (`parse_command`), `<role>` or `probe [--ready]`,
+  against the `Role`s the binary carries, a role having no default; then serves the role, the host reading its own
+  settings, or probes the listener the host reads;
 - **`Statuses`** and **`Readiness`**, the health service:
   - `""` and the services a host names are liveness;
   - `rail.Ready` is readiness, SERVING while every role's `RoleCheck` says it's ready, read on each check, with each

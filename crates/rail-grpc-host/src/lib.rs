@@ -13,7 +13,7 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 use rail_model::sanitize::sanitize;
-use rail_runtime::Startup;
+use rail_runtime::{Refused, Settings, Startup, Variables};
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::signal::unix::{Signal, SignalKind, signal};
 use tokio::sync::oneshot;
@@ -35,6 +35,39 @@ const SHUTDOWN_DEADLINE: Duration = Duration::from_secs(5);
 
 // Longer than any answer from a live server, and within the e2e health check's timeout.
 const PROBE_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// The binary: serves as the role named, among `roles`, `serve` reading the role's settings; or
+/// with `probe [--ready]`, asks the server on the listener `read_listener` reads.
+pub async fn run(
+    roles: &[Role],
+    read_listener: impl FnOnce(&mut Settings) -> Result<Listener, Refused>,
+    serve: impl for<'a> AsyncFnOnce(Role, Settings<'a>) -> ExitCode,
+) -> ExitCode {
+    rail_runtime::logging::init();
+    let command_line: Vec<String> = std::env::args().collect();
+    let command = match parse_command(roles, &command_line) {
+        Ok(command) => command,
+        Err(usage) => {
+            rail_runtime::logging::log_usage(&usage);
+            // A usage error shares the exit status of a refused configuration.
+            return ExitCode::from(rail_runtime::EXIT_CODE);
+        }
+    };
+    let variables = Variables::from_process();
+    let settings = Settings::new(&variables);
+    match command {
+        Command::Serve(role) => {
+            // Before the settings, so a refused configuration names the build.
+            rail_runtime::logging::log_build(role.as_str());
+            serve(role, settings).await
+        }
+        // Only the listener: the rest is the server's to judge, and the probe names no role.
+        Command::Probe { ready } => {
+            let (listener, _) = settings.finish_or_exit("RAIL_", read_listener);
+            probe(&listener, ready).await
+        }
+    }
+}
 
 /// A host ready to start its role: its settings logged, SIGTERM handled and its listener bound.
 pub struct Prepared {

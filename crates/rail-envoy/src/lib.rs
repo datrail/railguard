@@ -24,10 +24,9 @@ use std::sync::Arc;
 
 use envoy_types::ext_authz::v3::pb::AuthorizationServer;
 use envoy_types::pb::envoy::service::ext_proc::v3::external_processor_server::ExternalProcessorServer;
-use rail_grpc_host::{Command, Role, Statuses, check_held, prepare};
+use rail_grpc_host::{Role, Statuses, check_held, prepare};
 use rail_runtime::{
-    Gateway, GatewaySettings, Proxy, Settings, Startup, TicketHolder, Variables, start_gateway,
-    start_proxy,
+    Gateway, GatewaySettings, Proxy, Settings, TicketHolder, start_gateway, start_proxy,
 };
 use tonic::server::NamedService;
 use tonic_health::pb::health_server::HealthServer;
@@ -40,46 +39,18 @@ pub use crate::services::Callouts;
 /// The binary: serves as the role named, or with `probe [--ready]`, asks the server where it's
 /// configured to listen.
 pub async fn run() -> ExitCode {
-    rail_runtime::logging::init();
-    let command_line: Vec<String> = std::env::args().collect();
-    let command = match rail_grpc_host::parse_command(&[Role::Proxy, Role::Gateway], &command_line)
-    {
-        Ok(command) => command,
-        Err(usage) => {
-            rail_runtime::logging::log_usage(&usage);
-            // A usage error shares the exit status of a refused configuration.
-            return ExitCode::from(rail_runtime::EXIT_CODE);
-        }
-    };
-    let variables = Variables::from_process();
-    let settings = Settings::new(&variables);
-    match command {
-        Command::Serve(role) => {
-            // Before the settings, so a refused configuration names the build.
-            rail_runtime::logging::log_build(role.as_str());
-            match role {
-                Role::Proxy => {
-                    let (config, startup) = settings.finish_or_exit("RAIL_", ProxyConfig::read);
-                    rail_runtime::logging::set_level(config.log_level);
-                    serve_proxy(config, &startup).await
-                }
-                Role::Gateway => {
-                    let (config, startup) = settings.finish_or_exit("RAIL_", GatewayConfig::read);
-                    rail_runtime::logging::set_level(config.log_level);
-                    serve_gateway(config, &startup).await
-                }
-            }
-        }
-        // Only the listener: the rest is the server's to judge, and the probe names no role.
-        Command::Probe { ready } => {
-            let (listener, _) = settings.finish_or_exit("RAIL_", read_listener);
-            rail_grpc_host::probe(&listener, ready).await
-        }
-    }
+    let roles = [Role::Proxy, Role::Gateway];
+    rail_grpc_host::run(&roles, read_listener, async |role, settings| match role {
+        Role::Proxy => serve_proxy(settings).await,
+        Role::Gateway => serve_gateway(settings).await,
+    })
+    .await
 }
 
-async fn serve_proxy(config: ProxyConfig, startup: &Startup) -> ExitCode {
-    let prepared = match prepare(&config.listener, startup).await {
+async fn serve_proxy(settings: Settings<'_>) -> ExitCode {
+    let (config, startup) = settings.finish_or_exit("RAIL_", ProxyConfig::read);
+    rail_runtime::logging::set_level(config.log_level);
+    let prepared = match prepare(&config.listener, &startup).await {
         Ok(prepared) => prepared,
         Err(code) => return code,
     };
@@ -125,8 +96,10 @@ async fn serve_proxy(config: ProxyConfig, startup: &Startup) -> ExitCode {
     prepared.serve(router, statuses, stop).await
 }
 
-async fn serve_gateway(config: GatewayConfig, startup: &Startup) -> ExitCode {
-    let prepared = match prepare(&config.listener, startup).await {
+async fn serve_gateway(settings: Settings<'_>) -> ExitCode {
+    let (config, startup) = settings.finish_or_exit("RAIL_", GatewayConfig::read);
+    rail_runtime::logging::set_level(config.log_level);
+    let prepared = match prepare(&config.listener, &startup).await {
         Ok(prepared) => prepared,
         Err(code) => return code,
     };

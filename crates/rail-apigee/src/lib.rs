@@ -14,8 +14,8 @@ mod config;
 use std::process::ExitCode;
 
 use apigee_callout_proto::apigee::external_callout_service_server::ExternalCalloutServiceServer;
-use rail_grpc_host::{Command, Listener, Role, Statuses, check_held, prepare};
-use rail_runtime::{Gateway, GatewaySettings, Settings, Startup, Variables, start_gateway};
+use rail_grpc_host::{Listener, Role, Statuses, check_held, prepare};
+use rail_runtime::{Gateway, GatewaySettings, Settings, start_gateway};
 use tonic_health::pb::health_server::HealthServer;
 
 use crate::callout::{Callout, SEND_HEADROOM_BYTES};
@@ -26,36 +26,14 @@ use crate::config::read_port;
 /// The binary: serves as the role named, or with `probe [--ready]`, asks the server on the port
 /// configured.
 pub async fn run() -> ExitCode {
-    rail_runtime::logging::init();
-    let command_line: Vec<String> = std::env::args().collect();
-    let command = match rail_grpc_host::parse_command(&[Role::Gateway], &command_line) {
-        Ok(command) => command,
-        Err(usage) => {
-            rail_runtime::logging::log_usage(&usage);
-            // A usage error shares the exit status of a refused configuration.
-            return ExitCode::from(rail_runtime::EXIT_CODE);
-        }
-    };
-    let variables = Variables::from_process();
-    let settings = Settings::new(&variables);
-    match command {
-        Command::Serve(role) => {
-            // Before the settings, so a refused configuration names the build.
-            rail_runtime::logging::log_build(role.as_str());
-            let (config, startup) = settings.finish_or_exit("RAIL_", Config::read);
-            rail_runtime::logging::set_level(config.log_level);
-            serve(role, config, &startup).await
-        }
-        // Only the port: the rest is the server's to judge, and the probe names no role.
-        Command::Probe { ready } => {
-            let (port, _) = settings.finish_or_exit("RAIL_", read_port);
-            rail_grpc_host::probe(&Listener::Tcp(port), ready).await
-        }
-    }
+    let read_listener = |settings: &mut Settings| read_port(settings).map(Listener::Tcp);
+    rail_grpc_host::run(&[Role::Gateway], read_listener, serve).await
 }
 
-async fn serve(role: Role, config: Config, startup: &Startup) -> ExitCode {
-    let prepared = match prepare(&Listener::Tcp(config.port), startup).await {
+async fn serve(role: Role, settings: Settings<'_>) -> ExitCode {
+    let (config, startup) = settings.finish_or_exit("RAIL_", Config::read);
+    rail_runtime::logging::set_level(config.log_level);
+    let prepared = match prepare(&Listener::Tcp(config.port), &startup).await {
         Ok(prepared) => prepared,
         Err(code) => return code,
     };
