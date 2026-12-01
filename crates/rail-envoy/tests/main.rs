@@ -4,7 +4,6 @@ mod config;
 mod gateway;
 mod health;
 mod logs;
-mod readiness;
 mod services;
 mod shutdown;
 mod startup;

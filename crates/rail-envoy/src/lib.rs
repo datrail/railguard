@@ -16,7 +16,6 @@ mod check;
 mod config;
 mod gateway;
 mod headers;
-mod health;
 mod services;
 mod xrail;
 
@@ -31,7 +30,8 @@ use envoy_types::ext_authz::v3::pb::AuthorizationServer;
 use envoy_types::pb::envoy::service::ext_proc::v3::external_processor_server::ExternalProcessorServer;
 use rail_grpc_host::{Address, Command, Role, Statuses, check_held};
 use rail_runtime::{
-    Gateway, GatewaySettings, Proxy, Settings, Startup, Variables, start_gateway, start_proxy,
+    Gateway, GatewaySettings, Proxy, Settings, Startup, TicketHolder, Variables, start_gateway,
+    start_proxy,
 };
 use tokio::net::{TcpListener, UnixListener};
 use tokio::signal::unix::{Signal, SignalKind, signal};
@@ -43,7 +43,6 @@ use tonic_health::pb::health_server::HealthServer;
 use crate::config::read_listener;
 pub use crate::config::{GatewayConfig, Listener, ProxyConfig};
 use crate::gateway::GatewayCallouts;
-pub use crate::health::check_proxy;
 pub use crate::services::Callouts;
 
 /// The binary: serves as the role named, or with `probe [--ready]`, asks the server where it's
@@ -123,7 +122,10 @@ async fn serve_proxy(config: ProxyConfig, startup: &Startup) -> ExitCode {
             AuthorizationServer::<Callouts>::NAME,
             ExternalProcessorServer::<Callouts>::NAME,
         ],
-        vec![(Role::Proxy, check_proxy(callouts.tickets.clone()))],
+        vec![(
+            Role::Proxy,
+            check_held(callouts.tickets.clone(), TicketHolder::readiness),
+        )],
     )
     .await;
     tracing::info!(listener = %config.listener, "serving Envoy");

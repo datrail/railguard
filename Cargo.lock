@@ -1019,10 +1019,8 @@ version = "0.0.0"
 dependencies = [
  "envoy-types",
  "rail-grpc-host",
- "rail-model",
  "rail-runtime",
  "rail-test-support",
- "reqwest",
  "serde_json",
  "tokio",
  "tokio-stream",

@@ -45,6 +45,27 @@ async fn a_failed_fetch_keeps_a_ticket_still_valid_until_it_lapses_and_expired_a
 }
 
 #[tokio::test(start_paused = true)]
+async fn ready_only_while_a_valid_ticket_is_held_else_saying_why_not() {
+    let clock = TestClock::new();
+    let expiry = clock.at(100);
+    let script = Script::new(&clock, move |n| {
+        if n == 0 {
+            ticket("a", expiry)
+        } else {
+            failed()
+        }
+    });
+
+    let holder = start(&clock, &script, HOUR);
+    assert_eq!(holder.readiness(), (false, "issuer-unreachable"));
+    until(&clock, 0).await;
+    assert_eq!(holder.readiness(), (true, "valid"));
+    until(&clock, 100).await;
+
+    assert_eq!(holder.readiness(), (false, "expired"));
+}
+
+#[tokio::test(start_paused = true)]
 async fn rail_center_answering_none_clears_a_ticket_still_valid() {
     let clock = TestClock::new();
     let expiry = clock.at(900);
