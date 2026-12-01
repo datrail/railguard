@@ -15,7 +15,8 @@ use tokio_stream::{Stream, StreamExt};
 use tonic::{Status, Streaming};
 
 use crate::capture::{StreamCapture, hand_over};
-use crate::headers::{find_value, read_body_mode};
+use crate::check::check_lines;
+use crate::headers::{process_lines, read_body_mode};
 use crate::xrail::{as_raw_value, as_value};
 
 /// Both callouts, which change a request alike: one clone serves each.
@@ -40,20 +41,13 @@ impl Authorization for Callouts {
             .attributes
             .and_then(|attributes| attributes.request)
             .and_then(|request| request.http);
-        let http = owned.as_ref();
-        // Envoy sends the headers in one of the two, `header_map` when asked for raw headers.
-        let sent = http.into_iter().flat_map(|http| {
-            http.headers.keys().map(String::as_str).chain(
-                http.header_map
-                    .iter()
-                    .flat_map(|map| map.headers.iter().map(|header| header.key.as_str())),
-            )
-        });
-        // Envoy sends `:authority` as `host`.
-        let authority = http.map_or("", |http| http.host.as_str());
-        let ticket = self.tickets.as_deref().map(TicketHolder::current);
-        let headers = XRailHeaders::of(ticket, authority, &self.protected_hosts, sent);
-        log_request("ext_authz", authority, &headers);
+        let lines = owned.iter().flat_map(check_lines);
+        let headers = decide(
+            "ext_authz",
+            lines,
+            self.tickets.as_deref(),
+            &self.protected_hosts,
+        );
         if let (Some(capture), Some(http)) = (&self.capture, owned) {
             hand_over(capture, http);
         }
@@ -118,16 +112,8 @@ fn continue_after(
 ) -> Response {
     match request {
         Request::RequestHeaders(request) => {
-            let sent = request.headers.iter().flat_map(|map| &map.headers);
-            let authority = find_value(sent.clone(), ":authority")
-                .map_or("", |value| std::str::from_utf8(value).unwrap_or_default());
-            let headers = XRailHeaders::of(
-                tickets.map(TicketHolder::current),
-                authority,
-                protected_hosts,
-                sent.map(|header| header.key.as_str()),
-            );
-            log_request("ext_proc", authority, &headers);
+            let lines = process_lines(&request);
+            let headers = decide("ext_proc", lines, tickets, protected_hosts);
             Response::RequestHeaders(HeadersResponse {
                 response: Some(CommonResponse {
                     header_mutation: Some(HeaderMutation {
@@ -154,6 +140,27 @@ pub(crate) fn continue_unchanged(request: Request) -> Response {
         Request::RequestTrailers(_) => Response::RequestTrailers(TrailersResponse::default()),
         Request::ResponseTrailers(_) => Response::ResponseTrailers(TrailersResponse::default()),
     }
+}
+
+// The x-rail headers a request gets, from its header lines as capture reads them: the first
+// non-empty `:authority` routes it, and every name sent may be withheld.
+fn decide<'a>(
+    callout: &'static str,
+    lines: impl Iterator<Item = (&'a str, &'a [u8])> + Clone,
+    tickets: Option<&TicketHolder>,
+    protected_hosts: &ProtectedHosts,
+) -> XRailHeaders {
+    let authority = lines
+        .clone()
+        .find(|(name, value)| *name == ":authority" && !value.is_empty())
+        .map_or("", |(_, value)| {
+            std::str::from_utf8(value).unwrap_or_default()
+        });
+    let ticket = tickets.map(TicketHolder::current);
+    let names = lines.map(|(name, _)| name);
+    let headers = XRailHeaders::of(ticket, authority, protected_hosts, names);
+    log_request(callout, authority, &headers);
+    headers
 }
 
 // What a request gets, and never its ticket; one line per request, so at DEBUG.
