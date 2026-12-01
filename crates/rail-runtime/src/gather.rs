@@ -6,11 +6,11 @@ use rail_model::body::{BodyBuffer, BodyRead, ByteBudget, Unkept, Unread};
 use rail_model::request::ObservedRequest;
 
 // What every body a process keeps, and what's read from their requests, may take together.
-const BODY_BUDGET_BYTES: usize = 256 * 1024 * 1024;
+const MEMORY_BUDGET_BYTES: usize = 256 * 1024 * 1024;
 
 // The memory budget a process's calls share: made once, as each process runs one role.
 pub(crate) fn new_memory_budget() -> Arc<ByteBudget> {
-    ByteBudget::new(BODY_BUDGET_BYTES)
+    ByteBudget::new(MEMORY_BUDGET_BYTES)
 }
 
 /// A request as its host is sent it: its request line, declared length and the header lines it
