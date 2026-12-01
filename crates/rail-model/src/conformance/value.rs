@@ -139,6 +139,8 @@ pub(super) fn encode_read(read: Result<&str, Marker>) -> Value {
 pub(super) fn encode_unmatchable(why: Unmatchable) -> &'static str {
     match why {
         Unmatchable::NotUtf8 => "not_utf8",
+        Unmatchable::NotAbsolute => "not_absolute",
+        Unmatchable::Fragment => "fragment",
         Unmatchable::Bracket => "bracket",
         Unmatchable::EncodedSlash => "encoded_slash",
         Unmatchable::DotSegment => "dot_segment",

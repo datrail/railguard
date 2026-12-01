@@ -59,6 +59,10 @@ pub(crate) fn resolve_endpoint(path: &str, method: &str, tool_name: Option<&str>
     let Some(tool_name) = tool_name.filter(|name| !name.is_empty()) else {
         return Resolution::Judged(Endpoint::Unrecognised);
     };
+    // A raw `#`, which no conforming client sends, would split the key.
+    if path.contains('#') {
+        return Resolution::Judged(Endpoint::Unrecognised);
+    }
     let text = format!("{path}#{method}#{tool_name}");
     // Rail Center caps a key there, so a longer one is never bound.
     if text.chars().count() > MAX_CHARS {

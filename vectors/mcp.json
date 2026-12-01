@@ -882,19 +882,48 @@
       }
     },
     {
-      "id": "endpoint-on-an-empty-path-unrecognised",
-      "body": "{\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-      "path": "",
+      "id": "endpoint-path-an-unreserved-escape-decoded",
+      "note": "Without its query, normalised as RFC 3986 does, so it keys as the path it names.",
+      "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
+      "path": "/m%63p?x=1",
       "expect": {
         "mcp": {
           "read": {
             "method": "tools/call",
-            "tool": "track_package"
+            "tool": "a"
           }
         },
-        "endpoint": {
-          "judged": "unrecognised"
-        }
+        "endpoint": {"judged": {"resolved": "/mcp#tools/call#a"}}
+      }
+    },
+    {
+      "id": "endpoint-path-holding-a-fragment-discovery-unjudged",
+      "note": "A discovery message is forwarded unjudged whatever its path.",
+      "body": "{\"method\": \"tools/list\"}",
+      "path": "/mcp#x",
+      "expect": {
+        "mcp": {
+          "read": {
+            "method": "tools/list",
+            "tool": null
+          }
+        },
+        "endpoint": "discovery"
+      }
+    },
+    {
+      "id": "endpoint-path-holding-a-fragment-unrecognised",
+      "note": "A raw #, which no conforming client sends, would split the key.",
+      "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
+      "path": "/mcp#x",
+      "expect": {
+        "mcp": {
+          "read": {
+            "method": "tools/call",
+            "tool": "a"
+          }
+        },
+        "endpoint": {"judged": "unrecognised"}
       }
     },
     {

@@ -14,6 +14,9 @@ static_resources:
                 "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
                 stat_prefix: full_duplex
                 codec_type: AUTO
+                # As rail-envoy's README recommends: the upstream gets the path normalised.
+                normalize_path: true
+                path_with_escaped_slashes_action: KEEP_UNCHANGED
                 access_log:
                   - name: envoy.access_loggers.stdout
                     typed_config:
@@ -63,6 +66,9 @@ static_resources:
                 "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
                 stat_prefix: buffered
                 codec_type: AUTO
+                # As rail-envoy's README recommends: the upstream gets the path normalised.
+                normalize_path: true
+                path_with_escaped_slashes_action: KEEP_UNCHANGED
                 access_log:
                   - name: envoy.access_loggers.stdout
                     typed_config:
@@ -113,6 +119,9 @@ static_resources:
                 "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
                 stat_prefix: ext_authz
                 codec_type: AUTO
+                # As rail-envoy's README recommends: the upstream gets the path normalised.
+                normalize_path: true
+                path_with_escaped_slashes_action: KEEP_UNCHANGED
                 access_log:
                   - name: envoy.access_loggers.stdout
                     typed_config:
@@ -161,6 +170,9 @@ static_resources:
                 "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
                 stat_prefix: streamed
                 codec_type: AUTO
+                # As rail-envoy's README recommends: the upstream gets the path normalised.
+                normalize_path: true
+                path_with_escaped_slashes_action: KEEP_UNCHANGED
                 access_log:
                   - name: envoy.access_loggers.stdout
                     typed_config:
@@ -208,6 +220,9 @@ static_resources:
                 "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
                 stat_prefix: no_gateway
                 codec_type: AUTO
+                # As rail-envoy's README recommends: the upstream gets the path normalised.
+                normalize_path: true
+                path_with_escaped_slashes_action: KEEP_UNCHANGED
                 access_log:
                   - name: envoy.access_loggers.stdout
                     typed_config:

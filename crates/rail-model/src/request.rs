@@ -4,7 +4,6 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::OnceLock;
 
-use percent_encoding::percent_decode_str;
 use serde_json::Value;
 
 use crate::body::mcp::read_endpoint;
@@ -109,13 +108,13 @@ impl ObservedRequest {
         held.as_ref().map(|(headers, _)| headers)
     }
 
-    /// What its decoded path and MCP message name, unless its body is unread.
+    /// What its normalised path and MCP message name, unless its body is unread.
     pub fn endpoint(&self) -> Result<&Resolution, Unread> {
         match &self.body {
             BodyRead::Unread(why) => Err(*why),
             BodyRead::Whole(body) => Ok(self
                 .endpoint
-                .get_or_init(|| read_endpoint(&read_path(self.path.as_str()), body.mcp()))),
+                .get_or_init(|| read_endpoint(self.request_line().path(), body.mcp()))),
         }
     }
 }
@@ -165,18 +164,6 @@ impl WireText {
         match self {
             Self::Text(text) | Self::NotText { lossy: text, .. } => text,
         }
-    }
-}
-
-/// The path of `uri`, without the query, percent-decoded: an invalid escape is kept, and invalid
-/// UTF-8 replaced.
-pub fn read_path(uri: &str) -> String {
-    let path = uri.split_once('?').map_or(uri, |(path, _)| path);
-    let path = percent_decode_str(path).decode_utf8_lossy();
-    if path.is_empty() {
-        "/".to_owned()
-    } else {
-        path.into_owned()
     }
 }
 

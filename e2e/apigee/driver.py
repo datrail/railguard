@@ -98,7 +98,7 @@ def _run_callout_cases():
     forbidden = json.dumps({**CALL, "params": {"name": "forbidden_tool"}})
     decoded = _process(_CALLOUT, "POST", forbidden, "/m%63p", GOOD_TICKET)
     expect(
-        "a percent-encoded path is decoded, so P2 denies it",
+        "an unreserved character's escape is decoded, so P2 denies /m%63p",
         "403",
         decoded.get("rail.status"),
     )

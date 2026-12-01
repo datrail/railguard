@@ -158,6 +158,24 @@ the stream's `initial_stream_window_size` (16 MiB by default), not the listener'
 without `request_trailer_mode: SEND`, a request with trailers and no body is counted as cut short. ext_proc's other
 modes send no body capture reads yet.
 
+### The path
+
+Capture, and the gateway's endpoint, read a path normalised as RFC 3986 does: an unreserved character's escape decoded
+(`/m%63p` is `/mcp`), every other escape kept, its hex upper case, a `%` beginning none written `%25`. Recommended on
+the connection manager:
+
+```yaml
+# The upstream gets the path normalised: unreserved escapes decoded, dot segments resolved.
+normalize_path: true
+# Never UNESCAPE_AND_FORWARD, which decodes `%2F` before resolving dots: `/a/..%2fb` reaches the
+# upstream as `/b`.
+path_with_escaped_slashes_action: KEEP_UNCHANGED
+```
+
+Envoy hands ext_authz and ext_proc the path it forwards, under these as under its defaults. A path holding `#` or not
+starting with `/` matches no capture entry (a `#` leaves the gateway's endpoint unrecognised), and Envoy refuses either
+with 400 before any callout.
+
 ## As the gateway
 
 ```mermaid

@@ -37,7 +37,7 @@ const DENYING: &str = r#"{
     "ticket_audience": null
 }"#;
 
-// Denying only by a header item that isn't the first, or by the decoded path.
+// Denying only by a header item that isn't the first, or by the normalised path.
 const BY_HEADER_OR_PATH: &str = r#"{
     "schema_version": "2.1",
     "content_hash": "v2",
@@ -308,7 +308,7 @@ fn a_port_in_use_is_refused_as_configuration() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn the_gateway_judges_every_header_item_and_the_decoded_path() {
+async fn the_gateway_judges_every_header_item_and_the_normalised_path() {
     let rail_center = RailCenter::start(BY_HEADER_OR_PATH).await;
     let port = free_port();
     let _server = tokio::task::block_in_place(|| {

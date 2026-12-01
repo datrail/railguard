@@ -8,6 +8,7 @@ use super::{DEFAULT_BYTE_BUDGET, Outcome, read_cases, run_each};
 use crate::body::Unparsed;
 use crate::body::mcp::{McpReading, read_endpoint};
 use crate::endpoint::{Endpoint, Resolution};
+use crate::request_line::RequestLine;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -30,9 +31,11 @@ pub(super) fn run_cases(text: &str) -> Result<Vec<Outcome>, String> {
                 return Err("past the runner's byte budget".into());
             }
             let mcp = McpReading::read(&body);
+            // As the gateway reads it: the request line's path.
+            let path = RequestLine::read(b"mcp.example.com", b"POST", case.path.as_bytes());
             Ok(json!({
                 "mcp": encode_mcp_reading(&mcp),
-                "endpoint": encode_resolution(&read_endpoint(&case.path, &mcp)),
+                "endpoint": encode_resolution(&read_endpoint(path.path(), &mcp)),
             }))
         });
         (case.id, case.expect, got)
