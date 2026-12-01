@@ -92,7 +92,7 @@ struct Written {
 
 impl Written {
     // The catch-all's calls are of any kind, so a path finding nothing there is no sign of a loss;
-    // one a budget refused (the step budget, or the headers past the memory budget) still is.
+    // one the step budget refused still is.
     fn as_catch_alls(&mut self) {
         self.keys_lost.found_nothing = false;
         self.measures_lost.found_nothing = false;

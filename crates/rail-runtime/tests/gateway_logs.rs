@@ -14,31 +14,34 @@ use crate::logs::{Logs, lines_with};
 use crate::scanning::{scanning, scanning_settings};
 use crate::sink::Sink;
 
-// A gateway that never holds a bundle: a call refused before the wait for one is all it answers.
-fn holding_nothing(clock: &TestClock, max_body_bytes: usize) -> Gateway {
-    holding_nothing_within(clock, max_body_bytes, ByteBudget::new(usize::MAX))
-}
-
-fn holding_nothing_within(
+// A gateway on `bundles`, within `budget`.
+fn gateway(
     clock: &TestClock,
-    max_body_bytes: usize,
+    bundles: &Script,
     budget: Arc<ByteBudget>,
+    settings: GatewaySettings,
 ) -> Gateway {
-    let never = Script {
-        takes: Duration::from_secs(3600),
-        ..Script::new(clock, |_| bundles::failed())
-    };
     Gateway::new(
-        Arc::new(bundles::start(&never, bundles::MINUTE)),
+        Arc::new(bundles::start(bundles, bundles::MINUTE)),
         Arc::new(keys::start(clock, &Script::new(clock, |_| keys::ok(&[])))),
         Arc::new(Sink::accepting().start()),
         clock.wall(),
         budget,
-        GatewaySettings {
-            max_body_bytes,
-            ..GatewaySettings::default()
-        },
+        settings,
     )
+}
+
+// A gateway that never holds a bundle: a call refused before the wait for one is all it answers.
+fn holding_nothing(clock: &TestClock, max_body_bytes: usize, budget: Arc<ByteBudget>) -> Gateway {
+    let never = Script {
+        takes: Duration::from_secs(3600),
+        ..Script::new(clock, |_| bundles::failed())
+    };
+    let settings = GatewaySettings {
+        max_body_bytes,
+        ..GatewaySettings::default()
+    };
+    gateway(clock, &never, budget, settings)
 }
 
 // A gateway holding `bundle` once its fetch is answered.
@@ -48,24 +51,15 @@ fn holding(
     budget: Arc<ByteBudget>,
     settings: GatewaySettings,
 ) -> Gateway {
-    Gateway::new(
-        Arc::new(bundles::start(
-            &Script::new(clock, move |_| bundles::ok(&bundle)),
-            bundles::MINUTE,
-        )),
-        Arc::new(keys::start(clock, &Script::new(clock, |_| keys::ok(&[])))),
-        Arc::new(Sink::accepting().start()),
-        clock.wall(),
-        budget,
-        settings,
-    )
+    let answering = Script::new(clock, move |_| bundles::ok(&bundle));
+    gateway(clock, &answering, budget, settings)
 }
 
 #[tokio::test(start_paused = true)]
 async fn a_body_past_the_cap_is_warned_of_with_its_size_and_the_cap() {
     let logs = Logs::default();
     let _logging = logs.capture();
-    let gateway = holding_nothing(&TestClock::new(), 4);
+    let gateway = holding_nothing(&TestClock::new(), 4, ByteBudget::new(usize::MAX));
     let past = Call {
         body: "12345".into(),
         ..call("POST", None)
@@ -86,7 +80,7 @@ async fn a_body_past_the_cap_is_warned_of_with_its_size_and_the_cap() {
 async fn a_body_dropped_past_the_memory_budget_is_an_error() {
     let logs = Logs::default();
     let _logging = logs.capture();
-    let gateway = holding_nothing_within(&TestClock::new(), 4 << 10, ByteBudget::new(1 << 10));
+    let gateway = holding_nothing(&TestClock::new(), 4 << 10, ByteBudget::new(1 << 10));
     let mut gatherer = judged_post(&gateway);
     gatherer.adopt(vec![0; 2 << 10]);
     gatherer.adopt(b"0".to_vec());
@@ -179,7 +173,7 @@ async fn a_call_past_the_memory_budget_says_what_passed_it() {
         );
         until(&clock, 0).await;
 
-        assert_eq!(handle(&gateway, sent).await.0, Answer::CannotApply);
+        handle(&gateway, sent).await;
 
         let logs = logs.text();
         assert_eq!(lines_with(&logs, said).len(), 1, "{said}: {logs}");

@@ -154,7 +154,8 @@ Layer 9's `sent` is what the sender gives the document: `document_id`, `generate
   - invariants over generated inputs;
   - log lines and an error's wording;
   - layers below these (the body's tree, an authority refused), but where a layer above reads their outcome;
-  - the step budget shared by matching and its record, and a walk stopped by it, since layer 8 takes no step limit.
+  - the step budget matching and its record share, and the entry where it stops a walk: layer 8 takes no step limit, and
+    layer 9's shows only the document a window writes.
 
 ## Where the ported files come from
 

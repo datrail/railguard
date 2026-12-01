@@ -80,7 +80,10 @@ fn test_charges_a_body_kept_outside_the_budget_once_a_chunk_joins_it() {
     assert_eq!(refused.finish().unwrap_err(), Unkept::PastBudget);
     drop(full);
     later.append(b"4");
-    assert_eq!(later.finish().unwrap().as_bytes(), b"01234");
+    let later = later.finish().unwrap();
+    assert_eq!(later.as_bytes(), b"01234");
+    // Charged whole: its first bytes too, so the budget is full.
+    assert_eq!(keep_within(&budget, b"0").unwrap_err(), Unkept::PastBudget);
 }
 
 fn keeping(budget: &Arc<ByteBudget>) -> BodyBuffer {
