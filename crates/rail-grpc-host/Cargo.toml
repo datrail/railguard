@@ -16,16 +16,17 @@ path = "tests/main.rs"
 
 [dependencies]
 rail-model = { path = "../rail-model" }
-tokio = { version = "1", features = ["macros", "rt", "signal", "sync", "time"] }
-tokio-stream = { version = "0.1", default-features = false }
+# The settings and the log, as the hosts read them; rail-runtime stays free of gRPC.
+rail-runtime = { path = "../rail-runtime" }
+tokio = { version = "1", features = ["macros", "net", "rt", "signal", "sync", "time"] }
+tokio-stream = { version = "0.1", default-features = false, features = ["net"] }
 tracing = "0.1"
 # The channel is the probe's client; codegen, the health service's trait; the server, serving.
 tonic = { version = "0.14", default-features = false, features = ["channel", "codegen", "router", "server"] }
 tonic-health = { version = "0.14", default-features = false }
 
 [dev-dependencies]
-tokio = { version = "1", features = ["net", "rt-multi-thread"] }
-tokio-stream = { version = "0.1", features = ["net"] }
+tokio = { version = "1", features = ["rt-multi-thread"] }
 tonic = { version = "0.14", default-features = false, features = ["router", "server"] }
 
 [lints.rust]

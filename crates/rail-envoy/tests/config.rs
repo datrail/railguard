@@ -1,7 +1,8 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use rail_envoy::{GatewayConfig, Listener, ProxyConfig};
+use rail_envoy::{GatewayConfig, ProxyConfig};
+use rail_grpc_host::Listener;
 use rail_runtime::{Level, Source, Startup};
 
 const TOKEN: &str = "rc_svc_abcdefghijklmnopqrstuvwxyzABCDEFGHIJK-_0123";

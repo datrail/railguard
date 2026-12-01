@@ -1,23 +1,24 @@
-//! The parts of a gRPC host process both binaries share: the command line, the health service,
-//! waiting for SIGTERM, draining the server until a deadline, and the probe, a health check on the
-//! server's own address.
+//! The parts of a gRPC host process both binaries share: the command line, the listener, the
+//! health service, waiting for SIGTERM, draining the server until a deadline, and the probe, a
+//! health check on the server's own listener.
 
 mod command;
 mod health;
+mod listener;
 
 use std::error::Error;
-use std::fmt;
-use std::net::SocketAddr;
-use std::path::PathBuf;
+use std::net::Ipv4Addr;
 use std::pin::pin;
 use std::process::ExitCode;
 use std::time::Duration;
 
 use rail_model::sanitize::sanitize;
+use rail_runtime::Startup;
 use tokio::io::{AsyncRead, AsyncWrite};
-use tokio::signal::unix::Signal;
+use tokio::signal::unix::{Signal, SignalKind, signal};
 use tokio::sync::oneshot;
 use tokio_stream::Stream;
+use tokio_stream::wrappers::{TcpListenerStream, UnixListenerStream};
 use tonic::transport::Endpoint;
 use tonic::transport::server::{Connected, Router};
 use tonic_health::pb::HealthCheckRequest;
@@ -26,6 +27,8 @@ use tonic_health::pb::health_client::HealthClient;
 
 pub use crate::command::{Command, Role, parse_command};
 pub use crate::health::{READY, Readiness, RoleCheck, RoleState, Statuses, check_held};
+pub use crate::listener::Listener;
+use crate::listener::{Bound, bind};
 
 // Envoy keeps its connections open, and an ext_proc stream lasts as long as its request.
 const SHUTDOWN_DEADLINE: Duration = Duration::from_secs(5);
@@ -33,10 +36,54 @@ const SHUTDOWN_DEADLINE: Duration = Duration::from_secs(5);
 // Longer than any answer from a live server, and within the e2e health check's timeout.
 const PROBE_TIMEOUT: Duration = Duration::from_secs(5);
 
-/// Serves `router` on `incoming` until SIGTERM or Ctrl-C, then reports NOT_SERVING and drains
-/// for at most 5 s; then runs `stop_after`, such as stopping the Rail Center thread, off the async
-/// workers. Exits 0 once stopped, 1 if the server failed.
-pub async fn serve_until_stopped<I, IO, IE>(
+/// A host ready to start its role: its settings logged, SIGTERM handled and its listener bound.
+pub struct Prepared {
+    terminate: Signal,
+    bound: Bound,
+}
+
+/// Logs `startup`, handles SIGTERM and binds `listener`, before anything starts; on a failure,
+/// logged, the exit code.
+pub async fn prepare(listener: &Listener, startup: &Startup) -> Result<Prepared, ExitCode> {
+    rail_runtime::logging::log_settings(startup);
+    // SIGTERM is how a container is stopped; as PID 1 nothing handles it unless we do.
+    let terminate = signal(SignalKind::terminate()).map_err(|error| {
+        tracing::error!(error = %error, "can't handle SIGTERM");
+        ExitCode::FAILURE
+    })?;
+    let bound = bind(listener).await.map_err(|error| {
+        tracing::error!(error = %error, "can't listen");
+        // Where it listens is configuration, so it fails as a refused configuration does.
+        ExitCode::from(rail_runtime::EXIT_CODE)
+    })?;
+    Ok(Prepared { terminate, bound })
+}
+
+impl Prepared {
+    /// Serves `router` until SIGTERM or Ctrl-C, then reports NOT_SERVING and drains for at most
+    /// 5 s; then runs `stop_after`, such as stopping the Rail Center thread, off the async
+    /// workers. Exits 0 once stopped, 1 if the server failed.
+    pub async fn serve(
+        self,
+        router: Router,
+        statuses: Statuses,
+        stop_after: Option<impl FnOnce() + Send + 'static>,
+    ) -> ExitCode {
+        let terminate = self.terminate;
+        match self.bound {
+            Bound::Unix(listener) => {
+                let incoming = UnixListenerStream::new(listener);
+                serve_until_stopped(router, incoming, statuses, terminate, stop_after).await
+            }
+            Bound::Tcp(listener) => {
+                let incoming = TcpListenerStream::new(listener);
+                serve_until_stopped(router, incoming, statuses, terminate, stop_after).await
+            }
+        }
+    }
+}
+
+async fn serve_until_stopped<I, IO, IE>(
     router: Router,
     incoming: I,
     statuses: Statuses,
@@ -102,26 +149,10 @@ async fn terminated(mut terminate: Signal) {
     }
 }
 
-/// Where a server listens, for the probe to ask it.
-#[derive(Clone, Debug)]
-pub enum Address {
-    Unix(PathBuf),
-    Tcp(SocketAddr),
-}
-
-impl fmt::Display for Address {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Address::Unix(socket) => write!(f, "{}", socket.display()),
-            Address::Tcp(address) => write!(f, "{address}"),
-        }
-    }
-}
-
-/// Asks the server at `address` for its readiness, or with `ready` false, its liveness; prints the
-/// answer, and exits 0 only on SERVING.
-pub async fn probe(address: &Address, ready: bool) -> ExitCode {
-    let answer = ask_health(address, if ready { READY } else { "" }).await;
+/// Asks the server on `listener`, over loopback for a port, for its readiness, or with `ready`
+/// false, its liveness; prints the answer, and exits 0 only on SERVING.
+pub async fn probe(listener: &Listener, ready: bool) -> ExitCode {
+    let answer = ask_health(listener, if ready { READY } else { "" }).await;
     let (Ok(line) | Err(line)) = &answer;
     println!("{line}");
     if answer.is_ok() {
@@ -134,8 +165,8 @@ pub async fn probe(address: &Address, ready: bool) -> ExitCode {
 /// The line [`probe`] prints: `Ok` only on SERVING, each role's state after the status when the
 /// server gives them, e.g. `not serving: NOT_SERVING (proxy: expired)`.
 // A connection alone proves nothing: the kernel completes it from the backlog of a hung process.
-pub async fn ask_health(address: &Address, service: &str) -> Result<String, String> {
-    match tokio::time::timeout(PROBE_TIMEOUT, check_health(address, service)).await {
+pub async fn ask_health(listener: &Listener, service: &str) -> Result<String, String> {
+    match tokio::time::timeout(PROBE_TIMEOUT, check_health(listener, service)).await {
         Ok(Ok((WireStatus::Serving, roles))) => Ok(format!("serving{}", format_roles(&roles))),
         Ok(Ok((status, roles))) => Err(format!(
             "not serving: {}{}",
@@ -144,12 +175,12 @@ pub async fn ask_health(address: &Address, service: &str) -> Result<String, Stri
         )),
         Ok(Err(error)) => Err(format!(
             "can't check health on {}: {}",
-            sanitize(&address.to_string()),
+            sanitize(&listener.to_string()),
             sanitize(&error)
         )),
         Err(_) => Err(format!(
             "no answer on {} within {}s",
-            sanitize(&address.to_string()),
+            sanitize(&listener.to_string()),
             PROBE_TIMEOUT.as_secs()
         )),
     }
@@ -168,12 +199,12 @@ fn format_roles(roles: &[(String, String)]) -> String {
 }
 
 async fn check_health(
-    address: &Address,
+    listener: &Listener,
     service: &str,
 ) -> Result<(WireStatus, Vec<(String, String)>), String> {
-    let uri = match address {
-        Address::Unix(socket) => format!("unix:{}", socket.display()),
-        Address::Tcp(address) => format!("http://{address}"),
+    let uri = match listener {
+        Listener::Unix(socket) => format!("unix:{}", socket.display()),
+        Listener::Tcp(port) => format!("http://{}:{port}", Ipv4Addr::LOCALHOST),
     };
     let endpoint = Endpoint::from_shared(uri).map_err(|error| error.to_string())?;
     let channel = endpoint

@@ -1,6 +1,6 @@
-use std::fmt;
 use std::path::PathBuf;
 
+use rail_grpc_host::Listener;
 use rail_runtime::{
     BundleSettings, GATEWAY_MAX_BODY_MB, ProtectedHosts, ProxySettings, RailCenterSettings,
     Refused, Settings, read_bundle_settings, read_callout_port, read_log_format, read_log_level,
@@ -12,23 +12,6 @@ const EXT_SOCKET: &str = "RAIL_EXT_SOCKET";
 const MAX_BODY_MB: &str = "RAIL_MAX_BODY_MB";
 // Most calls an agent makes are small JSON; past it, the body is captured as unread.
 const PROXY_MAX_BODY_MB: usize = 1;
-
-/// Where the server listens: the socket Envoy shares, or a port, for a host reaching it over the
-/// network.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Listener {
-    Unix(PathBuf),
-    Tcp(u16),
-}
-
-impl fmt::Display for Listener {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Unix(socket) => write!(f, "{}", socket.display()),
-            Self::Tcp(port) => write!(f, "port {port}"),
-        }
-    }
-}
 
 /// What the proxy runs with.
 #[derive(Debug)]

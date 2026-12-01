@@ -304,7 +304,11 @@ fn a_port_in_use_is_refused_as_configuration() {
     let output = rail_apigee(port).output().unwrap();
 
     assert_eq!(output.status.code(), Some(2));
-    assert!(String::from_utf8_lossy(&output.stderr).contains("can't listen on the port"));
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains(&format!("can't listen on port {port}")),
+        "{stderr}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

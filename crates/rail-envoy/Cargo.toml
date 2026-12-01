@@ -22,8 +22,8 @@ path = "tests/main.rs"
 envoy-types = "0.7"
 rail-grpc-host = { path = "../rail-grpc-host" }
 rail-runtime = { path = "../rail-runtime" }
-tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal", "sync"] }
-tokio-stream = { version = "0.1", features = ["net"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync"] }
+tokio-stream = "0.1"
 tracing = "0.1"
 tonic = { version = "0.14", default-features = false, features = ["codegen", "router", "server"] }
 tonic-health = { version = "0.14", default-features = false }
@@ -32,6 +32,9 @@ tonic-health = { version = "0.14", default-features = false }
 rail-test-support = { path = "../rail-test-support" }
 # The documents the proxy posts, read back.
 serde_json = "1"
+# The tests' server, on a socket of their own.
+tokio = { version = "1", features = ["net"] }
+tokio-stream = { version = "0.1", features = ["net"] }
 # The tests' client.
 tonic = { version = "0.14", default-features = false, features = ["channel"] }
 

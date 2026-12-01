@@ -14,16 +14,20 @@ that once for both, so they can't differ. See the [main README](../../README.md)
   - a watch of `rail.Ready` hears a change only once a check has read it;
   - once stopping, all are NOT_SERVING for good;
 - **`check_held`** builds a role's check on what it holds, a role with nothing held (Rail Center disabled) always ready;
-- **`serve_until_stopped`** serves until SIGTERM or Ctrl-C, then reports NOT_SERVING and lets the server finish what
-  it's serving, for at most 5 s, before cutting the connections still open, and runs the host's own stop;
-- **`probe`** asks the server's own `grpc.health.v1` at an `Address`, for an exec probe, and exits 0 only on SERVING,
-  printing each role's state the server gives after the status;
+- **`Listener`**, where a host listens: a unix socket (one left by an earlier run replaced, made group-writable for
+  Envoy) or a port, on every interface;
+- **`prepare`** logs the settings, handles SIGTERM and binds the listener, before the host starts its role; a listener
+  it can't bind exits as a refused configuration does;
+- **`Prepared::serve`** serves until SIGTERM or Ctrl-C, then reports NOT_SERVING and lets the server finish what it's
+  serving, for at most 5 s, before cutting the connections still open, and runs the host's own stop;
+- **`probe`** asks the server's own `grpc.health.v1` on a `Listener`, over loopback for a port, for an exec probe, and
+  exits 0 only on SERVING, printing each role's state the server gives after the status;
 - **`ask_health`** is the same check, its answer returned.
 
 ## What it doesn't do
 
 - **Nothing of what makes a role ready:** each host supplies its roles' checks.
-- **Nothing of Rail Center:** `rail-runtime` stays free of gRPC, and this crate of Rail Center.
+- **Nothing of Rail Center:** it reads the settings and writes the log through `rail-runtime`, which stays free of gRPC.
 
 ## Testing
 

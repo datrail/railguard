@@ -19,29 +19,21 @@ mod headers;
 mod services;
 mod xrail;
 
-use std::fs;
-use std::net::{Ipv4Addr, SocketAddr};
-use std::os::unix::fs::{FileTypeExt, PermissionsExt};
-use std::path::Path;
 use std::process::ExitCode;
 use std::sync::Arc;
 
 use envoy_types::ext_authz::v3::pb::AuthorizationServer;
 use envoy_types::pb::envoy::service::ext_proc::v3::external_processor_server::ExternalProcessorServer;
-use rail_grpc_host::{Address, Command, Role, Statuses, check_held};
+use rail_grpc_host::{Command, Role, Statuses, check_held, prepare};
 use rail_runtime::{
     Gateway, GatewaySettings, Proxy, Settings, Startup, TicketHolder, Variables, start_gateway,
     start_proxy,
 };
-use tokio::net::{TcpListener, UnixListener};
-use tokio::signal::unix::{Signal, SignalKind, signal};
-use tokio_stream::wrappers::{TcpListenerStream, UnixListenerStream};
 use tonic::server::NamedService;
-use tonic::transport::server::Router;
 use tonic_health::pb::health_server::HealthServer;
 
 use crate::config::read_listener;
-pub use crate::config::{GatewayConfig, Listener, ProxyConfig};
+pub use crate::config::{GatewayConfig, ProxyConfig};
 use crate::gateway::GatewayCallouts;
 pub use crate::services::Callouts;
 
@@ -81,17 +73,13 @@ pub async fn run() -> ExitCode {
         // Only the listener: the rest is the server's to judge, and the probe names no role.
         Command::Probe { ready } => {
             let (listener, _) = settings.finish_or_exit("RAIL_", read_listener);
-            let address = match listener {
-                Listener::Unix(socket) => Address::Unix(socket),
-                Listener::Tcp(port) => Address::Tcp(SocketAddr::from((Ipv4Addr::LOCALHOST, port))),
-            };
-            rail_grpc_host::probe(&address, ready).await
+            rail_grpc_host::probe(&listener, ready).await
         }
     }
 }
 
 async fn serve_proxy(config: ProxyConfig, startup: &Startup) -> ExitCode {
-    let (terminate, bound) = match prepare(&config.listener, startup).await {
+    let prepared = match prepare(&config.listener, startup).await {
         Ok(prepared) => prepared,
         Err(code) => return code,
     };
@@ -134,11 +122,11 @@ async fn serve_proxy(config: ProxyConfig, startup: &Startup) -> ExitCode {
         .add_service(HealthServer::new(readiness))
         .add_service(AuthorizationServer::new(callouts.clone()).max_decoding_message_size(limit))
         .add_service(ExternalProcessorServer::new(callouts).max_decoding_message_size(limit));
-    serve_until_stopped(bound, router, statuses, terminate, stop).await
+    prepared.serve(router, statuses, stop).await
 }
 
 async fn serve_gateway(config: GatewayConfig, startup: &Startup) -> ExitCode {
-    let (terminate, bound) = match prepare(&config.listener, startup).await {
+    let prepared = match prepare(&config.listener, startup).await {
         Ok(prepared) => prepared,
         Err(code) => return code,
     };
@@ -175,85 +163,5 @@ async fn serve_gateway(config: GatewayConfig, startup: &Startup) -> ExitCode {
         .add_service(AuthorizationServer::new(callouts.clone()).max_decoding_message_size(limit))
         .add_service(ExternalProcessorServer::new(callouts).max_decoding_message_size(limit));
     let stop = rail_center.map(|thread| move || thread.stop());
-    serve_until_stopped(bound, router, statuses, terminate, stop).await
-}
-
-// The settings logged, SIGTERM handled and the listener bound, before anything starts.
-async fn prepare(listener: &Listener, startup: &Startup) -> Result<(Signal, Bound), ExitCode> {
-    rail_runtime::logging::log_settings(startup);
-    // SIGTERM is how a container is stopped; as PID 1 nothing handles it unless we do.
-    let terminate = signal(SignalKind::terminate()).map_err(|error| {
-        tracing::error!(error = %error, "can't handle SIGTERM");
-        ExitCode::FAILURE
-    })?;
-    let bound = bind(listener).await.map_err(|error| {
-        tracing::error!(error = %error, "can't listen");
-        // Where it listens is configuration, so it fails as a refused configuration does.
-        ExitCode::from(rail_runtime::EXIT_CODE)
-    })?;
-    Ok((terminate, bound))
-}
-
-// One server per incoming type.
-async fn serve_until_stopped(
-    bound: Bound,
-    router: Router,
-    statuses: Statuses,
-    terminate: Signal,
-    stop: Option<impl FnOnce() + Send + 'static>,
-) -> ExitCode {
-    match bound {
-        Bound::Unix(listener) => {
-            let incoming = UnixListenerStream::new(listener);
-            rail_grpc_host::serve_until_stopped(router, incoming, statuses, terminate, stop).await
-        }
-        Bound::Tcp(listener) => {
-            let incoming = TcpListenerStream::new(listener);
-            rail_grpc_host::serve_until_stopped(router, incoming, statuses, terminate, stop).await
-        }
-    }
-}
-
-enum Bound {
-    Unix(UnixListener),
-    Tcp(TcpListener),
-}
-
-// On every interface for a port, as a callout reached over the network; the probe asks loopback.
-async fn bind(listener: &Listener) -> Result<Bound, String> {
-    match listener {
-        Listener::Unix(socket) => bind_socket(socket).map(Bound::Unix),
-        Listener::Tcp(port) => TcpListener::bind((Ipv4Addr::UNSPECIFIED, *port))
-            .await
-            .map(Bound::Tcp)
-            .map_err(|error| format!("can't listen on port {port}: {error}")),
-    }
-}
-
-// A socket left by an earlier run is replaced; anything else at the path is refused.
-fn bind_socket(socket: &Path) -> Result<UnixListener, String> {
-    match fs::symlink_metadata(socket) {
-        Ok(metadata) if metadata.file_type().is_socket() => {
-            fs::remove_file(socket).map_err(|error| {
-                format!(
-                    "can't remove the stale socket {}: {error}",
-                    socket.display()
-                )
-            })?;
-        }
-        Ok(_) => {
-            return Err(format!("{} exists and isn't a socket", socket.display()));
-        }
-        Err(_) => {}
-    }
-    let listener = UnixListener::bind(socket)
-        .map_err(|error| format!("can't create the socket {}: {error}", socket.display()))?;
-    // Envoy runs in this socket's group, as another user.
-    fs::set_permissions(socket, fs::Permissions::from_mode(0o660)).map_err(|error| {
-        format!(
-            "can't make the socket {} group-writable: {error}",
-            socket.display()
-        )
-    })?;
-    Ok(listener)
+    prepared.serve(router, statuses, stop).await
 }

@@ -11,15 +11,11 @@
 mod callout;
 mod config;
 
-use std::net::{Ipv4Addr, SocketAddr};
 use std::process::ExitCode;
 
 use apigee_callout_proto::apigee::external_callout_service_server::ExternalCalloutServiceServer;
-use rail_grpc_host::{Address, Command, Role, Statuses, check_held};
+use rail_grpc_host::{Command, Listener, Role, Statuses, check_held, prepare};
 use rail_runtime::{Gateway, GatewaySettings, Settings, Startup, Variables, start_gateway};
-use tokio::net::TcpListener;
-use tokio::signal::unix::{SignalKind, signal};
-use tokio_stream::wrappers::TcpListenerStream;
 use tonic_health::pb::health_server::HealthServer;
 
 use crate::callout::{Callout, SEND_HEADROOM_BYTES};
@@ -53,29 +49,15 @@ pub async fn run() -> ExitCode {
         // Only the port: the rest is the server's to judge, and the probe names no role.
         Command::Probe { ready } => {
             let (port, _) = settings.finish_or_exit("RAIL_", read_port);
-            let local = Address::Tcp(SocketAddr::from((Ipv4Addr::LOCALHOST, port)));
-            rail_grpc_host::probe(&local, ready).await
+            rail_grpc_host::probe(&Listener::Tcp(port), ready).await
         }
     }
 }
 
 async fn serve(role: Role, config: Config, startup: &Startup) -> ExitCode {
-    rail_runtime::logging::log_settings(startup);
-    // SIGTERM is how a container is stopped; as PID 1 nothing handles it unless we do.
-    let terminate = match signal(SignalKind::terminate()) {
-        Ok(terminate) => terminate,
-        Err(error) => {
-            tracing::error!(error = %error, "can't handle SIGTERM");
-            return ExitCode::FAILURE;
-        }
-    };
-    let listener = match TcpListener::bind((Ipv4Addr::UNSPECIFIED, config.port)).await {
-        Ok(listener) => listener,
-        Err(error) => {
-            tracing::error!(error = %error, port = config.port, "can't listen on the port");
-            // The port is configuration, so it fails as a refused configuration does.
-            return ExitCode::from(rail_runtime::EXIT_CODE);
-        }
+    let prepared = match prepare(&Listener::Tcp(config.port), startup).await {
+        Ok(prepared) => prepared,
+        Err(code) => return code,
     };
     let settings = GatewaySettings {
         max_body_bytes: config.max_body_bytes,
@@ -108,6 +90,5 @@ async fn serve(role: Role, config: Config, startup: &Startup) -> ExitCode {
         .add_service(HealthServer::new(readiness))
         .add_service(callout);
     let stop = rail_center.map(|thread| move || thread.stop());
-    let incoming = TcpListenerStream::new(listener);
-    rail_grpc_host::serve_until_stopped(router, incoming, statuses, terminate, stop).await
+    prepared.serve(router, statuses, stop).await
 }

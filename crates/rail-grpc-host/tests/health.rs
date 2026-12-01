@@ -1,7 +1,9 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use rail_grpc_host::{Address, READY, Readiness, Role, RoleCheck, RoleState, Statuses, ask_health};
+use rail_grpc_host::{
+    Listener, READY, Readiness, Role, RoleCheck, RoleState, Statuses, ask_health,
+};
 use tokio::net::TcpListener;
 use tokio_stream::StreamExt;
 use tokio_stream::wrappers::TcpListenerStream;
@@ -235,9 +237,9 @@ async fn readiness_gives_each_roles_state_in_its_metadata() {
     );
 }
 
-async fn serve(service: HealthServer<impl Health>) -> Address {
+async fn serve(service: HealthServer<impl Health>) -> Listener {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let address = Address::Tcp(listener.local_addr().unwrap());
+    let address = Listener::Tcp(listener.local_addr().unwrap().port());
     tokio::spawn(
         tonic::transport::Server::builder()
             .add_service(service)
