@@ -1,7 +1,7 @@
 use rail_model::condition::Refusal;
 use rail_model::endpoint::Endpoint;
 use rail_model::policy::{
-    ChainOutcome, Decision, FallbackDenial, JudgingEnd, Outcome, PassedBudget,
+    ChainOutcome, Decision, FallbackDenial, JudgingEnd, Outcome, PassedBudget, TicketState,
 };
 use rail_runtime::{Denial, DenialSink, DeniedBy, PostBody, RailCenterDenials};
 use reqwest::StatusCode;
@@ -84,15 +84,17 @@ async fn a_call_naming_no_endpoint_reports_a_null_key_and_why() {
 }
 
 #[tokio::test]
-async fn a_ticket_id_is_sent_canonical_and_only_when_it_reads_as_a_uuid() {
-    let ids = [
-        (json!(TICKET_ID.to_uppercase()), Some(TICKET_ID)),
-        (json!("not-a-uuid"), None),
-        (json!(42), None),
+async fn a_ticket_id_is_sent_canonical_and_only_from_a_valid_ticket_when_it_reads_as_a_uuid() {
+    let tickets = [
+        (
+            valid(json!({"id": TICKET_ID.to_uppercase()})),
+            Some(TICKET_ID),
+        ),
+        (valid(json!({"id": "not-a-uuid"})), None),
+        (valid(json!({"id": 42})), None),
+        (TicketState::Expired, None),
     ];
-    for (id, sent) in ids {
-        let ticket = valid(json!({"id": id}));
-
+    for (ticket, sent) in tickets {
         let report = report_of(Denial {
             ticket: &ticket,
             ..denial(DeniedBy::Policy(POLICY))
@@ -102,7 +104,7 @@ async fn a_ticket_id_is_sent_canonical_and_only_when_it_reads_as_a_uuid() {
         assert_eq!(
             report.get("ticket_id").and_then(Value::as_str),
             sent,
-            "{id}"
+            "{ticket:?}"
         );
     }
 }
