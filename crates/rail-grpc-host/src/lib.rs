@@ -13,7 +13,7 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 use rail_model::sanitize::sanitize;
-use rail_runtime::{Refused, Settings, Startup, Variables};
+use rail_runtime::{Refused, RoleStop, Settings, Startup, Variables};
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::signal::unix::{Signal, SignalKind, signal};
 use tokio::sync::oneshot;
@@ -92,17 +92,30 @@ pub async fn prepare(listener: &Listener, startup: &Startup) -> Result<Prepared,
     Ok(Prepared { terminate, bound })
 }
 
+/// A role started by `start` on its Rail Center settings, `None` with Rail Center disabled; on a
+/// failure, logged, the exit code.
+pub fn start_role<S, T>(
+    rail_center: Option<S>,
+    start: impl FnOnce(S) -> Result<T, String>,
+) -> Result<Option<T>, ExitCode> {
+    rail_center.map(start).transpose().map_err(|error| {
+        tracing::error!(error = %error, "can't start fetching from Rail Center");
+        ExitCode::FAILURE
+    })
+}
+
 impl Prepared {
     /// Serves `router` until SIGTERM or Ctrl-C, then reports NOT_SERVING and drains for at most
-    /// 5 s; then runs `stop_after`, such as stopping the Rail Center thread, off the async
-    /// workers. Exits 0 once stopped, 1 if the server failed.
+    /// 5 s; then stops the role, if started, off the async workers. Exits 0 once stopped, 1 if the
+    /// server failed.
     pub async fn serve(
         self,
         router: Router,
         statuses: Statuses,
-        stop_after: Option<impl FnOnce() + Send + 'static>,
+        role: Option<RoleStop>,
     ) -> ExitCode {
         let terminate = self.terminate;
+        let stop_after = role.map(|role| move || role.stop());
         match self.bound {
             Bound::Unix(listener) => {
                 let incoming = UnixListenerStream::new(listener);

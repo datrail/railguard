@@ -24,7 +24,7 @@ use std::sync::Arc;
 
 use envoy_types::ext_authz::v3::pb::AuthorizationServer;
 use envoy_types::pb::envoy::service::ext_proc::v3::external_processor_server::ExternalProcessorServer;
-use rail_grpc_host::{Role, Statuses, check_held, prepare};
+use rail_grpc_host::{Role, Statuses, check_held, prepare, start_role};
 use rail_runtime::{
     Gateway, GatewaySettings, Proxy, Settings, TicketHolder, start_gateway, start_proxy,
 };
@@ -54,21 +54,17 @@ async fn serve_proxy(settings: Settings<'_>) -> ExitCode {
         Ok(prepared) => prepared,
         Err(code) => return code,
     };
-    let started = config
-        .rail_center
-        .map(|rail_center| start_proxy(rail_center, config.max_body_bytes))
-        .transpose();
-    let (stop, tickets, capture) = match started {
+    let max_body_bytes = config.max_body_bytes;
+    let (tickets, capture, stop) = match start_role(config.rail_center, |rail_center| {
+        start_proxy(rail_center, max_body_bytes)
+    }) {
         Ok(Some(Proxy {
             tickets,
             capture,
             stop,
-        })) => (Some(move || stop.stop()), Some(tickets), Some(capture)),
+        })) => (Some(tickets), Some(capture), Some(stop)),
         Ok(None) => (None, None, None),
-        Err(error) => {
-            tracing::error!(error = %error, "can't start fetching from Rail Center");
-            return ExitCode::FAILURE;
-        }
+        Err(code) => return code,
     };
     let callouts = Callouts {
         tickets,
@@ -107,16 +103,11 @@ async fn serve_gateway(settings: Settings<'_>) -> ExitCode {
         max_body_bytes: config.max_body_bytes,
         ..GatewaySettings::default()
     };
-    let started = config
-        .rail_center
-        .map(|rail_center| start_gateway(rail_center, settings))
-        .transpose();
-    let (rail_center, gateway) = match started {
-        Ok(started) => started.unzip(),
-        Err(error) => {
-            tracing::error!(error = %error, "can't start fetching from Rail Center");
-            return ExitCode::FAILURE;
-        }
+    let (gateway, stop) = match start_role(config.rail_center, |rail_center| {
+        start_gateway(rail_center, settings)
+    }) {
+        Ok(started) => started.map(|role| (role.gateway, role.stop)).unzip(),
+        Err(code) => return code,
     };
     let callouts = GatewayCallouts {
         gateway: gateway.clone(),
@@ -135,6 +126,5 @@ async fn serve_gateway(settings: Settings<'_>) -> ExitCode {
         .add_service(HealthServer::new(readiness))
         .add_service(AuthorizationServer::new(callouts.clone()).max_decoding_message_size(limit))
         .add_service(ExternalProcessorServer::new(callouts).max_decoding_message_size(limit));
-    let stop = rail_center.map(|thread| move || thread.stop());
     prepared.serve(router, statuses, stop).await
 }

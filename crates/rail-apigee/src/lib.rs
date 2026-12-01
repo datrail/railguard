@@ -14,7 +14,7 @@ mod config;
 use std::process::ExitCode;
 
 use apigee_callout_proto::apigee::external_callout_service_server::ExternalCalloutServiceServer;
-use rail_grpc_host::{Listener, Role, Statuses, check_held, prepare};
+use rail_grpc_host::{Listener, Role, Statuses, check_held, prepare, start_role};
 use rail_runtime::{Gateway, GatewaySettings, Settings, start_gateway};
 use tonic_health::pb::health_server::HealthServer;
 
@@ -43,18 +43,12 @@ async fn serve(role: Role, settings: Settings<'_>) -> ExitCode {
         checks_declared_length: false,
         ..GatewaySettings::default()
     };
-    let started = config
-        .rail_center
-        .map(|rail_center| start_gateway(rail_center, settings))
-        .transpose();
-    let started = match started {
-        Ok(started) => started,
-        Err(error) => {
-            tracing::error!(error = %error, "can't start fetching from Rail Center");
-            return ExitCode::FAILURE;
-        }
+    let (gateway, stop) = match start_role(config.rail_center, |rail_center| {
+        start_gateway(rail_center, settings)
+    }) {
+        Ok(started) => started.map(|role| (role.gateway, role.stop)).unzip(),
+        Err(code) => return code,
     };
-    let (rail_center, gateway) = started.unzip();
     let callout = Callout {
         gateway: gateway.clone(),
     };
@@ -67,6 +61,5 @@ async fn serve(role: Role, settings: Settings<'_>) -> ExitCode {
     let router = tonic::transport::Server::builder()
         .add_service(HealthServer::new(readiness))
         .add_service(callout);
-    let stop = rail_center.map(|thread| move || thread.stop());
     prepared.serve(router, statuses, stop).await
 }

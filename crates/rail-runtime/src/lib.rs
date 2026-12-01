@@ -24,6 +24,7 @@ mod proxy_start;
 mod rail_center;
 mod rail_center_thread;
 mod retry;
+mod role;
 mod runtime_thread;
 mod ticket;
 mod ticket_holder;
@@ -46,17 +47,18 @@ pub use config::{
 pub use denial::{Denial, DenialReporter, DenialSink, DeniedBy, RailCenterDenials};
 pub use gateway::{Answer, UnitSettings};
 pub use gateway_call::{Gateway, GatewaySettings, Gathering};
-pub use gateway_start::start_gateway;
+pub use gateway_start::{GatewayRole, start_gateway};
 pub use gather::{BodyEnding, RequestGatherer};
 pub use key_set::{KeySet, KeySetHolder, KeySource, RailCenterKeys};
 pub use logging::{read_log_format, read_log_level};
 pub use protected_hosts::{ProtectedHost, ProtectedHosts, read_protected_hosts};
-pub use proxy_start::{Proxy, ProxySettings, ProxyStop, read_proxy_settings, start_proxy};
+pub use proxy_start::{Proxy, ProxySettings, read_proxy_settings, start_proxy};
 pub use rail_center::{
     CenterUrl, RailCenterSettings, read_disabled, read_rail_center, read_rail_center_with,
 };
 pub use rail_center_thread::RailCenterThread;
 pub use retry::Jitter;
+pub use role::RoleStop;
 pub use ticket::{
     OpaqueTicket, RailCenterTickets, TicketSettings, TicketSource, read_ticket_settings,
 };

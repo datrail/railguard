@@ -19,8 +19,9 @@ that once for both, so they can't differ. See the [main README](../../README.md)
   Envoy) or a port, on every interface;
 - **`prepare`** logs the settings, handles SIGTERM and binds the listener, before the host starts its role; a listener
   it can't bind exits as a refused configuration does;
+- **`start_role`** starts a role's Rail Center side, unless Rail Center is disabled, and exits if it can't;
 - **`Prepared::serve`** serves until SIGTERM or Ctrl-C, then reports NOT_SERVING and lets the server finish what it's
-  serving, for at most 5 s, before cutting the connections still open, and runs the host's own stop;
+  serving, for at most 5 s, before cutting the connections still open, and stops the role;
 - **`probe`** asks the server's own `grpc.health.v1` on a `Listener`, over loopback for a port, for an exec probe, and
   exits 0 only on SERVING, printing each role's state the server gives after the status;
 - **`ask_health`** is the same check, its answer returned.
@@ -28,7 +29,8 @@ that once for both, so they can't differ. See the [main README](../../README.md)
 ## What it doesn't do
 
 - **Nothing of what makes a role ready:** each host supplies its roles' checks.
-- **Nothing of Rail Center:** it reads the settings and writes the log through `rail-runtime`, which stays free of gRPC.
+- **Nothing of Rail Center:** what a role starts and stops is `rail-runtime`'s, as are the settings and the log it reads
+  them through; `rail-runtime` stays free of gRPC.
 
 ## Testing
 
