@@ -9,9 +9,7 @@
           {
             "endpoint_key": "finretail#/mcp#tools/call#refund_order",
             "mode": "gated",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-0000000000a1"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-0000000000a1"]
           },
           {
             "endpoint_key": "finretail#/mcp#tools/call#get_order_status",
@@ -42,12 +40,8 @@
         "ticket_fallback": "block"
       },
       "usable": true,
-      "chain": [
-        "5c8f1e42-0000-4000-8000-0000000000a1"
-      ],
-      "chain_priorities": [
-        1
-      ]
+      "chain": ["5c8f1e42-0000-4000-8000-0000000000a1"],
+      "chain_priorities": [1]
     },
     {
       "id": "an-empty-bindings-list-narrows-nothing-so-the-whole-chain-applies",
@@ -82,14 +76,8 @@
         "ticket_fallback": "block"
       },
       "usable": true,
-      "chain": [
-        "5c8f1e42-0000-4000-8000-0000000000a1",
-        "5c8f1e42-0000-4000-8000-0000000000a2"
-      ],
-      "chain_priorities": [
-        1,
-        2
-      ]
+      "chain": ["5c8f1e42-0000-4000-8000-0000000000a1", "5c8f1e42-0000-4000-8000-0000000000a2"],
+      "chain_priorities": [1, 2]
     },
     {
       "id": "a-disabled-policy-is-not-in-the-chain",
@@ -123,12 +111,8 @@
         "ticket_fallback": "block"
       },
       "usable": true,
-      "chain": [
-        "5c8f1e42-0000-4000-8000-0000000000a2"
-      ],
-      "chain_priorities": [
-        2
-      ]
+      "chain": ["5c8f1e42-0000-4000-8000-0000000000a2"],
+      "chain_priorities": [2]
     },
     {
       "id": "the-chain-orders-by-priority-ascending-not-as-listed",
@@ -176,11 +160,7 @@
         "5c8f1e42-0000-4000-8000-0000000000a1",
         "5c8f1e42-0000-4000-8000-0000000000a3"
       ],
-      "chain_priorities": [
-        1,
-        2,
-        10
-      ]
+      "chain_priorities": [1, 2, 10]
     },
     {
       "id": "a-tie-breaks-by-the-canonical-id-not-by-the-spelling-that-arrived",
@@ -215,14 +195,8 @@
         "ticket_fallback": "block"
       },
       "usable": true,
-      "chain": [
-        "5c8f1e42-0000-4000-8000-0000000000a9",
-        "5c8f1e42-0000-4000-8000-0000000000b1"
-      ],
-      "chain_priorities": [
-        1,
-        1
-      ]
+      "chain": ["5c8f1e42-0000-4000-8000-0000000000a9", "5c8f1e42-0000-4000-8000-0000000000b1"],
+      "chain_priorities": [1, 1]
     },
     {
       "id": "a-tie-breaks-by-canonical-id-not-by-position",
@@ -270,11 +244,7 @@
         "5c8f1e42-0000-4000-8000-0000000000a2",
         "5c8f1e42-0000-4000-8000-0000000000a3"
       ],
-      "chain_priorities": [
-        5,
-        5,
-        5
-      ]
+      "chain_priorities": [5, 5, 5]
     },
     {
       "id": "a-negative-priority-orders-ahead-of-a-positive-one",
@@ -308,14 +278,8 @@
         "ticket_fallback": "block"
       },
       "usable": true,
-      "chain": [
-        "5c8f1e42-0000-4000-8000-0000000000a2",
-        "5c8f1e42-0000-4000-8000-0000000000a1"
-      ],
-      "chain_priorities": [
-        -5,
-        1
-      ]
+      "chain": ["5c8f1e42-0000-4000-8000-0000000000a2", "5c8f1e42-0000-4000-8000-0000000000a1"],
+      "chain_priorities": [-5, 1]
     },
     {
       "id": "every-accepted-id-spelling-normalises-to-the-same-policy",
@@ -391,13 +355,7 @@
         "5c8f1e42-0000-4000-8000-0000000000a4",
         "5c8f1e42-0000-4000-8000-0000000000a5"
       ],
-      "chain_priorities": [
-        1,
-        2,
-        3,
-        4,
-        5
-      ]
+      "chain_priorities": [1, 2, 3, 4, 5]
     },
     {
       "id": "a-bound-id-naming-a-disabled-policy-binds-nothing-either",
@@ -407,9 +365,7 @@
           {
             "endpoint_key": "finretail#/mcp#tools/call#e",
             "mode": "gated",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-0000000000a1"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-0000000000a1"]
           }
         ],
         "content_hash": "a3f1c09e7b2d4485",
@@ -439,12 +395,8 @@
         "ticket_fallback": "block"
       },
       "usable": true,
-      "chain": [
-        "5c8f1e42-0000-4000-8000-0000000000a2"
-      ],
-      "chain_priorities": [
-        2
-      ]
+      "chain": ["5c8f1e42-0000-4000-8000-0000000000a2"],
+      "chain_priorities": [2]
     },
     {
       "id": "a-policy-named-with-the-empty-string-keeps-that-name",
@@ -471,12 +423,8 @@
         "ticket_fallback": "block"
       },
       "usable": true,
-      "chain": [
-        "5c8f1e42-0000-4000-8000-0000000000a1"
-      ],
-      "chain_priorities": [
-        1
-      ]
+      "chain": ["5c8f1e42-0000-4000-8000-0000000000a1"],
+      "chain_priorities": [1]
     },
     {
       "id": "a-priority-at-the-largest-value-a-double-separates",
@@ -511,14 +459,8 @@
         "ticket_fallback": "block"
       },
       "usable": true,
-      "chain": [
-        "5c8f1e42-0000-4000-8000-0000000000a2",
-        "5c8f1e42-0000-4000-8000-0000000000a1"
-      ],
-      "chain_priorities": [
-        -9007199254740991,
-        9007199254740991
-      ]
+      "chain": ["5c8f1e42-0000-4000-8000-0000000000a2", "5c8f1e42-0000-4000-8000-0000000000a1"],
+      "chain_priorities": [-9007199254740991, 9007199254740991]
     },
     {
       "id": "an-endpoint-key-is-carried-exactly-as-it-arrived",
@@ -551,12 +493,8 @@
         "ticket_fallback": "block"
       },
       "usable": true,
-      "chain": [
-        "5c8f1e42-0000-4000-8000-0000000000a1"
-      ],
-      "chain_priorities": [
-        1
-      ]
+      "chain": ["5c8f1e42-0000-4000-8000-0000000000a1"],
+      "chain_priorities": [1]
     },
     {
       "id": "an-endpoint-key-is-not-normalised-either",
@@ -589,12 +527,8 @@
         "ticket_fallback": "block"
       },
       "usable": true,
-      "chain": [
-        "5c8f1e42-0000-4000-8000-0000000000a1"
-      ],
-      "chain_priorities": [
-        1
-      ]
+      "chain": ["5c8f1e42-0000-4000-8000-0000000000a1"],
+      "chain_priorities": [1]
     },
     {
       "id": "a-content-hash-is-carried-exactly-as-it-arrived",
@@ -621,12 +555,8 @@
         "ticket_fallback": "block"
       },
       "usable": true,
-      "chain": [
-        "5c8f1e42-0000-4000-8000-0000000000a1"
-      ],
-      "chain_priorities": [
-        1
-      ]
+      "chain": ["5c8f1e42-0000-4000-8000-0000000000a1"],
+      "chain_priorities": [1]
     },
     {
       "id": "a-content-hash-of-exactly-the-length-an-endpoint-key-may-be",
@@ -652,12 +582,8 @@
         "ticket_fallback": "block"
       },
       "usable": true,
-      "chain": [
-        "5c8f1e42-0000-4000-8000-0000000000a1"
-      ],
-      "chain_priorities": [
-        1
-      ]
+      "chain": ["5c8f1e42-0000-4000-8000-0000000000a1"],
+      "chain_priorities": [1]
     },
     {
       "id": "the-urn-prefix-is-matched-whatever-its-case",
@@ -684,12 +610,8 @@
         "ticket_fallback": "block"
       },
       "usable": true,
-      "chain": [
-        "5c8f1e42-0000-4000-8000-0000000000a1"
-      ],
-      "chain_priorities": [
-        1
-      ]
+      "chain": ["5c8f1e42-0000-4000-8000-0000000000a1"],
+      "chain_priorities": [1]
     },
     {
       "id": "unrecognised-keys-are-accepted-rather-than-refused",
@@ -725,12 +647,8 @@
         "ticket_fallback": "block"
       },
       "usable": true,
-      "chain": [
-        "5c8f1e42-0000-4000-8000-0000000000a1"
-      ],
-      "chain_priorities": [
-        1
-      ]
+      "chain": ["5c8f1e42-0000-4000-8000-0000000000a1"],
+      "chain_priorities": [1]
     },
     {
       "id": "a-bundle-with-no-policies-at-all-is-usable-and-allows",
@@ -869,9 +787,7 @@
           {
             "endpoint_key": "finretail#/mcp#tools/call#e\nforged: line",
             "mode": "gated",
-            "policy_ids": [
-              "nope"
-            ]
+            "policy_ids": ["nope"]
           }
         ],
         "content_hash": "a3f1c09e7b2d4485",
@@ -1434,9 +1350,7 @@
         "binding_fallback": "block",
         "bindings": [
           {
-            "endpoint_key": [
-              "real\nforged: line"
-            ],
+            "endpoint_key": ["real\nforged: line"],
             "mode": "open",
             "policy_ids": []
           }
@@ -1596,9 +1510,7 @@
           {
             "endpoint_key": "finretail#/mcp#tools/call#e",
             "mode": "gated",
-            "policy_ids": [
-              "a\u0000b"
-            ]
+            "policy_ids": ["a\u0000b"]
           }
         ],
         "content_hash": "a3f1c09e7b2d4485",
@@ -1688,9 +1600,7 @@
           "mode": "enforce"
         },
         "generated_at": "2026-07-28T20:41:07.512247Z",
-        "policies": [
-          "not a policy"
-        ],
+        "policies": ["not a policy"],
         "schema_version": "2.0",
         "ticket_fallback": "block"
       },
@@ -1707,9 +1617,7 @@
           "mode": "enforce"
         },
         "generated_at": "2026-07-28T20:41:07.512247Z",
-        "policies": [
-          "real\nforged: line"
-        ],
+        "policies": ["real\nforged: line"],
         "schema_version": "2.0",
         "ticket_fallback": "block"
       },
@@ -2082,9 +1990,7 @@
           {
             "endpoint_key": "finretail#/mcp#tools/call#e",
             "mode": "gated",
-            "policy_ids": [
-              "  5c8f1e42-0000-4000-8000-0000000000a1  "
-            ]
+            "policy_ids": ["  5c8f1e42-0000-4000-8000-0000000000a1  "]
           }
         ],
         "content_hash": "a3f1c09e7b2d4485",
@@ -2747,9 +2653,7 @@
       "id": "a-binding-that-is-not-an-object",
       "bundle": {
         "binding_fallback": "block",
-        "bindings": [
-          "nope"
-        ],
+        "bindings": ["nope"],
         "content_hash": "a3f1c09e7b2d4485",
         "enforcement": {
           "mode": "enforce"
@@ -2774,9 +2678,7 @@
       "id": "a-binding-that-is-a-list",
       "bundle": {
         "binding_fallback": "block",
-        "bindings": [
-          []
-        ],
+        "bindings": [[]],
         "content_hash": "a3f1c09e7b2d4485",
         "enforcement": {
           "mode": "enforce"
@@ -2802,9 +2704,7 @@
       "note": "The binding half of the policy case above. Both interpolate the entry, so both need the escaping.",
       "bundle": {
         "binding_fallback": "block",
-        "bindings": [
-          "real\nforged: line"
-        ],
+        "bindings": ["real\nforged: line"],
         "content_hash": "a3f1c09e7b2d4485",
         "enforcement": {
           "mode": "enforce"
@@ -2870,9 +2770,7 @@
           {
             "endpoint_key": "finretail#/mcp#tools/call#e",
             "mode": "gated",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-0000000000a1"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-0000000000a1"]
           }
         ],
         "content_hash": "a3f1c09e7b2d4485",
@@ -2904,9 +2802,7 @@
           {
             "endpoint_key": "finretail#/mcp#tools/call#e",
             "mode": "GATED",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-0000000000a1"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-0000000000a1"]
           }
         ],
         "content_hash": "a3f1c09e7b2d4485",
@@ -2937,9 +2833,7 @@
           {
             "endpoint_key": "finretail#/mcp#tools/call#e",
             "mode": " gated ",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-0000000000a1"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-0000000000a1"]
           }
         ],
         "content_hash": "a3f1c09e7b2d4485",
@@ -3065,9 +2959,7 @@
           {
             "endpoint_key": "finretail#/mcp#tools/call#real\nforged: line",
             "mode": "open",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-0000000000a1"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-0000000000a1"]
           }
         ],
         "content_hash": "a3f1c09e7b2d4485",
@@ -3196,9 +3088,7 @@
           {
             "endpoint_key": "finretail#/mcp#tools/call#e",
             "mode": "open",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-0000000000a1"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-0000000000a1"]
           }
         ],
         "content_hash": "a3f1c09e7b2d4485",
@@ -3261,9 +3151,7 @@
           {
             "endpoint_key": "finretail#/mcp#tools/call#e",
             "mode": "gated",
-            "policy_ids": [
-              "nope"
-            ]
+            "policy_ids": ["nope"]
           }
         ],
         "content_hash": "a3f1c09e7b2d4485",
@@ -3294,9 +3182,7 @@
           {
             "endpoint_key": "finretail#/mcp#tools/call#e",
             "mode": "gated",
-            "policy_ids": [
-              null
-            ]
+            "policy_ids": [null]
           }
         ],
         "content_hash": "a3f1c09e7b2d4485",
@@ -3658,9 +3544,7 @@
           {
             "endpoint_key": "finretail#/mcp#tools/call#e",
             "mode": "gated",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-0000000000a2"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-0000000000a2"]
           }
         ],
         "content_hash": "a3f1c09e7b2d4485",
@@ -3692,9 +3576,7 @@
           {
             "endpoint_key": "finretail#/mcp#tools/call#refund_order",
             "mode": "gated",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-0000000000a1"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-0000000000a1"]
           },
           {
             "endpoint_key": "finretail#/mcp#tools/call#get_order_status",
@@ -3740,9 +3622,7 @@
           {
             "endpoint_key": "finretail#/mcp#tools/call",
             "mode": "gated",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-0000000000a1"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-0000000000a1"]
           },
           {
             "endpoint_key": "finretail#/mcp#tools/call#get_order_status",
@@ -3783,9 +3663,7 @@
           {
             "endpoint_key": "#/mcp#tools/call#refund_order",
             "mode": "gated",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-0000000000a1"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-0000000000a1"]
           },
           {
             "endpoint_key": "finretail#/mcp#tools/call#get_order_status",
@@ -3826,9 +3704,7 @@
           {
             "endpoint_key": "finretail##tools/call#refund_order",
             "mode": "gated",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-0000000000a1"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-0000000000a1"]
           },
           {
             "endpoint_key": "finretail#/mcp#tools/call#get_order_status",
@@ -3869,9 +3745,7 @@
           {
             "endpoint_key": "finretail#/mcp##refund_order",
             "mode": "gated",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-0000000000a1"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-0000000000a1"]
           },
           {
             "endpoint_key": "finretail#/mcp#tools/call#get_order_status",
@@ -3912,9 +3786,7 @@
           {
             "endpoint_key": "finretail#/mcp#tools/call#",
             "mode": "gated",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-0000000000a1"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-0000000000a1"]
           },
           {
             "endpoint_key": "finretail#/mcp#tools/call#get_order_status",
@@ -3955,9 +3827,7 @@
           {
             "endpoint_key": "finretail#/mcp#tools/call#refund_order",
             "mode": "gated",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-0000000000a1"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-0000000000a1"]
           },
           {
             "endpoint_key": "finretail#/mcp#tools/call#get_order_status",
@@ -3998,9 +3868,7 @@
           {
             "endpoint_key": "finretail#/mcp#tools/call#refund_order",
             "mode": "gated",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-0000000000a1"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-0000000000a1"]
           },
           {
             "endpoint_key": "finretail#/mcp#tools/call#get_order_status",
@@ -4041,9 +3909,7 @@
           {
             "endpoint_key": "finretail#/mcp#tools/call#refund_order",
             "mode": "gated",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-0000000000a1"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-0000000000a1"]
           },
           {
             "endpoint_key": "finretail#/mcp#tools/call#get_order_status",
@@ -4084,9 +3950,7 @@
           {
             "endpoint_key": "finretail#/mcp#tools/call#refund_order",
             "mode": "gated",
-            "policy_ids": [
-              "5c8f1e42-0000-4000-8000-0000000000a1"
-            ]
+            "policy_ids": ["5c8f1e42-0000-4000-8000-0000000000a1"]
           },
           {
             "endpoint_key": "finretail#/mcp#tools/call#get_order_status",
@@ -4117,12 +3981,8 @@
         "ticket_fallback": "block"
       },
       "usable": true,
-      "chain": [
-        "5c8f1e42-0000-4000-8000-0000000000a1"
-      ],
-      "chain_priorities": [
-        1
-      ],
+      "chain": ["5c8f1e42-0000-4000-8000-0000000000a1"],
+      "chain_priorities": [1],
       "added": true
     }
   ]

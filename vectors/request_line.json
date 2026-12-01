@@ -12,12 +12,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -34,12 +30,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -56,12 +48,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -78,12 +66,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -100,12 +84,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -122,12 +102,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       },
@@ -145,12 +121,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -167,12 +139,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -189,12 +157,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -211,12 +175,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -233,12 +193,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -255,12 +211,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -278,12 +230,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -300,12 +248,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -321,12 +265,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -341,12 +281,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -361,12 +297,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -381,12 +313,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -401,12 +329,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -421,12 +345,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -441,12 +361,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -461,12 +377,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -481,12 +393,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -501,12 +409,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -521,12 +425,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -541,12 +441,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -561,12 +457,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -581,12 +473,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -601,12 +489,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -621,12 +505,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -641,12 +521,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -663,12 +539,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -685,12 +557,8 @@
         "method": "[other]",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       },
@@ -708,16 +576,10 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {
-          "key": [
-            "sk-live-abc12345"
-          ]
+          "key": ["sk-live-abc12345"]
         },
         "unmatchable": null
       }
@@ -734,12 +596,8 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -756,12 +614,8 @@
         "method": "POST",
         "path": "/m%63p",
         "redacted_path": "/m%63p",
-        "segments": [
-          "m%63p"
-        ],
-        "redacted_segments": [
-          "m%63p"
-        ],
+        "segments": ["m%63p"],
+        "redacted_segments": ["m%63p"],
         "query": {},
         "unmatchable": null
       }
@@ -781,9 +635,7 @@
         "segments": [],
         "redacted_segments": [],
         "query": {
-          "x": [
-            ""
-          ]
+          "x": [""]
         },
         "unmatchable": null
       }
@@ -818,12 +670,8 @@
         "method": "[other]",
         "path": "mcp.example.com:443",
         "redacted_path": "/mcp.example.com:443",
-        "segments": [
-          "mcp.example.com:443"
-        ],
-        "redacted_segments": [
-          "mcp.example.com:443"
-        ],
+        "segments": ["mcp.example.com:443"],
+        "redacted_segments": ["mcp.example.com:443"],
         "query": {},
         "unmatchable": null
       }
@@ -843,14 +691,8 @@
         "method": "POST",
         "path": "/[mcp]/�",
         "redacted_path": "/%5Bmcp%5D/�",
-        "segments": [
-          "[mcp]",
-          "�"
-        ],
-        "redacted_segments": [
-          "%5Bmcp%5D",
-          "�"
-        ],
+        "segments": ["[mcp]", "�"],
+        "redacted_segments": ["%5Bmcp%5D", "�"],
         "query": {},
         "unmatchable": "not_utf8"
       }
@@ -867,14 +709,8 @@
         "method": "POST",
         "path": "/mcp/�",
         "redacted_path": "/mcp/�",
-        "segments": [
-          "mcp",
-          "�"
-        ],
-        "redacted_segments": [
-          "mcp",
-          "�"
-        ],
+        "segments": ["mcp", "�"],
+        "redacted_segments": ["mcp", "�"],
         "query": {},
         "unmatchable": null
       }
@@ -891,14 +727,8 @@
         "method": "POST",
         "path": "/s3cret-s3cret-s3cret/mcp",
         "redacted_path": "/[redacted]/mcp",
-        "segments": [
-          "s3cret-s3cret-s3cret",
-          "mcp"
-        ],
-        "redacted_segments": [
-          "[redacted]",
-          "mcp"
-        ],
+        "segments": ["s3cret-s3cret-s3cret", "mcp"],
+        "redacted_segments": ["[redacted]", "mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -915,12 +745,8 @@
         "method": "POST",
         "path": "/mcp/",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": null
       }
@@ -956,16 +782,8 @@
         "method": "POST",
         "path": "/a.b/..c/.d",
         "redacted_path": "/a.b/..c/.d",
-        "segments": [
-          "a.b",
-          "..c",
-          ".d"
-        ],
-        "redacted_segments": [
-          "a.b",
-          "..c",
-          ".d"
-        ],
+        "segments": ["a.b", "..c", ".d"],
+        "redacted_segments": ["a.b", "..c", ".d"],
         "query": {},
         "unmatchable": null
       }
@@ -982,16 +800,10 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {
-          "x": [
-            "[1]//../a//b"
-          ]
+          "x": ["[1]//../a//b"]
         },
         "unmatchable": null
       }
@@ -1008,14 +820,8 @@
         "method": "POST",
         "path": "/[redacted]/mcp",
         "redacted_path": "/[redacted]/mcp",
-        "segments": [
-          "[redacted]",
-          "mcp"
-        ],
-        "redacted_segments": [
-          "[redacted]",
-          "mcp"
-        ],
+        "segments": ["[redacted]", "mcp"],
+        "redacted_segments": ["[redacted]", "mcp"],
         "query": {},
         "unmatchable": "bracket"
       }
@@ -1032,12 +838,8 @@
         "method": "POST",
         "path": "/a[",
         "redacted_path": "/a%5B",
-        "segments": [
-          "a["
-        ],
-        "redacted_segments": [
-          "a%5B"
-        ],
+        "segments": ["a["],
+        "redacted_segments": ["a%5B"],
         "query": {},
         "unmatchable": "bracket"
       }
@@ -1054,12 +856,8 @@
         "method": "POST",
         "path": "/a]",
         "redacted_path": "/a%5D",
-        "segments": [
-          "a]"
-        ],
-        "redacted_segments": [
-          "a%5D"
-        ],
+        "segments": ["a]"],
+        "redacted_segments": ["a%5D"],
         "query": {},
         "unmatchable": "bracket"
       }
@@ -1077,14 +875,8 @@
         "method": "POST",
         "path": "/%5Bredacted%5D/mcp",
         "redacted_path": "/[redacted]/mcp",
-        "segments": [
-          "%5Bredacted%5D",
-          "mcp"
-        ],
-        "redacted_segments": [
-          "[redacted]",
-          "mcp"
-        ],
+        "segments": ["%5Bredacted%5D", "mcp"],
+        "redacted_segments": ["[redacted]", "mcp"],
         "query": {},
         "unmatchable": "bracket"
       }
@@ -1101,14 +893,8 @@
         "method": "POST",
         "path": "/%5bredacted/mcp",
         "redacted_path": "/%5Bredacted/mcp",
-        "segments": [
-          "%5bredacted",
-          "mcp"
-        ],
-        "redacted_segments": [
-          "%5Bredacted",
-          "mcp"
-        ],
+        "segments": ["%5bredacted", "mcp"],
+        "redacted_segments": ["%5Bredacted", "mcp"],
         "query": {},
         "unmatchable": "bracket"
       }
@@ -1125,12 +911,8 @@
         "method": "POST",
         "path": "/a%5d",
         "redacted_path": "/a%5D",
-        "segments": [
-          "a%5d"
-        ],
-        "redacted_segments": [
-          "a%5D"
-        ],
+        "segments": ["a%5d"],
+        "redacted_segments": ["a%5D"],
         "query": {},
         "unmatchable": "bracket"
       }
@@ -1147,12 +929,8 @@
         "method": "POST",
         "path": "/a%2Fb",
         "redacted_path": "/a%2Fb",
-        "segments": [
-          "a%2Fb"
-        ],
-        "redacted_segments": [
-          "a%2Fb"
-        ],
+        "segments": ["a%2Fb"],
+        "redacted_segments": ["a%2Fb"],
         "query": {},
         "unmatchable": "encoded_slash"
       }
@@ -1169,12 +947,8 @@
         "method": "POST",
         "path": "/a%2fb",
         "redacted_path": "/a%2fb",
-        "segments": [
-          "a%2fb"
-        ],
-        "redacted_segments": [
-          "a%2fb"
-        ],
+        "segments": ["a%2fb"],
+        "redacted_segments": ["a%2fb"],
         "query": {},
         "unmatchable": "encoded_slash"
       }
@@ -1191,16 +965,8 @@
         "method": "POST",
         "path": "/a]%2Fb/..//c",
         "redacted_path": "/a%5D%2Fb/../c",
-        "segments": [
-          "a]%2Fb",
-          "..",
-          "c"
-        ],
-        "redacted_segments": [
-          "a%5D%2Fb",
-          "..",
-          "c"
-        ],
+        "segments": ["a]%2Fb", "..", "c"],
+        "redacted_segments": ["a%5D%2Fb", "..", "c"],
         "query": {},
         "unmatchable": "bracket"
       }
@@ -1217,16 +983,8 @@
         "method": "POST",
         "path": "/a%2Fb/..//c",
         "redacted_path": "/a%2Fb/../c",
-        "segments": [
-          "a%2Fb",
-          "..",
-          "c"
-        ],
-        "redacted_segments": [
-          "a%2Fb",
-          "..",
-          "c"
-        ],
+        "segments": ["a%2Fb", "..", "c"],
+        "redacted_segments": ["a%2Fb", "..", "c"],
         "query": {},
         "unmatchable": "encoded_slash"
       }
@@ -1243,16 +1001,8 @@
         "method": "POST",
         "path": "/../a/c",
         "redacted_path": "/../a/c",
-        "segments": [
-          "..",
-          "a",
-          "c"
-        ],
-        "redacted_segments": [
-          "..",
-          "a",
-          "c"
-        ],
+        "segments": ["..", "a", "c"],
+        "redacted_segments": ["..", "a", "c"],
         "query": {},
         "unmatchable": "dot_segment"
       }
@@ -1269,16 +1019,8 @@
         "method": "POST",
         "path": "/../a//c",
         "redacted_path": "/../a/c",
-        "segments": [
-          "..",
-          "a",
-          "c"
-        ],
-        "redacted_segments": [
-          "..",
-          "a",
-          "c"
-        ],
+        "segments": ["..", "a", "c"],
+        "redacted_segments": ["..", "a", "c"],
         "query": {},
         "unmatchable": "dot_segment"
       }
@@ -1295,14 +1037,8 @@
         "method": "POST",
         "path": "/./mcp",
         "redacted_path": "/./mcp",
-        "segments": [
-          ".",
-          "mcp"
-        ],
-        "redacted_segments": [
-          ".",
-          "mcp"
-        ],
+        "segments": [".", "mcp"],
+        "redacted_segments": [".", "mcp"],
         "query": {},
         "unmatchable": "dot_segment"
       }
@@ -1319,12 +1055,8 @@
         "method": "POST",
         "path": "/mcp//",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {},
         "unmatchable": "empty_segment"
       }
@@ -1341,16 +1073,10 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {
-          "q": [
-            "a b"
-          ]
+          "q": ["a b"]
         },
         "unmatchable": null
       }
@@ -1367,16 +1093,10 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {
-          "q": [
-            "a b+c"
-          ]
+          "q": ["a b+c"]
         },
         "unmatchable": null
       }
@@ -1393,16 +1113,10 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {
-          "a b!": [
-            "1"
-          ]
+          "a b!": ["1"]
         },
         "unmatchable": null
       }
@@ -1419,17 +1133,10 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {
-          "x": [
-            "2",
-            "1"
-          ]
+          "x": ["2", "1"]
         },
         "unmatchable": null
       }
@@ -1446,16 +1153,10 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {
-          "flag": [
-            ""
-          ]
+          "flag": [""]
         },
         "unmatchable": null
       }
@@ -1472,16 +1173,10 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {
-          "a": [
-            "1"
-          ]
+          "a": ["1"]
         },
         "unmatchable": null
       }
@@ -1498,16 +1193,10 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {
-          "a": [
-            "b=c"
-          ]
+          "a": ["b=c"]
         },
         "unmatchable": null
       }
@@ -1524,16 +1213,10 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {
-          "a": [
-            "1;b=2"
-          ]
+          "a": ["1;b=2"]
         },
         "unmatchable": null
       }
@@ -1550,16 +1233,10 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {
-          "a": [
-            "1"
-          ]
+          "a": ["1"]
         },
         "unmatchable": null
       }
@@ -1576,16 +1253,10 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {
-          "a": [
-            "�"
-          ]
+          "a": ["�"]
         },
         "unmatchable": null
       }
@@ -1602,19 +1273,11 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {
-          "a": [
-            "b%2"
-          ],
-          "c": [
-            "%"
-          ]
+          "a": ["b%2"],
+          "c": ["%"]
         },
         "unmatchable": null
       }
@@ -1631,16 +1294,10 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {
-          "a": [
-            "€"
-          ]
+          "a": ["€"]
         },
         "unmatchable": null
       }
@@ -1657,16 +1314,10 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {
-          "a": [
-            "/x"
-          ]
+          "a": ["/x"]
         },
         "unmatchable": null
       }
@@ -1686,16 +1337,10 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "segments": [
-          "mcp"
-        ],
-        "redacted_segments": [
-          "mcp"
-        ],
+        "segments": ["mcp"],
+        "redacted_segments": ["mcp"],
         "query": {
-          "�": [
-            ""
-          ]
+          "�": [""]
         },
         "unmatchable": null
       }

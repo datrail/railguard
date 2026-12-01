@@ -21,36 +21,22 @@
         "id": "e1",
         "match": [
           {
-            "path": [
-              "request",
-              "host"
-            ],
+            "path": ["request", "host"],
             "op": "eq",
             "value": "api.github.com"
           },
           {
-            "path": [
-              "request",
-              "redacted_path"
-            ],
+            "path": ["request", "redacted_path"],
             "op": "eq",
             "value": "/mcp"
           },
           {
-            "path": [
-              "request",
-              "mcp",
-              "method"
-            ],
+            "path": ["request", "mcp", "method"],
             "op": "eq",
             "value": "tools/call"
           },
           {
-            "path": [
-              "request",
-              "mcp",
-              "tool"
-            ],
+            "path": ["request", "mcp", "tool"],
             "op": "eq",
             "value": "create_or_update_file"
           }
@@ -59,13 +45,7 @@
           "context_keys": [
             {
               "name": "destination",
-              "path": [
-                "request",
-                "body",
-                "params",
-                "arguments",
-                "repo"
-              ],
+              "path": ["request", "body", "params", "arguments", "repo"],
               "field_type": "repository"
             }
           ],
@@ -74,36 +54,19 @@
               "name": "call_count",
               "type": "sum",
               "function": "is_set",
-              "paths": [
-                [
-                  "request"
-                ]
-              ]
+              "paths": [["request"]]
             },
             {
               "name": "request_bytes",
               "type": "sum",
               "function": "size",
-              "paths": [
-                [
-                  "request",
-                  "body"
-                ]
-              ]
+              "paths": [["request", "body"]]
             },
             {
               "name": "argument_bytes",
               "type": "sum",
               "function": "size",
-              "paths": [
-                [
-                  "request",
-                  "body",
-                  "params",
-                  "arguments",
-                  "content"
-                ]
-              ]
+              "paths": [["request", "body", "params", "arguments", "content"]]
             }
           ]
         }
@@ -115,33 +78,19 @@
         "context_keys": [
           {
             "name": "host",
-            "path": [
-              "request",
-              "host"
-            ]
+            "path": ["request", "host"]
           },
           {
             "name": "segment",
-            "path": [
-              "request",
-              "redacted_path",
-              0
-            ]
+            "path": ["request", "redacted_path", 0]
           },
           {
             "name": "method",
-            "path": [
-              "request",
-              "method"
-            ]
+            "path": ["request", "method"]
           },
           {
             "name": "operation",
-            "path": [
-              "request",
-              "mcp",
-              "tool"
-            ]
+            "path": ["request", "mcp", "tool"]
           }
         ],
         "measures": [
@@ -149,22 +98,13 @@
             "name": "call_count",
             "type": "sum",
             "function": "is_set",
-            "paths": [
-              [
-                "request"
-              ]
-            ]
+            "paths": [["request"]]
           },
           {
             "name": "request_bytes",
             "type": "sum",
             "function": "size",
-            "paths": [
-              [
-                "request",
-                "body"
-              ]
-            ]
+            "paths": [["request", "body"]]
           }
         ]
       }
@@ -242,17 +182,26 @@
     },
     {
       "id": "max-groups-per-window-0",
-      "patch": [{"op": "replace", "path": "/budget/max_groups_per_window", "value": 0}, {"op": "replace", "path": "/budget/max_steps_per_window", "value": 0}],
+      "patch": [
+        {"op": "replace", "path": "/budget/max_groups_per_window", "value": 0},
+        {"op": "replace", "path": "/budget/max_steps_per_window", "value": 0}
+      ],
       "expect": {"valid": false}
     },
     {
       "id": "max-groups-per-window-100000",
-      "patch": [{"op": "replace", "path": "/budget/max_groups_per_window", "value": 100000}, {"op": "replace", "path": "/budget/max_steps_per_window", "value": 0}],
+      "patch": [
+        {"op": "replace", "path": "/budget/max_groups_per_window", "value": 100000},
+        {"op": "replace", "path": "/budget/max_steps_per_window", "value": 0}
+      ],
       "expect": {"valid": true}
     },
     {
       "id": "max-groups-per-window-100001",
-      "patch": [{"op": "replace", "path": "/budget/max_groups_per_window", "value": 100001}, {"op": "replace", "path": "/budget/max_steps_per_window", "value": 0}],
+      "patch": [
+        {"op": "replace", "path": "/budget/max_groups_per_window", "value": 100001},
+        {"op": "replace", "path": "/budget/max_steps_per_window", "value": 0}
+      ],
       "expect": {"valid": false}
     },
     {
@@ -327,22 +276,73 @@
     },
     {
       "id": "two-entries-with-one-id",
-      "patch": [{"op": "add", "path": "/entries/-", "value": {"id": "e1", "match": [{"path": ["request", "host"], "op": "eq", "value": "api.github.com"}, {"path": ["request", "redacted_path"], "op": "eq", "value": "/mcp"}, {"path": ["request", "mcp", "method"], "op": "eq", "value": "tools/call"}, {"path": ["request", "mcp", "tool"], "op": "eq", "value": "create_or_update_file"}], "record": {"context_keys": [{"name": "destination", "path": ["request", "body", "params", "arguments", "repo"], "field_type": "repository"}], "measures": [{"name": "call_count", "type": "sum", "function": "is_set", "paths": [["request"]]}, {"name": "request_bytes", "type": "sum", "function": "size", "paths": [["request", "body"]]}, {"name": "argument_bytes", "type": "sum", "function": "size", "paths": [["request", "body", "params", "arguments", "content"]]}]}}}],
+      "patch": [
+        {
+          "op": "add",
+          "path": "/entries/-",
+          "value": {
+            "id": "e1",
+            "match": [
+              {"path": ["request", "host"], "op": "eq", "value": "api.github.com"},
+              {"path": ["request", "redacted_path"], "op": "eq", "value": "/mcp"},
+              {"path": ["request", "mcp", "method"], "op": "eq", "value": "tools/call"},
+              {"path": ["request", "mcp", "tool"], "op": "eq", "value": "create_or_update_file"}
+            ],
+            "record": {
+              "context_keys": [
+                {
+                  "name": "destination",
+                  "path": ["request", "body", "params", "arguments", "repo"],
+                  "field_type": "repository"
+                }
+              ],
+              "measures": [
+                {"name": "call_count", "type": "sum", "function": "is_set", "paths": [["request"]]},
+                {"name": "request_bytes", "type": "sum", "function": "size", "paths": [["request", "body"]]},
+                {
+                  "name": "argument_bytes",
+                  "type": "sum",
+                  "function": "size",
+                  "paths": [["request", "body", "params", "arguments", "content"]]
+                }
+              ]
+            }
+          }
+        }
+      ],
       "expect": {"valid": false}
     },
     {
       "id": "an-endpoint-id-of-64-characters",
-      "patch": [{"op": "add", "path": "/entries/0/endpoint_id", "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}],
+      "patch": [
+        {
+          "op": "add",
+          "path": "/entries/0/endpoint_id",
+          "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
       "expect": {"valid": true}
     },
     {
       "id": "an-endpoint-id-of-64-characters-of-two-bytes",
-      "patch": [{"op": "add", "path": "/entries/0/endpoint_id", "value": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"}],
+      "patch": [
+        {
+          "op": "add",
+          "path": "/entries/0/endpoint_id",
+          "value": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+        }
+      ],
       "expect": {"valid": true}
     },
     {
       "id": "an-endpoint-id-of-65-characters",
-      "patch": [{"op": "add", "path": "/entries/0/endpoint_id", "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}],
+      "patch": [
+        {
+          "op": "add",
+          "path": "/entries/0/endpoint_id",
+          "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
       "expect": {"valid": false}
     },
     {
@@ -392,12 +392,16 @@
     },
     {
       "id": "a-context-key-into-the-query",
-      "patch": [{"op": "replace", "path": "/entries/0/record/context_keys/0/path", "value": ["request", "query", "repo", 0]}],
+      "patch": [
+        {"op": "replace", "path": "/entries/0/record/context_keys/0/path", "value": ["request", "query", "repo", 0]}
+      ],
       "expect": {"valid": true}
     },
     {
       "id": "a-context-key-on-a-redacted-path-segment",
-      "patch": [{"op": "replace", "path": "/entries/0/record/context_keys/0/path", "value": ["request", "redacted_path", 1]}],
+      "patch": [
+        {"op": "replace", "path": "/entries/0/record/context_keys/0/path", "value": ["request", "redacted_path", 1]}
+      ],
       "expect": {"valid": true}
     },
     {
@@ -407,12 +411,20 @@
     },
     {
       "id": "a-context-key-on-a-query-parameters-values",
-      "patch": [{"op": "replace", "path": "/entries/0/record/context_keys/0/path", "value": ["request", "query", "repo"]}],
+      "patch": [
+        {"op": "replace", "path": "/entries/0/record/context_keys/0/path", "value": ["request", "query", "repo"]}
+      ],
       "expect": {"valid": true}
     },
     {
       "id": "a-context-key-on-a-header-which-may-carry-a-secret",
-      "patch": [{"op": "replace", "path": "/entries/0/record/context_keys/0/path", "value": ["request", "headers", "authorization"]}],
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/entries/0/record/context_keys/0/path",
+          "value": ["request", "headers", "authorization"]
+        }
+      ],
       "expect": {"valid": false}
     },
     {
@@ -422,7 +434,9 @@
     },
     {
       "id": "a-context-key-on-the-whole-redacted-path",
-      "patch": [{"op": "replace", "path": "/entries/0/record/context_keys/0/path", "value": ["request", "redacted_path"]}],
+      "patch": [
+        {"op": "replace", "path": "/entries/0/record/context_keys/0/path", "value": ["request", "redacted_path"]}
+      ],
       "expect": {"valid": false}
     },
     {
@@ -442,12 +456,37 @@
     },
     {
       "id": "measures-over-the-host-the-method-and-the-tool",
-      "patch": [{"op": "add", "path": "/entries/0/record/measures/-", "value": {"name": "line_bytes", "type": "sum", "function": "size", "paths": [["request", "host"], ["request", "method"]]}}, {"op": "add", "path": "/entries/0/record/measures/-", "value": {"name": "tool_calls", "type": "sum", "function": "is_set", "paths": [["request", "mcp", "tool"]]}}],
+      "patch": [
+        {
+          "op": "add",
+          "path": "/entries/0/record/measures/-",
+          "value": {
+            "name": "line_bytes",
+            "type": "sum",
+            "function": "size",
+            "paths": [
+              ["request", "host"],
+              ["request", "method"]
+            ]
+          }
+        },
+        {
+          "op": "add",
+          "path": "/entries/0/record/measures/-",
+          "value": {"name": "tool_calls", "type": "sum", "function": "is_set", "paths": [["request", "mcp", "tool"]]}
+        }
+      ],
       "expect": {"valid": true}
     },
     {
       "id": "a-context-key-with-an-object-step",
-      "patch": [{"op": "replace", "path": "/entries/0/record/context_keys/0/path", "value": ["request", "body", {"type": "wildcard"}]}],
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/entries/0/record/context_keys/0/path",
+          "value": ["request", "body", {"type": "wildcard"}]
+        }
+      ],
       "expect": {"valid": false}
     },
     {
@@ -462,12 +501,24 @@
     },
     {
       "id": "a-context-keys-name-of-32-characters",
-      "patch": [{"op": "replace", "path": "/entries/0/record/context_keys/0/name", "value": "dddddddddddddddddddddddddddddddd"}],
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/entries/0/record/context_keys/0/name",
+          "value": "dddddddddddddddddddddddddddddddd"
+        }
+      ],
       "expect": {"valid": true}
     },
     {
       "id": "a-context-keys-name-of-33-characters",
-      "patch": [{"op": "replace", "path": "/entries/0/record/context_keys/0/name", "value": "ddddddddddddddddddddddddddddddddd"}],
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/entries/0/record/context_keys/0/name",
+          "value": "ddddddddddddddddddddddddddddddddd"
+        }
+      ],
       "expect": {"valid": false}
     },
     {
@@ -512,7 +563,17 @@
     },
     {
       "id": "two-context-keys-with-one-name",
-      "patch": [{"op": "add", "path": "/entries/0/record/context_keys/-", "value": {"name": "destination", "path": ["request", "body", "params", "arguments", "repo"], "field_type": "repository"}}],
+      "patch": [
+        {
+          "op": "add",
+          "path": "/entries/0/record/context_keys/-",
+          "value": {
+            "name": "destination",
+            "path": ["request", "body", "params", "arguments", "repo"],
+            "field_type": "repository"
+          }
+        }
+      ],
       "expect": {"valid": false}
     },
     {
@@ -527,7 +588,23 @@
     },
     {
       "id": "a-records-measures-under-the-references-name-measure",
-      "patch": [{"op": "add", "path": "/entries/0/record/measure", "value": [{"name": "call_count", "type": "sum", "function": "is_set", "paths": [["request"]]}, {"name": "request_bytes", "type": "sum", "function": "size", "paths": [["request", "body"]]}, {"name": "argument_bytes", "type": "sum", "function": "size", "paths": [["request", "body", "params", "arguments", "content"]]}]}, {"op": "remove", "path": "/entries/0/record/measures"}],
+      "patch": [
+        {
+          "op": "add",
+          "path": "/entries/0/record/measure",
+          "value": [
+            {"name": "call_count", "type": "sum", "function": "is_set", "paths": [["request"]]},
+            {"name": "request_bytes", "type": "sum", "function": "size", "paths": [["request", "body"]]},
+            {
+              "name": "argument_bytes",
+              "type": "sum",
+              "function": "size",
+              "paths": [["request", "body", "params", "arguments", "content"]]
+            }
+          ]
+        },
+        {"op": "remove", "path": "/entries/0/record/measures"}
+      ],
       "expect": {"valid": false}
     },
     {
@@ -572,7 +649,16 @@
     },
     {
       "id": "a-measure-over-the-query-and-a-redacted-path-segment",
-      "patch": [{"op": "replace", "path": "/entries/0/record/measures/2/paths", "value": [["request", "query", "q", 0], ["request", "redacted_path", 0]]}],
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/entries/0/record/measures/2/paths",
+          "value": [
+            ["request", "query", "q", 0],
+            ["request", "redacted_path", 0]
+          ]
+        }
+      ],
       "expect": {"valid": true}
     },
     {
@@ -612,7 +698,13 @@
     },
     {
       "id": "two-measures-with-one-name",
-      "patch": [{"op": "add", "path": "/entries/0/record/measures/-", "value": {"name": "call_count", "type": "sum", "function": "is_set", "paths": [["request"]]}}],
+      "patch": [
+        {
+          "op": "add",
+          "path": "/entries/0/record/measures/-",
+          "value": {"name": "call_count", "type": "sum", "function": "is_set", "paths": [["request"]]}
+        }
+      ],
       "expect": {"valid": false}
     },
     {
@@ -622,12 +714,18 @@
     },
     {
       "id": "an-entry-with-the-catch-alls-id-written-otherwise",
-      "patch": [{"op": "replace", "path": "/catch_all/id", "value": "other"}, {"op": "replace", "path": "/entries/0/id", "value": "other"}],
+      "patch": [
+        {"op": "replace", "path": "/catch_all/id", "value": "other"},
+        {"op": "replace", "path": "/entries/0/id", "value": "other"}
+      ],
       "expect": {"valid": false}
     },
     {
       "id": "an-entry-named-catch-all-beside-a-catch-all-named-otherwise",
-      "patch": [{"op": "replace", "path": "/catch_all/id", "value": "other"}, {"op": "replace", "path": "/entries/0/id", "value": "catch_all"}],
+      "patch": [
+        {"op": "replace", "path": "/catch_all/id", "value": "other"},
+        {"op": "replace", "path": "/entries/0/id", "value": "catch_all"}
+      ],
       "expect": {"valid": true}
     },
     {
@@ -642,7 +740,13 @@
     },
     {
       "id": "two-catch-all-measures-with-one-name",
-      "patch": [{"op": "add", "path": "/catch_all/record/measures/-", "value": {"name": "call_count", "type": "sum", "function": "is_set", "paths": [["request"]]}}],
+      "patch": [
+        {
+          "op": "add",
+          "path": "/catch_all/record/measures/-",
+          "value": {"name": "call_count", "type": "sum", "function": "is_set", "paths": [["request"]]}
+        }
+      ],
       "expect": {"valid": false}
     },
     {

@@ -7,13 +7,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "params",
-              "arguments",
-              "repo"
-            ],
+            "path": ["request", "body", "params", "arguments", "repo"],
             "field_type": "unknown"
           }
         ],
@@ -40,15 +34,7 @@
             "name": "m",
             "type": "sum",
             "function": "size",
-            "paths": [
-              [
-                "request",
-                "body",
-                "params",
-                "arguments",
-                "repo"
-              ]
-            ]
+            "paths": [["request", "body", "params", "arguments", "repo"]]
           }
         ]
       },
@@ -74,13 +60,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "params",
-              "arguments",
-              "message"
-            ],
+            "path": ["request", "body", "params", "arguments", "message"],
             "field_type": "unknown"
           }
         ],
@@ -108,15 +88,7 @@
             "name": "m",
             "type": "sum",
             "function": "size",
-            "paths": [
-              [
-                "request",
-                "body",
-                "params",
-                "arguments",
-                "message"
-              ]
-            ]
+            "paths": [["request", "body", "params", "arguments", "message"]]
           }
         ]
       },
@@ -142,15 +114,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "params",
-              "arguments",
-              "files",
-              1,
-              "path"
-            ],
+            "path": ["request", "body", "params", "arguments", "files", 1, "path"],
             "field_type": "unknown"
           }
         ],
@@ -177,17 +141,7 @@
             "name": "m",
             "type": "sum",
             "function": "size",
-            "paths": [
-              [
-                "request",
-                "body",
-                "params",
-                "arguments",
-                "files",
-                1,
-                "path"
-              ]
-            ]
+            "paths": [["request", "body", "params", "arguments", "files", 1, "path"]]
           }
         ]
       },
@@ -213,13 +167,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "params",
-              "arguments",
-              "files"
-            ],
+            "path": ["request", "body", "params", "arguments", "files"],
             "field_type": "unknown"
           }
         ],
@@ -244,15 +192,7 @@
             "name": "m",
             "type": "sum",
             "function": "size",
-            "paths": [
-              [
-                "request",
-                "body",
-                "params",
-                "arguments",
-                "files"
-              ]
-            ]
+            "paths": [["request", "body", "params", "arguments", "files"]]
           }
         ]
       },
@@ -281,13 +221,7 @@
             "name": "m",
             "type": "sum",
             "function": "size",
-            "paths": [
-              [
-                "request",
-                "body",
-                "blocks"
-              ]
-            ]
+            "paths": [["request", "body", "blocks"]]
           }
         ]
       },
@@ -313,12 +247,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "params",
-              "arguments"
-            ],
+            "path": ["request", "body", "params", "arguments"],
             "field_type": "unknown"
           }
         ],
@@ -343,14 +272,7 @@
             "name": "m",
             "type": "sum",
             "function": "size",
-            "paths": [
-              [
-                "request",
-                "body",
-                "params",
-                "arguments"
-              ]
-            ]
+            "paths": [["request", "body", "params", "arguments"]]
           }
         ]
       },
@@ -376,13 +298,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "params",
-              "arguments",
-              "draft"
-            ],
+            "path": ["request", "body", "params", "arguments", "draft"],
             "field_type": "unknown"
           }
         ],
@@ -407,15 +323,7 @@
             "name": "m",
             "type": "sum",
             "function": "size",
-            "paths": [
-              [
-                "request",
-                "body",
-                "params",
-                "arguments",
-                "draft"
-              ]
-            ]
+            "paths": [["request", "body", "params", "arguments", "draft"]]
           }
         ]
       },
@@ -441,13 +349,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "params",
-              "arguments",
-              "size"
-            ],
+            "path": ["request", "body", "params", "arguments", "size"],
             "field_type": "unknown"
           }
         ],
@@ -472,15 +374,7 @@
             "name": "m",
             "type": "sum",
             "function": "size",
-            "paths": [
-              [
-                "request",
-                "body",
-                "params",
-                "arguments",
-                "size"
-              ]
-            ]
+            "paths": [["request", "body", "params", "arguments", "size"]]
           }
         ]
       },
@@ -506,13 +400,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "params",
-              "arguments",
-              "note"
-            ],
+            "path": ["request", "body", "params", "arguments", "note"],
             "field_type": "unknown"
           }
         ],
@@ -535,15 +423,7 @@
             "name": "m",
             "type": "sum",
             "function": "size",
-            "paths": [
-              [
-                "request",
-                "body",
-                "params",
-                "arguments",
-                "note"
-              ]
-            ]
+            "paths": [["request", "body", "params", "arguments", "note"]]
           }
         ]
       },
@@ -551,9 +431,7 @@
         "context_keys": {},
         "measures": {
           "m": {
-            "size_in_bytes": [
-              "absent"
-            ]
+            "size_in_bytes": ["absent"]
           }
         }
       }
@@ -568,15 +446,7 @@
             "name": "m",
             "type": "sum",
             "function": "is_set",
-            "paths": [
-              [
-                "request",
-                "body",
-                "params",
-                "arguments",
-                "note"
-              ]
-            ]
+            "paths": [["request", "body", "params", "arguments", "note"]]
           }
         ]
       },
@@ -602,13 +472,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "params",
-              "arguments",
-              "owner"
-            ],
+            "path": ["request", "body", "params", "arguments", "owner"],
             "field_type": "unknown"
           }
         ],
@@ -631,15 +495,7 @@
             "name": "m",
             "type": "sum",
             "function": "size",
-            "paths": [
-              [
-                "request",
-                "body",
-                "params",
-                "arguments",
-                "owner"
-              ]
-            ]
+            "paths": [["request", "body", "params", "arguments", "owner"]]
           }
         ]
       },
@@ -647,9 +503,7 @@
         "context_keys": {},
         "measures": {
           "m": {
-            "size_in_bytes": [
-              "absent"
-            ]
+            "size_in_bytes": ["absent"]
           }
         }
       }
@@ -662,13 +516,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "params",
-              "arguments",
-              "labels"
-            ],
+            "path": ["request", "body", "params", "arguments", "labels"],
             "field_type": "unknown"
           }
         ],
@@ -691,15 +539,7 @@
             "name": "m",
             "type": "sum",
             "function": "size",
-            "paths": [
-              [
-                "request",
-                "body",
-                "params",
-                "arguments",
-                "labels"
-              ]
-            ]
+            "paths": [["request", "body", "params", "arguments", "labels"]]
           }
         ]
       },
@@ -707,9 +547,7 @@
         "context_keys": {},
         "measures": {
           "m": {
-            "size_in_bytes": [
-              "ambiguous"
-            ]
+            "size_in_bytes": ["ambiguous"]
           }
         }
       }
@@ -724,15 +562,7 @@
             "name": "m",
             "type": "sum",
             "function": "is_set",
-            "paths": [
-              [
-                "request",
-                "body",
-                "params",
-                "arguments",
-                "labels"
-              ]
-            ]
+            "paths": [["request", "body", "params", "arguments", "labels"]]
           }
         ]
       },
@@ -740,9 +570,7 @@
         "context_keys": {},
         "measures": {
           "m": {
-            "is_set": [
-              "ambiguous"
-            ]
+            "is_set": ["ambiguous"]
           }
         }
       }
@@ -754,10 +582,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body"
-            ],
+            "path": ["request", "body"],
             "field_type": "unknown"
           }
         ],
@@ -782,12 +607,7 @@
             "name": "m",
             "type": "sum",
             "function": "size",
-            "paths": [
-              [
-                "request",
-                "body"
-              ]
-            ]
+            "paths": [["request", "body"]]
           }
         ]
       },
@@ -813,11 +633,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "query",
-              "repo"
-            ],
+            "path": ["request", "query", "repo"],
             "field_type": "unknown"
           }
         ],
@@ -844,13 +660,7 @@
             "name": "m",
             "type": "sum",
             "function": "size",
-            "paths": [
-              [
-                "request",
-                "query",
-                "repo"
-              ]
-            ]
+            "paths": [["request", "query", "repo"]]
           }
         ]
       },
@@ -877,11 +687,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "query",
-              "tag"
-            ],
+            "path": ["request", "query", "tag"],
             "field_type": "unknown"
           }
         ],
@@ -904,13 +710,7 @@
             "name": "m",
             "type": "sum",
             "function": "size",
-            "paths": [
-              [
-                "request",
-                "query",
-                "tag"
-              ]
-            ]
+            "paths": [["request", "query", "tag"]]
           }
         ]
       },
@@ -939,13 +739,7 @@
             "name": "m",
             "type": "sum",
             "function": "is_set",
-            "paths": [
-              [
-                "request",
-                "query",
-                "tag"
-              ]
-            ]
+            "paths": [["request", "query", "tag"]]
           }
         ]
       },
@@ -974,11 +768,7 @@
             "name": "m",
             "type": "sum",
             "function": "is_set",
-            "paths": [
-              [
-                "request"
-              ]
-            ]
+            "paths": [["request"]]
           }
         ]
       },
@@ -1004,12 +794,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "query",
-              "tag",
-              1
-            ],
+            "path": ["request", "query", "tag", 1],
             "field_type": "unknown"
           }
         ],
@@ -1036,14 +821,7 @@
             "name": "m",
             "type": "sum",
             "function": "size",
-            "paths": [
-              [
-                "request",
-                "query",
-                "tag",
-                1
-              ]
-            ]
+            "paths": [["request", "query", "tag", 1]]
           }
         ]
       },
@@ -1069,11 +847,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "query",
-              "empty"
-            ],
+            "path": ["request", "query", "empty"],
             "field_type": "unknown"
           }
         ],
@@ -1100,13 +874,7 @@
             "name": "m",
             "type": "sum",
             "function": "size",
-            "paths": [
-              [
-                "request",
-                "query",
-                "empty"
-              ]
-            ]
+            "paths": [["request", "query", "empty"]]
           }
         ]
       },
@@ -1132,11 +900,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "path",
-              0
-            ],
+            "path": ["request", "path", 0],
             "field_type": "unknown"
           }
         ],
@@ -1163,13 +927,7 @@
             "name": "m",
             "type": "sum",
             "function": "size",
-            "paths": [
-              [
-                "request",
-                "path",
-                0
-              ]
-            ]
+            "paths": [["request", "path", 0]]
           }
         ]
       },
@@ -1195,11 +953,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "redacted_path",
-              0
-            ],
+            "path": ["request", "redacted_path", 0],
             "field_type": "unknown"
           }
         ],
@@ -1226,13 +980,7 @@
             "name": "m",
             "type": "sum",
             "function": "size",
-            "paths": [
-              [
-                "request",
-                "redacted_path",
-                0
-              ]
-            ]
+            "paths": [["request", "redacted_path", 0]]
           }
         ]
       },
@@ -1258,11 +1006,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "redacted_path",
-              1
-            ],
+            "path": ["request", "redacted_path", 1],
             "field_type": "unknown"
           }
         ],
@@ -1289,13 +1033,7 @@
             "name": "m",
             "type": "sum",
             "function": "size",
-            "paths": [
-              [
-                "request",
-                "redacted_path",
-                1
-              ]
-            ]
+            "paths": [["request", "redacted_path", 1]]
           }
         ]
       },
@@ -1326,25 +1064,9 @@
             "type": "sum",
             "function": "size",
             "paths": [
-              [
-                "request",
-                "body",
-                "params",
-                "arguments",
-                "repo"
-              ],
-              [
-                "request",
-                "body",
-                "params",
-                "arguments",
-                "owner"
-              ],
-              [
-                "request",
-                "query",
-                "repo"
-              ]
+              ["request", "body", "params", "arguments", "repo"],
+              ["request", "body", "params", "arguments", "owner"],
+              ["request", "query", "repo"]
             ]
           }
         ]
@@ -1377,22 +1099,12 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "params",
-              "arguments",
-              "repo"
-            ],
+            "path": ["request", "body", "params", "arguments", "repo"],
             "field_type": "unknown"
           },
           {
             "name": "j",
-            "path": [
-              "request",
-              "path",
-              1
-            ],
+            "path": ["request", "path", 1],
             "field_type": "unknown"
           }
         ],
@@ -1422,11 +1134,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "longest"
-            ],
+            "path": ["request", "body", "longest"],
             "field_type": "unknown"
           }
         ],
@@ -1450,11 +1158,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "past_longest"
-            ],
+            "path": ["request", "body", "past_longest"],
             "field_type": "unknown"
           }
         ],
@@ -1478,11 +1182,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "marker"
-            ],
+            "path": ["request", "body", "marker"],
             "field_type": "unknown"
           }
         ],
@@ -1507,11 +1207,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "spaced"
-            ],
+            "path": ["request", "body", "spaced"],
             "field_type": "unknown",
             "function": "sha256"
           }
@@ -1536,11 +1232,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "key"
-            ],
+            "path": ["request", "body", "key"],
             "field_type": "unknown",
             "function": "sha256"
           }
@@ -1566,11 +1258,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "past_longest"
-            ],
+            "path": ["request", "body", "past_longest"],
             "field_type": "unknown",
             "function": "sha256"
           }
@@ -1596,11 +1284,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "marker"
-            ],
+            "path": ["request", "body", "marker"],
             "field_type": "unknown",
             "function": "sha256"
           }
@@ -1626,11 +1310,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "redacted_path",
-              0
-            ],
+            "path": ["request", "redacted_path", 0],
             "field_type": "unknown",
             "function": "sha256"
           }
@@ -1655,11 +1335,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "redacted_path",
-              1
-            ],
+            "path": ["request", "redacted_path", 1],
             "field_type": "unknown",
             "function": "sha256"
           }
@@ -1684,11 +1360,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "path",
-              0
-            ],
+            "path": ["request", "path", 0],
             "field_type": "unknown",
             "function": "sha256"
           }
@@ -1713,10 +1385,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body"
-            ],
+            "path": ["request", "body"],
             "field_type": "unknown",
             "function": "sha256"
           }
@@ -1739,11 +1408,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "missing"
-            ],
+            "path": ["request", "body", "missing"],
             "field_type": "unknown",
             "function": "sha256"
           }
@@ -1764,11 +1429,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "spaced"
-            ],
+            "path": ["request", "body", "spaced"],
             "field_type": "unknown",
             "function": "none"
           }
@@ -1794,11 +1455,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "sk_dash"
-            ],
+            "path": ["request", "body", "sk_dash"],
             "field_type": "unknown"
           }
         ],
@@ -1822,11 +1479,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "sk_dash_short"
-            ],
+            "path": ["request", "body", "sk_dash_short"],
             "field_type": "unknown"
           }
         ],
@@ -1850,11 +1503,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "stripe"
-            ],
+            "path": ["request", "body", "stripe"],
             "field_type": "unknown"
           }
         ],
@@ -1878,11 +1527,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "stripe_underscore"
-            ],
+            "path": ["request", "body", "stripe_underscore"],
             "field_type": "unknown"
           }
         ],
@@ -1906,11 +1551,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "github"
-            ],
+            "path": ["request", "body", "github"],
             "field_type": "unknown"
           }
         ],
@@ -1934,11 +1575,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "github_short"
-            ],
+            "path": ["request", "body", "github_short"],
             "field_type": "unknown"
           }
         ],
@@ -1962,11 +1599,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "github_pat"
-            ],
+            "path": ["request", "body", "github_pat"],
             "field_type": "unknown"
           }
         ],
@@ -1990,11 +1623,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "github_pat_dash"
-            ],
+            "path": ["request", "body", "github_pat_dash"],
             "field_type": "unknown"
           }
         ],
@@ -2018,11 +1647,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "gitlab"
-            ],
+            "path": ["request", "body", "gitlab"],
             "field_type": "unknown"
           }
         ],
@@ -2046,11 +1671,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "slack"
-            ],
+            "path": ["request", "body", "slack"],
             "field_type": "unknown"
           }
         ],
@@ -2074,11 +1695,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "slack_underscore"
-            ],
+            "path": ["request", "body", "slack_underscore"],
             "field_type": "unknown"
           }
         ],
@@ -2102,11 +1719,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "slack_app"
-            ],
+            "path": ["request", "body", "slack_app"],
             "field_type": "unknown"
           }
         ],
@@ -2130,11 +1743,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "npm"
-            ],
+            "path": ["request", "body", "npm"],
             "field_type": "unknown"
           }
         ],
@@ -2158,11 +1767,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "shopify"
-            ],
+            "path": ["request", "body", "shopify"],
             "field_type": "unknown"
           }
         ],
@@ -2186,11 +1791,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "shopify_upper_hex"
-            ],
+            "path": ["request", "body", "shopify_upper_hex"],
             "field_type": "unknown"
           }
         ],
@@ -2214,11 +1815,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "hugging_face"
-            ],
+            "path": ["request", "body", "hugging_face"],
             "field_type": "unknown"
           }
         ],
@@ -2242,11 +1839,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "digital_ocean"
-            ],
+            "path": ["request", "body", "digital_ocean"],
             "field_type": "unknown"
           }
         ],
@@ -2270,11 +1863,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "digital_ocean_short"
-            ],
+            "path": ["request", "body", "digital_ocean_short"],
             "field_type": "unknown"
           }
         ],
@@ -2298,11 +1887,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "google_api"
-            ],
+            "path": ["request", "body", "google_api"],
             "field_type": "unknown"
           }
         ],
@@ -2326,11 +1911,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "google_oauth"
-            ],
+            "path": ["request", "body", "google_oauth"],
             "field_type": "unknown"
           }
         ],
@@ -2354,11 +1935,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "aws"
-            ],
+            "path": ["request", "body", "aws"],
             "field_type": "unknown"
           }
         ],
@@ -2382,11 +1959,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "aws_one_more"
-            ],
+            "path": ["request", "body", "aws_one_more"],
             "field_type": "unknown"
           }
         ],
@@ -2410,11 +1983,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "aws_lower"
-            ],
+            "path": ["request", "body", "aws_lower"],
             "field_type": "unknown"
           }
         ],
@@ -2438,33 +2007,19 @@
         "context_keys": [
           {
             "name": "host",
-            "path": [
-              "request",
-              "host"
-            ]
+            "path": ["request", "host"]
           },
           {
             "name": "segment",
-            "path": [
-              "request",
-              "redacted_path",
-              0
-            ]
+            "path": ["request", "redacted_path", 0]
           },
           {
             "name": "method",
-            "path": [
-              "request",
-              "method"
-            ]
+            "path": ["request", "method"]
           },
           {
             "name": "operation",
-            "path": [
-              "request",
-              "mcp",
-              "tool"
-            ]
+            "path": ["request", "mcp", "tool"]
           }
         ],
         "measures": []
@@ -2502,10 +2057,7 @@
         "context_keys": [
           {
             "name": "host",
-            "path": [
-              "request",
-              "host"
-            ]
+            "path": ["request", "host"]
           }
         ],
         "measures": []
@@ -2529,10 +2081,7 @@
         "context_keys": [
           {
             "name": "host",
-            "path": [
-              "request",
-              "host"
-            ],
+            "path": ["request", "host"],
             "function": "sha256"
           }
         ],
@@ -2556,10 +2105,7 @@
         "context_keys": [
           {
             "name": "method",
-            "path": [
-              "request",
-              "method"
-            ]
+            "path": ["request", "method"]
           }
         ],
         "measures": []
@@ -2582,13 +2128,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "params",
-              "arguments",
-              "repo"
-            ],
+            "path": ["request", "body", "params", "arguments", "repo"],
             "field_type": "unknown"
           }
         ],
@@ -2615,15 +2155,7 @@
             "name": "m",
             "type": "sum",
             "function": "size",
-            "paths": [
-              [
-                "request",
-                "body",
-                "params",
-                "arguments",
-                "repo"
-              ]
-            ]
+            "paths": [["request", "body", "params", "arguments", "repo"]]
           }
         ]
       },
@@ -2652,15 +2184,7 @@
             "name": "m",
             "type": "sum",
             "function": "is_set",
-            "paths": [
-              [
-                "request",
-                "body",
-                "params",
-                "arguments",
-                "repo"
-              ]
-            ]
+            "paths": [["request", "body", "params", "arguments", "repo"]]
           }
         ]
       },
@@ -2690,12 +2214,7 @@
             "name": "m",
             "type": "sum",
             "function": "size",
-            "paths": [
-              [
-                "request",
-                "body"
-              ]
-            ]
+            "paths": [["request", "body"]]
           }
         ]
       },
@@ -2725,12 +2244,7 @@
             "name": "m",
             "type": "sum",
             "function": "size",
-            "paths": [
-              [
-                "request",
-                "body"
-              ]
-            ]
+            "paths": [["request", "body"]]
           }
         ]
       },
@@ -2756,11 +2270,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "a"
-            ],
+            "path": ["request", "body", "a"],
             "field_type": "unknown"
           }
         ],
@@ -2788,12 +2298,7 @@
             "name": "m",
             "type": "sum",
             "function": "size",
-            "paths": [
-              [
-                "request",
-                "body"
-              ]
-            ]
+            "paths": [["request", "body"]]
           }
         ]
       },
@@ -2819,11 +2324,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "a"
-            ],
+            "path": ["request", "body", "a"],
             "field_type": "unknown"
           }
         ],
@@ -2843,11 +2344,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "path",
-              0
-            ],
+            "path": ["request", "path", 0],
             "field_type": "unknown"
           }
         ],
@@ -2871,11 +2368,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "a"
-            ],
+            "path": ["request", "body", "a"],
             "field_type": "unknown"
           }
         ],
@@ -2898,11 +2391,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "a"
-            ],
+            "path": ["request", "body", "a"],
             "field_type": "unknown"
           }
         ],
@@ -2928,13 +2417,7 @@
             "name": "m",
             "type": "sum",
             "function": "size",
-            "paths": [
-              [
-                "request",
-                "body",
-                "a"
-              ]
-            ]
+            "paths": [["request", "body", "a"]]
           }
         ]
       },
@@ -2962,13 +2445,7 @@
             "name": "m",
             "type": "sum",
             "function": "is_set",
-            "paths": [
-              [
-                "request",
-                "body",
-                "a"
-              ]
-            ]
+            "paths": [["request", "body", "a"]]
           }
         ]
       },
@@ -2997,12 +2474,7 @@
             "name": "m",
             "type": "sum",
             "function": "size",
-            "paths": [
-              [
-                "request",
-                "body"
-              ]
-            ]
+            "paths": [["request", "body"]]
           }
         ]
       },
@@ -3030,20 +2502,12 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "a"
-            ],
+            "path": ["request", "body", "a"],
             "field_type": "unknown"
           },
           {
             "name": "j",
-            "path": [
-              "request",
-              "body",
-              "b"
-            ],
+            "path": ["request", "body", "b"],
             "field_type": "unknown"
           }
         ],
@@ -3074,16 +2538,8 @@
             "type": "sum",
             "function": "size",
             "paths": [
-              [
-                "request",
-                "body",
-                "price"
-              ],
-              [
-                "request",
-                "body",
-                "sci"
-              ]
+              ["request", "body", "price"],
+              ["request", "body", "sci"]
             ]
           }
         ]
@@ -3115,11 +2571,7 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "body",
-              "bad"
-            ],
+            "path": ["request", "body", "bad"],
             "field_type": "unknown"
           }
         ],
@@ -3143,13 +2595,7 @@
             "name": "m",
             "type": "sum",
             "function": "size",
-            "paths": [
-              [
-                "request",
-                "body",
-                "bad"
-              ]
-            ]
+            "paths": [["request", "body", "bad"]]
           }
         ]
       },
@@ -3178,13 +2624,7 @@
             "name": "m",
             "type": "sum",
             "function": "is_set",
-            "paths": [
-              [
-                "request",
-                "body",
-                "bad"
-              ]
-            ]
+            "paths": [["request", "body", "bad"]]
           }
         ]
       },
@@ -3211,29 +2651,17 @@
         "context_keys": [
           {
             "name": "k",
-            "path": [
-              "request",
-              "query",
-              "q"
-            ],
+            "path": ["request", "query", "q"],
             "field_type": "unknown"
           },
           {
             "name": "j",
-            "path": [
-              "request",
-              "query",
-              "r"
-            ],
+            "path": ["request", "query", "r"],
             "field_type": "unknown"
           },
           {
             "name": "l",
-            "path": [
-              "request",
-              "query",
-              "s"
-            ],
+            "path": ["request", "query", "s"],
             "field_type": "unknown"
           }
         ],
@@ -3272,21 +2700,9 @@
             "type": "sum",
             "function": "size",
             "paths": [
-              [
-                "request",
-                "query",
-                "q"
-              ],
-              [
-                "request",
-                "query",
-                "r"
-              ],
-              [
-                "request",
-                "query",
-                "s"
-              ]
+              ["request", "query", "q"],
+              ["request", "query", "r"],
+              ["request", "query", "s"]
             ]
           }
         ]
@@ -3324,10 +2740,7 @@
         "context_keys": [
           {
             "name": "host",
-            "path": [
-              "request",
-              "host"
-            ]
+            "path": ["request", "host"]
           }
         ],
         "measures": []
@@ -3354,12 +2767,7 @@
             "name": "m",
             "type": "sum",
             "function": "size",
-            "paths": [
-              [
-                "request",
-                "method"
-              ]
-            ]
+            "paths": [["request", "method"]]
           }
         ]
       },
@@ -3388,13 +2796,7 @@
             "name": "m",
             "type": "sum",
             "function": "is_set",
-            "paths": [
-              [
-                "request",
-                "mcp",
-                "tool"
-              ]
-            ]
+            "paths": [["request", "mcp", "tool"]]
           }
         ]
       },

@@ -27,6 +27,11 @@ Every file holds `cases`, each:
 
 A file may also hold the inputs its cases share. In a ported file, `added` marks a case that is this reader's own.
 
+**Formatting:** every file as Prettier writes it (`make fmt-vectors`; `make lint-vectors` checks). Keys keep their
+order, which no formatter checks: an expected document's in the order the proxy writes it, an input's in the field
+reference's. A file is edited as text: a JSON library's load and dump sorts keys if told to (`jq -S`, Python's
+`sort_keys=True`), and rewrites literals (escapes, an exponent's spelling, a number past a double as `Infinity`).
+
 **Whose a behaviour is** follows from where it lives: `bundle`, the policy bundle's language, shared by the gateway's
 policies and the capture plan's matches (a change reaches the gateway's enforcement); or `capture`, capture's own (a
 change reaches only the call records).

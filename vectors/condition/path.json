@@ -4,18 +4,14 @@
       "id": "policy-ticket-whole",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "ticket"
-      ],
+      "path": ["ticket"],
       "expect": "object"
     },
     {
       "id": "plan-ticket-whole",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "ticket"
-      ],
+      "path": ["ticket"],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -24,10 +20,7 @@
       "id": "policy-ticket-key",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "ticket",
-        "team"
-      ],
+      "path": ["ticket", "team"],
       "expect": {
         "string": "payments"
       }
@@ -36,10 +29,7 @@
       "id": "policy-ticket-key-costs-no-step",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "ticket",
-        "team"
-      ],
+      "path": ["ticket", "team"],
       "step_limit": 0,
       "expect": {
         "string": "payments"
@@ -49,11 +39,7 @@
       "id": "policy-header-costs-no-step",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "request",
-        "headers",
-        "x-trace"
-      ],
+      "path": ["request", "headers", "x-trace"],
       "step_limit": 0,
       "expect": {
         "list": [
@@ -70,10 +56,7 @@
       "id": "plan-ticket-key",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "ticket",
-        "team"
-      ],
+      "path": ["ticket", "team"],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -82,20 +65,14 @@
       "id": "policy-ticket-key-in-another-case",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "ticket",
-        "Team"
-      ],
+      "path": ["ticket", "Team"],
       "expect": "absent"
     },
     {
       "id": "plan-ticket-key-in-another-case",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "ticket",
-        "Team"
-      ],
+      "path": ["ticket", "Team"],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -104,10 +81,7 @@
       "id": "policy-ticket-list",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "ticket",
-        "roles"
-      ],
+      "path": ["ticket", "roles"],
       "expect": {
         "list": [
           {
@@ -123,10 +97,7 @@
       "id": "plan-ticket-list",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "ticket",
-        "roles"
-      ],
+      "path": ["ticket", "roles"],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -135,11 +106,7 @@
       "id": "policy-ticket-nested-key",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "ticket",
-        "limits",
-        "daily"
-      ],
+      "path": ["ticket", "limits", "daily"],
       "expect": {
         "number": 100
       }
@@ -148,11 +115,7 @@
       "id": "plan-ticket-nested-key",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "ticket",
-        "limits",
-        "daily"
-      ],
+      "path": ["ticket", "limits", "daily"],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -179,20 +142,14 @@
       "id": "policy-ticket-null",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "ticket",
-        "note"
-      ],
+      "path": ["ticket", "note"],
       "expect": "absent"
     },
     {
       "id": "plan-ticket-null",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "ticket",
-        "note"
-      ],
+      "path": ["ticket", "note"],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -201,22 +158,14 @@
       "id": "policy-ticket-key-under-a-string",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "ticket",
-        "team",
-        "name"
-      ],
+      "path": ["ticket", "team", "name"],
       "expect": "absent"
     },
     {
       "id": "plan-ticket-key-under-a-string",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "ticket",
-        "team",
-        "name"
-      ],
+      "path": ["ticket", "team", "name"],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -225,11 +174,7 @@
       "id": "policy-ticket-index",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "ticket",
-        "roles",
-        0
-      ],
+      "path": ["ticket", "roles", 0],
       "expect": {
         "refused_reading": "invalid"
       }
@@ -238,11 +183,7 @@
       "id": "plan-ticket-index",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "ticket",
-        "roles",
-        0
-      ],
+      "path": ["ticket", "roles", 0],
       "expect": {
         "refused_reading": "invalid"
       }
@@ -267,18 +208,14 @@
       "id": "policy-request-whole",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "request"
-      ],
+      "path": ["request"],
       "expect": "object"
     },
     {
       "id": "plan-request-whole",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request"
-      ],
+      "path": ["request"],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -287,10 +224,7 @@
       "id": "policy-endpoint-key",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "request",
-        "endpoint_key"
-      ],
+      "path": ["request", "endpoint_key"],
       "expect": {
         "string": "/finretail-production-mcp/mcp#tools/call#create_or_update_file"
       }
@@ -299,10 +233,7 @@
       "id": "plan-endpoint-key",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "endpoint_key"
-      ],
+      "path": ["request", "endpoint_key"],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -311,20 +242,14 @@
       "id": "policy-headers-whole",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "request",
-        "headers"
-      ],
+      "path": ["request", "headers"],
       "expect": "object"
     },
     {
       "id": "plan-headers-whole",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "headers"
-      ],
+      "path": ["request", "headers"],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -333,11 +258,7 @@
       "id": "policy-header-one-value",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "request",
-        "headers",
-        "content-type"
-      ],
+      "path": ["request", "headers", "content-type"],
       "expect": {
         "string": "application/json"
       }
@@ -346,11 +267,7 @@
       "id": "plan-header-one-value",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "headers",
-        "content-type"
-      ],
+      "path": ["request", "headers", "content-type"],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -359,11 +276,7 @@
       "id": "policy-header-split-on-commas",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "request",
-        "headers",
-        "accept"
-      ],
+      "path": ["request", "headers", "accept"],
       "expect": {
         "list": [
           {
@@ -379,11 +292,7 @@
       "id": "plan-header-split-on-commas",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "headers",
-        "accept"
-      ],
+      "path": ["request", "headers", "accept"],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -392,11 +301,7 @@
       "id": "policy-header-lines-pooled",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "request",
-        "headers",
-        "x-trace"
-      ],
+      "path": ["request", "headers", "x-trace"],
       "expect": {
         "list": [
           {
@@ -412,11 +317,7 @@
       "id": "plan-header-lines-pooled",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "headers",
-        "x-trace"
-      ],
+      "path": ["request", "headers", "x-trace"],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -425,22 +326,14 @@
       "id": "policy-header-name-upper-case-never-exists",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "request",
-        "headers",
-        "Content-Type"
-      ],
+      "path": ["request", "headers", "Content-Type"],
       "expect": "absent"
     },
     {
       "id": "plan-header-name-upper-case-never-exists",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "headers",
-        "Content-Type"
-      ],
+      "path": ["request", "headers", "Content-Type"],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -449,10 +342,7 @@
       "id": "policy-host",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "request",
-        "host"
-      ],
+      "path": ["request", "host"],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -461,10 +351,7 @@
       "id": "plan-host",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "host"
-      ],
+      "path": ["request", "host"],
       "expect": {
         "string": "api.github.com"
       }
@@ -482,10 +369,7 @@
       "id": "plan-host-costs-no-step",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "host"
-      ],
+      "path": ["request", "host"],
       "step_limit": 0,
       "expect": {
         "string": "api.github.com"
@@ -495,10 +379,7 @@
       "id": "policy-method",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "request",
-        "method"
-      ],
+      "path": ["request", "method"],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -507,10 +388,7 @@
       "id": "plan-method",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "method"
-      ],
+      "path": ["request", "method"],
       "expect": {
         "string": "POST"
       }
@@ -520,10 +398,7 @@
       "note": "A record reads it so too.",
       "environment": "capture-method-custom",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "method"
-      ],
+      "path": ["request", "method"],
       "expect": {
         "string": "[other]"
       }
@@ -532,10 +407,7 @@
       "id": "policy-path",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "request",
-        "path"
-      ],
+      "path": ["request", "path"],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -544,10 +416,7 @@
       "id": "plan-path",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "path"
-      ],
+      "path": ["request", "path"],
       "expect": {
         "string": "/finretail-production-mcp/mcp/"
       }
@@ -556,10 +425,7 @@
       "id": "policy-redacted-path",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "request",
-        "redacted_path"
-      ],
+      "path": ["request", "redacted_path"],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -568,10 +434,7 @@
       "id": "plan-redacted-path",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "redacted_path"
-      ],
+      "path": ["request", "redacted_path"],
       "expect": {
         "string": "/[redacted]/mcp"
       }
@@ -580,11 +443,7 @@
       "id": "policy-mcp-method",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "request",
-        "mcp",
-        "method"
-      ],
+      "path": ["request", "mcp", "method"],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -593,11 +452,7 @@
       "id": "plan-mcp-method",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "mcp",
-        "method"
-      ],
+      "path": ["request", "mcp", "method"],
       "expect": {
         "string": "tools/call"
       }
@@ -606,11 +461,7 @@
       "id": "policy-mcp-tool",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "request",
-        "mcp",
-        "tool"
-      ],
+      "path": ["request", "mcp", "tool"],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -619,11 +470,7 @@
       "id": "plan-mcp-tool",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "mcp",
-        "tool"
-      ],
+      "path": ["request", "mcp", "tool"],
       "expect": {
         "string": "create_or_update_file"
       }
@@ -632,10 +479,7 @@
       "id": "policy-body-whole",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "request",
-        "body"
-      ],
+      "path": ["request", "body"],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -644,22 +488,14 @@
       "id": "plan-body-whole",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body"
-      ],
+      "path": ["request", "body"],
       "expect": "object"
     },
     {
       "id": "policy-body-key",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "request",
-        "body",
-        "params",
-        "name"
-      ],
+      "path": ["request", "body", "params", "name"],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -668,12 +504,7 @@
       "id": "plan-body-key",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "params",
-        "name"
-      ],
+      "path": ["request", "body", "params", "name"],
       "expect": {
         "string": "create_or_update_file"
       }
@@ -682,15 +513,7 @@
       "id": "policy-body-index",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "request",
-        "body",
-        "params",
-        "arguments",
-        "files",
-        0,
-        "path"
-      ],
+      "path": ["request", "body", "params", "arguments", "files", 0, "path"],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -699,15 +522,7 @@
       "id": "plan-body-index",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "params",
-        "arguments",
-        "files",
-        0,
-        "path"
-      ],
+      "path": ["request", "body", "params", "arguments", "files", 0, "path"],
       "expect": {
         "string": "a.txt"
       }
@@ -716,13 +531,7 @@
       "id": "policy-body-number",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "request",
-        "body",
-        "params",
-        "arguments",
-        "size"
-      ],
+      "path": ["request", "body", "params", "arguments", "size"],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -731,13 +540,7 @@
       "id": "plan-body-number",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "params",
-        "arguments",
-        "size"
-      ],
+      "path": ["request", "body", "params", "arguments", "size"],
       "expect": {
         "number": 12
       }
@@ -762,11 +565,7 @@
       "id": "policy-path-segment",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "request",
-        "path",
-        0
-      ],
+      "path": ["request", "path", 0],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -775,11 +574,7 @@
       "id": "plan-path-segment",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "path",
-        0
-      ],
+      "path": ["request", "path", 0],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -788,11 +583,7 @@
       "id": "policy-redacted-path-segment",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "request",
-        "redacted_path",
-        0
-      ],
+      "path": ["request", "redacted_path", 0],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -801,11 +592,7 @@
       "id": "plan-redacted-path-segment",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "redacted_path",
-        0
-      ],
+      "path": ["request", "redacted_path", 0],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -814,11 +601,7 @@
       "id": "policy-query",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "request",
-        "query",
-        "tag"
-      ],
+      "path": ["request", "query", "tag"],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -827,11 +610,7 @@
       "id": "plan-query",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "query",
-        "tag"
-      ],
+      "path": ["request", "query", "tag"],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -840,12 +619,7 @@
       "id": "policy-query-value",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "request",
-        "query",
-        "tag",
-        1
-      ],
+      "path": ["request", "query", "tag", 1],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -854,12 +628,7 @@
       "id": "plan-query-value",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "query",
-        "tag",
-        1
-      ],
+      "path": ["request", "query", "tag", 1],
       "expect": {
         "refused_reading": "not_for_use"
       }
@@ -868,12 +637,7 @@
       "id": "policy-query-index-a-string",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "request",
-        "query",
-        "tag",
-        "1"
-      ],
+      "path": ["request", "query", "tag", "1"],
       "expect": {
         "refused_reading": "invalid"
       }
@@ -882,12 +646,7 @@
       "id": "plan-query-index-a-string",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "query",
-        "tag",
-        "1"
-      ],
+      "path": ["request", "query", "tag", "1"],
       "expect": {
         "refused_reading": "invalid"
       }
@@ -896,10 +655,7 @@
       "id": "policy-mcp-bare",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "request",
-        "mcp"
-      ],
+      "path": ["request", "mcp"],
       "expect": {
         "refused_reading": "invalid"
       }
@@ -908,10 +664,7 @@
       "id": "plan-mcp-bare",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "mcp"
-      ],
+      "path": ["request", "mcp"],
       "expect": {
         "refused_reading": "invalid"
       }
@@ -920,11 +673,7 @@
       "id": "policy-body-index-negative",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "request",
-        "body",
-        -1
-      ],
+      "path": ["request", "body", -1],
       "expect": {
         "refused_reading": "invalid"
       }
@@ -933,11 +682,7 @@
       "id": "plan-body-index-negative",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        -1
-      ],
+      "path": ["request", "body", -1],
       "expect": {
         "refused_reading": "invalid"
       }
@@ -946,11 +691,7 @@
       "id": "policy-body-index-fractional",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "request",
-        "body",
-        1.5
-      ],
+      "path": ["request", "body", 1.5],
       "expect": {
         "refused_reading": "invalid"
       }
@@ -959,11 +700,7 @@
       "id": "plan-body-index-fractional",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        1.5
-      ],
+      "path": ["request", "body", 1.5],
       "expect": {
         "refused_reading": "invalid"
       }
@@ -972,10 +709,7 @@
       "id": "policy-source-missing-body",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "body",
-        "params"
-      ],
+      "path": ["body", "params"],
       "expect": {
         "refused_reading": "invalid"
       }
@@ -984,10 +718,7 @@
       "id": "plan-source-missing-body",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "body",
-        "params"
-      ],
+      "path": ["body", "params"],
       "expect": {
         "refused_reading": "invalid"
       }
@@ -996,10 +727,7 @@
       "id": "policy-source-unknown",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "response",
-        "status"
-      ],
+      "path": ["response", "status"],
       "expect": {
         "refused_reading": "invalid"
       }
@@ -1008,10 +736,7 @@
       "id": "plan-source-unknown",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "response",
-        "status"
-      ],
+      "path": ["response", "status"],
       "expect": {
         "refused_reading": "invalid"
       }
@@ -1074,10 +799,7 @@
       "id": "policy-step-not-a-string",
       "environment": "judging-sample",
       "use": "gateway_policy",
-      "path": [
-        "request",
-        true
-      ],
+      "path": ["request", true],
       "expect": {
         "refused_reading": "invalid"
       }
@@ -1086,10 +808,7 @@
       "id": "plan-step-not-a-string",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        true
-      ],
+      "path": ["request", true],
       "expect": {
         "refused_reading": "invalid"
       }
@@ -1098,19 +817,14 @@
       "id": "policy-no-ticket-whole-absent",
       "environment": "judging-sample-without-a-ticket",
       "use": "gateway_policy",
-      "path": [
-        "ticket"
-      ],
+      "path": ["ticket"],
       "expect": "absent"
     },
     {
       "id": "policy-no-ticket-key-absent",
       "environment": "judging-sample-without-a-ticket",
       "use": "gateway_policy",
-      "path": [
-        "ticket",
-        "team"
-      ],
+      "path": ["ticket", "team"],
       "expect": "absent"
     },
     {
@@ -1315,11 +1029,7 @@
       "id": "plan-in-a-judging-environment-body-not-sent",
       "environment": "judging-keyless",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "a"
-      ],
+      "path": ["request", "body", "a"],
       "expect": {
         "body_unread": {
           "unread": "not_sent"
@@ -1330,10 +1040,7 @@
       "id": "plan-in-a-judging-environment-host-absent",
       "environment": "judging-keyless",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "host"
-      ],
+      "path": ["request", "host"],
       "expect": "absent"
     },
     {
@@ -1358,11 +1065,7 @@
       "id": "plan-query-name-not-a-string-invalid",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "query",
-        0
-      ],
+      "path": ["request", "query", 0],
       "expect": {
         "refused_reading": "invalid"
       }
@@ -1371,13 +1074,7 @@
       "id": "plan-query-step-past-its-index-invalid",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "query",
-        "repo",
-        0,
-        1
-      ],
+      "path": ["request", "query", "repo", 0, 1],
       "expect": {
         "refused_reading": "invalid"
       }
@@ -1386,11 +1083,7 @@
       "id": "plan-segment-index-negative-invalid",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "path",
-        -1
-      ],
+      "path": ["request", "path", -1],
       "expect": {
         "refused_reading": "invalid"
       }
@@ -1399,11 +1092,7 @@
       "id": "plan-redacted-segment-index-negative-invalid",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "redacted_path",
-        -1
-      ],
+      "path": ["request", "redacted_path", -1],
       "expect": {
         "refused_reading": "invalid"
       }
@@ -1412,11 +1101,7 @@
       "id": "plan-segment-index-a-string-invalid",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "path",
-        "0"
-      ],
+      "path": ["request", "path", "0"],
       "expect": {
         "refused_reading": "invalid"
       }
@@ -1425,12 +1110,7 @@
       "id": "plan-redacted-segment-step-past-its-index-invalid",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "redacted_path",
-        0,
-        1
-      ],
+      "path": ["request", "redacted_path", 0, 1],
       "expect": {
         "refused_reading": "invalid"
       }
@@ -1439,10 +1119,7 @@
       "id": "plan-request-field-unknown-invalid",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "nothing"
-      ],
+      "path": ["request", "nothing"],
       "expect": {
         "refused_reading": "invalid"
       }
@@ -1461,11 +1138,7 @@
       "note": "Only a record refuses an empty key.",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        ""
-      ],
+      "path": ["request", "body", ""],
       "expect": "absent"
     },
     {
@@ -1480,10 +1153,7 @@
       "id": "policy-ticket-listed-path-reads-a-dotted-claim",
       "environment": "judging-ticket-dotted-claim",
       "use": "gateway_policy",
-      "path": [
-        "ticket",
-        "posture.score"
-      ],
+      "path": ["ticket", "posture.score"],
       "expect": {
         "number": 10
       }
@@ -1492,11 +1162,7 @@
       "id": "record-redacted-path-segment-past-the-end-absent",
       "environment": "capture-sample",
       "use": "record",
-      "path": [
-        "request",
-        "redacted_path",
-        2
-      ],
+      "path": ["request", "redacted_path", 2],
       "expect": "absent"
     },
     {
@@ -1543,10 +1209,7 @@
       "id": "plan-host-unparseable",
       "environment": "capture-host-unparseable",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "host"
-      ],
+      "path": ["request", "host"],
       "expect": {
         "string": "[unparseable]"
       }
@@ -1555,10 +1218,7 @@
       "id": "plan-path-not-utf8-read-lossily",
       "environment": "capture-path-not-utf8",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "path"
-      ],
+      "path": ["request", "path"],
       "expect": {
         "string": "/mcp/�"
       }
@@ -1567,11 +1227,7 @@
       "id": "plan-body-escape-decoded",
       "environment": "capture-body-values",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "esc"
-      ],
+      "path": ["request", "body", "esc"],
       "expect": {
         "string": "payroll"
       }
@@ -1580,11 +1236,7 @@
       "id": "plan-body-list",
       "environment": "capture-body-values",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "items"
-      ],
+      "path": ["request", "body", "items"],
       "expect": {
         "list": [
           {
@@ -1600,12 +1252,7 @@
       "id": "plan-body-list-item",
       "environment": "capture-body-values",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "items",
-        1
-      ],
+      "path": ["request", "body", "items", 1],
       "expect": {
         "string": "b"
       }
@@ -1614,12 +1261,7 @@
       "id": "plan-body-list-past-its-end-absent",
       "environment": "capture-body-values",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "items",
-        2
-      ],
+      "path": ["request", "body", "items", 2],
       "expect": "absent"
     },
     {
@@ -1627,12 +1269,7 @@
       "note": "A list has no keys.",
       "environment": "capture-body-values",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "items",
-        "1"
-      ],
+      "path": ["request", "body", "items", "1"],
       "expect": "absent"
     },
     {
@@ -1640,61 +1277,35 @@
       "note": "An object has no items.",
       "environment": "capture-body-values",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        0
-      ],
+      "path": ["request", "body", 0],
       "expect": "absent"
     },
     {
       "id": "plan-body-missing-key-absent",
       "environment": "capture-body-values",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "missing"
-      ],
+      "path": ["request", "body", "missing"],
       "expect": "absent"
     },
     {
       "id": "plan-body-under-a-missing-key-absent",
       "environment": "capture-body-values",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "missing",
-        "a"
-      ],
+      "path": ["request", "body", "missing", "a"],
       "expect": "absent"
     },
     {
       "id": "plan-body-under-a-scalar-absent",
       "environment": "capture-body-values",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "esc",
-        "a"
-      ],
+      "path": ["request", "body", "esc", "a"],
       "expect": "absent"
     },
     {
       "id": "plan-body-deep",
       "environment": "capture-body-values",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "deep",
-        "a",
-        "b",
-        1,
-        "c"
-      ],
+      "path": ["request", "body", "deep", "a", "b", 1, "c"],
       "expect": {
         "bool": true
       }
@@ -1703,25 +1314,14 @@
       "id": "plan-body-null-item-absent",
       "environment": "capture-body-values",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "deep",
-        "a",
-        "b",
-        0
-      ],
+      "path": ["request", "body", "deep", "a", "b", 0],
       "expect": "absent"
     },
     {
       "id": "plan-body-number-past-a-double",
       "environment": "capture-body-values",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "big"
-      ],
+      "path": ["request", "body", "big"],
       "expect": {
         "number": "inf"
       }
@@ -1730,11 +1330,7 @@
       "id": "plan-body-number-past-a-negative-double",
       "environment": "capture-body-values",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "small"
-      ],
+      "path": ["request", "body", "small"],
       "expect": {
         "number": "-inf"
       }
@@ -1744,33 +1340,21 @@
       "note": "Readers differ on which they keep.",
       "environment": "capture-body-values",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "dup"
-      ],
+      "path": ["request", "body", "dup"],
       "expect": "ambiguous"
     },
     {
       "id": "plan-body-other-spelling-of-a-repeated-key-ambiguous",
       "environment": "capture-body-values",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "Dup"
-      ],
+      "path": ["request", "body", "Dup"],
       "expect": "ambiguous"
     },
     {
       "id": "plan-body-key-repeated-in-another-case-past-ascii-ambiguous",
       "environment": "capture-body-keys-folded",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "é"
-      ],
+      "path": ["request", "body", "é"],
       "expect": "ambiguous"
     },
     {
@@ -1778,23 +1362,14 @@
       "note": "İ folds to i, as a server folding single letters reads it.",
       "environment": "capture-body-keys-folded",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "id"
-      ],
+      "path": ["request", "body", "id"],
       "expect": "ambiguous"
     },
     {
       "id": "plan-body-key-beside-a-key-outside-json-ambiguous",
       "environment": "capture-body-key-outside-json",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "o",
-        "a"
-      ],
+      "path": ["request", "body", "o", "a"],
       "expect": "ambiguous"
     },
     {
@@ -1802,11 +1377,7 @@
       "note": "The ambiguity stays in the object holding that key.",
       "environment": "capture-body-key-outside-json",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "b"
-      ],
+      "path": ["request", "body", "b"],
       "expect": {
         "number": 3
       }
@@ -1815,22 +1386,14 @@
       "id": "plan-body-string-not-decoding-ambiguous",
       "environment": "capture-body-values",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "bad"
-      ],
+      "path": ["request", "body", "bad"],
       "expect": "ambiguous"
     },
     {
       "id": "plan-body-list-holding-what-cant-be-told",
       "environment": "capture-body-values",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "mixed"
-      ],
+      "path": ["request", "body", "mixed"],
       "expect": {
         "list": [
           {
@@ -1844,11 +1407,7 @@
       "id": "plan-body-string-holding-a-nul",
       "environment": "capture-body-values",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "nul"
-      ],
+      "path": ["request", "body", "nul"],
       "expect": {
         "string": "a\u0000b"
       }
@@ -1857,25 +1416,14 @@
       "id": "plan-body-under-an-ambiguous-key-ambiguous",
       "environment": "capture-body-values",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "dup",
-        "a"
-      ],
+      "path": ["request", "body", "dup", "a"],
       "expect": "ambiguous"
     },
     {
       "id": "plan-body-sample-false",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "params",
-        "arguments",
-        "draft"
-      ],
+      "path": ["request", "body", "params", "arguments", "draft"],
       "expect": {
         "bool": false
       }
@@ -1884,13 +1432,7 @@
       "id": "plan-body-sample-null-absent",
       "environment": "capture-sample",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "params",
-        "arguments",
-        "note"
-      ],
+      "path": ["request", "body", "params", "arguments", "note"],
       "expect": "absent"
     },
     {
@@ -1898,43 +1440,28 @@
       "note": "A body of no bytes, as an event stream's GET sends.",
       "environment": "capture-body-empty",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "a"
-      ],
+      "path": ["request", "body", "a"],
       "expect": "absent"
     },
     {
       "id": "plan-body-empty-whole-absent",
       "environment": "capture-body-empty",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body"
-      ],
+      "path": ["request", "body"],
       "expect": "absent"
     },
     {
       "id": "plan-mcp-method-of-an-empty-body-absent",
       "environment": "capture-body-empty",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "mcp",
-        "method"
-      ],
+      "path": ["request", "mcp", "method"],
       "expect": "absent"
     },
     {
       "id": "plan-body-key-of-a-body-not-sent",
       "environment": "capture-body-not-sent",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "method"
-      ],
+      "path": ["request", "body", "method"],
       "expect": {
         "body_unread": {
           "unread": "not_sent"
@@ -1945,11 +1472,7 @@
       "id": "plan-mcp-tool-of-a-body-not-sent",
       "environment": "capture-body-not-sent",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "mcp",
-        "tool"
-      ],
+      "path": ["request", "mcp", "tool"],
       "expect": {
         "body_unread": {
           "unread": "not_sent"
@@ -1961,10 +1484,7 @@
       "note": "The request line is read whatever the body.",
       "environment": "capture-body-not-sent",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "host"
-      ],
+      "path": ["request", "host"],
       "expect": {
         "string": "mcp.example.com"
       }
@@ -1973,11 +1493,7 @@
       "id": "plan-body-key-of-a-body-past-cap",
       "environment": "capture-body-past-cap",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "method"
-      ],
+      "path": ["request", "body", "method"],
       "expect": {
         "body_unread": {
           "unread": "past_cap"
@@ -1988,11 +1504,7 @@
       "id": "plan-mcp-tool-of-a-body-past-cap",
       "environment": "capture-body-past-cap",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "mcp",
-        "tool"
-      ],
+      "path": ["request", "mcp", "tool"],
       "expect": {
         "body_unread": {
           "unread": "past_cap"
@@ -2003,11 +1515,7 @@
       "id": "plan-body-key-of-a-body-past-budget",
       "environment": "capture-body-past-budget",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "method"
-      ],
+      "path": ["request", "body", "method"],
       "expect": {
         "body_unread": {
           "unread": "past_budget"
@@ -2018,11 +1526,7 @@
       "id": "plan-mcp-tool-of-a-body-past-budget",
       "environment": "capture-body-past-budget",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "mcp",
-        "tool"
-      ],
+      "path": ["request", "mcp", "tool"],
       "expect": {
         "body_unread": {
           "unread": "past_budget"
@@ -2033,11 +1537,7 @@
       "id": "plan-body-key-of-a-body-cut-short",
       "environment": "capture-body-cut-short",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "method"
-      ],
+      "path": ["request", "body", "method"],
       "expect": {
         "body_unread": {
           "unread": "cut_short"
@@ -2048,11 +1548,7 @@
       "id": "plan-mcp-tool-of-a-body-cut-short",
       "environment": "capture-body-cut-short",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "mcp",
-        "tool"
-      ],
+      "path": ["request", "mcp", "tool"],
       "expect": {
         "body_unread": {
           "unread": "cut_short"
@@ -2063,11 +1559,7 @@
       "id": "plan-body-key-of-a-body-not-json",
       "environment": "capture-body-not-json",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "method"
-      ],
+      "path": ["request", "body", "method"],
       "expect": {
         "body_unread": {
           "unparsed": "malformed"
@@ -2078,11 +1570,7 @@
       "id": "plan-mcp-tool-of-a-body-not-json",
       "environment": "capture-body-not-json",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "mcp",
-        "tool"
-      ],
+      "path": ["request", "mcp", "tool"],
       "expect": {
         "body_unread": {
           "unparsed": "malformed"
@@ -2093,11 +1581,7 @@
       "id": "plan-body-key-of-a-body-tree-past-budget",
       "environment": "capture-body-tree-past-budget",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "method"
-      ],
+      "path": ["request", "body", "method"],
       "expect": {
         "body_unread": {
           "unparsed": "past_budget"
@@ -2108,11 +1592,7 @@
       "id": "plan-mcp-tool-of-a-body-tree-past-budget",
       "environment": "capture-body-tree-past-budget",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "mcp",
-        "tool"
-      ],
+      "path": ["request", "mcp", "tool"],
       "expect": {
         "body_unread": {
           "unparsed": "past_budget"
@@ -2124,11 +1604,7 @@
       "note": "The body itself, not only its tree, past the bytes every body shares.",
       "environment": "capture-body-past-the-byte-budget",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "a"
-      ],
+      "path": ["request", "body", "a"],
       "expect": {
         "body_unread": {
           "unread": "past_budget"
@@ -2139,11 +1615,7 @@
       "id": "plan-body-fraction",
       "environment": "capture-body-written-forms",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "price"
-      ],
+      "path": ["request", "body", "price"],
       "expect": {
         "number": 12.5
       }
@@ -2153,11 +1625,7 @@
       "note": "Its sign kept.",
       "environment": "capture-body-written-forms",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "negative_zero"
-      ],
+      "path": ["request", "body", "negative_zero"],
       "expect": {
         "number": -0.0
       }
@@ -2167,24 +1635,16 @@
       "note": "Past what a double tells apart in whole numbers, written as a double.",
       "environment": "capture-body-written-forms",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "large"
-      ],
+      "path": ["request", "body", "large"],
       "expect": {
-        "number": 1e+20
+        "number": 1e20
       }
     },
     {
       "id": "plan-body-whole-number-below-2-53-written-as-an-integer",
       "environment": "capture-body-written-forms",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "below_2_53"
-      ],
+      "path": ["request", "body", "below_2_53"],
       "expect": {
         "number": 9007199254740991
       }
@@ -2194,11 +1654,7 @@
       "note": "From 2^53, a double's whole numbers skip some integers.",
       "environment": "capture-body-written-forms",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "at_2_53"
-      ],
+      "path": ["request", "body", "at_2_53"],
       "expect": {
         "number": 9007199254740992.0
       }
@@ -2207,11 +1663,7 @@
       "id": "plan-mcp-tool-of-a-batch",
       "environment": "capture-body-batch",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "mcp",
-        "tool"
-      ],
+      "path": ["request", "mcp", "tool"],
       "expect": {
         "body_unread": "batch"
       }
@@ -2221,12 +1673,7 @@
       "note": "A batch's items are read as a body, though they name no one MCP message.",
       "environment": "capture-body-batch",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        0,
-        "method"
-      ],
+      "path": ["request", "body", 0, "method"],
       "expect": {
         "string": "tools/call"
       }
@@ -2235,11 +1682,7 @@
       "id": "plan-mcp-tool-ambiguous",
       "environment": "capture-body-mcp-ambiguous",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "mcp",
-        "tool"
-      ],
+      "path": ["request", "mcp", "tool"],
       "expect": "ambiguous"
     },
     {
@@ -2247,12 +1690,7 @@
       "note": "An index is charged for each item it reads, the one it lands on included; a key for each member it reads.",
       "environment": "capture-body-ten-items",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "items",
-        8
-      ],
+      "path": ["request", "body", "items", 8],
       "step_limit": 10,
       "expect": {
         "number": 8
@@ -2262,12 +1700,7 @@
       "id": "plan-body-index-past-the-step-limit",
       "environment": "capture-body-ten-items",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "items",
-        9
-      ],
+      "path": ["request", "body", "items", 9],
       "step_limit": 10,
       "expect": {
         "refused": "budget_exceeded"
@@ -2277,12 +1710,7 @@
       "id": "plan-body-index-past-the-end-charged-what-it-passes",
       "environment": "capture-body-ten-items",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "items",
-        200000
-      ],
+      "path": ["request", "body", "items", 200000],
       "step_limit": 11,
       "expect": "absent"
     },
@@ -2291,12 +1719,7 @@
       "note": "One step short of what the index passes, so the index costs its steps where it's never found.",
       "environment": "capture-body-ten-items",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "items",
-        200000
-      ],
+      "path": ["request", "body", "items", 200000],
       "step_limit": 10,
       "expect": {
         "refused": "budget_exceeded"
@@ -2306,12 +1729,7 @@
       "id": "plan-body-index-past-any-number-charged-what-it-passes",
       "environment": "capture-body-ten-items",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "items",
-        18446744073709551615
-      ],
+      "path": ["request", "body", "items", 18446744073709551615],
       "step_limit": 11,
       "expect": "absent"
     },
@@ -2320,11 +1738,7 @@
       "note": "Every member read, as a key repeated past the first must be.",
       "environment": "capture-body-ten-members",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "a"
-      ],
+      "path": ["request", "body", "a"],
       "step_limit": 10,
       "expect": {
         "number": 0
@@ -2334,11 +1748,7 @@
       "id": "plan-body-key-past-the-step-limit",
       "environment": "capture-body-ten-members",
       "use": "capture_plan",
-      "path": [
-        "request",
-        "body",
-        "a"
-      ],
+      "path": ["request", "body", "a"],
       "step_limit": 9,
       "expect": {
         "refused": "budget_exceeded"
@@ -2348,11 +1758,7 @@
       "id": "record-query-values",
       "environment": "capture-sample",
       "use": "record",
-      "path": [
-        "request",
-        "query",
-        "tag"
-      ],
+      "path": ["request", "query", "tag"],
       "expect": {
         "list": [
           {
@@ -2368,11 +1774,7 @@
       "id": "record-query-one-value",
       "environment": "capture-sample",
       "use": "record",
-      "path": [
-        "request",
-        "query",
-        "repo"
-      ],
+      "path": ["request", "query", "repo"],
       "expect": {
         "string": "docs"
       }
@@ -2381,12 +1783,7 @@
       "id": "record-query-value-at-index",
       "environment": "capture-sample",
       "use": "record",
-      "path": [
-        "request",
-        "query",
-        "tag",
-        1
-      ],
+      "path": ["request", "query", "tag", 1],
       "expect": {
         "string": "b c"
       }
@@ -2395,23 +1792,14 @@
       "id": "record-query-index-past-its-values-absent",
       "environment": "capture-sample",
       "use": "record",
-      "path": [
-        "request",
-        "query",
-        "tag",
-        2
-      ],
+      "path": ["request", "query", "tag", 2],
       "expect": "absent"
     },
     {
       "id": "record-query-empty-value",
       "environment": "capture-sample",
       "use": "record",
-      "path": [
-        "request",
-        "query",
-        "empty"
-      ],
+      "path": ["request", "query", "empty"],
       "expect": {
         "string": ""
       }
@@ -2420,33 +1808,21 @@
       "id": "record-query-missing-absent",
       "environment": "capture-sample",
       "use": "record",
-      "path": [
-        "request",
-        "query",
-        "owner"
-      ],
+      "path": ["request", "query", "owner"],
       "expect": "absent"
     },
     {
       "id": "record-query-fragment-not-read",
       "environment": "capture-sample",
       "use": "record",
-      "path": [
-        "request",
-        "query",
-        "top"
-      ],
+      "path": ["request", "query", "top"],
       "expect": "absent"
     },
     {
       "id": "record-path-segment",
       "environment": "capture-sample",
       "use": "record",
-      "path": [
-        "request",
-        "path",
-        0
-      ],
+      "path": ["request", "path", 0],
       "expect": {
         "string": "finretail-production-mcp"
       }
@@ -2455,22 +1831,14 @@
       "id": "record-path-segment-past-the-end-absent",
       "environment": "capture-sample",
       "use": "record",
-      "path": [
-        "request",
-        "path",
-        2
-      ],
+      "path": ["request", "path", 2],
       "expect": "absent"
     },
     {
       "id": "record-redacted-path-segment",
       "environment": "capture-sample",
       "use": "record",
-      "path": [
-        "request",
-        "redacted_path",
-        0
-      ],
+      "path": ["request", "redacted_path", 0],
       "expect": {
         "string": "[redacted]"
       }
@@ -2479,11 +1847,7 @@
       "id": "record-redacted-path-segment-kept",
       "environment": "capture-sample",
       "use": "record",
-      "path": [
-        "request",
-        "redacted_path",
-        1
-      ],
+      "path": ["request", "redacted_path", 1],
       "expect": {
         "string": "mcp"
       }
@@ -2492,13 +1856,7 @@
       "id": "record-body-key",
       "environment": "capture-sample",
       "use": "record",
-      "path": [
-        "request",
-        "body",
-        "params",
-        "arguments",
-        "repo"
-      ],
+      "path": ["request", "body", "params", "arguments", "repo"],
       "expect": {
         "string": "payments-internal"
       }
@@ -2507,38 +1865,23 @@
       "id": "record-body-whole",
       "environment": "capture-sample",
       "use": "record",
-      "path": [
-        "request",
-        "body"
-      ],
+      "path": ["request", "body"],
       "expect": "object"
     },
     {
       "id": "record-body-list",
       "environment": "capture-sample",
       "use": "record",
-      "path": [
-        "request",
-        "body",
-        "params",
-        "arguments",
-        "files"
-      ],
+      "path": ["request", "body", "params", "arguments", "files"],
       "expect": {
-        "list": [
-          "object",
-          "object"
-        ]
+        "list": ["object", "object"]
       }
     },
     {
       "id": "record-path-not-for-a-record",
       "environment": "capture-sample",
       "use": "record",
-      "path": [
-        "request",
-        "path"
-      ],
+      "path": ["request", "path"],
       "expect": {
         "refused_reading": "not_for_record"
       }
@@ -2547,10 +1890,7 @@
       "id": "record-redacted-path-not-for-a-record",
       "environment": "capture-sample",
       "use": "record",
-      "path": [
-        "request",
-        "redacted_path"
-      ],
+      "path": ["request", "redacted_path"],
       "expect": {
         "refused_reading": "not_for_record"
       }
@@ -2559,10 +1899,7 @@
       "id": "record-ticket-not-for-a-record",
       "environment": "capture-sample",
       "use": "record",
-      "path": [
-        "ticket",
-        "team"
-      ],
+      "path": ["ticket", "team"],
       "expect": {
         "refused_reading": "not_for_record"
       }
@@ -2571,11 +1908,7 @@
       "id": "record-headers-not-for-a-record",
       "environment": "capture-sample",
       "use": "record",
-      "path": [
-        "request",
-        "headers",
-        "accept"
-      ],
+      "path": ["request", "headers", "accept"],
       "expect": {
         "refused_reading": "not_for_record"
       }
@@ -2584,10 +1917,7 @@
       "id": "record-endpoint-key-not-for-a-record",
       "environment": "capture-sample",
       "use": "record",
-      "path": [
-        "request",
-        "endpoint_key"
-      ],
+      "path": ["request", "endpoint_key"],
       "expect": {
         "refused_reading": "not_for_record"
       }
@@ -2597,9 +1927,7 @@
       "note": "A key's or a size's path; an is_set measure takes [\"request\"], read as the plan reads it, not as a record path.",
       "environment": "capture-sample",
       "use": "record",
-      "path": [
-        "request"
-      ],
+      "path": ["request"],
       "expect": {
         "refused_reading": "not_for_record"
       }
@@ -2617,12 +1945,7 @@
       "id": "record-body-empty-key-not-for-a-record",
       "environment": "capture-sample",
       "use": "record",
-      "path": [
-        "request",
-        "body",
-        "params",
-        ""
-      ],
+      "path": ["request", "body", "params", ""],
       "expect": {
         "refused_reading": "not_for_record"
       }
@@ -2631,11 +1954,7 @@
       "id": "record-query-empty-name-invalid",
       "environment": "capture-sample",
       "use": "record",
-      "path": [
-        "request",
-        "query",
-        ""
-      ],
+      "path": ["request", "query", ""],
       "expect": {
         "refused_reading": "invalid"
       }
@@ -2653,11 +1972,7 @@
       "id": "record-in-a-judging-environment-query-absent",
       "environment": "judging-keyless",
       "use": "record",
-      "path": [
-        "request",
-        "query",
-        "a"
-      ],
+      "path": ["request", "query", "a"],
       "expect": "absent"
     }
   ]

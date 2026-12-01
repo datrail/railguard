@@ -13,6 +13,12 @@
     {"id": "ipv6-brackets-dropped", "authority": "[::1]", "host": "::1", "port": null},
     {"id": "ipv6-port", "authority": "[::1]:8080", "host": "::1", "port": 8080},
     {"id": "ipv6-lower-case", "authority": "[2001:DB8::A]:443", "host": "2001:db8::a", "port": 443},
-    {"id": "highest-port", "authority": "mcp.example.com:65535", "host": "mcp.example.com", "port": 65535, "added": true}
+    {
+      "id": "highest-port",
+      "authority": "mcp.example.com:65535",
+      "host": "mcp.example.com",
+      "port": 65535,
+      "added": true
+    }
   ]
 }

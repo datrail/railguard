@@ -26,36 +26,22 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "create_or_update_file"
             }
@@ -69,36 +55,22 @@
           "id": "e2",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "create_or_update_file"
             }
@@ -152,36 +124,22 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "API.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "starts_with",
               "value": "create_or_update_file"
             }
@@ -195,36 +153,22 @@
           "id": "e2",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "search_code"
             }
@@ -246,9 +190,7 @@
         "refused": [
           {
             "entry": "e1",
-            "location": [
-              3
-            ],
+            "location": [3],
             "refusal": "unknown_op"
           }
         ],
@@ -266,28 +208,17 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "create_or_update_file"
             }
@@ -321,28 +252,17 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "create_or_update_file"
             }
@@ -356,36 +276,22 @@
           "id": "e2",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "create_or_update_file"
             }
@@ -419,36 +325,22 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "create_or_update_file"
             }
@@ -462,28 +354,17 @@
           "id": "e2",
           "match": [
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "create_or_update_file"
             }
@@ -517,36 +398,22 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "get_file"
             }
@@ -560,28 +427,17 @@
           "id": "e2",
           "match": [
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "create_or_update_file"
             }
@@ -595,36 +451,22 @@
           "id": "e3",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "create_or_update_file"
             }
@@ -659,28 +501,17 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "create_or_update_file"
             },
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "starts_with",
               "value": "tools/call"
             }
@@ -694,26 +525,17 @@
           "id": "e3",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "hooks.slack.com"
             },
             {
-              "path": [
-                "request",
-                "method"
-              ],
+              "path": ["request", "method"],
               "op": "eq",
               "value": "POST"
             },
             {
-              "path": [
-                "request",
-                "path"
-              ],
+              "path": ["request", "path"],
               "op": "matches",
               "value": "/services/*"
             }
@@ -735,9 +557,7 @@
         "refused": [
           {
             "entry": "e1",
-            "location": [
-              2
-            ],
+            "location": [2],
             "refusal": "unknown_op"
           }
         ],
@@ -755,19 +575,12 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "create_or_update_file"
             },
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             }
@@ -802,36 +615,22 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "starts_with",
               "value": "create_or_update_file"
             }
@@ -845,18 +644,12 @@
           "id": "e2",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             }
@@ -870,26 +663,17 @@
           "id": "e3",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "hooks.slack.com"
             },
             {
-              "path": [
-                "request",
-                "method"
-              ],
+              "path": ["request", "method"],
               "op": "eq",
               "value": "POST"
             },
             {
-              "path": [
-                "request",
-                "path"
-              ],
+              "path": ["request", "path"],
               "op": "matches",
               "value": "/services/*"
             }
@@ -911,9 +695,7 @@
         "refused": [
           {
             "entry": "e1",
-            "location": [
-              3
-            ],
+            "location": [3],
             "refusal": "unknown_op"
           }
         ],
@@ -923,9 +705,7 @@
           "why": {
             "refused": {
               "entry": "e1",
-              "location": [
-                3
-              ],
+              "location": [3],
               "refusal": "unknown_op"
             }
           }
@@ -940,36 +720,22 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "starts_with",
               "value": "create_or_update_file"
             }
@@ -983,36 +749,22 @@
           "id": "e2",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "search_code"
             }
@@ -1026,26 +778,17 @@
           "id": "e3",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "hooks.slack.com"
             },
             {
-              "path": [
-                "request",
-                "method"
-              ],
+              "path": ["request", "method"],
               "op": "eq",
               "value": "POST"
             },
             {
-              "path": [
-                "request",
-                "path"
-              ],
+              "path": ["request", "path"],
               "op": "matches",
               "value": "/services/*"
             }
@@ -1067,9 +810,7 @@
         "refused": [
           {
             "entry": "e1",
-            "location": [
-              3
-            ],
+            "location": [3],
             "refusal": "unknown_op"
           }
         ],
@@ -1087,28 +828,17 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "starts_with",
               "value": "create_or_update_file"
             }
@@ -1122,36 +852,22 @@
           "id": "e2",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "search_code"
             }
@@ -1165,26 +881,17 @@
           "id": "e3",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "hooks.slack.com"
             },
             {
-              "path": [
-                "request",
-                "method"
-              ],
+              "path": ["request", "method"],
               "op": "eq",
               "value": "POST"
             },
             {
-              "path": [
-                "request",
-                "path"
-              ],
+              "path": ["request", "path"],
               "op": "matches",
               "value": "/services/*"
             }
@@ -1206,9 +913,7 @@
         "refused": [
           {
             "entry": "e1",
-            "location": [
-              2
-            ],
+            "location": [2],
             "refusal": "unknown_op"
           }
         ],
@@ -1218,9 +923,7 @@
           "why": {
             "refused": {
               "entry": "e1",
-              "location": [
-                2
-              ],
+              "location": [2],
               "refusal": "unknown_op"
             }
           }
@@ -1235,36 +938,22 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "create_or_update_file"
             }
@@ -1278,36 +967,22 @@
           "id": "e2",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "search_code"
             }
@@ -1321,18 +996,12 @@
           "id": "e3",
           "match": [
             {
-              "path": [
-                "request",
-                "method"
-              ],
+              "path": ["request", "method"],
               "op": "starts_with",
               "value": "POST"
             },
             {
-              "path": [
-                "request",
-                "path"
-              ],
+              "path": ["request", "path"],
               "op": "matches",
               "value": "/services/*"
             }
@@ -1354,9 +1023,7 @@
         "refused": [
           {
             "entry": "e3",
-            "location": [
-              0
-            ],
+            "location": [0],
             "refusal": "unknown_op"
           }
         ],
@@ -1375,36 +1042,22 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "example.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "starts_with",
               "value": "create_or_update_file"
             }
@@ -1418,36 +1071,22 @@
           "id": "e2",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "starts_with",
               "value": "search_code"
             }
@@ -1461,36 +1100,22 @@
           "id": "e4",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "example.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "create_or_update_file"
             }
@@ -1504,26 +1129,17 @@
           "id": "e3",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "hooks.slack.com"
             },
             {
-              "path": [
-                "request",
-                "method"
-              ],
+              "path": ["request", "method"],
               "op": "eq",
               "value": "POST"
             },
             {
-              "path": [
-                "request",
-                "path"
-              ],
+              "path": ["request", "path"],
               "op": "matches",
               "value": "/services/*"
             }
@@ -1545,16 +1161,12 @@
         "refused": [
           {
             "entry": "e1",
-            "location": [
-              3
-            ],
+            "location": [3],
             "refusal": "unknown_op"
           },
           {
             "entry": "e2",
-            "location": [
-              3
-            ],
+            "location": [3],
             "refusal": "unknown_op"
           }
         ],
@@ -1572,36 +1184,22 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "starts_with",
               "value": "create_or_update_file"
             }
@@ -1615,28 +1213,17 @@
           "id": "e2",
           "match": [
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "search_code"
             }
@@ -1658,9 +1245,7 @@
         "refused": [
           {
             "entry": "e1",
-            "location": [
-              3
-            ],
+            "location": [3],
             "refusal": "unknown_op"
           }
         ],
@@ -1679,36 +1264,22 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "starts_with",
               "value": "create_or_update_file"
             }
@@ -1722,36 +1293,22 @@
           "id": "e2",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "matches",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "search_code"
             }
@@ -1773,9 +1330,7 @@
         "refused": [
           {
             "entry": "e1",
-            "location": [
-              3
-            ],
+            "location": [3],
             "refusal": "unknown_op"
           }
         ],
@@ -1785,9 +1340,7 @@
           "why": {
             "refused": {
               "entry": "e1",
-              "location": [
-                3
-              ],
+              "location": [3],
               "refusal": "unknown_op"
             }
           }
@@ -1802,36 +1355,22 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "create_or_update_file"
             }
@@ -1845,45 +1384,27 @@
           "id": "e2",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "search_code"
             },
             {
-              "path": [
-                "request",
-                "headers",
-                "x-team"
-              ],
+              "path": ["request", "headers", "x-team"],
               "op": "eq",
               "value": "a"
             }
@@ -1905,9 +1426,7 @@
         "refused": [
           {
             "entry": "e2",
-            "location": [
-              4
-            ],
+            "location": [4],
             "refusal": "not_for_use"
           }
         ],
@@ -1917,9 +1436,7 @@
           "why": {
             "refused": {
               "entry": "e2",
-              "location": [
-                4
-              ],
+              "location": [4],
               "refusal": "not_for_use"
             }
           }
@@ -1934,36 +1451,22 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "create_or_update_file"
             }
@@ -1977,36 +1480,22 @@
           "id": "e2",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "search_code"
             },
@@ -2029,9 +1518,7 @@
         "refused": [
           {
             "entry": "e2",
-            "location": [
-              4
-            ],
+            "location": [4],
             "refusal": "invalid"
           }
         ],
@@ -2041,9 +1528,7 @@
           "why": {
             "refused": {
               "entry": "e2",
-              "location": [
-                4
-              ],
+              "location": [4],
               "refusal": "invalid"
             }
           }
@@ -2058,36 +1543,22 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "create_or_update_file"
             }
@@ -2101,44 +1572,27 @@
           "id": "e2",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "starts_with",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "search_code"
             },
             {
-              "path": [
-                "ticket",
-                "team"
-              ],
+              "path": ["ticket", "team"],
               "op": "eq",
               "value": "a"
             }
@@ -2160,9 +1614,7 @@
         "refused": [
           {
             "entry": "e2",
-            "location": [
-              2
-            ],
+            "location": [2],
             "refusal": "unknown_op"
           }
         ],
@@ -2172,9 +1624,7 @@
           "why": {
             "refused": {
               "entry": "e2",
-              "location": [
-                2
-              ],
+              "location": [2],
               "refusal": "unknown_op"
             }
           }
@@ -2189,37 +1639,22 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "host",
-                "name"
-              ],
+              "path": ["request", "host", "name"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "create_or_update_file"
             }
@@ -2233,36 +1668,22 @@
           "id": "e2",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "search_code"
             }
@@ -2276,26 +1697,17 @@
           "id": "e3",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "hooks.slack.com"
             },
             {
-              "path": [
-                "request",
-                "method"
-              ],
+              "path": ["request", "method"],
               "op": "eq",
               "value": "POST"
             },
             {
-              "path": [
-                "request",
-                "path"
-              ],
+              "path": ["request", "path"],
               "op": "matches",
               "value": "/services/*"
             }
@@ -2317,9 +1729,7 @@
         "refused": [
           {
             "entry": "e1",
-            "location": [
-              0
-            ],
+            "location": [0],
             "refusal": "invalid"
           }
         ],
@@ -2329,9 +1739,7 @@
           "why": {
             "refused": {
               "entry": "e1",
-              "location": [
-                0
-              ],
+              "location": [0],
               "refusal": "invalid"
             }
           }
@@ -2347,36 +1755,22 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "starts_with",
               "value": "create_or_update_file"
             }
@@ -2390,36 +1784,22 @@
           "id": "e2",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "search_code"
             }
@@ -2433,26 +1813,17 @@
           "id": "e3",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "hooks.slack.com"
             },
             {
-              "path": [
-                "request",
-                "method"
-              ],
+              "path": ["request", "method"],
               "op": "eq",
               "value": "POST"
             },
             {
-              "path": [
-                "request",
-                "path"
-              ],
+              "path": ["request", "path"],
               "op": "matches",
               "value": "/services/*"
             }
@@ -2474,9 +1845,7 @@
         "refused": [
           {
             "entry": "e1",
-            "location": [
-              3
-            ],
+            "location": [3],
             "refusal": "unknown_op"
           }
         ],
@@ -2497,20 +1866,12 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "create_or_update_file"
             }
@@ -2586,36 +1947,22 @@
             "id": "e1",
             "match": [
               {
-                "path": [
-                  "request",
-                  "host"
-                ],
+                "path": ["request", "host"],
                 "op": "eq",
                 "value": "api.github.com"
               },
               {
-                "path": [
-                  "request",
-                  "redacted_path"
-                ],
+                "path": ["request", "redacted_path"],
                 "op": "eq",
                 "value": "/mcp"
               },
               {
-                "path": [
-                  "request",
-                  "mcp",
-                  "method"
-                ],
+                "path": ["request", "mcp", "method"],
                 "op": "eq",
                 "value": "tools/call"
               },
               {
-                "path": [
-                  "request",
-                  "mcp",
-                  "tool"
-                ],
+                "path": ["request", "mcp", "tool"],
                 "op": "eq",
                 "value": "create_or_update_file"
               }
@@ -2632,10 +1979,7 @@
             "context_keys": [
               {
                 "name": "host",
-                "path": [
-                  "request",
-                  "host"
-                ]
+                "path": ["request", "host"]
               }
             ],
             "measures": []
@@ -2666,36 +2010,22 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "create_or_update_file"
             }
@@ -2709,18 +2039,12 @@
           "id": "e2",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             }
@@ -2764,36 +2088,22 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "create_or_update_file"
             }
@@ -2807,36 +2117,22 @@
           "id": "e2",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "search_code"
             }
@@ -2874,47 +2170,27 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "body",
-                "params",
-                "arguments",
-                "repo"
-              ],
+              "path": ["request", "body", "params", "arguments", "repo"],
               "op": "eq",
               "value": "docs"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "create_or_update_file"
             }
@@ -2928,36 +2204,22 @@
           "id": "e2",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "search_code"
             }
@@ -2991,46 +2253,27 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "create_or_update_file"
             },
             {
-              "path": [
-                "request",
-                "body",
-                "params",
-                "name"
-              ],
+              "path": ["request", "body", "params", "name"],
               "op": "eq",
               "value": "create_or_update_file"
             }
@@ -3044,36 +2287,22 @@
           "id": "e2",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "search_code"
             }
@@ -3115,47 +2344,27 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "create_or_update_file"
             },
             {
-              "path": [
-                "request",
-                "body",
-                "params",
-                "arguments",
-                "repo"
-              ],
+              "path": ["request", "body", "params", "arguments", "repo"],
               "op": "eq",
               "value": "docs"
             }
@@ -3169,18 +2378,12 @@
           "id": "e2",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             }

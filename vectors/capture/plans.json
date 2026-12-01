@@ -22,10 +22,7 @@
           "id": "entry",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "existing"
             }
           ],
@@ -41,10 +38,7 @@
           "context_keys": [
             {
               "name": "host",
-              "path": [
-                "request",
-                "host"
-              ]
+              "path": ["request", "host"]
             }
           ],
           "measures": []
@@ -73,36 +67,22 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "create_or_update_file"
             }
@@ -116,36 +96,22 @@
           "id": "e2",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "search_code"
             }
@@ -159,26 +125,17 @@
           "id": "e3",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "hooks.slack.com"
             },
             {
-              "path": [
-                "request",
-                "method"
-              ],
+              "path": ["request", "method"],
               "op": "eq",
               "value": "POST"
             },
             {
-              "path": [
-                "request",
-                "path"
-              ],
+              "path": ["request", "path"],
               "op": "matches",
               "value": "/services/*"
             }
@@ -195,10 +152,7 @@
           "context_keys": [
             {
               "name": "host",
-              "path": [
-                "request",
-                "host"
-              ]
+              "path": ["request", "host"]
             }
           ],
           "measures": []
@@ -227,36 +181,22 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "create_or_update_file"
             }
@@ -265,13 +205,7 @@
             "context_keys": [
               {
                 "name": "destination",
-                "path": [
-                  "request",
-                  "body",
-                  "params",
-                  "arguments",
-                  "repo"
-                ],
+                "path": ["request", "body", "params", "arguments", "repo"],
                 "field_type": "repository"
               }
             ],
@@ -280,36 +214,19 @@
                 "name": "call_count",
                 "type": "sum",
                 "function": "is_set",
-                "paths": [
-                  [
-                    "request"
-                  ]
-                ]
+                "paths": [["request"]]
               },
               {
                 "name": "request_bytes",
                 "type": "sum",
                 "function": "size",
-                "paths": [
-                  [
-                    "request",
-                    "body"
-                  ]
-                ]
+                "paths": [["request", "body"]]
               },
               {
                 "name": "argument_bytes",
                 "type": "sum",
                 "function": "size",
-                "paths": [
-                  [
-                    "request",
-                    "body",
-                    "params",
-                    "arguments",
-                    "content"
-                  ]
-                ]
+                "paths": [["request", "body", "params", "arguments", "content"]]
               }
             ]
           }
@@ -321,33 +238,19 @@
           "context_keys": [
             {
               "name": "host",
-              "path": [
-                "request",
-                "host"
-              ]
+              "path": ["request", "host"]
             },
             {
               "name": "segment",
-              "path": [
-                "request",
-                "redacted_path",
-                0
-              ]
+              "path": ["request", "redacted_path", 0]
             },
             {
               "name": "method",
-              "path": [
-                "request",
-                "method"
-              ]
+              "path": ["request", "method"]
             },
             {
               "name": "operation",
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ]
+              "path": ["request", "mcp", "tool"]
             }
           ],
           "measures": [
@@ -355,22 +258,13 @@
               "name": "call_count",
               "type": "sum",
               "function": "is_set",
-              "paths": [
-                [
-                  "request"
-                ]
-              ]
+              "paths": [["request"]]
             },
             {
               "name": "request_bytes",
               "type": "sum",
               "function": "size",
-              "paths": [
-                [
-                  "request",
-                  "body"
-                ]
-              ]
+              "paths": [["request", "body"]]
             }
           ]
         }
@@ -398,36 +292,22 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "create_or_update_file"
             }
@@ -436,13 +316,7 @@
             "context_keys": [
               {
                 "name": "destination",
-                "path": [
-                  "request",
-                  "body",
-                  "params",
-                  "arguments",
-                  "repo"
-                ],
+                "path": ["request", "body", "params", "arguments", "repo"],
                 "field_type": "repository"
               }
             ],
@@ -451,36 +325,19 @@
                 "name": "call_count",
                 "type": "sum",
                 "function": "is_set",
-                "paths": [
-                  [
-                    "request"
-                  ]
-                ]
+                "paths": [["request"]]
               },
               {
                 "name": "request_bytes",
                 "type": "sum",
                 "function": "size",
-                "paths": [
-                  [
-                    "request",
-                    "body"
-                  ]
-                ]
+                "paths": [["request", "body"]]
               },
               {
                 "name": "argument_bytes",
                 "type": "sum",
                 "function": "size",
-                "paths": [
-                  [
-                    "request",
-                    "body",
-                    "params",
-                    "arguments",
-                    "content"
-                  ]
-                ]
+                "paths": [["request", "body", "params", "arguments", "content"]]
               }
             ]
           }
@@ -492,33 +349,19 @@
           "context_keys": [
             {
               "name": "host",
-              "path": [
-                "request",
-                "host"
-              ]
+              "path": ["request", "host"]
             },
             {
               "name": "segment",
-              "path": [
-                "request",
-                "redacted_path",
-                0
-              ]
+              "path": ["request", "redacted_path", 0]
             },
             {
               "name": "method",
-              "path": [
-                "request",
-                "method"
-              ]
+              "path": ["request", "method"]
             },
             {
               "name": "operation",
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ]
+              "path": ["request", "mcp", "tool"]
             }
           ],
           "measures": [
@@ -526,22 +369,13 @@
               "name": "call_count",
               "type": "sum",
               "function": "is_set",
-              "paths": [
-                [
-                  "request"
-                ]
-              ]
+              "paths": [["request"]]
             },
             {
               "name": "request_bytes",
               "type": "sum",
               "function": "size",
-              "paths": [
-                [
-                  "request",
-                  "body"
-                ]
-              ]
+              "paths": [["request", "body"]]
             }
           ]
         }
@@ -569,36 +403,22 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "create_or_update_file"
             }
@@ -607,13 +427,7 @@
             "context_keys": [
               {
                 "name": "destination",
-                "path": [
-                  "request",
-                  "body",
-                  "params",
-                  "arguments",
-                  "repo"
-                ],
+                "path": ["request", "body", "params", "arguments", "repo"],
                 "field_type": "repository"
               }
             ],
@@ -622,36 +436,19 @@
                 "name": "call_count",
                 "type": "sum",
                 "function": "is_set",
-                "paths": [
-                  [
-                    "request"
-                  ]
-                ]
+                "paths": [["request"]]
               },
               {
                 "name": "request_bytes",
                 "type": "sum",
                 "function": "size",
-                "paths": [
-                  [
-                    "request",
-                    "body"
-                  ]
-                ]
+                "paths": [["request", "body"]]
               },
               {
                 "name": "argument_bytes",
                 "type": "sum",
                 "function": "size",
-                "paths": [
-                  [
-                    "request",
-                    "body",
-                    "params",
-                    "arguments",
-                    "content"
-                  ]
-                ]
+                "paths": [["request", "body", "params", "arguments", "content"]]
               }
             ]
           }
@@ -663,33 +460,19 @@
           "context_keys": [
             {
               "name": "host",
-              "path": [
-                "request",
-                "host"
-              ]
+              "path": ["request", "host"]
             },
             {
               "name": "segment",
-              "path": [
-                "request",
-                "redacted_path",
-                0
-              ]
+              "path": ["request", "redacted_path", 0]
             },
             {
               "name": "method",
-              "path": [
-                "request",
-                "method"
-              ]
+              "path": ["request", "method"]
             },
             {
               "name": "operation",
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ]
+              "path": ["request", "mcp", "tool"]
             }
           ],
           "measures": [
@@ -697,22 +480,13 @@
               "name": "call_count",
               "type": "sum",
               "function": "is_set",
-              "paths": [
-                [
-                  "request"
-                ]
-              ]
+              "paths": [["request"]]
             },
             {
               "name": "request_bytes",
               "type": "sum",
               "function": "size",
-              "paths": [
-                [
-                  "request",
-                  "body"
-                ]
-              ]
+              "paths": [["request", "body"]]
             }
           ]
         }
@@ -740,36 +514,22 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "create_or_update_file"
             }
@@ -778,13 +538,7 @@
             "context_keys": [
               {
                 "name": "destination",
-                "path": [
-                  "request",
-                  "body",
-                  "params",
-                  "arguments",
-                  "repo"
-                ],
+                "path": ["request", "body", "params", "arguments", "repo"],
                 "field_type": "repository"
               }
             ],
@@ -793,36 +547,19 @@
                 "name": "call_count",
                 "type": "sum",
                 "function": "is_set",
-                "paths": [
-                  [
-                    "request"
-                  ]
-                ]
+                "paths": [["request"]]
               },
               {
                 "name": "request_bytes",
                 "type": "sum",
                 "function": "size",
-                "paths": [
-                  [
-                    "request",
-                    "body"
-                  ]
-                ]
+                "paths": [["request", "body"]]
               },
               {
                 "name": "argument_bytes",
                 "type": "sum",
                 "function": "size",
-                "paths": [
-                  [
-                    "request",
-                    "body",
-                    "params",
-                    "arguments",
-                    "content"
-                  ]
-                ]
+                "paths": [["request", "body", "params", "arguments", "content"]]
               }
             ]
           }
@@ -834,33 +571,19 @@
           "context_keys": [
             {
               "name": "host",
-              "path": [
-                "request",
-                "host"
-              ]
+              "path": ["request", "host"]
             },
             {
               "name": "segment",
-              "path": [
-                "request",
-                "redacted_path",
-                0
-              ]
+              "path": ["request", "redacted_path", 0]
             },
             {
               "name": "method",
-              "path": [
-                "request",
-                "method"
-              ]
+              "path": ["request", "method"]
             },
             {
               "name": "operation",
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ]
+              "path": ["request", "mcp", "tool"]
             }
           ],
           "measures": [
@@ -868,22 +591,13 @@
               "name": "call_count",
               "type": "sum",
               "function": "is_set",
-              "paths": [
-                [
-                  "request"
-                ]
-              ]
+              "paths": [["request"]]
             },
             {
               "name": "request_bytes",
               "type": "sum",
               "function": "size",
-              "paths": [
-                [
-                  "request",
-                  "body"
-                ]
-              ]
+              "paths": [["request", "body"]]
             }
           ]
         }
