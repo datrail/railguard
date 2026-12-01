@@ -91,11 +91,13 @@ alone. Elsewhere, keep it reachable from Apigee only.
   entry without a port sends it to whatever port the agent names on that host. A ticket reaching a host the config
   didn't name is a report.
 - **Capture.** A call record carries counts and the values the plan names, read from a call's host, method, path, query
-  and body (up to `RAIL_MAX_BODY_MB`), within bounds on their length and shape (a value past them, a non-standard method
-  or a host past DNS's longest name written as a loss, `{"lost": <reason>}`), and hashed where the plan says `sha256`, a
-  loss written as it is. A value leaving that the plan didn't name, or any other value unhashed where it said to hash,
-  is a report. The bodies kept share 256 MiB and at most 4096 calls wait, so an agent can't grow the proxy's memory
-  through capture without bound.
+  and body (up to `RAIL_MAX_BODY_MB`), within bounds on their length and shape, and hashed where the plan says `sha256`.
+  A value not kept is written as a loss, `{"lost": <reason>}`, never hashed: `replaced` past those bounds, `redacted`
+  for a path segment RailMon's rule replaces, `unparseable` for a host that doesn't parse or is past DNS's longest name,
+  `other` for a non-standard method, `ambiguous` for one readers may read differently, `not_text` for a list or an
+  object, `body_unread` where the body wasn't read, `budget` where the step budget ran out first. A value leaving that
+  the plan didn't name, or any other value unhashed where it said to hash, is a report. The bodies kept share 256 MiB
+  and at most 4096 calls wait, so an agent can't grow the proxy's memory through capture without bound.
 - **The socket, or the port.** Whatever can connect to it can ask what rail-envoy would attach to a request, ticket
   included. The socket is made `0660`, for rail-envoy's own user and group; Envoy reaches it by sharing the group: don't
   put the agent in it. A port (`RAIL_CALLOUT_PORT`) is bound on every interface, so anything that reaches it can read
