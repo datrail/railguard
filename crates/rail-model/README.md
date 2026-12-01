@@ -46,7 +46,7 @@ By module:
 - **`request`:**
   - **`ObservedRequest`**, an agent's request as a host received it, before any rewrite: its request line as sent, the
     header lines its host passes (capture's carry none), its body as a `BodyRead` and its length, and the `ByteBudget`
-    what's read from it is charged to;
+    charged for what's read from it;
   - each read once, when first read: its request line as below, its **`Headers`** as conditions read them (names
     lowercased, values split on commas, its authority as `host` where no `host` line was sent; charged to the budget
     whatever the body's state, refused past it) and the endpoint it names, from its path read as capture reads it (a `#`

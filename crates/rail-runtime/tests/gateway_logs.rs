@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use rail_model::body::ByteBudget;
 use rail_runtime::{Answer, BodyEnding, Gateway, GatewaySettings, new_memory_budget};
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::bundles::{self, Script};
 use crate::calls::{Call, call, handle, judged_post, scanned_call};
@@ -38,6 +38,26 @@ fn holding_nothing_within(
             max_body_bytes,
             ..GatewaySettings::default()
         },
+    )
+}
+
+// A gateway holding `bundle` once its fetch is answered.
+fn holding(
+    clock: &TestClock,
+    bundle: Value,
+    budget: Arc<ByteBudget>,
+    settings: GatewaySettings,
+) -> Gateway {
+    Gateway::new(
+        Arc::new(bundles::start(
+            &Script::new(clock, move |_| bundles::ok(&bundle)),
+            bundles::MINUTE,
+        )),
+        Arc::new(keys::start(clock, &Script::new(clock, |_| keys::ok(&[])))),
+        Arc::new(Sink::accepting().start()),
+        clock.wall(),
+        budget,
+        settings,
     )
 }
 
@@ -96,14 +116,9 @@ async fn a_judged_calls_outcome_is_logged() {
         let _logging = logs.capture();
         let clock = TestClock::new();
         let bundle = bundles::denying_unticketed(json!({"enforcement": {"mode": mode}}));
-        let gateway = Gateway::new(
-            Arc::new(bundles::start(
-                &Script::new(&clock, move |_| bundles::ok(&bundle)),
-                bundles::MINUTE,
-            )),
-            Arc::new(keys::start(&clock, &Script::new(&clock, |_| keys::ok(&[])))),
-            Arc::new(Sink::accepting().start()),
-            clock.wall(),
+        let gateway = holding(
+            &clock,
+            bundle,
             new_memory_budget(),
             GatewaySettings::default(),
         );
@@ -120,6 +135,57 @@ async fn a_judged_calls_outcome_is_logged() {
     }
 }
 
+// Which part passed the budget, so an operator knows whether the body or the headers did.
+#[tokio::test(start_paused = true)]
+async fn a_call_past_the_memory_budget_says_what_passed_it() {
+    let reading_a_header = json!({"policies": [{
+        "id": bundles::ONE,
+        "name": "P",
+        "priority": 1,
+        "condition": {"path": "request.headers.x-a", "op": "existing"},
+        "action": "block",
+        "enabled": true,
+    }]});
+    for (with, budget, sent, said) in [
+        // Adopted past the budget, the body is kept outside it, so its tree can't be read.
+        (
+            json!({}),
+            1 << 10,
+            Call {
+                body: "0".repeat(2 << 10),
+                ..call("POST", None)
+            },
+            "its body's tree is past the memory budget",
+        ),
+        (
+            reading_a_header,
+            64 << 10,
+            Call {
+                headers: vec![("x-a".into(), "a".repeat(128 << 10))],
+                ..call("POST", None)
+            },
+            "its headers are past the memory budget",
+        ),
+    ] {
+        let logs = Logs::default();
+        let _logging = logs.capture();
+        let clock = TestClock::new();
+        let bundle = bundles::denying_unticketed(with);
+        let gateway = holding(
+            &clock,
+            bundle,
+            ByteBudget::new(budget),
+            GatewaySettings::default(),
+        );
+        until(&clock, 0).await;
+
+        assert_eq!(handle(&gateway, sent).await.0, Answer::CannotApply);
+
+        let logs = logs.text();
+        assert_eq!(lines_with(&logs, said).len(), 1, "{said}: {logs}");
+    }
+}
+
 // On real time: a worker holds back paused time, so a deadline can't pass while it runs. Judged,
 // the calls would be forwarded too, so only the log shows they went unjudged.
 #[tokio::test]
@@ -128,14 +194,9 @@ async fn a_call_with_no_verdict_by_its_deadline_is_forwarded_at_observe() {
     let _logging = logs.capture();
     let clock = TestClock::new();
     let bundle = scanning("observe");
-    let gateway = Gateway::new(
-        Arc::new(bundles::start(
-            &Script::new(&clock, move |_| bundles::ok(&bundle)),
-            bundles::MINUTE,
-        )),
-        Arc::new(keys::start(&clock, &Script::new(&clock, |_| keys::ok(&[])))),
-        Arc::new(Sink::accepting().start()),
-        clock.wall(),
+    let gateway = holding(
+        &clock,
+        bundle,
         new_memory_budget(),
         scanning_settings(Duration::from_millis(100)),
     );

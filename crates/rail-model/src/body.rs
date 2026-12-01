@@ -227,11 +227,7 @@ impl BodyBuffer {
     // Its charge, a body kept outside the budget charged whole first: `None` if that passes it.
     fn charge_whole(&mut self) -> Option<&mut Charge> {
         if self.charge.is_none() {
-            let mut charge = Charge::new(&self.budget);
-            if !charge.grow(self.bytes.capacity()) {
-                return None;
-            }
-            self.charge = Some(charge);
+            self.charge = Some(Charge::taking(&self.budget, self.bytes.capacity())?);
         }
         self.charge.as_mut()
     }
@@ -269,7 +265,9 @@ impl RequestBody {
     /// The body read as JSON: its top value, past one UTF-8 BOM.
     pub fn json(&self) -> Result<Node<'_>, Unparsed> {
         let tree = self.tree.get_or_init(|| {
-            let mut charge = self.new_charge().ok_or(Unparsed::PastBudget)?;
+            // A body kept outside the budget has no charge to grow its tree's from.
+            let held = self.charge.as_ref().ok_or(Unparsed::PastBudget)?;
+            let mut charge = Charge::new(&held.budget);
             let tree = json::parse(self.content(), &mut |bytes| charge.grow(bytes))?;
             Ok((tree, charge))
         });
@@ -282,12 +280,6 @@ impl RequestBody {
     pub fn mcp(&self) -> &McpReading {
         self.mcp
             .get_or_init(|| McpReading::of(self.content(), self.json()))
-    }
-
-    fn new_charge(&self) -> Option<Charge> {
-        self.charge
-            .as_ref()
-            .map(|charge| Charge::new(&charge.budget))
     }
 
     // What the readings parse: the bytes as sent, until `Content-Encoding` is decoded.

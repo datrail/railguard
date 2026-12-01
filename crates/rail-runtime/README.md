@@ -29,8 +29,8 @@ behave the same. See the [main README](../../README.md) for the system around it
 - **The request:** a **`RequestGatherer`** reads a request once from its header lines and its body: whole within its cap
   and its budget (or adopted past the budget by the gateway's), else unread, as not sent, cut short (of its declared
   length, or where its host may have cut it), or past either.
-  - Within the process's memory budget, one per process (`new_memory_budget`, 256 MiB), which the host makes and hands
-    to its role: the body, its tree and the headers conditions read each charged to it.
+  - Within one memory budget per process (`new_memory_budget`, 256 MiB), made by the host and handed to its role: the
+    body, its tree and the headers conditions read each charged to it.
   - The one `Capture` uses keeps no header line.
   - The gateway's, from `Gateway::gather` and judged by `Gateway::handle`, keeps them and reads the declared length
     unless its host turns off `checks_declared_length`; a first body adopted past the budget is kept outside it, to send

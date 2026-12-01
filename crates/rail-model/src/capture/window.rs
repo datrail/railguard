@@ -92,14 +92,14 @@ struct Written {
 
 impl Written {
     // The catch-all's calls are of any kind, so a path finding nothing there is no sign of a loss;
-    // the step budget spent on one still is.
+    // one a budget refused (the step budget, or the headers past the memory budget) still is.
     fn as_catch_alls(&mut self) {
         self.keys_lost.found_nothing = false;
         self.measures_lost.found_nothing = false;
     }
 }
 
-// What a call's keys, or its measures, lost; both kinds of unresolved path count as one.
+// What a call's keys, or its measures, lost.
 #[derive(Default)]
 struct Lost {
     // Absent, not text, or in a body unread.
@@ -432,7 +432,7 @@ fn write(spec: &Record, record: &RecordReading) -> (Vec<KeyValue>, Written) {
     (values, written)
 }
 
-// What a measure's paths add, a path that found nothing a loss.
+// What a measure's paths add, a path unresolved a loss.
 fn add_up<T>(paths: &[PathReading<T>], number: impl Fn(&T) -> u64, lost: &mut Lost) -> u64 {
     paths
         .iter()

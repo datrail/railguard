@@ -51,13 +51,7 @@ impl RequestGatherer {
         N: AsRef<[u8]>,
         V: AsRef<[u8]> + Into<Vec<u8>>,
     {
-        Self::read(
-            lines,
-            false,
-            BodyBuffer::new(cap_bytes, budget),
-            cap_bytes,
-            budget,
-        )
+        Self::read(lines, false, cap_bytes, budget)
     }
 
     /// As `start`, for the gateway: keeping every header line but the pseudo-headers, and a first
@@ -71,14 +65,12 @@ impl RequestGatherer {
         N: AsRef<[u8]>,
         V: AsRef<[u8]> + Into<Vec<u8>>,
     {
-        let body = BodyBuffer::keeping_past_budget(cap_bytes, budget);
-        Self::read(lines, true, body, cap_bytes, budget)
+        Self::read(lines, true, cap_bytes, budget)
     }
 
     fn read<N, V>(
         lines: impl IntoIterator<Item = (N, V)>,
         keep: bool,
-        body: BodyBuffer,
         cap_bytes: usize,
         budget: &Arc<ByteBudget>,
     ) -> Self
@@ -111,6 +103,11 @@ impl RequestGatherer {
                 *part = value.into();
             }
         }
+        let body = if keep {
+            BodyBuffer::keeping_past_budget(cap_bytes, budget)
+        } else {
+            BodyBuffer::new(cap_bytes, budget)
+        };
         Self {
             authority,
             method,
