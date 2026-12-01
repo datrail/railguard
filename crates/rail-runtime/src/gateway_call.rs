@@ -28,11 +28,6 @@ const MAX_WAIT: Duration = Duration::from_secs(2);
 // The deadline a setting past any `Instant` stands for.
 const MAX_DEADLINE: Duration = Duration::from_secs(86_400);
 
-/// The gateway's default for `RAIL_MAX_BODY_MB`.
-pub const GATEWAY_MAX_BODY_MB: usize = 15;
-
-const MB: usize = 1024 * 1024;
-
 /// How the gateway handles each call.
 #[derive(Clone, Copy, Debug)]
 pub struct GatewaySettings {
@@ -58,7 +53,8 @@ impl Default for GatewaySettings {
             deadline: Duration::from_secs(5),
             max_concurrent_judgements: available_parallelism().unwrap_or(NonZeroUsize::MIN),
             no_bundle_fallback: Fallback::Pass,
-            max_body_bytes: GATEWAY_MAX_BODY_MB * MB,
+            // The hosts set theirs from `RAIL_MAX_BODY_MB`, whose default this is.
+            max_body_bytes: 15 * 1024 * 1024,
             checks_declared_length: true,
             unit: UnitSettings::default(),
         }

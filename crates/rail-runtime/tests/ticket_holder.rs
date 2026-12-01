@@ -39,7 +39,6 @@ async fn a_failed_fetch_keeps_a_ticket_still_valid_until_it_lapses_and_expired_a
     assert_eq!(token(&holder), Ok("a".to_owned()));
     until(&clock, 100).await;
     assert_eq!(token(&holder), Err(Unavailable::Expired));
-    assert_eq!(holder.readiness(), (false, "expired"));
     // A fetch after the lapse fails: the lapsed ticket is kept, so it still reads as expired.
     until(&clock, 110).await;
 

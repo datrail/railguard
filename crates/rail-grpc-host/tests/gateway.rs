@@ -12,16 +12,13 @@ fn read(pairs: &[(&str, &str)]) -> Result<GatewayConfig, Vec<String>> {
 }
 
 #[test]
-fn rail_center_is_read_with_the_gateways_slug_unless_disabled() {
-    let url = ("RAIL_CENTER_URL", "https://rail-center.example");
+fn rail_center_is_read_with_the_gateways_bundle_settings() {
+    let pairs = [
+        ("RAIL_CENTER_URL", "https://rail-center.example"),
+        ("RAIL_GATEWAY_SLUG", "gw-1"),
+    ];
 
-    assert!(
-        read(&[("RAIL_DISABLED", "true")])
-            .unwrap()
-            .rail_center
-            .is_none()
-    );
-    let enabled = read(&[url, ("RAIL_GATEWAY_SLUG", "gw-1")]).unwrap();
-    assert_eq!(enabled.rail_center.unwrap().1.gateway_slug, "gw-1");
-    assert!(read(&[url]).is_err());
+    let config = read(&pairs).unwrap();
+
+    assert_eq!(config.rail_center.unwrap().1.gateway_slug, "gw-1");
 }

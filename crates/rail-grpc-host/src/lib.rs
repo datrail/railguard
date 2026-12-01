@@ -32,8 +32,7 @@ use tonic_health::pb::health_server::HealthServer;
 pub use crate::command::Role;
 use crate::command::{Command, parse_command};
 pub use crate::gateway::{GatewayConfig, serve_gateway};
-use crate::health::DISABLED;
-pub use crate::health::{READY, Readiness, RoleCheck, Statuses};
+pub use crate::health::{READY, RoleCheck, Statuses};
 pub use crate::listener::Listener;
 use crate::listener::{Bound, bind};
 pub use crate::server::{
@@ -80,24 +79,22 @@ pub async fn run(
     }
 }
 
-/// How a host serves its role: the role, the line it logs once listening, and its own services,
-/// live while it serves.
+/// How a host serves: the line it logs once listening, and its own services, live while it serves.
 #[derive(Clone, Copy)]
 pub struct Serving {
-    pub role: Role,
     pub line: &'static str,
     pub names: &'static [&'static str],
 }
 
-/// Serves `serving`'s role on `server`'s listener once `startup` is logged: the role started by
-/// `start` on its Rail Center settings, `None` with Rail Center disabled, ready as `read` says,
-/// and `add` adding the host's services on it. Serves until SIGTERM or Ctrl-C, then reports
-/// NOT_SERVING, drains for at most 5 s and stops the role off the async workers. Exits 0 once
-/// stopped, 1 if the server failed; on a failure to start, logged, `Err` with the exit code.
+/// Serves `role` on `server`'s listener once `startup` is logged and the listener bound: the role
+/// started by `start` on its Rail Center settings, `None` with Rail Center disabled, ready as
+/// `read` says, and `add` adding the host's services on it. Serves until SIGTERM or Ctrl-C, then
+/// reports NOT_SERVING, drains for at most 5 s and stops the role off the async workers. Exits 0
+/// once stopped, 1 if the server failed; on a failure to start, logged, `Err` with the exit code.
 pub async fn serve_role<S, T>(
     server: &Server,
     startup: &Startup,
-    serving: Serving,
+    (role, serving): (Role, Serving),
     rail_center: Option<S>,
     start: impl FnOnce(S) -> Result<(T, RoleStop), String>,
     read: impl Fn(&T) -> (bool, &'static str) + Send + Sync + 'static,
@@ -106,36 +103,6 @@ pub async fn serve_role<S, T>(
 where
     T: Clone + Send + Sync + 'static,
 {
-    let (terminate, bound) = prepare(server, startup).await?;
-    let started = rail_center.map(start).transpose().map_err(|error| {
-        tracing::error!(error = %error, "can't start fetching from Rail Center");
-        ExitCode::FAILURE
-    })?;
-    let (held, stop) = started.unzip();
-    // Liveness never reads the role, so nothing restarts us for it; readiness does.
-    let check: RoleCheck = match held.clone() {
-        None => Arc::new(|| DISABLED),
-        Some(held) => Arc::new(move || read(&held)),
-    };
-    let (statuses, readiness) = Statuses::start(serving.names, (serving.role, check)).await;
-    tracing::info!(listener = %server.listener, "{}", serving.line);
-    let router = tonic::transport::Server::builder().add_service(HealthServer::new(readiness));
-    let router = add(router, held);
-    Ok(match bound {
-        Bound::Unix(listener) => {
-            let incoming = UnixListenerStream::new(listener);
-            serve_until_stopped(router, incoming, statuses, terminate, stop).await
-        }
-        Bound::Tcp(listener) => {
-            let incoming = TcpListenerStream::new(listener);
-            serve_until_stopped(router, incoming, statuses, terminate, stop).await
-        }
-    })
-}
-
-// Sets `server`'s log level, logs `startup`, handles SIGTERM and binds `server`'s listener,
-// before anything starts; on a failure, logged, the exit code.
-async fn prepare(server: &Server, startup: &Startup) -> Result<(Signal, Bound), ExitCode> {
     rail_runtime::logging::set_level(server.log_level);
     rail_runtime::logging::log_settings(startup);
     // SIGTERM is how a container is stopped; as PID 1 nothing handles it unless we do.
@@ -148,7 +115,32 @@ async fn prepare(server: &Server, startup: &Startup) -> Result<(Signal, Bound), 
         // Where it listens is configuration, so it fails as a refused configuration does.
         ExitCode::from(rail_runtime::EXIT_CODE)
     })?;
-    Ok((terminate, bound))
+    let started = rail_center.map(start).transpose().map_err(|error| {
+        tracing::error!(error = %error, "can't start fetching from Rail Center");
+        ExitCode::FAILURE
+    })?;
+    let (held, stop) = started.unzip();
+    // Liveness never reads the role, so nothing restarts us for it; readiness does.
+    let check: RoleCheck = match held.clone() {
+        // With Rail Center disabled, a role has nothing to wait for.
+        None => Arc::new(|| (true, "disabled")),
+        Some(held) => Arc::new(move || read(&held)),
+    };
+    let statuses = Statuses::start(serving.names, role, check).await;
+    tracing::info!(listener = %server.listener, "{}", serving.line);
+    let router =
+        tonic::transport::Server::builder().add_service(HealthServer::new(statuses.clone()));
+    let router = add(router, held);
+    Ok(match bound {
+        Bound::Unix(listener) => {
+            let incoming = UnixListenerStream::new(listener);
+            serve_until_stopped(router, incoming, statuses, terminate, stop).await
+        }
+        Bound::Tcp(listener) => {
+            let incoming = TcpListenerStream::new(listener);
+            serve_until_stopped(router, incoming, statuses, terminate, stop).await
+        }
+    })
 }
 
 async fn serve_until_stopped<I, IO, IE>(

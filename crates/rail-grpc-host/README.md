@@ -10,7 +10,7 @@ around it.
   the binary carries, a role having no default; then serves the role, the host reading its own settings, or probes the
   listener the host reads, over loopback for a port, exiting 0 only on SERVING and printing each role's state the server
   gives after the status;
-- **`Statuses`** and **`Readiness`**, the health service:
+- **`Statuses`**, the health service:
   - `""` and the services a host names are liveness;
   - `rail.Ready` is readiness, SERVING while the process's one role's `RoleCheck` says it's ready, read on each check,
     with the role's state in the answer's metadata (`rail-ready-<role>`);
@@ -22,11 +22,11 @@ around it.
   format and level, the listener as the host reads it (`read_callout_port` for a port), the largest gRPC message and the
   largest body, which must be below the message (`BodyBound::Message`) or is described with a lower limit of the host's
   own (`BodyBound::Host`);
-- **`serve_role`** serves a host's role: it sets the log level, logs the settings, handles SIGTERM and binds the
-  listener (one it can't bind exits as a refused configuration does); starts the role's Rail Center side, unless Rail
-  Center is disabled, the role then always ready, and exits if it can't; logs that it's serving; then serves until
-  SIGTERM or Ctrl-C, reports NOT_SERVING and lets the server finish what it's serving, for at most 5 s, before cutting
-  the connections still open, and stops the role;
+- **`serve_role`** serves a host's role as its `Serving` says (the line it logs, its own services): it sets the log
+  level, logs the settings, handles SIGTERM and binds the listener (one it can't bind exits as a refused configuration
+  does); starts the role's Rail Center side, unless Rail Center is disabled, the role then always ready, and exits if it
+  can't; logs that it's serving; then serves until SIGTERM or Ctrl-C, reports NOT_SERVING and lets the server finish
+  what it's serving, for at most 5 s, before cutting the connections still open, and stops the role;
 - **`GatewayConfig`** and **`serve_gateway`**, the gateway role as both hosts read and serve it, each adding its own
   callouts;
 - **`ask_health`** asks the server's own `grpc.health.v1` on a `Listener`, as the probe does, its answer returned.
@@ -41,6 +41,7 @@ around it.
 
 The shared settings (`tests/server.rs`), the gateway's configuration (`tests/gateway.rs`), the probe's answers and the
 health service are tested here; the proxy's states in `rail-runtime`'s ticket holder, the gateway's in the hosts. The
-command line, the listener, the drain and the SIGTERM wait are tested through `rail-envoy`'s binary (`tests/startup.rs`,
-`tests/shutdown.rs`), the port listener also through `rail-apigee`'s (`tests/serve.rs`), so give cargo-mutants
+command line and the socket listener are tested through `rail-envoy`'s binary (`tests/startup.rs`), the drain and the
+SIGTERM wait through both binaries' (`rail-envoy`'s `tests/shutdown.rs`, `rail-apigee`'s `tests/serve.rs`), the port
+listener also through `rail-apigee`'s, so give cargo-mutants
 `--test-package rail-grpc-host --test-package rail-envoy --test-package rail-apigee`.

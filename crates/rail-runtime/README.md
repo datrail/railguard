@@ -7,7 +7,8 @@ behave the same. See the [main README](../../README.md) for the system around it
 ## Entry points
 
 - **Settings:** `Settings` reads typed settings from `Variables`, collecting every refusal so an operator fixes them in
-  one round; each `read_…` function reads one group. The settings themselves are in
+  one round; each `read_…` function reads one group, the settings both gRPC hosts share (the port, the largest message,
+  the body cap) read by [`rail-grpc-host`](../rail-grpc-host/README.md). The settings themselves are in
   [`CONFIGURATION.md`](../../CONFIGURATION.md).
 - **Rail Center:** `RailCenterClient`, the one client every Rail Center call goes through, on the `RailCenterThread`, a
   runtime of its own, so a burst of calls can't delay a refresh and a refresh's work can't stall a call.

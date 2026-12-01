@@ -77,5 +77,5 @@ what's left.
 
 - **Real Apigee:** [`live/`](live/README.md), by hand.
 - **Signed tickets:** no case sends one.
-- **The drain and SIGTERM:** `rail-envoy`'s tests run them, for both hosts (`rail-grpc-host`).
+- **The drain and SIGTERM:** `rail-apigee`'s own tests run them, and `rail-envoy`'s, through `rail-grpc-host`.
 - **Load:** no case measures throughput or the concurrency limit.

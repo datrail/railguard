@@ -25,7 +25,7 @@ const MB: usize = 1024 * 1024;
 /// What every host serves with.
 #[derive(Debug)]
 pub struct Server {
-    // The level of this workspace's own log lines, set by `prepare`.
+    // The level of this workspace's own log lines, set by `serve_role`.
     pub(crate) log_level: tracing::Level,
     pub listener: Listener,
     /// The largest gRPC message received, in bytes.

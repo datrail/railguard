@@ -32,7 +32,6 @@ async fn serve(_: Role, settings: Settings<'_>) -> Result<ExitCode, ExitCode> {
     // Apigee decodes a gzipped body before its callout, so its `content-length` may be the wire's.
     let checks_declared_length = false;
     let serving = Serving {
-        role: Role::Gateway,
         line: "serving the ExternalCallout service",
         names: &[],
     };

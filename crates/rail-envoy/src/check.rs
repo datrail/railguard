@@ -1,12 +1,18 @@
 //! ext_authz's request as both roles read it: its header lines, its body, and how the body ended.
 
+use envoy_types::ext_authz::v3::pb::CheckRequest;
 use envoy_types::pb::envoy::service::auth::v3::attribute_context::HttpRequest;
 use rail_runtime::BodyEnding;
 
-use crate::headers::value_of;
+use crate::process::value_of;
 
 // Set by Envoy when `allow_partial_message` cut the body at `max_request_bytes`.
 const PARTIAL_BODY: &str = "x-envoy-auth-partial-body";
+
+/// The HTTP request a check names, if it names one.
+pub(crate) fn take_http(request: tonic::Request<CheckRequest>) -> Option<HttpRequest> {
+    request.into_inner().attributes?.request?.http
+}
 
 /// ext_authz's header lines, in `headers`, or in `header_map` when Envoy is asked for raw headers;
 /// then its `:authority` (sent as `host`), `:method` and `:path` fields: the gatherer reads the

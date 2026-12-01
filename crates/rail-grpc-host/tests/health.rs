@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use rail_grpc_host::{Listener, READY, Readiness, Role, RoleCheck, Statuses, ask_health};
+use rail_grpc_host::{Listener, READY, Role, RoleCheck, Statuses, ask_health};
 use tokio::net::TcpListener;
 use tokio_stream::StreamExt;
 use tokio_stream::wrappers::TcpListenerStream;
@@ -10,16 +10,11 @@ use tonic_health::pb::health_check_response::ServingStatus;
 use tonic_health::pb::health_server::{Health, HealthServer};
 use tonic_health::pb::{HealthCheckRequest, HealthCheckResponse};
 
-async fn check(readiness: &Readiness, service: &str) -> ServingStatus {
+async fn check(statuses: &Statuses, service: &str) -> ServingStatus {
     let request = tonic::Request::new(HealthCheckRequest {
         service: service.to_owned(),
     });
-    readiness
-        .check(request)
-        .await
-        .unwrap()
-        .into_inner()
-        .status()
+    statuses.check(request).await.unwrap().into_inner().status()
 }
 
 // A role whose readiness the test sets, as "up" or "down".
@@ -35,16 +30,13 @@ fn switch(ready: bool) -> (Arc<AtomicBool>, RoleCheck) {
 
 #[tokio::test]
 async fn liveness_answers_for_the_server_and_each_service_named() {
-    let (_statuses, readiness) = Statuses::start(
-        &["a.Service"],
-        (Role::Proxy, Arc::new(|| (true, "disabled"))),
-    )
-    .await;
+    let statuses =
+        Statuses::start(&["a.Service"], Role::Proxy, Arc::new(|| (true, "disabled"))).await;
 
-    assert_eq!(check(&readiness, "").await, ServingStatus::Serving);
-    assert_eq!(check(&readiness, "a.Service").await, ServingStatus::Serving);
+    assert_eq!(check(&statuses, "").await, ServingStatus::Serving);
+    assert_eq!(check(&statuses, "a.Service").await, ServingStatus::Serving);
     assert!(
-        readiness
+        statuses
             .check(tonic::Request::new(HealthCheckRequest {
                 service: "b.Service".to_owned(),
             }))
@@ -57,17 +49,17 @@ async fn liveness_answers_for_the_server_and_each_service_named() {
 #[tokio::test]
 async fn readiness_follows_the_role_on_each_check() {
     let (switch, role) = switch(false);
-    let (_statuses, readiness) = Statuses::start(&[], (Role::Proxy, role)).await;
+    let statuses = Statuses::start(&[], Role::Proxy, role).await;
 
-    assert_eq!(check(&readiness, READY).await, ServingStatus::NotServing);
-    assert_eq!(check(&readiness, "").await, ServingStatus::Serving);
+    assert_eq!(check(&statuses, READY).await, ServingStatus::NotServing);
+    assert_eq!(check(&statuses, "").await, ServingStatus::Serving);
 
     switch.store(true, Ordering::SeqCst);
-    assert_eq!(check(&readiness, READY).await, ServingStatus::Serving);
+    assert_eq!(check(&statuses, READY).await, ServingStatus::Serving);
 
     switch.store(false, Ordering::SeqCst);
-    assert_eq!(check(&readiness, READY).await, ServingStatus::NotServing);
-    assert_eq!(check(&readiness, "").await, ServingStatus::Serving);
+    assert_eq!(check(&statuses, READY).await, ServingStatus::NotServing);
+    assert_eq!(check(&statuses, "").await, ServingStatus::Serving);
 }
 
 // Set at the start, as the role is, so a watch opened before any check gets it first.
@@ -75,12 +67,12 @@ async fn readiness_follows_the_role_on_each_check() {
 async fn a_watch_gets_readiness_before_any_check() {
     for ready in [false, true] {
         let (_switch, role) = switch(ready);
-        let (_statuses, readiness) = Statuses::start(&[], (Role::Gateway, role)).await;
+        let statuses = Statuses::start(&[], Role::Gateway, role).await;
 
         let request = tonic::Request::new(HealthCheckRequest {
             service: READY.to_owned(),
         });
-        let mut stream = readiness.watch(request).await.unwrap().into_inner();
+        let mut stream = statuses.watch(request).await.unwrap().into_inner();
         let first = stream.next().await.unwrap().unwrap();
 
         let expected = if ready {
@@ -96,19 +88,19 @@ async fn a_watch_gets_readiness_before_any_check() {
 #[tokio::test]
 async fn a_watch_hears_only_a_change() {
     let (switch, role) = switch(false);
-    let (_statuses, readiness) = Statuses::start(&[], (Role::Gateway, role)).await;
+    let statuses = Statuses::start(&[], Role::Gateway, role).await;
     let request = tonic::Request::new(HealthCheckRequest {
         service: READY.to_owned(),
     });
-    let mut stream = readiness.watch(request).await.unwrap().into_inner();
+    let mut stream = statuses.watch(request).await.unwrap().into_inner();
     assert_eq!(
         stream.next().await.unwrap().unwrap().status(),
         ServingStatus::NotServing
     );
 
-    check(&readiness, READY).await;
+    check(&statuses, READY).await;
     switch.store(true, Ordering::SeqCst);
-    check(&readiness, READY).await;
+    check(&statuses, READY).await;
 
     assert_eq!(
         stream.next().await.unwrap().unwrap().status(),
@@ -125,11 +117,11 @@ async fn the_status_and_the_breakdown_come_from_one_read() {
         let ready = !read.fetch_xor(true, Ordering::SeqCst);
         (ready, if ready { "up" } else { "down" })
     });
-    let (_statuses, readiness) = Statuses::start(&[], (Role::Proxy, role)).await;
+    let statuses = Statuses::start(&[], Role::Proxy, role).await;
     let header = "rail-ready-proxy";
 
     for _ in 0..4 {
-        let answer = readiness
+        let answer = statuses
             .check(tonic::Request::new(HealthCheckRequest {
                 service: READY.to_owned(),
             }))
@@ -157,19 +149,19 @@ async fn the_status_and_the_breakdown_come_from_one_read() {
 async fn once_stopped_every_service_stays_not_serving() {
     for ready in [true, false] {
         let (switch, role) = switch(ready);
-        let (statuses, readiness) = Statuses::start(&["a.Service"], (Role::Gateway, role)).await;
+        let statuses = Statuses::start(&["a.Service"], Role::Gateway, role).await;
 
         statuses.stop().await;
         switch.store(true, Ordering::SeqCst);
 
         for service in ["", "a.Service", READY] {
             assert_eq!(
-                check(&readiness, service).await,
+                check(&statuses, service).await,
                 ServingStatus::NotServing,
                 "{ready} {service}"
             );
         }
-        let answer = readiness
+        let answer = statuses
             .check(tonic::Request::new(HealthCheckRequest {
                 service: READY.to_owned(),
             }))
@@ -194,8 +186,8 @@ async fn serve(service: HealthServer<impl Health>) -> Listener {
 #[tokio::test]
 async fn the_probe_prints_the_breakdown_after_the_status() {
     let (switch, check) = switch(true);
-    let (_statuses, readiness) = Statuses::start(&[], (Role::Proxy, check)).await;
-    let listener = serve(HealthServer::new(readiness)).await;
+    let statuses = Statuses::start(&[], Role::Proxy, check).await;
+    let listener = serve(HealthServer::new(statuses)).await;
 
     assert_eq!(
         ask_health(&listener, READY).await,
@@ -231,7 +223,7 @@ impl Health for Hostile {
         Ok(response)
     }
 
-    type WatchStream = <Readiness as Health>::WatchStream;
+    type WatchStream = <Statuses as Health>::WatchStream;
 
     async fn watch(
         &self,

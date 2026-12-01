@@ -55,6 +55,19 @@ fn each_setting_is_described_in_the_startup_lines_order() {
 }
 
 #[test]
+fn unset_the_body_cap_takes_the_hosts_default() {
+    let entries =
+        rail_test_support::describe(&[], |settings| read_within(settings, BodyBound::Message));
+
+    let body = entries
+        .iter()
+        .find(|(name, ..)| *name == "RAIL_MAX_BODY_MB")
+        .map(|(_, value, _)| value.as_str());
+    assert_eq!(body, Some("1"));
+    assert_eq!(read(&[]).unwrap().max_body_bytes, MB);
+}
+
+#[test]
 fn a_port_or_limit_out_of_range_is_refused_for_itself() {
     for name in [
         "RAIL_CALLOUT_PORT",
@@ -69,7 +82,7 @@ fn a_port_or_limit_out_of_range_is_refused_for_itself() {
 }
 
 #[test]
-fn within_the_message_a_cap_at_the_message_limit_is_refused() {
+fn a_cap_at_the_message_limit_is_refused_within_the_message_only() {
     let pairs = [
         ("RAIL_MAX_BODY_MB", "2"),
         ("RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB", "2"),
@@ -77,8 +90,14 @@ fn within_the_message_a_cap_at_the_message_limit_is_refused() {
     let variables: Variables = pairs.iter().copied().collect();
 
     let read_directly = read_within(&mut Settings::new(&variables), BodyBound::Message);
+    let host = BodyBound::Host {
+        bytes: MB,
+        why: "the host's limit",
+    };
+    let within_a_host = read_within(&mut Settings::new(&variables), host);
 
     assert!(read_directly.is_err());
+    assert!(within_a_host.is_ok());
     assert_eq!(
         read(&pairs).unwrap_err(),
         [

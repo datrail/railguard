@@ -17,8 +17,8 @@ use tokio_stream::{Stream, StreamExt};
 use tonic::{Status, Streaming};
 
 use crate::capture::{StreamCapture, hand_over};
-use crate::check::check_lines;
-use crate::process::{process_lines, read_body_mode};
+use crate::check::{check_lines, take_http};
+use crate::process::{process_lines, read_body_mode, take_phase};
 use crate::xrail::{as_raw_value, as_value};
 
 /// Both callouts, which change a request alike: one clone serves each.
@@ -38,11 +38,7 @@ impl Authorization for Callouts {
         &self,
         request: tonic::Request<CheckRequest>,
     ) -> Result<tonic::Response<CheckResponse>, Status> {
-        let owned = request
-            .into_inner()
-            .attributes
-            .and_then(|attributes| attributes.request)
-            .and_then(|request| request.http);
+        let owned = take_http(request);
         let lines = owned.iter().flat_map(check_lines);
         let headers = decide(
             "ext_authz",
@@ -87,9 +83,7 @@ impl ExternalProcessor for Callouts {
             if let Some(sender) = sender.take() {
                 capture = Some(StreamCapture::new(sender, read_body_mode(&message)));
             }
-            let mut request = message
-                .request
-                .ok_or_else(|| Status::invalid_argument("the message names no phase"))?;
+            let mut request = take_phase(message)?;
             if let Some(capture) = &mut capture {
                 capture.on(&mut request);
             }

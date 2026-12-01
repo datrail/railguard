@@ -15,7 +15,6 @@ mod capture;
 mod check;
 mod config;
 mod gateway;
-mod headers;
 mod process;
 mod services;
 mod xrail;
@@ -43,15 +42,9 @@ const CALLOUTS: &[&str] = &[
     ExternalProcessorServer::<Callouts>::NAME,
 ];
 
-const PROXY: Serving = Serving {
-    role: Role::Proxy,
+const SERVING: Serving = Serving {
     line: "serving Envoy",
     names: CALLOUTS,
-};
-
-const GATEWAY: Serving = Serving {
-    role: Role::Gateway,
-    ..PROXY
 };
 
 /// The binary: serves as the role named, or with `probe [--ready]`, asks the server where it's
@@ -71,7 +64,7 @@ pub async fn run() -> ExitCode {
                     settings,
                     read_gateway_config,
                     checks_declared_length,
-                    GATEWAY,
+                    SERVING,
                     add,
                 )
                 .await
@@ -88,10 +81,10 @@ async fn serve_proxy(settings: Settings<'_>) -> Result<ExitCode, ExitCode> {
     serve_role(
         &server,
         &startup,
-        PROXY,
+        (Role::Proxy, SERVING),
         config.rail_center,
         |rail_center| start_proxy(rail_center, server.max_body_bytes),
-        |proxy: &Proxy| proxy.tickets.readiness(),
+        Proxy::readiness,
         |router, proxy| {
             let (tickets, capture) = proxy.map(|proxy| (proxy.tickets, proxy.capture)).unzip();
             let callouts = Callouts {
@@ -104,6 +97,7 @@ async fn serve_proxy(settings: Settings<'_>) -> Result<ExitCode, ExitCode> {
     )
     .await
 }
+
 // ext_authz and ext_proc, both roles' callouts, each message at most `limit` bytes.
 fn add_callouts<C>(router: Router, callouts: C, limit: usize) -> Router
 where

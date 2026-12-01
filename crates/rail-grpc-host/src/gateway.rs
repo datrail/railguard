@@ -4,14 +4,17 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use rail_runtime::{
-    BundleSettings, GATEWAY_MAX_BODY_MB, Gateway, GatewaySettings, RailCenterSettings, Refused,
-    Settings, read_bundle_settings, read_rail_center_with, start_gateway,
+    BundleSettings, Gateway, GatewaySettings, RailCenterSettings, Refused, Settings,
+    read_bundle_settings, read_rail_center_with, start_gateway,
 };
 use tonic::transport::server::Router;
 
 use crate::listener::Listener;
 use crate::server::{BodyBound, Server, read_server};
-use crate::{Serving, serve_role};
+use crate::{Role, Serving, serve_role};
+
+// The gateway's default for `RAIL_MAX_BODY_MB`.
+const GATEWAY_MAX_BODY_MB: usize = 15;
 
 /// What the gateway runs with.
 #[derive(Debug)]
@@ -40,10 +43,10 @@ impl GatewayConfig {
     }
 }
 
-/// Serves the gateway the configuration `read` reads describes, refused configurations exiting
-/// before anything starts: `add` adding the host's callouts on the gateway, `None` with Rail Center
-/// disabled, each message at most the limit it's given; a body shorter than its `Content-Length`
-/// cut short if `checks_declared_length`.
+/// Reads the gateway's configuration with `read`, exiting on a refusal, and serves it as
+/// `serving` says; `add` adds the host's callouts, given the gateway (`None` with Rail Center
+/// disabled) and the largest message. A body shorter than its `Content-Length` is cut short if
+/// `checks_declared_length`.
 pub async fn serve_gateway(
     settings: Settings<'_>,
     read: impl FnOnce(&mut Settings) -> Result<GatewayConfig, Refused>,
@@ -61,7 +64,7 @@ pub async fn serve_gateway(
     serve_role(
         &server,
         &startup,
-        serving,
+        (Role::Gateway, serving),
         config.rail_center,
         |rail_center| start_gateway(rail_center, settings),
         |gateway: &Arc<Gateway>| gateway.readiness(),

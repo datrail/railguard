@@ -1,9 +1,18 @@
-//! ext_proc's request as both roles read it: its header lines, and how its body is sent.
+//! ext_proc's request as both roles read it: its phase, its header lines, and how its body is
+//! sent; and a header's value as Envoy sends it to either callout.
 
+use envoy_types::pb::envoy::config::core::v3::HeaderValue;
 use envoy_types::pb::envoy::extensions::filters::http::ext_proc::v3::processing_mode::BodySendMode;
+use envoy_types::pb::envoy::service::ext_proc::v3::processing_request::Request;
 use envoy_types::pb::envoy::service::ext_proc::v3::{HttpBody, HttpHeaders, ProcessingRequest};
+use tonic::Status;
 
-use crate::headers::value_of;
+/// The phase a message carries, or `invalid_argument` if it names none.
+pub(crate) fn take_phase(message: ProcessingRequest) -> Result<Request, Status> {
+    message
+        .request
+        .ok_or_else(|| Status::invalid_argument("the message names no phase"))
+}
 
 /// The body mode ext_proc's first message names, the only one that sends it; `None` if it names
 /// none or one this version doesn't know.
@@ -25,4 +34,12 @@ pub(crate) fn process_lines(headers: &HttpHeaders) -> impl Iterator<Item = (&str
         .iter()
         .flat_map(|map| &map.headers)
         .map(|header| (header.key.as_str(), value_of(header)))
+}
+
+/// A header's value: Envoy sends it in `raw_value`, or in `value` when not asked for raw headers.
+pub(crate) fn value_of(header: &HeaderValue) -> &[u8] {
+    match header.raw_value.as_slice() {
+        [] => header.value.as_bytes(),
+        raw => raw,
+    }
 }

@@ -21,13 +21,12 @@ pub const READY: &str = "rail.Ready";
 /// value: visible ASCII), on each readiness check.
 pub type RoleCheck = Arc<dyn Fn() -> (bool, &'static str) + Send + Sync>;
 
-// With Rail Center disabled, a role has nothing to wait for.
-pub(crate) const DISABLED: (bool, &str) = (true, "disabled");
-
-/// Sets what the health service answers; clones share it.
+/// What the health service answers, and the service itself, readiness brought up to date before
+/// each check of it, the role's state in the answer's metadata; clones share it.
 #[derive(Clone)]
 pub struct Statuses {
     reporter: HealthReporter,
+    inner: Arc<HealthService>,
     // `""` and the host's own services, SERVING while it serves.
     live: Arc<[&'static str]>,
     role: Role,
@@ -45,16 +44,14 @@ struct State {
 
 impl Statuses {
     /// Liveness SERVING for `""` and each of `services`, and readiness as `role`'s check says.
-    pub async fn start(
-        services: &[&'static str],
-        (role, check): (Role, RoleCheck),
-    ) -> (Self, Readiness) {
+    pub async fn start(services: &[&'static str], role: Role, check: RoleCheck) -> Self {
         let reporter = HealthReporter::new();
         let live: Vec<&'static str> = std::iter::once("")
             .chain(services.iter().copied())
             .collect();
         let statuses = Self {
-            reporter: reporter.clone(),
+            inner: Arc::new(HealthService::from_health_reporter(reporter.clone())),
+            reporter,
             live: live.into(),
             role,
             check,
@@ -70,11 +67,7 @@ impl Statuses {
         statuses
             .set_readiness(&mut *statuses.state.lock().await, (statuses.check)().0)
             .await;
-        let service = Readiness {
-            inner: HealthService::from_health_reporter(reporter),
-            statuses: statuses.clone(),
-        };
-        (statuses, service)
+        statuses
     }
 
     /// Every service NOT_SERVING, for good.
@@ -107,15 +100,8 @@ pub(crate) const BREAKDOWN_PREFIX: &str = "rail-ready-";
 // Once stopping, the role reads so, as the status does.
 const STOPPING: &str = "stopping";
 
-/// tonic-health's service, with readiness brought up to date before each check of it, and the
-/// role's state in the answer's metadata.
-pub struct Readiness {
-    inner: HealthService,
-    statuses: Statuses,
-}
-
 #[tonic::async_trait]
-impl Health for Readiness {
+impl Health for Statuses {
     async fn check(
         &self,
         request: tonic::Request<HealthCheckRequest>,
@@ -124,15 +110,15 @@ impl Health for Readiness {
             return self.inner.check(request).await;
         }
         // Held until the answer is built, so its status and its breakdown come from one read.
-        let mut held = self.statuses.state.lock().await;
-        let (ready, state) = (self.statuses.check)();
+        let mut held = self.state.lock().await;
+        let (ready, state) = (self.check)();
         let stopping = held.stopping;
         if !stopping {
-            self.statuses.set_readiness(&mut held, ready).await;
+            self.set_readiness(&mut held, ready).await;
         }
         let mut response = self.inner.check(request).await?;
         let state = if stopping { STOPPING } else { state };
-        let name = self.statuses.role.as_str();
+        let name = self.role.as_str();
         let key = MetadataKey::from_bytes(format!("{BREAKDOWN_PREFIX}{name}").as_bytes())
             .expect("a role's name is a header name");
         response

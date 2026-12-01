@@ -47,6 +47,13 @@ pub struct Proxy {
     pub capture: CaptureSender,
 }
 
+impl Proxy {
+    /// Whether the proxy is ready, holding a valid ticket, and its state in readiness's words.
+    pub fn readiness(&self) -> (bool, &'static str) {
+        self.tickets.readiness()
+    }
+}
+
 /// Starts the proxy's holders, reporter and capture, a body past `max_body_bytes` or the memory
 /// budget captured unread, and what stops them; calls only read what's held and hand calls over.
 pub fn start_proxy(
