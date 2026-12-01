@@ -33,10 +33,7 @@ mod xrail;
 pub use bundle::{BundleSettings, BundleSource, RailCenterBundles, read_bundle_settings};
 pub use bundle_holder::{BundleHolder, HeldBundle, Posture};
 pub use call_record::{CallRecordReporter, CallRecordSink, RailCenterCallRecords};
-pub use callout::{
-    BodyBound, GATEWAY_MAX_BODY_MB, HostLimit, read_callout_port, read_max_body_bytes,
-    read_max_message_bytes,
-};
+pub use callout::GATEWAY_MAX_BODY_MB;
 pub use capture::{Capture, CaptureSender, CaptureThread, HeldRequest};
 pub use capture_plan::{CapturePlanSource, RailCenterCapturePlans, read_capture_plan_refresh};
 pub use capture_plan_holder::CapturePlanHolder;

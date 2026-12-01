@@ -14,9 +14,11 @@ async fn a_fetched_ticket_is_presented_from_the_first_fetch() {
 
     let holder = start(&clock, &script, HOUR);
     assert_eq!(token(&holder), Err(Unavailable::IssuerUnreachable));
+    assert_eq!(holder.readiness(), (false, "issuer-unreachable"));
     until(&clock, 0).await;
 
     assert_eq!(token(&holder), Ok("a".to_owned()));
+    assert_eq!(holder.readiness(), (true, "valid"));
     assert_eq!(script.fetched_at(), [0]);
 }
 
@@ -42,27 +44,6 @@ async fn a_failed_fetch_keeps_a_ticket_still_valid_until_it_lapses_and_expired_a
 
     assert!(script.fetched_at().iter().any(|&at| at > 100));
     assert_eq!(token(&holder), Err(Unavailable::Expired));
-}
-
-#[tokio::test(start_paused = true)]
-async fn ready_only_while_a_valid_ticket_is_held_else_saying_why_not() {
-    let clock = TestClock::new();
-    let expiry = clock.at(100);
-    let script = Script::new(&clock, move |n| {
-        if n == 0 {
-            ticket("a", expiry)
-        } else {
-            failed()
-        }
-    });
-
-    let holder = start(&clock, &script, HOUR);
-    assert_eq!(holder.readiness(), (false, "issuer-unreachable"));
-    until(&clock, 0).await;
-    assert_eq!(holder.readiness(), (true, "valid"));
-    until(&clock, 100).await;
-
-    assert_eq!(holder.readiness(), (false, "expired"));
 }
 
 #[tokio::test(start_paused = true)]

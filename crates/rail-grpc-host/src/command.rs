@@ -33,7 +33,7 @@ impl fmt::Display for Role {
 
 /// What the command line asks for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Command {
+pub(crate) enum Command {
     /// Serve as this role.
     Serve(Role),
     /// Ask the server for liveness, or with `ready`, for readiness; the server answers for its
@@ -44,7 +44,7 @@ pub enum Command {
 /// The command a command line gives, its program's name first, or the line to print for a usage
 /// error. `roles` are those this binary carries.
 // The role has no default, so a deployment always says which one it runs.
-pub fn parse_command(roles: &[Role], command_line: &[String]) -> Result<Command, String> {
+pub(crate) fn parse_command(roles: &[Role], command_line: &[String]) -> Result<Command, String> {
     let (program, arguments) = command_line
         .split_first()
         .map_or(("", &[][..]), |(program, arguments)| {

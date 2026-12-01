@@ -1,8 +1,5 @@
-use rail_grpc_host::{Listener, Server, read_server};
-use rail_runtime::{
-    BodyBound, BundleSettings, GATEWAY_MAX_BODY_MB, HostLimit, RailCenterSettings, Refused,
-    Settings, read_bundle_settings, read_callout_port, read_rail_center_with,
-};
+use rail_grpc_host::{BodyBound, GatewayConfig, HostLimit, Listener, read_callout_port};
+use rail_runtime::{Refused, Settings};
 
 use crate::callout::MAX_ANSWERED_BYTES;
 
@@ -21,37 +18,20 @@ const APIGEE_LIMIT: HostLimit = HostLimit {
     why: "Apigee's answer limit, on the whole request",
 };
 
-/// What this process runs with.
-#[derive(Debug)]
-pub struct Config {
-    /// Its port, its log level and its limits, the largest body judged, which Apigee's answer
-    /// limit refuses first when lower.
-    pub server: Server,
-    /// Where the bundle and keys come from and denials go; `None` when Rail Center is disabled.
-    pub rail_center: Option<(RailCenterSettings, BundleSettings)>,
-}
-
-impl Config {
-    /// The configuration, every setting judged, or `Err` if anything is refused; `settings` keeps
-    /// the refusals.
-    pub fn read(settings: &mut Settings) -> Result<Self, Refused> {
-        let retired = [
-            settings
-                .get(RETIRED_PORT)
-                .retired(&format!("{PORT} sets the port")),
-            settings
-                .get(RETIRED_MAX_MESSAGE_MB)
-                .retired(&format!("{MAX_MESSAGE_MB} sets the limit")),
-        ];
-        let bound = BodyBound::Host(APIGEE_LIMIT);
-        let server = read_server(settings, read_listener, GATEWAY_MAX_BODY_MB, bound);
-        let (_, rail_center) = read_rail_center_with(settings, read_bundle_settings);
-        retired.into_iter().try_for_each(|retired| retired)?;
-        Ok(Self {
-            server: server?,
-            rail_center: rail_center?,
-        })
-    }
+/// What this process runs with, every setting judged, or `Err` if anything is refused; `settings`
+/// keeps the refusals.
+pub fn read_config(settings: &mut Settings) -> Result<GatewayConfig, Refused> {
+    let retired = [
+        settings
+            .get(RETIRED_PORT)
+            .retired(&format!("{PORT} sets the port")),
+        settings
+            .get(RETIRED_MAX_MESSAGE_MB)
+            .retired(&format!("{MAX_MESSAGE_MB} sets the limit")),
+    ];
+    let config = GatewayConfig::read(settings, read_listener, BodyBound::Host(APIGEE_LIMIT));
+    retired.into_iter().try_for_each(|retired| retired)?;
+    config
 }
 
 /// `RAIL_CALLOUT_PORT`, where the server listens: all `rail probe` reads.

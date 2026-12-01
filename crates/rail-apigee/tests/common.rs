@@ -14,9 +14,9 @@ pub fn rail_apigee(port: u16) -> Command {
     command
 }
 
-/// The binary with no arguments; only what's set here, so the caller's own RAIL_* variables
-/// can't change a run.
-pub fn with_settings(port: u16) -> Command {
+// The binary with no arguments; only what's set here, so the caller's own RAIL_* variables
+// can't change a run.
+fn with_settings(port: u16) -> Command {
     let mut command = isolate(env!("CARGO_BIN_EXE_rail-apigee"));
     command
         .env("RAIL_DISABLED", "true")

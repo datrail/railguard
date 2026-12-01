@@ -26,11 +26,12 @@ rail-grpc-host = { path = "../rail-grpc-host" }
 rail-runtime = { path = "../rail-runtime" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 tonic = { version = "0.14", default-features = false, features = ["codegen", "router", "server"] }
-tonic-health = { version = "0.14", default-features = false }
 tracing = "0.1"
 
 [dev-dependencies]
 rail-test-support = { path = "../rail-test-support" }
+# The tests' health checks.
+tonic-health = { version = "0.14", default-features = false }
 tokio = { version = "1", features = ["io-util"] }
 # The tests' client.
 tonic = { version = "0.14", default-features = false, features = ["channel"] }

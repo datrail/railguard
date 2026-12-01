@@ -1,8 +1,9 @@
-//! The parts of a gRPC host process both binaries share: the command line, the listener, the
-//! health service, waiting for SIGTERM, draining the server until a deadline, and the probe, a
-//! health check on the server's own listener.
+//! The parts of a gRPC host process both binaries share: the command line, the settings every
+//! host reads, the listener, the health service, the gateway role, waiting for SIGTERM, draining
+//! the server until a deadline, and the probe, a health check on the server's own listener.
 
 mod command;
+mod gateway;
 mod health;
 mod listener;
 mod server;
@@ -25,12 +26,15 @@ use tonic::transport::server::{Connected, Router};
 use tonic_health::pb::HealthCheckRequest;
 use tonic_health::pb::health_check_response::ServingStatus as WireStatus;
 use tonic_health::pb::health_client::HealthClient;
+use tonic_health::pb::health_server::HealthServer;
 
-pub use crate::command::{Command, Role, parse_command};
+pub use crate::command::Role;
+use crate::command::{Command, parse_command};
+pub use crate::gateway::{GatewayConfig, serve_gateway};
 pub use crate::health::{READY, Readiness, RoleCheck, RoleState, Statuses, check_held};
 pub use crate::listener::Listener;
 use crate::listener::{Bound, bind};
-pub use crate::server::{Server, read_server};
+pub use crate::server::{BodyBound, HostLimit, Server, read_callout_port, read_server};
 
 // Envoy keeps its connections open, and an ext_proc stream lasts as long as its request.
 const SHUTDOWN_DEADLINE: Duration = Duration::from_secs(5);
@@ -38,12 +42,13 @@ const SHUTDOWN_DEADLINE: Duration = Duration::from_secs(5);
 // Longer than any answer from a live server, and within the e2e health check's timeout.
 const PROBE_TIMEOUT: Duration = Duration::from_secs(5);
 
-/// The binary: serves as the role named, among `roles`, `serve` reading the role's settings; or
-/// with `probe [--ready]`, asks the server on the listener `read_listener` reads.
+/// The binary: serves as the role named, among `roles`, `serve` reading the role's settings and
+/// giving its exit code, as `Err` where it stopped short; or with `probe [--ready]`, asks the
+/// server on the listener `read_listener` reads.
 pub async fn run(
     roles: &[Role],
     read_listener: impl FnOnce(&mut Settings) -> Result<Listener, Refused>,
-    serve: impl for<'a> AsyncFnOnce(Role, Settings<'a>) -> ExitCode,
+    serve: impl for<'a> AsyncFnOnce(Role, Settings<'a>) -> Result<ExitCode, ExitCode>,
 ) -> ExitCode {
     rail_runtime::logging::init();
     let command_line: Vec<String> = std::env::args().collect();
@@ -61,7 +66,7 @@ pub async fn run(
         Command::Serve(role) => {
             // Before the settings, so a refused configuration names the build.
             rail_runtime::logging::log_build(role.as_str());
-            serve(role, settings).await
+            serve(role, settings).await.unwrap_or_else(|code| code)
         }
         // Only the listener: the rest is the server's to judge, and the probe names no role.
         Command::Probe { ready } => {
@@ -76,6 +81,7 @@ pub async fn run(
 pub struct Prepared {
     terminate: Signal,
     bound: Bound,
+    listener: Listener,
 }
 
 /// Sets `server`'s log level, logs `startup`, handles SIGTERM and binds `server`'s listener,
@@ -93,7 +99,11 @@ pub async fn prepare(server: &Server, startup: &Startup) -> Result<Prepared, Exi
         // Where it listens is configuration, so it fails as a refused configuration does.
         ExitCode::from(rail_runtime::EXIT_CODE)
     })?;
-    Ok(Prepared { terminate, bound })
+    Ok(Prepared {
+        terminate,
+        bound,
+        listener: server.listener.clone(),
+    })
 }
 
 /// A role started by `start` on its Rail Center settings, `None` with Rail Center disabled; on a
@@ -109,25 +119,31 @@ pub fn start_role<S, T>(
 }
 
 impl Prepared {
-    /// Serves `router` until SIGTERM or Ctrl-C, then reports NOT_SERVING and drains for at most
-    /// 5 s; then stops the role, if started, off the async workers. Exits 0 once stopped, 1 if the
-    /// server failed.
+    /// Logs `serving` and serves `add`'s services beside `grpc.health.v1`, liveness for `""` and
+    /// `names`, readiness as `role`'s check says, until SIGTERM or Ctrl-C; then reports
+    /// NOT_SERVING and drains for at most 5 s, then stops the role, if started, off the async
+    /// workers. Exits 0 once stopped, 1 if the server failed.
     pub async fn serve(
         self,
-        router: Router,
-        statuses: Statuses,
-        role: Option<RoleStop>,
+        serving: &'static str,
+        names: &[&'static str],
+        role: (Role, RoleCheck),
+        add: impl FnOnce(Router) -> Router,
+        stop: Option<RoleStop>,
     ) -> ExitCode {
+        let (statuses, readiness) = Statuses::start(names, vec![role]).await;
+        tracing::info!(listener = %self.listener, "{serving}");
+        let router =
+            add(tonic::transport::Server::builder().add_service(HealthServer::new(readiness)));
         let terminate = self.terminate;
-        let stop_after = role.map(|role| move || role.stop());
         match self.bound {
             Bound::Unix(listener) => {
                 let incoming = UnixListenerStream::new(listener);
-                serve_until_stopped(router, incoming, statuses, terminate, stop_after).await
+                serve_until_stopped(router, incoming, statuses, terminate, stop).await
             }
             Bound::Tcp(listener) => {
                 let incoming = TcpListenerStream::new(listener);
-                serve_until_stopped(router, incoming, statuses, terminate, stop_after).await
+                serve_until_stopped(router, incoming, statuses, terminate, stop).await
             }
         }
     }
@@ -138,7 +154,7 @@ async fn serve_until_stopped<I, IO, IE>(
     incoming: I,
     statuses: Statuses,
     terminate: Signal,
-    stop_after: Option<impl FnOnce() + Send + 'static>,
+    stop: Option<RoleStop>,
 ) -> ExitCode
 where
     I: Stream<Item = Result<IO, IE>>,
@@ -155,8 +171,8 @@ where
     let server = router.serve_with_incoming_shutdown(incoming, stopping);
     let served = drain_until_deadline(server, drain_started).await;
     // It may block on a join, so it's kept off the async workers.
-    if let Some(stop) = stop_after {
-        let _ = tokio::task::spawn_blocking(stop).await;
+    if let Some(stop) = stop {
+        let _ = tokio::task::spawn_blocking(|| stop.stop()).await;
     }
     match served {
         Ok(()) => ExitCode::SUCCESS,
@@ -199,9 +215,9 @@ async fn terminated(mut terminate: Signal) {
     }
 }
 
-/// Asks the server on `listener`, over loopback for a port, for its readiness, or with `ready`
-/// false, its liveness; prints the answer, and exits 0 only on SERVING.
-pub async fn probe(listener: &Listener, ready: bool) -> ExitCode {
+// Asks the server on `listener`, over loopback for a port, for its readiness, or with `ready`
+// false, its liveness; prints the answer, and exits 0 only on SERVING.
+async fn probe(listener: &Listener, ready: bool) -> ExitCode {
     let answer = ask_health(listener, if ready { READY } else { "" }).await;
     let (Ok(line) | Err(line)) = &answer;
     println!("{line}");

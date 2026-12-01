@@ -1,10 +1,9 @@
 use std::path::PathBuf;
 
-use rail_grpc_host::{Listener, Server, read_server};
+use rail_grpc_host::{BodyBound, GatewayConfig, Listener, Server, read_callout_port, read_server};
 use rail_runtime::{
-    BodyBound, BundleSettings, GATEWAY_MAX_BODY_MB, ProtectedHosts, ProxySettings,
-    RailCenterSettings, Refused, Settings, read_bundle_settings, read_callout_port,
-    read_protected_hosts, read_proxy_settings, read_rail_center_with,
+    ProtectedHosts, ProxySettings, RailCenterSettings, Refused, Settings, read_protected_hosts,
+    read_proxy_settings, read_rail_center_with,
 };
 
 const EXT_SOCKET: &str = "RAIL_EXT_SOCKET";
@@ -43,31 +42,10 @@ impl ProxyConfig {
     }
 }
 
-/// What the gateway runs with.
-#[derive(Debug)]
-pub struct GatewayConfig {
-    /// Where it listens, its log level and its limits, the largest body judged.
-    pub server: Server,
-    /// Where the bundle and keys come from and denials go; `None` when Rail Center is disabled.
-    pub rail_center: Option<(RailCenterSettings, BundleSettings)>,
-}
-
-impl GatewayConfig {
-    /// The configuration, every setting judged, or `Err` if anything is refused; `settings` keeps
-    /// the refusals.
-    pub fn read(settings: &mut Settings) -> Result<Self, Refused> {
-        let server = read_server(
-            settings,
-            read_listener,
-            GATEWAY_MAX_BODY_MB,
-            BodyBound::Message,
-        );
-        let (_, rail_center) = read_rail_center_with(settings, read_bundle_settings);
-        Ok(Self {
-            server: server?,
-            rail_center: rail_center?,
-        })
-    }
+/// What the gateway runs with, every setting judged, or `Err` if anything is refused; `settings`
+/// keeps the refusals.
+pub fn read_gateway_config(settings: &mut Settings) -> Result<GatewayConfig, Refused> {
+    GatewayConfig::read(settings, read_listener, BodyBound::Message)
 }
 
 /// `RAIL_EXT_SOCKET` or `RAIL_CALLOUT_PORT`, exactly one, where the server listens: all

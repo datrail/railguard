@@ -238,14 +238,14 @@ async fn readiness_gives_each_roles_state_in_its_metadata() {
 }
 
 async fn serve(service: HealthServer<impl Health>) -> Listener {
-    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let address = Listener::Tcp(listener.local_addr().unwrap().port());
+    let bound = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let listener = Listener::Tcp(bound.local_addr().unwrap().port());
     tokio::spawn(
         tonic::transport::Server::builder()
             .add_service(service)
-            .serve_with_incoming(TcpListenerStream::new(listener)),
+            .serve_with_incoming(TcpListenerStream::new(bound)),
     );
-    address
+    listener
 }
 
 #[tokio::test]
@@ -260,18 +260,18 @@ async fn the_probe_prints_the_breakdown_after_the_status_by_role() {
         vec![(Role::Proxy, proxy_check), (Role::Gateway, gateway_check)],
     )
     .await;
-    let address = serve(HealthServer::new(readiness)).await;
+    let listener = serve(HealthServer::new(readiness)).await;
 
     assert_eq!(
-        ask_health(&address, READY).await,
+        ask_health(&listener, READY).await,
         Ok("serving (gateway: held, proxy: up)".to_owned())
     );
     switch.store(false, Ordering::SeqCst);
     assert_eq!(
-        ask_health(&address, READY).await,
+        ask_health(&listener, READY).await,
         Err("not serving: NOT_SERVING (gateway: held, proxy: down)".to_owned())
     );
-    assert_eq!(ask_health(&address, "").await, Ok("serving".to_owned()));
+    assert_eq!(ask_health(&listener, "").await, Ok("serving".to_owned()));
 }
 
 // What a server sends is shown made safe, as any wire value is.
@@ -308,10 +308,10 @@ impl Health for Hostile {
 
 #[tokio::test]
 async fn the_probe_sanitizes_the_breakdown() {
-    let address = serve(HealthServer::new(Hostile)).await;
+    let listener = serve(HealthServer::new(Hostile)).await;
 
     assert_eq!(
-        ask_health(&address, READY).await,
+        ask_health(&listener, READY).await,
         Ok(format!(
             "serving ({}…: held, proxy: \\u{{202e}}held)",
             "a".repeat(255)

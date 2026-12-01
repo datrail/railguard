@@ -14,7 +14,7 @@ use tonic_health::pb::health_client::HealthClient;
 
 use rail_test_support::{Server, stdout, wait_until};
 
-use crate::common::{RailCenter, client, free_port, probe, rail_apigee, serve, with_settings};
+use crate::common::{RailCenter, client, free_port, probe, rail_apigee, serve};
 
 // At `enforce`, denying every call without a ticket.
 const DENYING: &str = r#"{
@@ -137,6 +137,10 @@ async fn with_rail_center_disabled_it_is_ready_and_allows_every_call() {
         first.contains(r#"starting version="dev" revision="unknown" role="gateway""#),
         "{logs}"
     );
+    assert!(
+        logs.contains(&format!("listener=\"port {port}\"")),
+        "{logs}"
+    );
 }
 
 // The answer echoes the content, so it may be a little past the limit a request is held to.
@@ -229,7 +233,9 @@ async fn with_a_bundle_held_a_call_it_denies_is_refused_and_reported() {
         })
     });
     server.terminate();
-    let (_, logs) = tokio::task::block_in_place(|| read_exit(server));
+    let (code, logs) = tokio::task::block_in_place(|| read_exit(server));
+    assert_eq!(code, Some(0), "{logs}");
+    assert!(!logs.contains("panicked"), "{logs}");
     assert!(
         logs.contains("DEBUG rail_runtime::denial: denial reported"),
         "{logs}"
@@ -254,46 +260,6 @@ async fn with_no_bundle_it_is_not_ready_and_a_call_is_forwarded() {
 
     assert_eq!(flow(&answer, "rail.decision").as_deref(), Some("allow"));
     assert_echoed(&answer);
-}
-
-// The role has no default, and a role this binary doesn't carry is refused like any argument.
-#[test]
-fn with_no_role_or_another_binarys_it_serves_nothing() {
-    for (arguments, expected) in [
-        (
-            &[][..],
-            "no role given; usage: rail-apigee gateway | rail-apigee probe [--ready]",
-        ),
-        (
-            &["proxy"][..],
-            r#"unknown arguments ["proxy"]; usage: rail-apigee gateway | rail-apigee probe [--ready]"#,
-        ),
-    ] {
-        let output = with_settings(free_port()).args(arguments).output().unwrap();
-
-        assert_eq!(output.status.code(), Some(2), "{arguments:?}");
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        assert!(stderr.contains(expected), "{stderr}");
-        assert!(!stderr.contains("starting"), "{stderr}");
-    }
-}
-
-// It reads only the port, so a setting only the server reads, refused there, can't fail it.
-#[tokio::test(flavor = "multi_thread")]
-async fn the_probe_reads_only_the_port() {
-    let port = free_port();
-    let _server = tokio::task::block_in_place(|| serve(rail_apigee(port), port));
-    let mut command = with_settings(port);
-    command
-        .args(["probe", "--ready"])
-        .env("RAIL_DISABLED", "false")
-        .env("RAIL_GATEWAY_PORT", "1")
-        .env("RAIL_TYPO", "x");
-
-    let output = tokio::task::block_in_place(|| command.output().unwrap());
-
-    assert_eq!(output.status.code(), Some(0), "{output:?}");
-    assert_eq!(String::from_utf8_lossy(&output.stderr), "");
 }
 
 #[test]

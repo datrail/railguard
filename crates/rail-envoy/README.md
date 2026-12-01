@@ -48,14 +48,14 @@ has an `_`.
 
 It runs as `rail-envoy proxy` or `rail-envoy gateway` (`rail proxy`, `rail gateway` in its image), one role per process.
 The role has no default: none, or another, is a usage error, exit 2. It logs `starting`, with its version, commit and
-role, then reads every setting, and prints every refusal at once and exits 2, so they're all fixed in one round; a
-socket it can't listen on exits 2 too. A socket left by an earlier run is replaced, and anything else at the path
-refused; the socket is made `0660`, since Envoy runs in its group as another user. Then it logs a `setting` line for
-each setting it uses, with its value and whether it came from the environment or the default, a secret only as `set` or
-`unset`. A value that weakens something is logged as a warning saying what (`RAIL_DISABLED=true`, an `http://` Rail
-Center), and so is a `RAIL_…` variable nothing reads, as a likely typo. It starts fetching the ticket and the capture
-plan, or as the gateway the bundle and the signing keys, then logs `serving Envoy`. Every line, `starting` included, is
-in the format `RAIL_LOG_FORMAT` names: JSON by default, Cloud Logging's on Cloud Run, or text.
+role, then reads every setting, and prints every refusal at once and exits 2, so they're all fixed in one round. Then it
+logs a `setting` line for each setting it uses, with its value and whether it came from the environment or the default,
+a secret only as `set` or `unset`. A value that weakens something is logged as a warning saying what
+(`RAIL_DISABLED=true`, an `http://` Rail Center), and so is a `RAIL_…` variable nothing reads, as a likely typo. Then it
+listens: a socket or port it can't listen on exits 2 too. A socket left by an earlier run is replaced, and anything else
+at the path refused; the socket is made `0660`, since Envoy runs in its group as another user. It starts fetching the
+ticket and the capture plan, or as the gateway the bundle and the signing keys, then logs `serving Envoy`. Every line,
+`starting` included, is in the format `RAIL_LOG_FORMAT` names: JSON by default, Cloud Logging's on Cloud Run, or text.
 
 ## When Rail Center is down
 

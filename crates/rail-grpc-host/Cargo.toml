@@ -16,7 +16,7 @@ path = "tests/main.rs"
 
 [dependencies]
 rail-model = { path = "../rail-model" }
-# The settings and the log, as the hosts read them; rail-runtime stays free of gRPC.
+# The settings and the log, and the roles it starts and stops; rail-runtime stays free of gRPC.
 rail-runtime = { path = "../rail-runtime" }
 tokio = { version = "1", features = ["macros", "net", "rt", "signal", "sync", "time"] }
 tokio-stream = { version = "0.1", default-features = false, features = ["net"] }
@@ -26,8 +26,8 @@ tonic = { version = "0.14", default-features = false, features = ["channel", "co
 tonic-health = { version = "0.14", default-features = false }
 
 [dev-dependencies]
+rail-test-support = { path = "../rail-test-support" }
 tokio = { version = "1", features = ["rt-multi-thread"] }
-tonic = { version = "0.14", default-features = false, features = ["router", "server"] }
 
 [lints.rust]
 unsafe_code = "forbid"

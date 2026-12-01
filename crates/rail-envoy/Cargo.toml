@@ -23,10 +23,9 @@ envoy-types = "0.7"
 rail-grpc-host = { path = "../rail-grpc-host" }
 rail-runtime = { path = "../rail-runtime" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync"] }
-tokio-stream = "0.1"
+tokio-stream = { version = "0.1", default-features = false }
 tracing = "0.1"
 tonic = { version = "0.14", default-features = false, features = ["codegen", "router", "server"] }
-tonic-health = { version = "0.14", default-features = false }
 
 [dev-dependencies]
 rail-test-support = { path = "../rail-test-support" }

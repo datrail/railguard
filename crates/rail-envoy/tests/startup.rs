@@ -100,6 +100,10 @@ fn with_no_role_or_another_binarys_it_serves_nothing() {
             &["standalone"][..],
             r#"unknown arguments ["standalone"]; usage: rail-envoy proxy | rail-envoy gateway | rail-envoy probe [--ready]"#,
         ),
+        (
+            &["proxy", "probe"][..],
+            r#"unknown arguments ["proxy", "probe"]; usage: rail-envoy proxy | rail-envoy gateway | rail-envoy probe [--ready]"#,
+        ),
     ] {
         let socket = TempSocket::new("no-role");
         let mut command = with_settings(&socket.path);

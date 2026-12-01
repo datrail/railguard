@@ -22,19 +22,27 @@ mod xrail;
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use envoy_types::ext_authz::v3::pb::AuthorizationServer;
-use envoy_types::pb::envoy::service::ext_proc::v3::external_processor_server::ExternalProcessorServer;
-use rail_grpc_host::{Role, Statuses, check_held, prepare, start_role};
-use rail_runtime::{
-    Gateway, GatewaySettings, Proxy, Settings, TicketHolder, start_gateway, start_proxy,
+use envoy_types::ext_authz::v3::pb::{Authorization, AuthorizationServer};
+use envoy_types::pb::envoy::service::ext_proc::v3::external_processor_server::{
+    ExternalProcessor, ExternalProcessorServer,
 };
+use rail_grpc_host::{Role, check_held, prepare, serve_gateway, start_role};
+use rail_runtime::{Proxy, Settings, TicketHolder, start_proxy};
 use tonic::server::NamedService;
-use tonic_health::pb::health_server::HealthServer;
+use tonic::transport::server::Router;
 
 use crate::config::read_listener;
-pub use crate::config::{GatewayConfig, ProxyConfig};
+pub use crate::config::{ProxyConfig, read_gateway_config};
 use crate::gateway::GatewayCallouts;
 pub use crate::services::Callouts;
+
+const SERVING: &str = "serving Envoy";
+
+// Liveness for each callout, by the names Envoy's health checks give.
+const CALLOUTS: [&str; 2] = [
+    AuthorizationServer::<Callouts>::NAME,
+    ExternalProcessorServer::<Callouts>::NAME,
+];
 
 /// The binary: serves as the role named, or with `probe [--ready]`, asks the server where it's
 /// configured to listen.
@@ -42,87 +50,60 @@ pub async fn run() -> ExitCode {
     let roles = [Role::Proxy, Role::Gateway];
     rail_grpc_host::run(&roles, read_listener, async |role, settings| match role {
         Role::Proxy => serve_proxy(settings).await,
-        Role::Gateway => serve_gateway(settings).await,
+        Role::Gateway => serve_gateway_callouts(settings).await,
     })
     .await
 }
 
-async fn serve_proxy(settings: Settings<'_>) -> ExitCode {
+async fn serve_proxy(settings: Settings<'_>) -> Result<ExitCode, ExitCode> {
     let (config, startup) = settings.finish_or_exit("RAIL_", ProxyConfig::read);
-    let prepared = match prepare(&config.server, &startup).await {
-        Ok(prepared) => prepared,
-        Err(code) => return code,
-    };
+    let prepared = prepare(&config.server, &startup).await?;
     let max_body_bytes = config.server.max_body_bytes;
-    let (tickets, capture, stop) = match start_role(config.rail_center, |rail_center| {
+    let started = start_role(config.rail_center, |rail_center| {
         start_proxy(rail_center, max_body_bytes)
-    }) {
-        Ok(Some(Proxy {
+    })?;
+    let (tickets, capture, stop) = match started {
+        Some(Proxy {
             tickets,
             capture,
             stop,
-        })) => (Some(tickets), Some(capture), Some(stop)),
-        Ok(None) => (None, None, None),
-        Err(code) => return code,
+        }) => (Some(tickets), Some(capture), Some(stop)),
+        None => (None, None, None),
     };
+    // Liveness never reads the ticket, so nothing restarts us for it; readiness does.
+    let check = check_held(tickets.clone(), TicketHolder::readiness);
     let callouts = Callouts {
         tickets,
         protected_hosts: Arc::new(config.protected_hosts),
         capture,
     };
-    // Liveness never reads the ticket, so nothing restarts us for it; readiness does.
-    let (statuses, readiness) = Statuses::start(
-        &[
-            AuthorizationServer::<Callouts>::NAME,
-            ExternalProcessorServer::<Callouts>::NAME,
-        ],
-        vec![(
-            Role::Proxy,
-            check_held(callouts.tickets.clone(), TicketHolder::readiness),
-        )],
-    )
-    .await;
-    tracing::info!(listener = %config.server.listener, "serving Envoy");
     let limit = config.server.max_message_bytes;
-    let router = tonic::transport::Server::builder()
-        .add_service(HealthServer::new(readiness))
-        .add_service(AuthorizationServer::new(callouts.clone()).max_decoding_message_size(limit))
-        .add_service(ExternalProcessorServer::new(callouts).max_decoding_message_size(limit));
-    prepared.serve(router, statuses, stop).await
+    let add = |router| add_callouts(router, callouts, limit);
+    Ok(prepared
+        .serve(SERVING, &CALLOUTS, (Role::Proxy, check), add, stop)
+        .await)
 }
 
-async fn serve_gateway(settings: Settings<'_>) -> ExitCode {
-    let (config, startup) = settings.finish_or_exit("RAIL_", GatewayConfig::read);
-    let prepared = match prepare(&config.server, &startup).await {
-        Ok(prepared) => prepared,
-        Err(code) => return code,
-    };
-    let settings = GatewaySettings {
-        max_body_bytes: config.server.max_body_bytes,
-        ..GatewaySettings::default()
-    };
-    let (gateway, stop) = match start_role(config.rail_center, |rail_center| {
-        start_gateway(rail_center, settings)
-    }) {
-        Ok(started) => started.map(|role| (role.gateway, role.stop)).unzip(),
-        Err(code) => return code,
-    };
-    let callouts = GatewayCallouts {
-        gateway: gateway.clone(),
-    };
-    let (statuses, readiness) = Statuses::start(
-        &[
-            AuthorizationServer::<GatewayCallouts>::NAME,
-            ExternalProcessorServer::<GatewayCallouts>::NAME,
-        ],
-        vec![(Role::Gateway, check_held(gateway, Gateway::readiness))],
-    )
-    .await;
-    tracing::info!(listener = %config.server.listener, "serving Envoy");
+async fn serve_gateway_callouts(settings: Settings<'_>) -> Result<ExitCode, ExitCode> {
+    let (config, startup) = settings.finish_or_exit("RAIL_", read_gateway_config);
     let limit = config.server.max_message_bytes;
-    let router = tonic::transport::Server::builder()
-        .add_service(HealthServer::new(readiness))
+    serve_gateway(
+        config,
+        &startup,
+        true,
+        SERVING,
+        &CALLOUTS,
+        |router, gateway| add_callouts(router, GatewayCallouts { gateway }, limit),
+    )
+    .await
+}
+
+// ext_authz and ext_proc, both roles' callouts, each message at most `limit` bytes.
+fn add_callouts<C>(router: Router, callouts: C, limit: usize) -> Router
+where
+    C: Authorization + ExternalProcessor + Clone,
+{
+    router
         .add_service(AuthorizationServer::new(callouts.clone()).max_decoding_message_size(limit))
-        .add_service(ExternalProcessorServer::new(callouts).max_decoding_message_size(limit));
-    prepared.serve(router, statuses, stop).await
+        .add_service(ExternalProcessorServer::new(callouts).max_decoding_message_size(limit))
 }

@@ -1024,7 +1024,6 @@ dependencies = [
  "tokio",
  "tokio-stream",
  "tonic",
- "tonic-health",
  "tracing",
 ]
 
@@ -1034,6 +1033,7 @@ version = "0.0.0"
 dependencies = [
  "rail-model",
  "rail-runtime",
+ "rail-test-support",
  "tokio",
  "tokio-stream",
  "tonic",

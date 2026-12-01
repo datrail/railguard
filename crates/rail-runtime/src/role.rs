@@ -12,8 +12,8 @@ pub struct RoleStop {
 }
 
 impl RoleStop {
-    /// Closes the open window and sends what's waiting, then stops the threads; it blocks, so it
-    /// runs on a blocking thread.
+    /// Closes capture's open window and sends what's waiting, if the role captures, then stops
+    /// the threads; it blocks, so it runs on a blocking thread.
     pub fn stop(self) {
         // The window's upload runs on Rail Center's thread, so that one stops last.
         if let Some((capture, capture_thread)) = self.capture {
