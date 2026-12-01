@@ -40,7 +40,11 @@
         "record": {
           "context_keys": [
             {
-              "name": "host"
+              "name": "host",
+              "path": [
+                "request",
+                "host"
+              ]
             }
           ],
           "measures": []
@@ -190,7 +194,11 @@
         "record": {
           "context_keys": [
             {
-              "name": "host"
+              "name": "host",
+              "path": [
+                "request",
+                "host"
+              ]
             }
           ],
           "measures": []
@@ -312,17 +320,34 @@
         "record": {
           "context_keys": [
             {
-              "name": "host"
+              "name": "host",
+              "path": [
+                "request",
+                "host"
+              ]
             },
             {
-              "name": "path_prefix",
-              "segments": 1
+              "name": "segment",
+              "path": [
+                "request",
+                "redacted_path",
+                0
+              ]
             },
             {
-              "name": "method"
+              "name": "method",
+              "path": [
+                "request",
+                "method"
+              ]
             },
             {
-              "name": "operation"
+              "name": "operation",
+              "path": [
+                "request",
+                "mcp",
+                "tool"
+              ]
             }
           ],
           "measures": [
@@ -466,17 +491,34 @@
         "record": {
           "context_keys": [
             {
-              "name": "host"
+              "name": "host",
+              "path": [
+                "request",
+                "host"
+              ]
             },
             {
-              "name": "path_prefix",
-              "segments": 1
+              "name": "segment",
+              "path": [
+                "request",
+                "redacted_path",
+                0
+              ]
             },
             {
-              "name": "method"
+              "name": "method",
+              "path": [
+                "request",
+                "method"
+              ]
             },
             {
-              "name": "operation"
+              "name": "operation",
+              "path": [
+                "request",
+                "mcp",
+                "tool"
+              ]
             }
           ],
           "measures": [
@@ -620,17 +662,34 @@
         "record": {
           "context_keys": [
             {
-              "name": "host"
+              "name": "host",
+              "path": [
+                "request",
+                "host"
+              ]
             },
             {
-              "name": "path_prefix",
-              "segments": 1
+              "name": "segment",
+              "path": [
+                "request",
+                "redacted_path",
+                0
+              ]
             },
             {
-              "name": "method"
+              "name": "method",
+              "path": [
+                "request",
+                "method"
+              ]
             },
             {
-              "name": "operation"
+              "name": "operation",
+              "path": [
+                "request",
+                "mcp",
+                "tool"
+              ]
             }
           ],
           "measures": [
@@ -774,17 +833,34 @@
         "record": {
           "context_keys": [
             {
-              "name": "host"
+              "name": "host",
+              "path": [
+                "request",
+                "host"
+              ]
             },
             {
-              "name": "path_prefix",
-              "segments": 1
+              "name": "segment",
+              "path": [
+                "request",
+                "redacted_path",
+                0
+              ]
             },
             {
-              "name": "method"
+              "name": "method",
+              "path": [
+                "request",
+                "method"
+              ]
             },
             {
-              "name": "operation"
+              "name": "operation",
+              "path": [
+                "request",
+                "mcp",
+                "tool"
+              ]
             }
           ],
           "measures": [

@@ -85,7 +85,7 @@ fn test_every_file_of_cases() {
 fn test_a_wrong_expect_is_told() {
     let mut texts = read_texts();
     let case = r#"{"cases": [{"id": "a", "authority": "mcp.example.com", "method": "POST", "path": "/mcp",
-        "expect": {"host": {"read": "mcp.example.com"}, "method": "POST", "reported_method": "POST",
+        "expect": {"host": {"read": "mcp.example.com"}, "method": "POST",
         "path": "/mcp", "redacted_path": "/mcp", "segments": ["mcp"], "redacted_segments": ["mcp"],
         "query": {}, "unmatchable": "bracket"}}]}"#;
     texts.insert("request_line.json".to_owned(), case.to_owned());

@@ -59,10 +59,10 @@ fn test_reads_the_worked_example_as_written() {
     assert_eq!(entry.endpoint_id, None);
     assert_eq!(
         entry.record.context_keys,
-        [ContextKey::Named {
+        [ContextKey {
             name: "destination".into(),
             path: body(&["params", "arguments", "repo"]),
-            field_type: "repository".into(),
+            field_type: Some("repository".into()),
             function: KeyFunction::None,
         }]
     );
@@ -87,13 +87,19 @@ fn test_reads_the_worked_example_as_written() {
         ]
     );
     assert_eq!(plan.catch_all.id, "catch_all");
+    let key = |name: &str, path| ContextKey {
+        name: name.into(),
+        path: Path::Request(path),
+        field_type: None,
+        function: KeyFunction::None,
+    };
     assert_eq!(
         plan.catch_all.record.context_keys,
         [
-            ContextKey::Host,
-            ContextKey::PathPrefix { segments: 1 },
-            ContextKey::Method,
-            ContextKey::Operation,
+            key("host", RequestPath::Host),
+            key("segment", RequestPath::RedactedPath(Some(0))),
+            key("method", RequestPath::Method),
+            key("operation", RequestPath::McpTool),
         ]
     );
     assert_eq!(
@@ -143,23 +149,16 @@ fn test_sanitizes_what_a_refusal_quotes() {
     assert!(!why.contains(['\n', '\u{1b}']), "{why:?}");
 }
 
-// Passed over unread, as anywhere else in the plan, so what serde_json can't hold doesn't refuse it.
+// Passed over unread, as anywhere else in the plan, so what serde_json can't hold doesn't refuse it;
+// a key's and a measure's fields are read alike.
 #[test]
 fn test_passes_over_a_key_or_measures_unknown_field_unread() {
-    for (from, to) in [
-        (
-            r#""field_type":"repository""#,
-            r#""field_type":"repository","x":1e400"#,
-        ),
-        (
-            r#""paths":[["request"]],"type":"sum"}"#,
-            r#""paths":[["request"]],"type":"sum","x":1e400}"#,
-        ),
-        (r#"{"name":"host"}"#, r#"{"name":"host","x":1e400}"#),
-    ] {
-        let plan = vectors().plan.to_string().replacen(from, to, 1);
+    let (from, to) = (
+        r#""field_type":"repository""#,
+        r#""field_type":"repository","x":1e400"#,
+    );
+    let plan = vectors().plan.to_string().replacen(from, to, 1);
 
-        assert!(plan.contains(to), "{from} not in the plan");
-        assert!(parse_plan(&plan).is_ok(), "{to}");
-    }
+    assert!(plan.contains(to), "{from} not in the plan");
+    assert!(parse_plan(&plan).is_ok(), "{to}");
 }

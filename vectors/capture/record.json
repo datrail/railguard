@@ -3,7 +3,6 @@
     {
       "id": "key-body-string",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -23,10 +22,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "payments-internal"
-              }
+            "found": {
+              "string": "payments-internal"
             }
           }
         },
@@ -36,7 +33,6 @@
     {
       "id": "size-body-string",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -74,7 +70,6 @@
     {
       "id": "key-body-string-with-an-escape",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -94,10 +89,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "café"
-              }
+            "found": {
+              "string": "café"
             }
           }
         },
@@ -108,7 +101,6 @@
       "id": "size-body-string-with-an-escape",
       "note": "A size is the value as the body writes it, its quotes and escapes included.",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -146,7 +138,6 @@
     {
       "id": "key-body-list-item-key",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -168,10 +159,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "b.txt"
-              }
+            "found": {
+              "string": "b.txt"
             }
           }
         },
@@ -181,7 +170,6 @@
     {
       "id": "size-body-list-item-key",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -221,7 +209,6 @@
     {
       "id": "key-body-list",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -241,9 +228,7 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": "not_a_string"
-            }
+            "found": "not_a_string"
           }
         },
         "measures": {}
@@ -252,7 +237,6 @@
     {
       "id": "size-body-list",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -290,7 +274,6 @@
     {
       "id": "size-of-a-list-as-written-its-tabs-line-breaks-and-escaped-quote-included",
       "environment": "capture-body-spaced-list",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -326,7 +309,6 @@
     {
       "id": "key-body-object",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -345,9 +327,7 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": "not_a_string"
-            }
+            "found": "not_a_string"
           }
         },
         "measures": {}
@@ -356,7 +336,6 @@
     {
       "id": "size-body-object",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -393,7 +372,6 @@
     {
       "id": "key-body-false",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -413,9 +391,7 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": "not_a_string"
-            }
+            "found": "not_a_string"
           }
         },
         "measures": {}
@@ -424,7 +400,6 @@
     {
       "id": "size-body-false",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -462,7 +437,6 @@
     {
       "id": "key-body-number",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -482,9 +456,7 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": "not_a_string"
-            }
+            "found": "not_a_string"
           }
         },
         "measures": {}
@@ -493,7 +465,6 @@
     {
       "id": "size-body-number",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -531,7 +502,6 @@
     {
       "id": "key-body-null",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -550,9 +520,7 @@
       },
       "expect": {
         "context_keys": {
-          "k": {
-            "path": "absent"
-          }
+          "k": "absent"
         },
         "measures": {}
       }
@@ -560,7 +528,6 @@
     {
       "id": "size-body-null",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -594,7 +561,6 @@
     {
       "id": "is-set-body-null",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -632,7 +598,6 @@
     {
       "id": "key-body-missing",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -651,9 +616,7 @@
       },
       "expect": {
         "context_keys": {
-          "k": {
-            "path": "absent"
-          }
+          "k": "absent"
         },
         "measures": {}
       }
@@ -661,7 +624,6 @@
     {
       "id": "size-body-missing",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -696,7 +658,6 @@
       "id": "key-body-key-in-another-case",
       "note": "Readers differ on which of the two they keep.",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -715,9 +676,7 @@
       },
       "expect": {
         "context_keys": {
-          "k": {
-            "path": "ambiguous"
-          }
+          "k": "ambiguous"
         },
         "measures": {}
       }
@@ -725,7 +684,6 @@
     {
       "id": "size-body-key-in-another-case",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -759,7 +717,6 @@
     {
       "id": "is-set-body-key-in-another-case",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -793,7 +750,6 @@
     {
       "id": "key-body-whole",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -810,9 +766,7 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": "not_a_string"
-            }
+            "found": "not_a_string"
           }
         },
         "measures": {}
@@ -821,7 +775,6 @@
     {
       "id": "size-body-whole",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -856,7 +809,6 @@
     {
       "id": "key-query-one-value",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -874,10 +826,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "docs"
-              }
+            "found": {
+              "string": "docs"
             }
           }
         },
@@ -887,7 +837,6 @@
     {
       "id": "size-query-one-value",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -924,7 +873,6 @@
       "id": "key-query-several-values",
       "note": "Which value a server reads differs, so a key can't tell; a size adds them all.",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -941,9 +889,7 @@
       },
       "expect": {
         "context_keys": {
-          "k": {
-            "path": "ambiguous"
-          }
+          "k": "ambiguous"
         },
         "measures": {}
       }
@@ -951,7 +897,6 @@
     {
       "id": "size-query-several-values",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -987,7 +932,6 @@
     {
       "id": "is-set-query-several-values-found",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -1023,7 +967,6 @@
     {
       "id": "is-set-over-the-request-always-set",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -1057,7 +1000,6 @@
     {
       "id": "key-query-value-at-index",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -1076,10 +1018,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "b c"
-              }
+            "found": {
+              "string": "b c"
             }
           }
         },
@@ -1089,7 +1029,6 @@
     {
       "id": "size-query-value-at-index",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -1126,7 +1065,6 @@
     {
       "id": "key-query-empty-value",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -1144,10 +1082,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": ""
-              }
+            "found": {
+              "string": ""
             }
           }
         },
@@ -1157,7 +1093,6 @@
     {
       "id": "size-query-empty-value",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -1193,7 +1128,6 @@
     {
       "id": "key-path-segment",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -1211,10 +1145,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "finretail-production-mcp"
-              }
+            "found": {
+              "string": "finretail-production-mcp"
             }
           }
         },
@@ -1224,7 +1156,6 @@
     {
       "id": "size-path-segment",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -1260,7 +1191,6 @@
     {
       "id": "key-redacted-path-segment",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -1278,10 +1208,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "[redacted]"
-              }
+            "found": {
+              "string": "[redacted]"
             }
           }
         },
@@ -1291,7 +1219,6 @@
     {
       "id": "size-redacted-path-segment",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -1327,7 +1254,6 @@
     {
       "id": "key-redacted-path-segment-kept",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -1345,10 +1271,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "mcp"
-              }
+            "found": {
+              "string": "mcp"
             }
           }
         },
@@ -1358,7 +1282,6 @@
     {
       "id": "size-redacted-path-segment-kept",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -1395,7 +1318,6 @@
       "id": "size-of-several-paths-each-read",
       "note": "One reading per path; the window adds them.",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -1451,7 +1373,6 @@
     {
       "id": "keys-read-in-the-plans-order",
       "environment": "capture-sample",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -1480,17 +1401,13 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "payments-internal"
-              }
+            "found": {
+              "string": "payments-internal"
             }
           },
           "j": {
-            "path": {
-              "found": {
-                "string": "mcp"
-              }
+            "found": {
+              "string": "mcp"
             }
           }
         },
@@ -1501,7 +1418,6 @@
       "id": "key-of-256-characters-kept",
       "note": "Counted in characters, not bytes: these are 512.",
       "environment": "capture-body-strings",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -1519,10 +1435,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
-              }
+            "found": {
+              "string": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
             }
           }
         },
@@ -1532,7 +1446,6 @@
     {
       "id": "key-past-256-characters-replaced",
       "environment": "capture-body-strings",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -1550,10 +1463,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "past_longest"
-              }
+            "found": {
+              "replaced": "past_longest"
             }
           }
         },
@@ -1563,7 +1474,6 @@
     {
       "id": "key-redaction-marker-in-a-body-kept",
       "environment": "capture-body-strings",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -1581,10 +1491,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "[redacted]"
-              }
+            "found": {
+              "string": "[redacted]"
             }
           }
         },
@@ -1595,7 +1503,6 @@
       "id": "key-hashed",
       "note": "The SHA-256 of its UTF-8 bytes, its escapes undone, its spaces kept.",
       "environment": "capture-body-strings",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -1614,10 +1521,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "hashed": "b7c5ddcbb130c790cdd943748d06ada55e979f282805a58b04443301ede180c3"
-              }
+            "found": {
+              "hashed": "b7c5ddcbb130c790cdd943748d06ada55e979f282805a58b04443301ede180c3"
             }
           }
         },
@@ -1627,7 +1532,6 @@
     {
       "id": "key-key-shape-hashed-not-replaced",
       "environment": "capture-body-strings",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -1646,10 +1550,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "hashed": "4a15b04cb7d210f268a833cbc41da641367d9d633855742f33185b1041b3b2fe"
-              }
+            "found": {
+              "hashed": "4a15b04cb7d210f268a833cbc41da641367d9d633855742f33185b1041b3b2fe"
             }
           }
         },
@@ -1660,7 +1562,6 @@
       "id": "key-past-256-characters-hashed",
       "note": "A hash leaves none of the string, so no bound applies.",
       "environment": "capture-body-strings",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -1679,10 +1580,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "hashed": "db33c4ce9e8a72562c8f24aa67b7abbabdb848426e8ddfff4ee08f6ae04d1b17"
-              }
+            "found": {
+              "hashed": "db33c4ce9e8a72562c8f24aa67b7abbabdb848426e8ddfff4ee08f6ae04d1b17"
             }
           }
         },
@@ -1693,7 +1592,6 @@
       "id": "key-redaction-marker-in-a-body-hashed",
       "note": "Only a redacted path's marker is kept.",
       "environment": "capture-body-strings",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -1712,10 +1610,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "hashed": "017ad73325fcf108a972edac618f9edfc957c5b1de10f8b371b0a8bfa4f59e2d"
-              }
+            "found": {
+              "hashed": "017ad73325fcf108a972edac618f9edfc957c5b1de10f8b371b0a8bfa4f59e2d"
             }
           }
         },
@@ -1726,7 +1622,6 @@
       "id": "key-redacted-segment-marker-kept-not-hashed",
       "note": "So the loss still reads as one.",
       "environment": "capture-body-strings",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -1745,10 +1640,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "[redacted]"
-              }
+            "found": {
+              "string": "[redacted]"
             }
           }
         },
@@ -1758,7 +1651,6 @@
     {
       "id": "key-redacted-segment-kept-hashed",
       "environment": "capture-body-strings",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -1777,10 +1669,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "hashed": "10182ab855ff772753c05b2fea333666b5f312835d32936b6b03e08ef2cbd6d3"
-              }
+            "found": {
+              "hashed": "10182ab855ff772753c05b2fea333666b5f312835d32936b6b03e08ef2cbd6d3"
             }
           }
         },
@@ -1790,7 +1680,6 @@
     {
       "id": "key-path-segment-hashed",
       "environment": "capture-body-strings",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -1809,10 +1698,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "hashed": "4a3057fd3371720d01f5d351fecab0d7948fd22e15a5c2c2b92b0b2696d3eeca"
-              }
+            "found": {
+              "hashed": "4a3057fd3371720d01f5d351fecab0d7948fd22e15a5c2c2b92b0b2696d3eeca"
             }
           }
         },
@@ -1822,7 +1709,6 @@
     {
       "id": "key-hashed-not-a-string",
       "environment": "capture-body-strings",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -1840,9 +1726,7 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": "not_a_string"
-            }
+            "found": "not_a_string"
           }
         },
         "measures": {}
@@ -1851,7 +1735,6 @@
     {
       "id": "key-hashed-absent",
       "environment": "capture-body-strings",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -1869,9 +1752,7 @@
       },
       "expect": {
         "context_keys": {
-          "k": {
-            "path": "absent"
-          }
+          "k": "absent"
         },
         "measures": {}
       }
@@ -1879,7 +1760,6 @@
     {
       "id": "key-function-none-written",
       "environment": "capture-body-strings",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -1898,10 +1778,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": " Ué "
-              }
+            "found": {
+              "string": " Ué "
             }
           }
         },
@@ -1912,7 +1790,6 @@
       "id": "key-shape-sk-dash-replaced",
       "note": "The whole of it in a shape some vendor issues credentials in.",
       "environment": "capture-body-key-shapes",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -1930,10 +1807,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "key_shape"
-              }
+            "found": {
+              "replaced": "key_shape"
             }
           }
         },
@@ -1943,7 +1818,6 @@
     {
       "id": "key-shape-sk-dash-short-kept",
       "environment": "capture-body-key-shapes",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -1961,10 +1835,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "sk-abc1234"
-              }
+            "found": {
+              "string": "sk-abc1234"
             }
           }
         },
@@ -1974,7 +1846,6 @@
     {
       "id": "key-shape-stripe-replaced",
       "environment": "capture-body-key-shapes",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -1992,10 +1863,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "key_shape"
-              }
+            "found": {
+              "replaced": "key_shape"
             }
           }
         },
@@ -2005,7 +1874,6 @@
     {
       "id": "key-shape-stripe-underscore-kept",
       "environment": "capture-body-key-shapes",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -2023,10 +1891,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "sk_live_aaaaaaaaaaaaaaaaaaa_"
-              }
+            "found": {
+              "string": "sk_live_aaaaaaaaaaaaaaaaaaa_"
             }
           }
         },
@@ -2036,7 +1902,6 @@
     {
       "id": "key-shape-github-replaced",
       "environment": "capture-body-key-shapes",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -2054,10 +1919,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "key_shape"
-              }
+            "found": {
+              "replaced": "key_shape"
             }
           }
         },
@@ -2067,7 +1930,6 @@
     {
       "id": "key-shape-github-short-kept",
       "environment": "capture-body-key-shapes",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -2085,10 +1947,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "ghp_A1A1A1A1A1A"
-              }
+            "found": {
+              "string": "ghp_A1A1A1A1A1A"
             }
           }
         },
@@ -2098,7 +1958,6 @@
     {
       "id": "key-shape-github-pat-replaced",
       "environment": "capture-body-key-shapes",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -2116,10 +1975,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "key_shape"
-              }
+            "found": {
+              "replaced": "key_shape"
             }
           }
         },
@@ -2129,7 +1986,6 @@
     {
       "id": "key-shape-github-pat-dash-kept",
       "environment": "capture-body-key-shapes",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -2147,10 +2003,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "github_pat_a-a-a-a-a-a-a-a-a-a-"
-              }
+            "found": {
+              "string": "github_pat_a-a-a-a-a-a-a-a-a-a-"
             }
           }
         },
@@ -2160,7 +2014,6 @@
     {
       "id": "key-shape-gitlab-replaced",
       "environment": "capture-body-key-shapes",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -2178,10 +2031,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "key_shape"
-              }
+            "found": {
+              "replaced": "key_shape"
             }
           }
         },
@@ -2191,7 +2042,6 @@
     {
       "id": "key-shape-slack-replaced",
       "environment": "capture-body-key-shapes",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -2209,10 +2059,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "key_shape"
-              }
+            "found": {
+              "replaced": "key_shape"
             }
           }
         },
@@ -2222,7 +2070,6 @@
     {
       "id": "key-shape-slack-underscore-kept",
       "environment": "capture-body-key-shapes",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -2240,10 +2087,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "xoxb-123_abc_de"
-              }
+            "found": {
+              "string": "xoxb-123_abc_de"
             }
           }
         },
@@ -2253,7 +2098,6 @@
     {
       "id": "key-shape-slack-app-replaced",
       "environment": "capture-body-key-shapes",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -2271,10 +2115,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "key_shape"
-              }
+            "found": {
+              "replaced": "key_shape"
             }
           }
         },
@@ -2284,7 +2126,6 @@
     {
       "id": "key-shape-npm-replaced",
       "environment": "capture-body-key-shapes",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -2302,10 +2143,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "key_shape"
-              }
+            "found": {
+              "replaced": "key_shape"
             }
           }
         },
@@ -2315,7 +2154,6 @@
     {
       "id": "key-shape-shopify-replaced",
       "environment": "capture-body-key-shapes",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -2333,10 +2171,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "key_shape"
-              }
+            "found": {
+              "replaced": "key_shape"
             }
           }
         },
@@ -2346,7 +2182,6 @@
     {
       "id": "key-shape-shopify-upper-hex-kept",
       "environment": "capture-body-key-shapes",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -2364,10 +2199,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "shpat_0A0A0A0A0A0A0A0A0A0A"
-              }
+            "found": {
+              "string": "shpat_0A0A0A0A0A0A0A0A0A0A"
             }
           }
         },
@@ -2377,7 +2210,6 @@
     {
       "id": "key-shape-hugging-face-replaced",
       "environment": "capture-body-key-shapes",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -2395,10 +2227,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "key_shape"
-              }
+            "found": {
+              "replaced": "key_shape"
             }
           }
         },
@@ -2408,7 +2238,6 @@
     {
       "id": "key-shape-digital-ocean-replaced",
       "environment": "capture-body-key-shapes",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -2426,10 +2255,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "key_shape"
-              }
+            "found": {
+              "replaced": "key_shape"
             }
           }
         },
@@ -2439,7 +2266,6 @@
     {
       "id": "key-shape-digital-ocean-short-kept",
       "environment": "capture-body-key-shapes",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -2457,10 +2283,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "dop_v1_fffffffffffffffffffffffffffffff"
-              }
+            "found": {
+              "string": "dop_v1_fffffffffffffffffffffffffffffff"
             }
           }
         },
@@ -2470,7 +2294,6 @@
     {
       "id": "key-shape-google-api-replaced",
       "environment": "capture-body-key-shapes",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -2488,10 +2311,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "key_shape"
-              }
+            "found": {
+              "replaced": "key_shape"
             }
           }
         },
@@ -2501,7 +2322,6 @@
     {
       "id": "key-shape-google-oauth-replaced",
       "environment": "capture-body-key-shapes",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -2519,10 +2339,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "key_shape"
-              }
+            "found": {
+              "replaced": "key_shape"
             }
           }
         },
@@ -2532,7 +2350,6 @@
     {
       "id": "key-shape-aws-replaced",
       "environment": "capture-body-key-shapes",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -2550,10 +2367,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "replaced": "key_shape"
-              }
+            "found": {
+              "replaced": "key_shape"
             }
           }
         },
@@ -2563,7 +2378,6 @@
     {
       "id": "key-shape-aws-one-more-kept",
       "environment": "capture-body-key-shapes",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -2581,10 +2395,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "AKIAABCD1234EFGH56789"
-              }
+            "found": {
+              "string": "AKIAABCD1234EFGH56789"
             }
           }
         },
@@ -2594,7 +2406,6 @@
     {
       "id": "key-shape-aws-lower-kept",
       "environment": "capture-body-key-shapes",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -2612,10 +2423,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "AKIAabcd1234efgh5678"
-              }
+            "found": {
+              "string": "AKIAabcd1234efgh5678"
             }
           }
         },
@@ -2623,23 +2432,39 @@
       }
     },
     {
-      "id": "built-in-keys-of-the-sample",
+      "id": "catch-alls-keys-of-the-sample",
       "environment": "capture-sample",
-      "record_of": "catch_all",
       "record": {
         "context_keys": [
           {
-            "name": "host"
+            "name": "host",
+            "path": [
+              "request",
+              "host"
+            ]
           },
           {
-            "name": "path_prefix",
-            "segments": 1
+            "name": "segment",
+            "path": [
+              "request",
+              "redacted_path",
+              0
+            ]
           },
           {
-            "name": "method"
+            "name": "method",
+            "path": [
+              "request",
+              "method"
+            ]
           },
           {
-            "name": "operation"
+            "name": "operation",
+            "path": [
+              "request",
+              "mcp",
+              "tool"
+            ]
           }
         ],
         "measures": []
@@ -2647,21 +2472,23 @@
       "expect": {
         "context_keys": {
           "host": {
-            "host": {
-              "read": "api.github.com"
+            "found": {
+              "string": "api.github.com"
             }
           },
-          "path_prefix": {
-            "path_prefix": "/[redacted]"
+          "segment": {
+            "found": {
+              "string": "[redacted]"
+            }
           },
           "method": {
-            "method": "POST"
+            "found": {
+              "string": "POST"
+            }
           },
           "operation": {
-            "operation": {
-              "found": {
-                "string": "create_or_update_file"
-              }
+            "found": {
+              "string": "create_or_update_file"
             }
           }
         },
@@ -2669,18 +2496,16 @@
       }
     },
     {
-      "id": "built-in-path-prefix-of-3-segments",
-      "note": "The redacted path's first segments, as many as there are.",
-      "environment": "capture-sample",
-      "record_of": "catch_all",
+      "id": "host-key-past-the-longest-name-a-marker",
+      "environment": "capture-host-past-longest",
       "record": {
         "context_keys": [
           {
-            "name": "host"
-          },
-          {
-            "name": "path_prefix",
-            "segments": 3
+            "name": "host",
+            "path": [
+              "request",
+              "host"
+            ]
           }
         ],
         "measures": []
@@ -2688,25 +2513,27 @@
       "expect": {
         "context_keys": {
           "host": {
-            "host": {
-              "read": "api.github.com"
+            "found": {
+              "marker": "host_past_longest"
             }
-          },
-          "path_prefix": {
-            "path_prefix": "/[redacted]/mcp"
           }
         },
         "measures": {}
       }
     },
     {
-      "id": "built-in-host-unparseable",
+      "id": "host-keys-marker-not-hashed",
+      "note": "A marker stays one under any function.",
       "environment": "capture-host-unparseable",
-      "record_of": "catch_all",
       "record": {
         "context_keys": [
           {
-            "name": "host"
+            "name": "host",
+            "path": [
+              "request",
+              "host"
+            ],
+            "function": "sha256"
           }
         ],
         "measures": []
@@ -2714,37 +2541,8 @@
       "expect": {
         "context_keys": {
           "host": {
-            "host": "refused"
-          }
-        },
-        "measures": {}
-      }
-    },
-    {
-      "id": "built-in-operation-of-a-batch-unread",
-      "environment": "capture-body-batch",
-      "record_of": "catch_all",
-      "record": {
-        "context_keys": [
-          {
-            "name": "host"
-          },
-          {
-            "name": "operation"
-          }
-        ],
-        "measures": []
-      },
-      "expect": {
-        "context_keys": {
-          "host": {
-            "host": {
-              "read": "mcp.example.com"
-            }
-          },
-          "operation": {
-            "operation": {
-              "body_unread": "batch"
+            "found": {
+              "marker": "unparseable_host"
             }
           }
         },
@@ -2752,58 +2550,26 @@
       }
     },
     {
-      "id": "built-in-operation-of-an-empty-body-absent",
-      "environment": "capture-body-empty",
-      "record_of": "catch_all",
+      "id": "method-key-of-a-custom-method-a-marker",
+      "environment": "capture-method-custom",
       "record": {
         "context_keys": [
           {
-            "name": "host"
-          },
-          {
-            "name": "operation"
+            "name": "method",
+            "path": [
+              "request",
+              "method"
+            ]
           }
         ],
         "measures": []
       },
       "expect": {
         "context_keys": {
-          "host": {
-            "host": {
-              "read": "mcp.example.com"
+          "method": {
+            "found": {
+              "marker": "other_method"
             }
-          },
-          "operation": {
-            "operation": "absent"
-          }
-        },
-        "measures": {}
-      }
-    },
-    {
-      "id": "built-in-operation-ambiguous",
-      "environment": "capture-body-mcp-ambiguous",
-      "record_of": "catch_all",
-      "record": {
-        "context_keys": [
-          {
-            "name": "host"
-          },
-          {
-            "name": "operation"
-          }
-        ],
-        "measures": []
-      },
-      "expect": {
-        "context_keys": {
-          "host": {
-            "host": {
-              "read": "mcp.example.com"
-            }
-          },
-          "operation": {
-            "operation": "ambiguous"
           }
         },
         "measures": {}
@@ -2812,7 +2578,6 @@
     {
       "id": "unread-body-key",
       "environment": "capture-body-not-sent",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -2832,10 +2597,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "body_unread": {
-                "unread": "not_sent"
-              }
+            "body_unread": {
+              "unread": "not_sent"
             }
           }
         },
@@ -2845,7 +2608,6 @@
     {
       "id": "unread-body-size",
       "environment": "capture-body-not-sent",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -2883,7 +2645,6 @@
     {
       "id": "unread-body-is-set",
       "environment": "capture-body-not-sent",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -2922,7 +2683,6 @@
       "id": "unread-whole-body-size-as-sent",
       "note": "The whole body's size needs no read: it's body_bytes, the length the call declares.",
       "environment": "capture-body-not-sent",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -2958,7 +2718,6 @@
       "id": "past-cap-whole-body-size-as-sent",
       "note": "A length no kept body could have.",
       "environment": "capture-body-past-cap",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -2993,7 +2752,6 @@
     {
       "id": "unparsed-body-key",
       "environment": "capture-body-not-json",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -3011,10 +2769,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "body_unread": {
-                "unparsed": "malformed"
-              }
+            "body_unread": {
+              "unparsed": "malformed"
             }
           }
         },
@@ -3025,7 +2781,6 @@
       "id": "unparsed-whole-body-size-as-sent",
       "note": "Its size needs no parse.",
       "environment": "capture-body-not-json",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -3060,7 +2815,6 @@
     {
       "id": "empty-body-key-absent",
       "environment": "capture-body-empty",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -3077,9 +2831,7 @@
       },
       "expect": {
         "context_keys": {
-          "k": {
-            "path": "absent"
-          }
+          "k": "absent"
         },
         "measures": {}
       }
@@ -3087,7 +2839,6 @@
     {
       "id": "unread-request-line-key-read",
       "environment": "capture-body-not-sent",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -3105,43 +2856,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "finretail-production-mcp"
-              }
-            }
-          }
-        },
-        "measures": {}
-      }
-    },
-    {
-      "id": "unread-operation",
-      "environment": "capture-body-not-sent",
-      "record_of": "catch_all",
-      "record": {
-        "context_keys": [
-          {
-            "name": "host"
-          },
-          {
-            "name": "operation"
-          }
-        ],
-        "measures": []
-      },
-      "expect": {
-        "context_keys": {
-          "host": {
-            "host": {
-              "read": "mcp.example.com"
-            }
-          },
-          "operation": {
-            "operation": {
-              "body_unread": {
-                "unread": "not_sent"
-              }
+            "found": {
+              "string": "finretail-production-mcp"
             }
           }
         },
@@ -3151,7 +2867,6 @@
     {
       "id": "key-within-the-step-limit",
       "environment": "capture-body-ten-members",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -3170,9 +2885,7 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": "not_a_string"
-            }
+            "found": "not_a_string"
           }
         },
         "measures": {}
@@ -3181,7 +2894,6 @@
     {
       "id": "key-past-the-step-limit-refused",
       "environment": "capture-body-ten-members",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -3200,9 +2912,7 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "refused": "budget_exceeded"
-            }
+            "refused": "budget_exceeded"
           }
         },
         "measures": {}
@@ -3211,7 +2921,6 @@
     {
       "id": "size-past-the-step-limit-refused",
       "environment": "capture-body-ten-members",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -3246,7 +2955,6 @@
     {
       "id": "is-set-past-the-step-limit-refused",
       "environment": "capture-body-ten-members",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -3282,7 +2990,6 @@
       "id": "whole-body-size-read-with-no-steps",
       "note": "It reads nothing of the body.",
       "environment": "capture-body-ten-members",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -3319,7 +3026,6 @@
       "id": "keys-share-one-step-budget",
       "note": "Each key reads every member, so the second passes what's left.",
       "environment": "capture-body-ten-members",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -3347,14 +3053,10 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": "not_a_string"
-            }
+            "found": "not_a_string"
           },
           "j": {
-            "path": {
-              "refused": "budget_exceeded"
-            }
+            "refused": "budget_exceeded"
           }
         },
         "measures": {}
@@ -3364,7 +3066,6 @@
       "id": "size-of-a-number-as-written",
       "note": "12.50 and 1e2, not as a number would be written again.",
       "environment": "capture-body-written-forms",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -3410,7 +3111,6 @@
     {
       "id": "key-of-a-string-that-doesnt-decode",
       "environment": "capture-body-written-forms",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -3427,9 +3127,7 @@
       },
       "expect": {
         "context_keys": {
-          "k": {
-            "path": "ambiguous"
-          }
+          "k": "ambiguous"
         },
         "measures": {}
       }
@@ -3438,7 +3136,6 @@
       "id": "size-of-a-string-that-doesnt-decode-as-written",
       "note": "Sized as the body writes it, though its value can't be told.",
       "environment": "capture-body-written-forms",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -3474,7 +3171,6 @@
     {
       "id": "is-set-of-a-string-that-doesnt-decode",
       "environment": "capture-body-written-forms",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -3511,7 +3207,6 @@
       "id": "key-of-a-query-value-decoded",
       "note": "Percent-decoded in either case, its bytes read as UTF-8.",
       "environment": "capture-query-escaped",
-      "record_of": "entry",
       "record": {
         "context_keys": [
           {
@@ -3547,24 +3242,18 @@
       "expect": {
         "context_keys": {
           "k": {
-            "path": {
-              "found": {
-                "string": "#ab"
-              }
+            "found": {
+              "string": "#ab"
             }
           },
           "j": {
-            "path": {
-              "found": {
-                "string": "€"
-              }
+            "found": {
+              "string": "€"
             }
           },
           "l": {
-            "path": {
-              "found": {
-                "string": "/x/"
-              }
+            "found": {
+              "string": "/x/"
             }
           }
         },
@@ -3575,7 +3264,6 @@
       "id": "size-of-a-query-value-decoded",
       "note": "Its decoded bytes, not as sent.",
       "environment": "capture-query-escaped",
-      "record_of": "entry",
       "record": {
         "context_keys": [],
         "measures": [
@@ -3621,6 +3309,103 @@
               {
                 "found": {
                   "bytes": 3
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "host-key-shaped-like-a-key-kept-whole",
+      "note": "Its path bounds it already; a vendor key's shape isn't checked.",
+      "environment": "capture-host-key-shaped",
+      "record": {
+        "context_keys": [
+          {
+            "name": "host",
+            "path": [
+              "request",
+              "host"
+            ]
+          }
+        ],
+        "measures": []
+      },
+      "expect": {
+        "context_keys": {
+          "host": {
+            "found": {
+              "string": "sk-payments"
+            }
+          }
+        },
+        "measures": {}
+      }
+    },
+    {
+      "id": "size-of-a-custom-method",
+      "note": "The marker's bytes, as a condition reads it.",
+      "environment": "capture-method-custom",
+      "record": {
+        "context_keys": [],
+        "measures": [
+          {
+            "name": "m",
+            "type": "sum",
+            "function": "size",
+            "paths": [
+              [
+                "request",
+                "method"
+              ]
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "context_keys": {},
+        "measures": {
+          "m": {
+            "size_in_bytes": [
+              {
+                "found": {
+                  "bytes": 7
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "is-set-over-the-tool",
+      "environment": "capture-sample",
+      "record": {
+        "context_keys": [],
+        "measures": [
+          {
+            "name": "m",
+            "type": "sum",
+            "function": "is_set",
+            "paths": [
+              [
+                "request",
+                "mcp",
+                "tool"
+              ]
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "context_keys": {},
+        "measures": {
+          "m": {
+            "is_set": [
+              {
+                "found": {
+                  "set": true
                 }
               }
             ]

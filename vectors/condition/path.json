@@ -516,6 +516,19 @@
       }
     },
     {
+      "id": "plan-method-custom-read-as-other",
+      "note": "A record reads it so too.",
+      "environment": "capture-method-custom",
+      "use": "capture_plan",
+      "path": [
+        "request",
+        "method"
+      ],
+      "expect": {
+        "string": "[other]"
+      }
+    },
+    {
       "id": "policy-path",
       "environment": "judging-sample",
       "use": "gateway_policy",
@@ -2519,30 +2532,6 @@
       }
     },
     {
-      "id": "record-host-not-for-a-record",
-      "environment": "capture-sample",
-      "use": "record",
-      "path": [
-        "request",
-        "host"
-      ],
-      "expect": {
-        "refused_reading": "not_for_record"
-      }
-    },
-    {
-      "id": "record-method-not-for-a-record",
-      "environment": "capture-sample",
-      "use": "record",
-      "path": [
-        "request",
-        "method"
-      ],
-      "expect": {
-        "refused_reading": "not_for_record"
-      }
-    },
-    {
       "id": "record-path-not-for-a-record",
       "environment": "capture-sample",
       "use": "record",
@@ -2561,19 +2550,6 @@
       "path": [
         "request",
         "redacted_path"
-      ],
-      "expect": {
-        "refused_reading": "not_for_record"
-      }
-    },
-    {
-      "id": "record-mcp-tool-not-for-a-record",
-      "environment": "capture-sample",
-      "use": "record",
-      "path": [
-        "request",
-        "mcp",
-        "tool"
       ],
       "expect": {
         "refused_reading": "not_for_record"

@@ -8,25 +8,23 @@ use indexmap::IndexMap;
 use uuid::Uuid;
 
 use super::call::{
-    CallReader, KeptValue, KeyReading, MeasureReading, PathReading, RecordReading, Taken, Untaken,
+    CallReader, KeptValue, MeasureReading, PathReading, RecordReading, Taken, Untaken,
 };
 use super::compile::CompiledPlan;
 use super::document::{
     BodyUnreadCounts, CallRecord, Captured, Document, HostTotal, Step, Truncated,
 };
-use super::plan::{CatchAll, ContextKey, Record};
+use super::plan::{OVERFLOW_ID, Record};
 use crate::body::{Unparsed, Unread};
 use crate::condition::BodyUnread;
 use crate::redaction::REDACTED;
 use crate::request::ObservedRequest;
-use crate::request_line::{HostReading, ReportedMethod, RequestLine};
 use crate::timestamp::Timestamp;
 
 // What a value that can't be told is written as.
 const AMBIGUOUS: &str = "[ambiguous]";
 
-// The host of the catch-all's record past the group ceiling, and of a host first seen there or
-// past as many hosts as groups.
+// The host totalled for a host first seen past the group ceiling, or past as many hosts as groups.
 const OVERFLOW: &str = "[overflow]";
 
 /// Why a call an entry could have taken went to the catch-all with its body's values not told.
@@ -79,8 +77,8 @@ pub struct Window {
     truncated: Truncated,
 }
 
-// The record's id, an entry's or the catch-all's, unique in the plan, and its context keys' values:
-// the overflow record's the catch-all's, its one value the marker, which no catch-all group has.
+// The record's id, an entry's, the catch-all's or the overflow record's, unique in the plan, and its
+// context keys' values: the overflow record has none.
 #[derive(Debug, PartialEq, Eq, Hash)]
 struct GroupKey {
     record_id: String,
@@ -93,6 +91,14 @@ struct Written {
     measures: Vec<u64>,
     keys_lost: Lost,
     measures_lost: Lost,
+}
+
+impl Written {
+    // The catch-all's calls are of any kind, so a path finding nothing there is no sign of a loss.
+    fn as_catch_alls(&mut self) {
+        self.keys_lost.path_unresolved = false;
+        self.measures_lost.path_unresolved = false;
+    }
 }
 
 // What a call's keys, or its measures, lost.
@@ -143,7 +149,7 @@ impl Window {
         }
         let catch_all = &plan.plan().catch_all;
         let (record_id, mut spec) = taken.record();
-        let (values, mut written) = write(spec, &reader.read(spec), request_line);
+        let (values, mut written) = write(spec, &reader.read(spec));
         let mut key = GroupKey {
             record_id: record_id.to_owned(),
             values,
@@ -155,11 +161,14 @@ impl Window {
         if coarsened && matches!(taken, Taken::Entry(_)) {
             spec = &catch_all.record;
             let values;
-            (values, written) = write(spec, &reader.read(spec), request_line);
+            (values, written) = write(spec, &reader.read(spec));
             key = GroupKey {
                 record_id: catch_all.id.clone(),
                 values,
             };
+        }
+        if coarsened || matches!(taken, Taken::CatchAll(..)) {
+            written.as_catch_alls();
         }
         let index = match self.records.get_index_of(&key) {
             Some(index) => index,
@@ -167,7 +176,7 @@ impl Window {
             None => {
                 // Its keys aren't written, so neither is what they lost.
                 written.keys_lost = Lost::default();
-                self.overflow(catch_all)
+                self.overflow(&catch_all.record)
             }
         };
         self.truncated.calls_coarsened += u64::from(coarsened);
@@ -254,32 +263,27 @@ impl Window {
             .context_keys
             .iter()
             .zip(&key.values)
-            .map(|(spec, value)| (spec.name().to_owned(), value.clone()))
+            .map(|(spec, value)| (spec.name.clone(), value.clone()))
             .collect();
         let field_types = spec
             .context_keys
             .iter()
-            .filter_map(|key| match key {
-                ContextKey::Named {
-                    name, field_type, ..
-                } => Some((name.clone(), field_type.clone())),
-                _ => None,
-            })
+            .filter_map(|key| Some((key.name.clone(), key.field_type.clone()?)))
             .collect();
         self.push_record(key, context_keys, field_types, spec)
     }
 
-    // The catch-all's one record past the ceiling, keeping only the host, as the overflow marker.
-    fn overflow(&mut self, catch_all: &CatchAll) -> usize {
+    // The one record past the ceiling for the calls that would open a new catch-all group: no
+    // keys, the catch-all's measures.
+    fn overflow(&mut self, catch_all: &Record) -> usize {
         let key = GroupKey {
-            record_id: catch_all.id.clone(),
-            values: vec![Some(OVERFLOW.to_owned())],
+            record_id: OVERFLOW_ID.to_owned(),
+            values: Vec::new(),
         };
         if let Some(index) = self.records.get_index_of(&key) {
             return index;
         }
-        let host = IndexMap::from([("host".to_owned(), Some(OVERFLOW.to_owned()))]);
-        self.push_record(key, host, IndexMap::new(), &catch_all.record)
+        self.push_record(key, IndexMap::new(), IndexMap::new(), catch_all)
     }
 
     fn push_record(
@@ -395,32 +399,15 @@ fn body_unread_reason(taken: &Taken) -> Option<BodyUnreadReason> {
     })
 }
 
-// Its context keys' values, and its measures with what they lost; a built-in key has no path, so
-// it never counts as unresolved.
-fn write(
-    spec: &Record,
-    record: &RecordReading,
-    request_line: &RequestLine,
-) -> (Vec<Option<String>>, Written) {
+// Its context keys' values, and its measures with what they lost.
+fn write(spec: &Record, record: &RecordReading) -> (Vec<Option<String>>, Written) {
     debug_assert_eq!(spec.context_keys.len(), record.context_keys.len());
     let mut written = Written::default();
     let lost = &mut written.keys_lost;
     let values = record
         .context_keys
         .iter()
-        .map(|reading| match reading {
-            KeyReading::Method(method) => {
-                lost.values_replaced += u64::from(*method == ReportedMethod::Other);
-                Some(method.as_str().to_owned())
-            }
-            KeyReading::Host(host) => {
-                lost.values_replaced += u64::from(*host == HostReading::PastLongest);
-                Some(request_line.host().to_owned())
-            }
-            KeyReading::PathPrefix(prefix) => Some(prefix.clone()),
-            KeyReading::Operation(reading) => write_value(reading, lost, false),
-            KeyReading::Path(reading) => write_value(reading, lost, true),
-        })
+        .map(|reading| write_value(reading, lost))
         .collect();
     let lost = &mut written.measures_lost;
     written.measures = record
@@ -452,18 +439,18 @@ fn add_up<T>(paths: &[PathReading<T>], number: impl Fn(&T) -> u64, lost: &mut Lo
         .sum()
 }
 
-// A value found, kept, hashed or replaced; `null` for nothing found or a value a key doesn't
-// keep, which a plan path counts as unresolved.
-fn write_value(
-    reading: &PathReading<KeptValue>,
-    lost: &mut Lost,
-    from_plan_path: bool,
-) -> Option<String> {
+// A value found, kept, hashed, replaced or its path's marker; `null` for nothing found or a value a
+// key doesn't keep, counted as unresolved unless the catch-all's.
+fn write_value(reading: &PathReading<KeptValue>, lost: &mut Lost) -> Option<String> {
     match reading {
         PathReading::Found(KeptValue::String(text) | KeptValue::Hashed(text)) => Some(text.clone()),
         PathReading::Found(KeptValue::Replaced(_)) => {
             lost.values_replaced += 1;
             Some(REDACTED.to_owned())
+        }
+        PathReading::Found(KeptValue::Marker(marker)) => {
+            lost.values_replaced += u64::from(marker.is_replacement());
+            Some(marker.as_str().to_owned())
         }
         PathReading::Ambiguous => {
             lost.ambiguous = true;
@@ -473,7 +460,7 @@ fn write_value(
         | PathReading::Absent
         | PathReading::BodyUnread(_)
         | PathReading::Refused(_) => {
-            lost.path_unresolved |= from_plan_path;
+            lost.path_unresolved = true;
             None
         }
     }

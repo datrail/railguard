@@ -352,6 +352,30 @@
       "path": "/mcp",
       "body": "{\"blocks\": [\t\"a\\\" b\",\r\n1 ]}",
       "body_bytes": 27
+    },
+    "capture-method-custom": {
+      "for": "capture",
+      "authority": "mcp.example.com",
+      "method": "PURGE",
+      "path": "/mcp",
+      "body": "{}",
+      "body_bytes": 2
+    },
+    "capture-host-past-longest": {
+      "for": "capture",
+      "authority": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "method": "POST",
+      "path": "/mcp",
+      "body": "{}",
+      "body_bytes": 2
+    },
+    "capture-host-key-shaped": {
+      "for": "capture",
+      "authority": "sk-payments",
+      "method": "POST",
+      "path": "/mcp",
+      "body": "{}",
+      "body_bytes": 2
     }
   }
 }

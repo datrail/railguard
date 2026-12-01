@@ -1,6 +1,4 @@
-use rail_model::capture::{
-    ContextKey, KeyReading, PathReading, Taken, Untaken, compile_plan, parse_plan,
-};
+use rail_model::capture::{PathReading, Taken, Untaken, compile_plan, parse_plan};
 use rail_model::condition::{DEFAULT_STEP_LIMIT, Refusal};
 use rail_model::request::ObservedRequest;
 use serde_json::{Map, Value, json};
@@ -107,15 +105,12 @@ fn test_a_record_reads_within_the_budget_its_matching_left() {
             .record
             .context_keys
             .iter()
-            .position(|key| matches!(key, ContextKey::Named { name, .. } if name == "user"));
+            .position(|key| key.name == "user");
         record.context_keys.into_iter().nth(at.unwrap()).unwrap()
     };
-    assert_eq!(
-        user(&call(0, members)),
-        KeyReading::Path(PathReading::Absent)
-    );
+    assert_eq!(user(&call(0, members)), PathReading::Absent);
     assert_eq!(
         user(&call(tags, members)),
-        KeyReading::Path(PathReading::Refused(Refusal::BudgetExceeded))
+        PathReading::Refused(Refusal::BudgetExceeded)
     );
 }

@@ -2631,7 +2631,11 @@
           "record": {
             "context_keys": [
               {
-                "name": "host"
+                "name": "host",
+                "path": [
+                  "request",
+                  "host"
+                ]
               }
             ],
             "measures": []

@@ -1,6 +1,5 @@
-//! A call's request line, read once, its host and path spelled one way wherever they're compared,
-//! its path's segments and its query read as a record reads them, and what a call record reports
-//! of it.
+//! A call's request line, read once, its host, method and path spelled one way wherever they're
+//! read, by a condition or a record alike, its path's segments and its query too.
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
@@ -17,7 +16,7 @@ const UNPARSEABLE: &str = "[unparseable]";
 // DNS's longest name.
 const MAX_HOST_CHARS: usize = 253;
 
-// What a method outside the standard nine is reported as.
+// What a method outside the standard nine reads as, compared and reported.
 const OTHER_METHOD: &str = "[other]";
 
 const STANDARD_METHODS: [&str; 9] = [
@@ -27,7 +26,7 @@ const STANDARD_METHODS: [&str; 9] = [
 /// A call's host, method, path and query, as conditions and records read them under `request`.
 pub struct RequestLine {
     host: HostReading,
-    method: String,
+    method: MethodReading,
     path: String,
     path_lossy: bool,
     redacted_path: String,
@@ -36,8 +35,8 @@ pub struct RequestLine {
 }
 
 /// How a call's host was read.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum HostReading {
+#[derive(Debug)]
+pub(crate) enum HostReading {
     /// Spelled as `parse_authority` spells it.
     Read(String),
     /// An authority `parse_authority` refuses, or one that isn't UTF-8: `[unparseable]`.
@@ -61,21 +60,47 @@ pub enum Unmatchable {
     EmptySegment,
 }
 
-/// The method a call record reports.
+/// How a call's method was read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ReportedMethod {
+enum MethodReading {
     /// One of the nine standard methods, as sent.
     Standard(&'static str),
     /// Any other, so a custom method can't carry data: `[other]`.
     Other,
 }
 
-impl ReportedMethod {
-    pub fn as_str(&self) -> &'static str {
+impl MethodReading {
+    fn as_str(&self) -> &'static str {
         match self {
             Self::Standard(method) => method,
             Self::Other => OTHER_METHOD,
         }
+    }
+}
+
+/// A marker the host or the method reads as, in a value's place.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PathMarker {
+    /// A host that doesn't parse: `[unparseable]`.
+    UnparseableHost,
+    /// A host past DNS's longest name: `[unparseable]`, so its length can't carry data.
+    HostPastLongest,
+    /// A method outside the standard nine: `[other]`.
+    OtherMethod,
+}
+
+impl PathMarker {
+    /// As it's compared and written.
+    pub(crate) fn as_str(self) -> &'static str {
+        match self {
+            Self::UnparseableHost | Self::HostPastLongest => UNPARSEABLE,
+            Self::OtherMethod => OTHER_METHOD,
+        }
+    }
+
+    /// Whether it stands for a value the call sent, replaced so it can't carry data.
+    pub(crate) fn is_replacement(self) -> bool {
+        matches!(self, Self::HostPastLongest | Self::OtherMethod)
     }
 }
 
@@ -84,8 +109,12 @@ impl RequestLine {
     /// `#`, the query between them, and `/` with no query for a `CONNECT`.
     pub fn read(authority: &[u8], method: &[u8], path: &[u8]) -> Self {
         let host = read_host(authority);
-        let method = String::from_utf8_lossy(method).into_owned();
-        let target = if method == "CONNECT" { b"/" } else { path };
+        let method = read_method(method);
+        let target = if method == MethodReading::Standard("CONNECT") {
+            b"/"
+        } else {
+            path
+        };
         let end = target
             .iter()
             .position(|byte| matches!(byte, b'?' | b'#'))
@@ -120,13 +149,14 @@ impl RequestLine {
     }
 
     /// Whether `host` is the name, or `[unparseable]` and why.
-    pub fn host_reading(&self) -> &HostReading {
+    #[cfg(feature = "conformance")]
+    pub(crate) fn host_reading(&self) -> &HostReading {
         &self.host
     }
 
-    /// As sent.
+    /// A standard method as sent, any other `[other]`.
     pub fn method(&self) -> &str {
-        &self.method
+        self.method.as_str()
     }
 
     /// As received, never percent-decoded; bytes that aren't UTF-8 replaced.
@@ -190,23 +220,18 @@ impl RequestLine {
         None
     }
 
-    /// The method a call record reports.
-    pub fn reported_method(&self) -> ReportedMethod {
-        STANDARD_METHODS
-            .into_iter()
-            .find(|standard| *standard == self.method)
-            .map_or(ReportedMethod::Other, ReportedMethod::Standard)
+    /// The marker the host reads as, if it does.
+    pub(crate) fn host_marker(&self) -> Option<PathMarker> {
+        match self.host {
+            HostReading::Read(_) => None,
+            HostReading::Refused => Some(PathMarker::UnparseableHost),
+            HostReading::PastLongest => Some(PathMarker::HostPastLongest),
+        }
     }
 
-    /// The redacted path's first `segments` segments, `/` for none.
-    pub fn path_prefix(&self, segments: usize) -> &str {
-        // The redacted path starts with `/` and has no empty segment.
-        let path = &self.redacted_path;
-        let end = path
-            .match_indices('/')
-            .nth(segments)
-            .map_or(path.len(), |(at, _)| at);
-        &path[..end.max(1)]
+    /// The marker the method reads as, if it does.
+    pub(crate) fn method_marker(&self) -> Option<PathMarker> {
+        (self.method == MethodReading::Other).then_some(PathMarker::OtherMethod)
     }
 }
 
@@ -234,6 +259,13 @@ fn read_query(query: &[u8]) -> BTreeMap<String, Vec<Value>> {
         parameters.entry(name.into_owned()).or_default().push(value);
     }
     parameters
+}
+
+fn read_method(method: &[u8]) -> MethodReading {
+    STANDARD_METHODS
+        .into_iter()
+        .find(|standard| standard.as_bytes() == method)
+        .map_or(MethodReading::Other, MethodReading::Standard)
 }
 
 fn read_host(authority: &[u8]) -> HostReading {

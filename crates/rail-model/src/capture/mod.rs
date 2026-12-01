@@ -9,8 +9,8 @@ mod window;
 mod windowing;
 
 pub use call::{
-    CapturedCall, KeptValue, KeyReading, MeasureReading, PathReading, RecordReading, Replacement,
-    Taken, Untaken,
+    CapturedCall, KeptValue, MeasureReading, PathReading, RecordReading, Replacement, Taken,
+    Untaken,
 };
 #[cfg(feature = "conformance")]
 pub(crate) use call::{answer, capture_environment, read_record};

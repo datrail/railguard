@@ -114,17 +114,34 @@
       "record": {
         "context_keys": [
           {
-            "name": "host"
+            "name": "host",
+            "path": [
+              "request",
+              "host"
+            ]
           },
           {
-            "name": "path_prefix",
-            "segments": 1
+            "name": "segment",
+            "path": [
+              "request",
+              "redacted_path",
+              0
+            ]
           },
           {
-            "name": "method"
+            "name": "method",
+            "path": [
+              "request",
+              "method"
+            ]
           },
           {
-            "name": "operation"
+            "name": "operation",
+            "path": [
+              "request",
+              "mcp",
+              "tool"
+            ]
           }
         ],
         "measures": [
@@ -399,11 +416,6 @@
       "expect": {"valid": false}
     },
     {
-      "id": "a-context-key-on-the-mcp-tool-the-matchs",
-      "patch": [{"op": "replace", "path": "/entries/0/record/context_keys/0/path", "value": ["request", "mcp", "tool"]}],
-      "expect": {"valid": false}
-    },
-    {
       "id": "a-context-key-on-the-ticket-which-a-plan-doesnt-read",
       "patch": [{"op": "replace", "path": "/entries/0/record/context_keys/0/path", "value": ["ticket", "agent_id"]}],
       "expect": {"valid": false}
@@ -429,9 +441,9 @@
       "expect": {"valid": false}
     },
     {
-      "id": "a-context-key-on-the-request-line",
-      "patch": [{"op": "replace", "path": "/entries/0/record/context_keys/0/path", "value": ["request", "host"]}],
-      "expect": {"valid": false}
+      "id": "measures-over-the-host-the-method-and-the-tool",
+      "patch": [{"op": "add", "path": "/entries/0/record/measures/-", "value": {"name": "line_bytes", "type": "sum", "function": "size", "paths": [["request", "host"], ["request", "method"]]}}, {"op": "add", "path": "/entries/0/record/measures/-", "value": {"name": "tool_calls", "type": "sum", "function": "is_set", "paths": [["request", "mcp", "tool"]]}}],
+      "expect": {"valid": true}
     },
     {
       "id": "a-context-key-with-an-object-step",
@@ -474,27 +486,12 @@
       "expect": {"valid": false}
     },
     {
-      "id": "a-named-key-with-no-field-type",
-      "patch": [{"op": "remove", "path": "/entries/0/record/context_keys/0/field_type"}],
-      "expect": {"valid": false}
-    },
-    {
-      "id": "a-named-keys-function-null-read-as-none",
-      "patch": [{"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": null}],
-      "expect": {"valid": true}
-    },
-    {
-      "id": "a-named-keys-function-keyed-hash-not-built",
+      "id": "a-context-keys-function-keyed-hash-not-built",
       "patch": [{"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "keyed_hash"}],
       "expect": {"valid": false}
     },
     {
-      "id": "a-built-in-key-with-a-function",
-      "patch": [{"op": "add", "path": "/catch_all/record/context_keys/3/function", "value": "none"}],
-      "expect": {"valid": false}
-    },
-    {
-      "id": "a-named-keys-function-as-an-object",
+      "id": "a-context-keys-function-as-an-object",
       "patch": [{"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": {"sha256": null}}],
       "expect": {"valid": false}
     },
@@ -519,28 +516,8 @@
       "expect": {"valid": false}
     },
     {
-      "id": "an-entrys-method-key",
+      "id": "a-key-by-a-former-built-in-name-alone",
       "patch": [{"op": "add", "path": "/entries/0/record/context_keys/-", "value": {"name": "method"}}],
-      "expect": {"valid": true}
-    },
-    {
-      "id": "an-entrys-host-key-its-fields-a-named-keys",
-      "patch": [{"op": "add", "path": "/entries/0/record/context_keys/-", "value": {"path": ["request", "body", "params", "arguments", "repo"], "field_type": "repository", "name": "host"}}],
-      "expect": {"valid": false}
-    },
-    {
-      "id": "an-entrys-path-prefix-key-its-fields-a-named-keys",
-      "patch": [{"op": "add", "path": "/entries/0/record/context_keys/-", "value": {"path": ["request", "body", "params", "arguments", "repo"], "field_type": "repository", "name": "path_prefix"}}],
-      "expect": {"valid": false}
-    },
-    {
-      "id": "an-entrys-path-prefix-key-its-fields-the-catch-alls",
-      "patch": [{"op": "add", "path": "/entries/0/record/context_keys/-", "value": {"name": "path_prefix", "segments": 1}}],
-      "expect": {"valid": false}
-    },
-    {
-      "id": "an-entrys-operation-key-its-fields-a-named-keys",
-      "patch": [{"op": "add", "path": "/entries/0/record/context_keys/-", "value": {"path": ["request", "body", "params", "arguments", "repo"], "field_type": "repository", "name": "operation"}}],
       "expect": {"valid": false}
     },
     {
@@ -564,8 +541,8 @@
       "expect": {"valid": false}
     },
     {
-      "id": "an-is-set-over-the-request-line",
-      "patch": [{"op": "replace", "path": "/entries/0/record/measures/0/paths", "value": [["request", "method"]]}],
+      "id": "an-is-set-over-the-whole-path",
+      "patch": [{"op": "replace", "path": "/entries/0/record/measures/0/paths", "value": [["request", "path"]]}],
       "expect": {"valid": false}
     },
     {
@@ -591,11 +568,6 @@
     {
       "id": "a-measure-with-empty-paths",
       "patch": [{"op": "replace", "path": "/entries/0/record/measures/2/paths", "value": []}],
-      "expect": {"valid": false}
-    },
-    {
-      "id": "a-measure-over-the-request-line",
-      "patch": [{"op": "replace", "path": "/entries/0/record/measures/2/paths", "value": [["request", "method"]]}],
       "expect": {"valid": false}
     },
     {
@@ -634,11 +606,6 @@
       "expect": {"valid": true}
     },
     {
-      "id": "a-context-key-with-segments-ignored",
-      "patch": [{"op": "add", "path": "/entries/0/record/context_keys/0/segments", "value": 1}],
-      "expect": {"valid": true}
-    },
-    {
       "id": "a-context-keys-path-as-a-dotted-string",
       "patch": [{"op": "replace", "path": "/entries/0/record/context_keys/0/path", "value": "request.body.params"}],
       "expect": {"valid": false}
@@ -664,38 +631,13 @@
       "expect": {"valid": true}
     },
     {
-      "id": "a-catch-all-with-no-host",
-      "patch": [{"op": "remove", "path": "/catch_all/record/context_keys/0"}],
-      "expect": {"valid": false}
-    },
-    {
-      "id": "a-catch-all-with-only-host",
-      "patch": [{"op": "replace", "path": "/catch_all/record/context_keys", "value": [{"name": "host"}]}],
+      "id": "a-catch-all-with-no-context-keys",
+      "patch": [{"op": "replace", "path": "/catch_all/record/context_keys", "value": []}],
       "expect": {"valid": true}
-    },
-    {
-      "id": "a-catch-alls-named-key-its-fields-whole",
-      "patch": [{"op": "add", "path": "/catch_all/record/context_keys/-", "value": {"name": "destination", "path": ["request", "body", "params", "arguments", "repo"], "field_type": "repository"}}],
-      "expect": {"valid": false}
     },
     {
       "id": "a-catch-all-with-an-empty-id",
       "patch": [{"op": "replace", "path": "/catch_all/id", "value": ""}],
-      "expect": {"valid": false}
-    },
-    {
-      "id": "a-catch-all-key-it-doesnt-know",
-      "patch": [{"op": "replace", "path": "/catch_all/record/context_keys/3", "value": {"name": "destination"}}],
-      "expect": {"valid": false}
-    },
-    {
-      "id": "a-catch-alls-path-prefix-without-segments",
-      "patch": [{"op": "remove", "path": "/catch_all/record/context_keys/1/segments"}],
-      "expect": {"valid": false}
-    },
-    {
-      "id": "a-catch-alls-path-prefix-of-0-segments",
-      "patch": [{"op": "replace", "path": "/catch_all/record/context_keys/1/segments", "value": 0}],
       "expect": {"valid": false}
     },
     {
@@ -704,8 +646,13 @@
       "expect": {"valid": false}
     },
     {
-      "id": "a-catch-alls-two-hosts",
-      "patch": [{"op": "add", "path": "/catch_all/record/context_keys/-", "value": {"name": "host"}}],
+      "id": "an-entry-named-overflow",
+      "patch": [{"op": "replace", "path": "/entries/0/id", "value": "overflow"}],
+      "expect": {"valid": false}
+    },
+    {
+      "id": "a-catch-all-named-overflow",
+      "patch": [{"op": "replace", "path": "/catch_all/id", "value": "overflow"}],
       "expect": {"valid": false}
     }
   ]

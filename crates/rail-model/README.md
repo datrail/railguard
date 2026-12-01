@@ -82,11 +82,14 @@ By module:
       that can't be told or a body unread, or one that spent the step budget;
     - what that record, the entry's or the catch-all's, reads of the call (**`RecordReading`**): each key and measure
       the plan lists, each path's finding kept apart (a value, nothing, one that can't be told, a body unread, the step
-      budget spent); a named key's string kept, or its SHA-256, as its `function`, `none` or `sha256`, says;
+      budget spent); a key's string kept, or its SHA-256, as its `function`, `none` or `sha256`, says, a marker the host
+      or the method reads as (`[unparseable]`, `[other]`) kept as it is, the host and the method kept whole;
   - a **`Window`** counts the calls captured between two times:
     - grouped into call records by their record and its context keys' values, up to the plan's group ceiling (past it,
-      an entry's new group in the catch-all, a catch-all's in its `[overflow]` record);
+      an entry's new group in the catch-all, a catch-all's in the `overflow` record, which holds no key);
     - with each host's total (as many hosts as groups, a host first seen past either under `[overflow]`);
+    - with what its calls lost, a path that found nothing counted for an entry's record, not the catch-all's, whose
+      calls are of any kind;
     - with the calls' order, up to the plan's `max_steps_per_window`;
   - **`close`** gives a **`ClosedWindow`**, which tells:
     - its records and steps;
@@ -109,11 +112,11 @@ By module:
 - **`timestamp`:** **`Timestamp`**, a moment as Rail Center's documents write one: RFC 3339 in UTC, `Z`, to the
   nanosecond the clock gives.
 - **`request_line`:** **`RequestLine::read`** reads a call's `:authority`, `:method` and `:path` once:
-  - as conditions read them under `request`: the host as `parse_authority` spells it, or `[unparseable]`; the path up to
-    its query or fragment (`/` for a `CONNECT`), as received and redacted, its segments, and its query, read as a
-    form's;
+  - as conditions and records read them under `request`: the host as `parse_authority` spells it, or `[unparseable]`; a
+    standard method as sent, any other `[other]`; the path up to its query or fragment (`/` for a `CONNECT`), as
+    received and redacted, its segments, and its query, read as a form's;
   - why a path can match no capture plan entry (**`unmatchable`**);
-  - what a call record reports of the call (**`host_reading`**, **`reported_method`**, **`path_prefix`**).
+  - why the host reads as a marker (**`host_reading`**).
 - **`redaction`:** RailMon's rule for a path, at **`REDACTION_VERSION`**, as Rail Center writes a capture plan's paths.
 - **`sanitize`:** **`sanitize`**, **`sanitize_quoted`**, **`sanitize_unquoted`** and **`sanitize_for_json`** make text
   from a call safe to log.

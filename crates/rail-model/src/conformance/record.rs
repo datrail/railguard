@@ -5,14 +5,12 @@ use serde_json::{Map, Value, json};
 
 use super::environment::Named;
 use super::plans::NamedPlans;
-use super::value::{
-    encode_body_unread, encode_host_reading, encode_refusal, encode_reported_method,
-};
+use super::value::{encode_body_unread, encode_refusal};
 use super::{Outcome, build_budget, read_cases, run_each};
 use crate::capture::{
-    KeptValue, KeyReading, MeasureReading, PathReading, Plan, Record, RecordReading, Replacement,
-    read_record,
+    KeptValue, MeasureReading, PathReading, Record, RecordReading, Replacement, read_record,
 };
+use crate::request_line::PathMarker;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -21,17 +19,9 @@ struct Case {
     #[serde(rename = "note")]
     _note: Option<String>,
     environment: String,
-    record_of: RecordOf,
     record: Value,
     step_limit: Option<u64>,
     expect: Value,
-}
-
-#[derive(Clone, Copy, Deserialize)]
-#[serde(rename_all = "snake_case")]
-enum RecordOf {
-    Entry,
-    CatchAll,
 }
 
 pub(super) fn run_cases(
@@ -48,18 +38,15 @@ pub(super) fn run_cases(
 fn run_case(case: &Case, environments: &Named, plans: &NamedPlans) -> Result<Value, String> {
     let built = environments.build(&case.environment)?;
     let call = built.call()?;
-    let (pointer, written): (&str, fn(&Plan) -> &Record) = match case.record_of {
-        RecordOf::Entry => ("/entries/0/record", |plan| &plan.entries[0].record),
-        RecordOf::CatchAll => ("/catch_all/record", |plan| &plan.catch_all.record),
-    };
+    // An entry's and the catch-all's records are read alike.
     let plan = plans.compile_edited("one-entry", |plan| {
         let record = plan
-            .pointer_mut(pointer)
-            .ok_or_else(|| format!("one-entry has no {pointer}"))?;
+            .pointer_mut("/entries/0/record")
+            .ok_or("one-entry has no entry")?;
         *record = case.record.clone();
         Ok(())
     })?;
-    let record = written(plan.plan());
+    let record = &plan.plan().entries[0].record;
     let mut budget = build_budget(case.step_limit);
     let reading = read_record(record, call, &mut budget);
     Ok(encode_record_reading(record, &reading))
@@ -71,7 +58,7 @@ fn encode_record_reading(record: &Record, reading: &RecordReading) -> Value {
         .context_keys
         .iter()
         .zip(&reading.context_keys)
-        .map(|(key, reading)| (key.name().to_owned(), encode_key_reading(reading)))
+        .map(|(key, reading)| (key.name.clone(), encode_path_reading(reading, encode_kept)))
         .collect();
     let measures: Map<String, Value> = record
         .measures
@@ -80,18 +67,6 @@ fn encode_record_reading(record: &Record, reading: &RecordReading) -> Value {
         .map(|(measure, reading)| (measure.name.clone(), encode_measure_reading(reading)))
         .collect();
     json!({"context_keys": keys, "measures": measures})
-}
-
-fn encode_key_reading(reading: &KeyReading) -> Value {
-    match reading {
-        KeyReading::Method(method) => json!({"method": encode_reported_method(*method)}),
-        KeyReading::Host(host) => json!({"host": encode_host_reading(host)}),
-        KeyReading::PathPrefix(prefix) => json!({"path_prefix": prefix}),
-        KeyReading::Operation(reading) => {
-            json!({"operation": encode_path_reading(reading, encode_kept)})
-        }
-        KeyReading::Path(reading) => json!({"path": encode_path_reading(reading, encode_kept)}),
-    }
 }
 
 fn encode_measure_reading(reading: &MeasureReading) -> Value {
@@ -123,6 +98,15 @@ fn encode_kept(value: &KeptValue) -> Value {
         KeptValue::Hashed(hex) => json!({"hashed": hex}),
         KeptValue::Replaced(Replacement::KeyShape) => json!({"replaced": "key_shape"}),
         KeptValue::Replaced(Replacement::PastLongest) => json!({"replaced": "past_longest"}),
+        KeptValue::Marker(marker) => json!({"marker": encode_marker(*marker)}),
         KeptValue::NotAString => json!("not_a_string"),
+    }
+}
+
+fn encode_marker(marker: PathMarker) -> &'static str {
+    match marker {
+        PathMarker::UnparseableHost => "unparseable_host",
+        PathMarker::HostPastLongest => "host_past_longest",
+        PathMarker::OtherMethod => "other_method",
     }
 }
