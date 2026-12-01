@@ -96,7 +96,7 @@ By module:
       loss;
     - with each host's total (as many hosts as groups, a host first seen past either under `[overflow]`);
     - with what its calls lost, a path that found nothing counted for an entry's record, not the catch-all's, whose
-      calls are of any kind;
+      calls are of any kind, and one the step budget refused counted for both;
     - with the calls' order, up to the plan's `max_steps_per_window`;
   - **`close`** gives a **`ClosedWindow`**, which tells:
     - its records and steps;

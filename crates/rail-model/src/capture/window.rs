@@ -16,7 +16,7 @@ use super::document::{
 };
 use super::plan::{OVERFLOW_ID, Record};
 use crate::body::{Unparsed, Unread};
-use crate::condition::BodyUnread;
+use crate::condition::{BodyUnread, Budget};
 use crate::request::ObservedRequest;
 use crate::request_line::Marker;
 use crate::timestamp::Timestamp;
@@ -91,17 +91,20 @@ struct Written {
 }
 
 impl Written {
-    // The catch-all's calls are of any kind, so a path finding nothing there is no sign of a loss.
+    // The catch-all's calls are of any kind, so a path finding nothing there is no sign of a loss;
+    // the step budget spent on one still is.
     fn as_catch_alls(&mut self) {
-        self.keys_lost.path_unresolved = false;
-        self.measures_lost.path_unresolved = false;
+        self.keys_lost.found_nothing = false;
+        self.measures_lost.found_nothing = false;
     }
 }
 
-// What a call's keys, or its measures, lost.
+// What a call's keys, or its measures, lost; both kinds of unresolved path count as one.
 #[derive(Default)]
 struct Lost {
-    path_unresolved: bool,
+    // Absent, not text, or in a body unread.
+    found_nothing: bool,
+    budget_spent: bool,
     values_replaced: u64,
     ambiguous: bool,
 }
@@ -109,7 +112,8 @@ struct Lost {
 impl Lost {
     fn join(self, other: Lost) -> Lost {
         Lost {
-            path_unresolved: self.path_unresolved || other.path_unresolved,
+            found_nothing: self.found_nothing || other.found_nothing,
+            budget_spent: self.budget_spent || other.budget_spent,
             values_replaced: self.values_replaced + other.values_replaced,
             ambiguous: self.ambiguous || other.ambiguous,
         }
@@ -136,8 +140,18 @@ impl Window {
     /// Counts `call`, received at `at`; why its body's values weren't told, if an entry could have
     /// taken it.
     pub fn record(&mut self, call: &ObservedRequest, at: SystemTime) -> Option<BodyUnreadReason> {
+        self.record_within(call, at, Budget::default())
+    }
+
+    // As `record`, the call read within `budget`.
+    pub(crate) fn record_within(
+        &mut self,
+        call: &ObservedRequest,
+        at: SystemTime,
+        budget: Budget,
+    ) -> Option<BodyUnreadReason> {
         let plan = Arc::clone(&self.plan);
-        let mut reader = CallReader::new(call);
+        let mut reader = CallReader::new(call, budget);
         let request_line = call.request_line();
         let taken = reader.take(&plan);
         let reason = body_unread_reason(&taken);
@@ -311,7 +325,7 @@ impl Window {
             *total = total.saturating_add(bytes);
         }
         let lost = written.keys_lost.join(written.measures_lost);
-        self.truncated.path_unresolved += u64::from(lost.path_unresolved);
+        self.truncated.path_unresolved += u64::from(lost.found_nothing || lost.budget_spent);
         self.truncated.values_replaced += lost.values_replaced;
         self.truncated.values_ambiguous += u64::from(lost.ambiguous);
     }
@@ -428,8 +442,12 @@ fn add_up<T>(paths: &[PathReading<T>], number: impl Fn(&T) -> u64, lost: &mut Lo
                 lost.ambiguous = true;
                 0
             }
-            PathReading::Absent | PathReading::BodyUnread(_) | PathReading::Refused(_) => {
-                lost.path_unresolved = true;
+            PathReading::Absent | PathReading::BodyUnread(_) => {
+                lost.found_nothing = true;
+                0
+            }
+            PathReading::Refused(_) => {
+                lost.budget_spent = true;
                 0
             }
         })
@@ -437,7 +455,7 @@ fn add_up<T>(paths: &[PathReading<T>], number: impl Fn(&T) -> u64, lost: &mut Lo
 }
 
 // A value found, kept or hashed; `null` for nothing found; else why it's lost. Nothing found, a list
-// or an object, a body unread or the budget spent counts as unresolved unless the catch-all's.
+// or an object or a body unread counts as unresolved unless the catch-all's; the budget spent, always.
 fn write_value(reading: &PathReading<KeptValue>, lost: &mut Lost) -> KeyValue {
     let loss = match reading {
         PathReading::Found(KeptValue::String(text) | KeptValue::Hashed(text)) => {
@@ -460,13 +478,14 @@ fn write_value(reading: &PathReading<KeptValue>, lost: &mut Lost) -> KeyValue {
             Loss::Ambiguous
         }
         PathReading::Absent => {
-            lost.path_unresolved = true;
+            lost.found_nothing = true;
             return KeyValue::Nothing;
         }
         PathReading::Found(KeptValue::NotText) => Loss::NotText,
         PathReading::BodyUnread(_) => Loss::BodyUnread,
         PathReading::Refused(_) => Loss::Budget,
     };
-    lost.path_unresolved |= matches!(loss, Loss::NotText | Loss::BodyUnread | Loss::Budget);
+    lost.found_nothing |= matches!(loss, Loss::NotText | Loss::BodyUnread);
+    lost.budget_spent |= loss == Loss::Budget;
     KeyValue::Lost { lost: loss }
 }
