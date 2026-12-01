@@ -313,7 +313,7 @@ impl Reporter {
                 let wait = if hurry {
                     Duration::ZERO
                 } else {
-                    self.backoff.wait()
+                    self.backoff.wait_at_most(Duration::MAX)
                 };
                 self.next_attempt = Instant::now() + wait;
                 tracing::warn!(

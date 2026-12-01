@@ -162,8 +162,7 @@ pub fn read_log_level(settings: &mut Settings) -> Result<tracing::Level, Refused
     ];
     let level = settings
         .get(LOG_LEVEL)
-        .parsed(parse_log_level)
-        .map(|level| level.unwrap_or(tracing::Level::INFO));
+        .parsed_or(parse_log_level, tracing::Level::INFO);
     if let Ok(level) = &level {
         settings.describe(LOG_LEVEL, level.as_str().to_ascii_lowercase());
     }

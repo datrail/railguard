@@ -290,6 +290,15 @@ impl<'s, 'a> Setting<'s, 'a> {
         parse(text).map(Some).map_err(|reason| self.reject(reason))
     }
 
+    /// As [`parsed`](Self::parsed), `default` when unset.
+    pub fn parsed_or<T>(
+        self,
+        parse: impl FnOnce(&str) -> Result<T, String>,
+        default: T,
+    ) -> Result<T, Refused> {
+        self.parsed(parse).map(|value| value.unwrap_or(default))
+    }
+
     /// `true` or `false`, case folded.
     pub fn boolean(self) -> Result<Option<bool>, Refused> {
         self.parsed(|text| match text.to_ascii_lowercase().as_str() {

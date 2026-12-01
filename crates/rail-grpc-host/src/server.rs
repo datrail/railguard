@@ -7,9 +7,11 @@ use rail_runtime::{Refused, Settings, read_log_format, read_log_level};
 
 use crate::listener::Listener;
 
-const PORT: &str = "RAIL_CALLOUT_PORT";
+/// Where a host serving a callout listens, as a port.
+pub const CALLOUT_PORT: &str = "RAIL_CALLOUT_PORT";
 
-const MAX_MESSAGE_MB: &str = "RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB";
+/// The largest gRPC message a host serving a callout reads, in MiB.
+pub const MAX_MESSAGE_MB: &str = "RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB";
 // Apigee X takes request bodies up to 10 MB, and gRPC's own default is 4 MB.
 const DEFAULT_MAX_MESSAGE_MB: usize = 16;
 // High enough that no limit a deployment already sets is refused.
@@ -88,21 +90,21 @@ pub fn read_callout_port(
     default: Option<u16>,
 ) -> Result<Option<u16>, Refused> {
     let port = settings
-        .get(PORT)
+        .get(CALLOUT_PORT)
         .parsed(parse_port)
         .map(|port| port.or(default));
     if let Ok(Some(port)) = &port {
-        settings.describe(PORT, port);
+        settings.describe(CALLOUT_PORT, port);
     }
     port
 }
 
 // `RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB`, the largest gRPC message received, in bytes.
 fn read_max_message_bytes(settings: &mut Settings) -> Result<usize, Refused> {
-    let mb = settings
-        .get(MAX_MESSAGE_MB)
-        .parsed(|text| parse_mb(text, MAX_MAX_MESSAGE_MB))
-        .map(|mb| mb.unwrap_or(DEFAULT_MAX_MESSAGE_MB));
+    let mb = settings.get(MAX_MESSAGE_MB).parsed_or(
+        |text| parse_mb(text, MAX_MAX_MESSAGE_MB),
+        DEFAULT_MAX_MESSAGE_MB,
+    );
     if let Ok(mb) = &mb {
         settings.describe(MAX_MESSAGE_MB, mb);
     }
@@ -118,8 +120,7 @@ fn read_max_body_bytes(
 ) -> Result<usize, Refused> {
     let mb = settings
         .get(MAX_BODY_MB)
-        .parsed(|text| parse_mb(text, MAX_MAX_BODY_MB))
-        .map(|mb| mb.unwrap_or(default_mb));
+        .parsed_or(|text| parse_mb(text, MAX_MAX_BODY_MB), default_mb);
     if let Ok(mb) = &mb {
         match bound {
             BodyBound::Host(limit) if limit.bytes < mb * MB => settings.describe(

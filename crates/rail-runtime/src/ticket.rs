@@ -54,8 +54,7 @@ pub fn read_ticket_settings(
         .text();
     let refresh = settings
         .get(TICKET_REFRESH_SECONDS)
-        .parsed(parse_refresh_interval)
-        .map(|refresh| refresh.unwrap_or(DEFAULT_REFRESH_INTERVAL));
+        .parsed_or(parse_refresh_interval, DEFAULT_REFRESH_INTERVAL);
     let (host_id, sandbox_name, refresh_interval) = (host_id?, sandbox_name?, refresh?);
     let ticket = host_id
         .zip(sandbox_name)

@@ -34,7 +34,9 @@ pub use crate::gateway::{GatewayConfig, serve_gateway};
 pub use crate::health::{READY, Readiness, RoleCheck, RoleState, Statuses, check_held};
 pub use crate::listener::Listener;
 use crate::listener::{Bound, bind};
-pub use crate::server::{BodyBound, HostLimit, Server, read_callout_port, read_server};
+pub use crate::server::{
+    BodyBound, CALLOUT_PORT, HostLimit, MAX_MESSAGE_MB, Server, read_callout_port, read_server,
+};
 
 // Envoy keeps its connections open, and an ext_proc stream lasts as long as its request.
 const SHUTDOWN_DEADLINE: Duration = Duration::from_secs(5);

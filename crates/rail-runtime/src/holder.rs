@@ -15,11 +15,7 @@ use tokio::task::AbortHandle;
 use tokio::time::{Instant, timeout_at};
 
 use crate::client::Unread;
-use crate::retry::{Backoff, Jitter, round_to_seconds};
-
-// The lowest interval accepted and the shortest wait, not settings: a lower one would let a fleet
-// hammer Rail Center. Apart from `retry.rs`'s `FLOOR`, the same 5 s, the backoff's first step.
-const MIN_REFRESH_INTERVAL: Duration = Duration::from_secs(5);
+use crate::retry::{Backoff, FLOOR, Jitter, round_to_seconds};
 
 // A day: a ticket lives no longer, and a bundle polled less often is surely a mistake.
 const MAX_REFRESH_INTERVAL: Duration = Duration::from_secs(86_400);
@@ -86,12 +82,10 @@ impl Attempt {
 pub(crate) fn parse_refresh_interval(text: &str) -> Result<Duration, String> {
     match text.parse::<u64>().map(Duration::from_secs) {
         // The holder never refreshes faster, so a lower interval would be silently raised.
-        Ok(interval) if (MIN_REFRESH_INTERVAL..=MAX_REFRESH_INTERVAL).contains(&interval) => {
-            Ok(interval)
-        }
+        Ok(interval) if (FLOOR..=MAX_REFRESH_INTERVAL).contains(&interval) => Ok(interval),
         _ => Err(format!(
             "must be a whole number of seconds, from {} to {}, got: {}",
-            MIN_REFRESH_INTERVAL.as_secs(),
+            FLOOR.as_secs(),
             MAX_REFRESH_INTERVAL.as_secs(),
             sanitize(text)
         )),
@@ -256,7 +250,7 @@ async fn run<K: Kind>(
         };
         // The kind's cap after the jitter, so it's never exceeded; then the floor.
         let at_most = kind.wait_at_most(&current).unwrap_or(Duration::MAX);
-        let wait = scheduled.min(at_most).max(MIN_REFRESH_INTERVAL);
+        let wait = scheduled.min(at_most).max(FLOOR);
         if let Some(outcome) = outcome {
             kind.report(outcome, &current, after_failure, round_to_seconds(wait));
         }

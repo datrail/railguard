@@ -1,6 +1,8 @@
 use std::path::PathBuf;
 
-use rail_grpc_host::{BodyBound, GatewayConfig, Listener, Server, read_callout_port, read_server};
+use rail_grpc_host::{
+    BodyBound, CALLOUT_PORT, GatewayConfig, Listener, Server, read_callout_port, read_server,
+};
 use rail_runtime::{
     ProtectedHosts, ProxySettings, RailCenterSettings, Refused, Settings, read_protected_hosts,
     read_proxy_settings, read_rail_center_with,
@@ -65,11 +67,11 @@ pub(crate) fn read_listener(settings: &mut Settings) -> Result<Listener, Refused
     match (socket?, port?) {
         (Some(socket), None) => Ok(Listener::Unix(socket)),
         (None, Some(port)) => Ok(Listener::Tcp(port)),
-        (Some(_), Some(_)) => Err(settings.get(EXT_SOCKET).refuse(
-            "and RAIL_CALLOUT_PORT are both set: set only one, the socket or the port to listen on",
-        )),
-        (None, None) => Err(settings.get(EXT_SOCKET).refuse(
-            "or RAIL_CALLOUT_PORT is required, the socket or the port to listen on, and neither is set",
-        )),
+        (Some(_), Some(_)) => Err(settings.get(EXT_SOCKET).refuse(format_args!(
+            "and {CALLOUT_PORT} are both set: set only one, the socket or the port to listen on"
+        ))),
+        (None, None) => Err(settings.get(EXT_SOCKET).refuse(format_args!(
+            "or {CALLOUT_PORT} is required, the socket or the port to listen on, and neither is set"
+        ))),
     }
 }
