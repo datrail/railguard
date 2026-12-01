@@ -17,7 +17,7 @@ use envoy_types::pb::envoy::service::ext_proc::v3::{
     HttpBody, HttpHeaders, HttpTrailers, ProcessingRequest, ProtocolConfiguration,
 };
 use rail_envoy::{Callouts, ProxyConfig};
-use rail_runtime::{Proxy, start_proxy};
+use rail_runtime::{Proxy, new_memory_budget, start_proxy};
 use rail_test_support::{RailCenter, protect};
 use serde_json::Value;
 use tonic::transport::{Channel, Endpoint};
@@ -69,7 +69,12 @@ fn start(rail_center: &RailCenter) -> Proxy {
     let mut pairs = settings(&url).to_vec();
     pairs.push(("RAIL_EXT_SOCKET", "/run/rail/ext.sock"));
     let (config, _) = rail_test_support::read(&pairs, ProxyConfig::read).unwrap();
-    start_proxy(config.rail_center.unwrap(), config.max_body_bytes).unwrap()
+    start_proxy(
+        config.rail_center.unwrap(),
+        config.max_body_bytes,
+        new_memory_budget(),
+    )
+    .unwrap()
 }
 
 // A POST of `sent` to GitHub's `/mcp`, as Envoy sends it with `pack_as_bytes`, declaring

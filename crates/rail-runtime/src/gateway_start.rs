@@ -3,6 +3,8 @@
 use std::sync::Arc;
 use std::time::SystemTime;
 
+use rail_model::body::ByteBudget;
+
 use crate::bundle::{BundleSettings, RailCenterBundles};
 use crate::bundle_holder::BundleHolder;
 use crate::client::RailCenterClient;
@@ -19,6 +21,7 @@ use crate::retry::Jitter;
 pub fn start_gateway(
     (rail_center, bundle): (RailCenterSettings, BundleSettings),
     settings: GatewaySettings,
+    budget: Arc<ByteBudget>,
 ) -> Result<(RailCenterThread, Arc<Gateway>), String> {
     let client = RailCenterClient::new(&rail_center)?;
     let thread = RailCenterThread::start()?;
@@ -50,6 +53,7 @@ pub fn start_gateway(
         key_sets,
         reporter,
         Arc::new(SystemTime::now),
+        budget,
         settings,
     );
     Ok((thread, Arc::new(gateway)))

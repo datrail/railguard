@@ -20,7 +20,7 @@ use crate::denial::DenialReporter;
 use crate::gateway::{
     Answer, Unit, UnitSettings, answer_unjudged, decode_x_rail, judge_call, unjudged_fallback,
 };
-use crate::gather::{BODY_BUDGET_BYTES, BodyEnding, RequestGatherer};
+use crate::gather::{BodyEnding, RequestGatherer};
 use crate::key_set::KeySetHolder;
 
 // The longest a call waits for a bundle, and for a key it names: each within the deadline too.
@@ -94,12 +94,13 @@ pub struct Gateway {
 
 impl Gateway {
     /// Judges calls against what `bundles` and `key_sets` hold, denials reported to `reporter`,
-    /// tickets read at `now`.
+    /// tickets read at `now`, what it keeps of them within `budget`.
     pub fn new(
         bundles: Arc<BundleHolder>,
         key_sets: Arc<KeySetHolder>,
         reporter: Arc<DenialReporter>,
         now: WallClock,
+        budget: Arc<ByteBudget>,
         settings: GatewaySettings,
     ) -> Self {
         Self {
@@ -108,7 +109,7 @@ impl Gateway {
             reporter,
             now,
             judgements: Arc::new(Semaphore::new(settings.max_concurrent_judgements.get())),
-            budget: ByteBudget::new(BODY_BUDGET_BYTES),
+            budget,
             settings,
         }
     }

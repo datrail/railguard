@@ -5,8 +5,13 @@ use std::sync::Arc;
 use rail_model::body::{BodyBuffer, BodyRead, ByteBudget, Unkept, Unread};
 use rail_model::request::ObservedRequest;
 
-// What every body a role keeps, and what's read from their requests, may take together.
-pub(crate) const BODY_BUDGET_BYTES: usize = 256 * 1024 * 1024;
+// What every body a process keeps, and what's read from their requests, may take together.
+const BODY_BUDGET_BYTES: usize = 256 * 1024 * 1024;
+
+/// The memory budget a process's calls share: one per process, whichever role it runs.
+pub fn new_memory_budget() -> Arc<ByteBudget> {
+    ByteBudget::new(BODY_BUDGET_BYTES)
+}
 
 /// A request as its host is sent it: its request line, declared length and the header lines it
 /// keeps from its headers, then its body, kept up to a cap within a budget.

@@ -31,7 +31,8 @@ use envoy_types::ext_authz::v3::pb::AuthorizationServer;
 use envoy_types::pb::envoy::service::ext_proc::v3::external_processor_server::ExternalProcessorServer;
 use rail_grpc_host::{Address, Command, Role, Statuses, check_held};
 use rail_runtime::{
-    Gateway, GatewaySettings, Proxy, Settings, Startup, Variables, start_gateway, start_proxy,
+    Gateway, GatewaySettings, Proxy, Settings, Startup, Variables, new_memory_budget,
+    start_gateway, start_proxy,
 };
 use tokio::net::{TcpListener, UnixListener};
 use tokio::signal::unix::{Signal, SignalKind, signal};
@@ -98,7 +99,7 @@ async fn serve_proxy(config: ProxyConfig, startup: &Startup) -> ExitCode {
     };
     let started = config
         .rail_center
-        .map(|rail_center| start_proxy(rail_center, config.max_body_bytes))
+        .map(|rail_center| start_proxy(rail_center, config.max_body_bytes, new_memory_budget()))
         .transpose();
     let (stop, tickets, capture) = match started {
         Ok(Some(Proxy {
@@ -146,7 +147,7 @@ async fn serve_gateway(config: GatewayConfig, startup: &Startup) -> ExitCode {
     };
     let started = config
         .rail_center
-        .map(|rail_center| start_gateway(rail_center, settings))
+        .map(|rail_center| start_gateway(rail_center, settings, new_memory_budget()))
         .transpose();
     let (rail_center, gateway) = match started {
         Ok(started) => started.unzip(),

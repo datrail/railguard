@@ -3,7 +3,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use rail_model::policy::Fallback;
-use rail_runtime::{Answer, BodyEnding, Gateway, GatewaySettings};
+use rail_runtime::{Answer, BodyEnding, Gateway, GatewaySettings, new_memory_budget};
 use serde_json::json;
 use tokio::time::Instant;
 use tokio::time::timeout;
@@ -39,6 +39,7 @@ fn start(clock: &TestClock, bundles: Script, settings: GatewaySettings) -> Start
         Arc::new(keys::start(clock, &keys)),
         Arc::new(sink.start()),
         clock.wall(),
+        new_memory_budget(),
         settings,
     );
     Started {

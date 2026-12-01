@@ -4,6 +4,8 @@
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
+use rail_model::body::ByteBudget;
+
 use crate::call_record::{CallRecordReporter, RailCenterCallRecords};
 use crate::capture::{Capture, CaptureSender, CaptureThread};
 use crate::capture_plan::{RailCenterCapturePlans, read_capture_plan_refresh};
@@ -65,11 +67,12 @@ impl ProxyStop {
     }
 }
 
-/// Starts the proxy's holders, reporter and capture, a body past `max_body_bytes` captured unread;
-/// calls only read what's held and hand calls over.
+/// Starts the proxy's holders, reporter and capture, a body past `max_body_bytes` or `budget`
+/// captured unread; calls only read what's held and hand calls over.
 pub fn start_proxy(
     (rail_center, proxy): (RailCenterSettings, ProxySettings),
     max_body_bytes: usize,
+    budget: Arc<ByteBudget>,
 ) -> Result<Proxy, String> {
     let client = RailCenterClient::new(&rail_center)?;
     let thread = RailCenterThread::start()?;
@@ -107,6 +110,7 @@ pub fn start_proxy(
         reporter,
         Arc::new(SystemTime::now),
         max_body_bytes,
+        budget,
     );
     Ok(Proxy {
         tickets: Arc::new(tickets),

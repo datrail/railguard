@@ -2,7 +2,9 @@ use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use rail_runtime::{Capture, CapturePlanHolder, Jitter, RailCenterThread, WallClock};
+use rail_runtime::{
+    Capture, CapturePlanHolder, Jitter, RailCenterThread, WallClock, new_memory_budget,
+};
 use tokio::runtime::Handle;
 
 use crate::call_record_center::{Center, accepted, calls};
@@ -107,6 +109,7 @@ async fn the_plans_refreshes_ending_leaves_the_window_to_its_end() {
         reporter,
         clock.wall(),
         usize::MAX,
+        new_memory_budget(),
     );
     let fetched_by = Instant::now() + Duration::from_secs(10);
     while !sender.is_capturing() {
@@ -144,6 +147,7 @@ async fn a_clock_stepped_back_is_seen_within_a_minute_though_no_call_comes() {
         center.start(&clock),
         stepped,
         usize::MAX,
+        new_memory_budget(),
     );
 
     until(&clock, 1).await;

@@ -18,7 +18,7 @@ use tokio::time::sleep;
 use crate::call_record::CallRecordReporter;
 use crate::capture_plan_holder::CapturePlanHolder;
 use crate::clock::WallClock;
-use crate::gather::{BODY_BUDGET_BYTES, BodyEnding, RequestGatherer};
+use crate::gather::{BodyEnding, RequestGatherer};
 use crate::runtime_thread::RuntimeThread;
 
 // Calls waiting for the capture task: past it, a call is dropped and counted.
@@ -77,13 +77,14 @@ pub struct HeldRequest {
 
 impl Capture {
     /// Starts the task on `runtime`, telling times by `now`; the bodies past `max_body_bytes`, or
-    /// past the 256 MiB every body kept shares, are handed over unread.
+    /// past `budget`, are handed over unread.
     pub fn start(
         runtime: &Handle,
         plans: CapturePlanHolder,
         reporter: CallRecordReporter,
         now: WallClock,
         max_body_bytes: usize,
+        budget: Arc<ByteBudget>,
     ) -> (Self, CaptureSender) {
         let (calls, queued) = mpsc::channel(QUEUE);
         let (stop, stopped) = oneshot::channel();
@@ -104,7 +105,7 @@ impl Capture {
             calls,
             dropped,
             max_body_bytes,
-            budget: ByteBudget::new(BODY_BUDGET_BYTES),
+            budget,
         };
         (Self { stop, task }, sender)
     }

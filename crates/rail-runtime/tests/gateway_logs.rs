@@ -2,7 +2,7 @@ use std::pin::pin;
 use std::sync::Arc;
 use std::time::Duration;
 
-use rail_runtime::{Answer, BodyEnding, Gateway, GatewaySettings};
+use rail_runtime::{Answer, BodyEnding, Gateway, GatewaySettings, new_memory_budget};
 
 use crate::bundles::{self, Script};
 use crate::calls::{Call, call, handle, judged_post, scanned_call};
@@ -23,6 +23,7 @@ fn holding_nothing(clock: &TestClock, max_body_bytes: usize) -> Gateway {
         Arc::new(keys::start(clock, &Script::new(clock, |_| keys::ok(&[])))),
         Arc::new(Sink::accepting().start()),
         clock.wall(),
+        new_memory_budget(),
         GatewaySettings {
             max_body_bytes,
             ..GatewaySettings::default()
@@ -86,6 +87,7 @@ async fn a_call_with_no_verdict_by_its_deadline_is_forwarded_at_observe() {
         Arc::new(keys::start(&clock, &Script::new(&clock, |_| keys::ok(&[])))),
         Arc::new(Sink::accepting().start()),
         clock.wall(),
+        new_memory_budget(),
         scanning_settings(Duration::from_millis(100)),
     );
     until(&clock, 0).await;
