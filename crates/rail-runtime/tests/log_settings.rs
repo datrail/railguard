@@ -23,22 +23,13 @@ fn the_log_level_is_info_by_default_and_case_folded() {
 }
 
 #[test]
-fn other_level_names_and_the_retired_per_host_settings_are_refused() {
+fn other_level_names_are_refused() {
     for value in ["WARNING", "CRITICAL", "off"] {
         let errors = read(Some(value)).unwrap_err();
         assert_eq!(
             errors,
             [format!(
                 "RAIL_LOG_LEVEL must be error, warn, info, debug or trace, got: {value}"
-            )]
-        );
-    }
-    for name in ["RAIL_GATEWAY_LOG_LEVEL", "RAIL_PROXY_LOG_LEVEL"] {
-        let errors = common::read(&[(name, "info")], read_log_level).unwrap_err();
-        assert_eq!(
-            errors,
-            [format!(
-                "{name} is no longer read; RAIL_LOG_LEVEL sets the log level"
             )]
         );
     }

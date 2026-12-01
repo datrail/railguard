@@ -10,8 +10,8 @@ use crate::listener::Listener;
 /// Where a host serving a callout listens, as a port.
 pub const CALLOUT_PORT: &str = "RAIL_CALLOUT_PORT";
 
-/// The largest gRPC message a host serving a callout reads, in MiB.
-pub const MAX_MESSAGE_MB: &str = "RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB";
+// The largest gRPC message a host serving a callout reads, in MiB.
+const MAX_MESSAGE_MB: &str = "RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB";
 // Apigee X takes request bodies up to 10 MB, and gRPC's own default is 4 MB.
 const DEFAULT_MAX_MESSAGE_MB: usize = 16;
 // High enough that no limit a deployment already sets is refused.

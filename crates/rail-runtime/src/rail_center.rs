@@ -69,21 +69,11 @@ pub fn read_rail_center_with<T>(
 
 /// The Rail Center settings, every one set judged, `None` if the URL or token is missing; both
 /// are required if `required`, which is whether Rail Center is used. Described only when read
-/// whole. Refuses the retired names too, which aren't described, since none can be set.
+/// whole.
 pub fn read_rail_center(
     settings: &mut Settings,
     required: bool,
 ) -> Result<Option<RailCenterSettings>, Refused> {
-    // Here, not with `RAIL_DISABLED`: refusing one mustn't change what's required.
-    let disable = format!("Rail Center is used unless {DISABLED}=true");
-    let retired = [
-        settings.get("RAIL_PLUGIN_ENABLED").retired(&disable),
-        settings
-            .get("RAIL_PROXY_ALLOW_INSECURE_CREDENTIAL")
-            .retired(&format!(
-                "{CENTER_ALLOW_HTTP}=true allows an http:// {CENTER_URL}"
-            )),
-    ];
     let url = settings
         .get(CENTER_URL)
         .required_if(required)
@@ -102,7 +92,6 @@ pub fn read_rail_center(
         _ => Ok(()),
     };
     let token = read_token(settings, required);
-    retired.into_iter().try_for_each(|retired| retired)?;
     let (url, allow_http, token) = (url?, allow_http?, token?);
     http?;
     let rail_center = url.zip(token).map(|(url, token)| RailCenterSettings {
