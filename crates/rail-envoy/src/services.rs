@@ -15,7 +15,7 @@ use tokio_stream::{Stream, StreamExt};
 use tonic::{Status, Streaming};
 
 use crate::capture::{StreamCapture, hand_over};
-use crate::headers::find_value;
+use crate::headers::{find_value, read_body_mode};
 use crate::xrail::{as_raw_value, as_value};
 
 /// Both callouts, which change a request alike: one clone serves each.
@@ -83,14 +83,19 @@ impl ExternalProcessor for Callouts {
     ) -> Result<tonic::Response<ProcessStream>, Status> {
         let tickets = self.tickets.clone();
         let protected_hosts = Arc::clone(&self.protected_hosts);
-        let mut capture = self.capture.clone().map(StreamCapture::new);
+        // Taken at the first message, which names the body mode.
+        let mut sender = self.capture.clone();
+        let mut capture = None;
         let replies = request.into_inner().map(move |message| {
             let message = message?;
+            if let Some(sender) = sender.take() {
+                capture = Some(StreamCapture::new(sender, read_body_mode(&message)));
+            }
             let mut request = message
                 .request
                 .ok_or_else(|| Status::invalid_argument("the message names no phase"))?;
             if let Some(capture) = &mut capture {
-                capture.on(message.protocol_config.as_ref(), &mut request);
+                capture.on(&mut request);
             }
             Ok(ProcessingResponse {
                 response: Some(continue_after(

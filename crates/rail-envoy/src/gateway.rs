@@ -24,7 +24,7 @@ use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
 
 use crate::check::{check_lines, take_body};
-use crate::headers::process_lines;
+use crate::headers::{ends_body, process_lines, read_body_mode};
 use crate::services::{ProcessStream, continue_unchanged};
 use crate::xrail::{raw_value_option, value_option};
 use tokio_stream::StreamExt;
@@ -131,10 +131,7 @@ impl ExternalProcessor for GatewayCallouts {
             }
             let mut exchange = Exchange {
                 gateway,
-                mode: first
-                    .protocol_config
-                    .as_ref()
-                    .and_then(|config| BodySendMode::try_from(config.request_body_mode).ok()),
+                mode: read_body_mode(&first),
                 stage: Stage::Headers,
             };
             let mut messages = tokio_stream::once(Ok(first)).chain(inbound);
@@ -320,9 +317,9 @@ impl Exchange {
             }
             Stage::Gathering(mut pending) => {
                 // Past the cap or the budget, it's refused as soon as it is.
+                let ends = ends_body(&body, self.mode);
                 let kept = pending.gatherer.adopt(body.body);
-                // Buffered, the one message is the whole body, trailers or not.
-                if kept && !body.end_of_stream && self.mode != Some(BodySendMode::Buffered) {
+                if kept && !ends {
                     self.stage = Stage::Gathering(pending);
                     return Answers::Now(Vec::new());
                 }
