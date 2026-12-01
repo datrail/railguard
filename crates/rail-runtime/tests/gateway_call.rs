@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use rail_model::body::ByteBudget;
 use rail_model::policy::Fallback;
-use rail_runtime::{Answer, BodyEnding, Gateway, GatewaySettings, new_memory_budget};
+use rail_runtime::{Answer, BodyEnding, Gateway, GatewaySettings};
 use serde_json::json;
 use tokio::time::Instant;
 use tokio::time::timeout;
@@ -29,7 +29,7 @@ struct Started {
 }
 
 fn start(clock: &TestClock, bundles: Script, settings: GatewaySettings) -> Started {
-    start_within(clock, bundles, settings, new_memory_budget())
+    start_within(clock, bundles, settings, ByteBudget::new(usize::MAX))
 }
 
 fn start_within(

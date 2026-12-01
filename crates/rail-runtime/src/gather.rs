@@ -8,8 +8,8 @@ use rail_model::request::ObservedRequest;
 // What every body a process keeps, and what's read from their requests, may take together.
 const BODY_BUDGET_BYTES: usize = 256 * 1024 * 1024;
 
-/// The memory budget a process's calls share: one per process, whichever role it runs.
-pub fn new_memory_budget() -> Arc<ByteBudget> {
+// The memory budget a process's calls share: made once, as each process runs one role.
+pub(crate) fn new_memory_budget() -> Arc<ByteBudget> {
     ByteBudget::new(BODY_BUDGET_BYTES)
 }
 

@@ -16,9 +16,7 @@ use std::process::ExitCode;
 
 use apigee_callout_proto::apigee::external_callout_service_server::ExternalCalloutServiceServer;
 use rail_grpc_host::{Address, Command, Role, Statuses, check_held};
-use rail_runtime::{
-    Gateway, GatewaySettings, Settings, Startup, Variables, new_memory_budget, start_gateway,
-};
+use rail_runtime::{Gateway, GatewaySettings, Settings, Startup, Variables, start_gateway};
 use tokio::net::TcpListener;
 use tokio::signal::unix::{SignalKind, signal};
 use tokio_stream::wrappers::TcpListenerStream;
@@ -87,7 +85,7 @@ async fn serve(role: Role, config: Config, startup: &Startup) -> ExitCode {
     };
     let started = config
         .rail_center
-        .map(|rail_center| start_gateway(rail_center, settings, new_memory_budget()))
+        .map(|rail_center| start_gateway(rail_center, settings))
         .transpose();
     let started = match started {
         Ok(started) => started,

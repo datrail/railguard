@@ -3,7 +3,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use rail_model::body::ByteBudget;
-use rail_runtime::{Answer, BodyEnding, Gateway, GatewaySettings, new_memory_budget};
+use rail_runtime::{Answer, BodyEnding, Gateway, GatewaySettings};
 use serde_json::{Value, json};
 
 use crate::bundles::{self, Script};
@@ -16,7 +16,7 @@ use crate::sink::Sink;
 
 // A gateway that never holds a bundle: a call refused before the wait for one is all it answers.
 fn holding_nothing(clock: &TestClock, max_body_bytes: usize) -> Gateway {
-    holding_nothing_within(clock, max_body_bytes, new_memory_budget())
+    holding_nothing_within(clock, max_body_bytes, ByteBudget::new(usize::MAX))
 }
 
 fn holding_nothing_within(
@@ -119,7 +119,7 @@ async fn a_judged_calls_outcome_is_logged() {
         let gateway = holding(
             &clock,
             bundle,
-            new_memory_budget(),
+            ByteBudget::new(usize::MAX),
             GatewaySettings::default(),
         );
         until(&clock, 0).await;
@@ -197,7 +197,7 @@ async fn a_call_with_no_verdict_by_its_deadline_is_forwarded_at_observe() {
     let gateway = holding(
         &clock,
         bundle,
-        new_memory_budget(),
+        ByteBudget::new(usize::MAX),
         scanning_settings(Duration::from_millis(100)),
     );
     until(&clock, 0).await;

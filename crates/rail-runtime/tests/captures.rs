@@ -4,9 +4,9 @@
 
 use std::time::Duration;
 
-use rail_model::body::{BodyRead, Unread};
+use rail_model::body::{BodyRead, ByteBudget, Unread};
 use rail_model::request::ObservedRequest;
-use rail_runtime::{Capture, CaptureSender, new_memory_budget};
+use rail_runtime::{Capture, CaptureSender};
 use serde_json::json;
 use tokio::runtime::Handle;
 
@@ -23,7 +23,7 @@ pub fn post(path: &str, body: BodyRead) -> ObservedRequest {
         Vec::new(),
         body,
         0,
-        &new_memory_budget(),
+        &ByteBudget::new(usize::MAX),
     )
 }
 
@@ -54,7 +54,7 @@ pub fn capture_every(
         center.start(clock),
         clock.wall(),
         usize::MAX,
-        new_memory_budget(),
+        ByteBudget::new(usize::MAX),
     )
 }
 
