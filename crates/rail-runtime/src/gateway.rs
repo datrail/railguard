@@ -8,7 +8,7 @@ use rail_model::condition::{Budget, DEFAULT_STEP_LIMIT, Environment};
 use rail_model::endpoint::{Endpoint, Resolution};
 use rail_model::policy::{
     Decision, DecodedTicket, EnforcementMode, Fallback, JudgingEnd, JudgingMode, Outcome,
-    SignedTicketConfig, TicketState, decode_ticket, judge,
+    PassedBudget, SignedTicketConfig, TicketState, decode_ticket, judge,
 };
 use rail_model::request::ObservedRequest;
 
@@ -140,11 +140,12 @@ pub(crate) fn judge_call(unit: Unit, report: &dyn Fn(&Denial)) -> Answer {
         return Answer::Forward;
     }
     log_outcome(&outcome, mode, named, ticket.name());
-    if outcome.end == JudgingEnd::PastBudget {
-        return answer_unjudged(
-            unjudged_fallback(&bundle),
-            "what it reads is past the memory budget",
-        );
+    if let JudgingEnd::PastBudget(passed) = outcome.end {
+        let why = match passed {
+            PassedBudget::Tree => "its body's tree is past the memory budget",
+            PassedBudget::Headers => "its headers are past the memory budget",
+        };
+        return answer_unjudged(unjudged_fallback(&bundle), why);
     }
     if mode == JudgingMode::Observe {
         return Answer::Forward;

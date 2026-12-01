@@ -63,7 +63,7 @@ impl Outcome {
     pub fn chain(&self) -> Option<&ChainOutcome> {
         match &self.end {
             JudgingEnd::Walked(chain) => Some(chain),
-            JudgingEnd::StoppedByFallback | JudgingEnd::PastBudget => None,
+            JudgingEnd::StoppedByFallback | JudgingEnd::PastBudget(_) => None,
         }
     }
 }
@@ -75,9 +75,17 @@ pub enum JudgingEnd {
     Walked(ChainOutcome),
     /// At `enforce`, a fallback denied the call before the walk.
     StoppedByFallback,
-    /// What it read passed the byte budget, its body's tree (after any ticket fallback) or its
-    /// headers (in the walk), in either mode: the call can't be judged.
-    PastBudget,
+    /// What it read passed the byte budget, in either mode: the call can't be judged.
+    PastBudget(PassedBudget),
+}
+
+/// What passed the byte budget, so the log says which.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum PassedBudget {
+    /// Its body's tree, read after any ticket fallback.
+    Tree,
+    /// Its headers, read in the walk.
+    Headers,
 }
 
 /// A fallback that denies a call. No policy is named.
@@ -198,7 +206,7 @@ pub fn judge_traced(
     }
     // Before its endpoint, which would read a tree past the budget as an unrecognised one.
     if environment.is_tree_past_budget() {
-        return ended(fallback_denials, JudgingEnd::PastBudget);
+        return ended(fallback_denials, JudgingEnd::PastBudget(PassedBudget::Tree));
     }
     // A message naming no tool by design isn't an unbound endpoint: it faces the whole chain.
     // None, for a session message or an unread body, neither ever judged: unbound.
@@ -230,7 +238,10 @@ pub fn judge_traced(
         ..
     } = chain.decision
     {
-        return ended(fallback_denials, JudgingEnd::PastBudget);
+        return ended(
+            fallback_denials,
+            JudgingEnd::PastBudget(PassedBudget::Headers),
+        );
     }
     ended(fallback_denials, JudgingEnd::Walked(chain))
 }

@@ -2,8 +2,8 @@ use rail_model::body::{BodyRead, ByteBudget, Unread};
 use rail_model::condition::{Budget, Environment, Evaluation, Refusal, Verdict};
 use rail_model::endpoint::Endpoint;
 use rail_model::policy::{
-    Decision, EnforcementMode, FallbackDenial, JudgingEnd, JudgingMode, Outcome, Tracer,
-    compile_bundle, judge, judge_traced, parse_bundle,
+    Decision, EnforcementMode, FallbackDenial, JudgingEnd, JudgingMode, Outcome, PassedBudget,
+    Tracer, compile_bundle, judge, judge_traced, parse_bundle,
 };
 use rail_model::request::Headers;
 use serde_json::{Value, json};
@@ -288,16 +288,42 @@ fn test_reads_an_endpoint_not_read_as_unbound() {
 #[test]
 fn test_reads_a_request_past_the_budget_after_the_ticket_fallback() {
     use FallbackDenial::Ticket;
+    use JudgingEnd::{PastBudget, StoppedByFallback};
     use JudgingMode::{Enforce, Observe};
+    use PassedBudget::{Headers, Tree};
     let call = br#"{"method": "tools/call", "params": {"name": "t"}}"#;
     let long = "a".repeat(32 << 10);
     // A tree's least reservation passes 64 bytes; 16 KiB holds it, not the long header.
     let cases = [
-        (64, "1", Enforce, "block", "block", &[Ticket][..], false),
-        (64, "1", Observe, "block", "block", &[Ticket], true),
-        (16 << 10, &long[..], Enforce, "pass", "pass", &[], true),
+        (
+            64,
+            "1",
+            Enforce,
+            "block",
+            "block",
+            &[Ticket][..],
+            StoppedByFallback,
+        ),
+        (
+            64,
+            "1",
+            Observe,
+            "block",
+            "block",
+            &[Ticket],
+            PastBudget(Tree),
+        ),
+        (
+            16 << 10,
+            &long[..],
+            Enforce,
+            "pass",
+            "pass",
+            &[],
+            PastBudget(Headers),
+        ),
     ];
-    for (budget_bytes, header, mode, ticket_fallback, binding_fallback, denials, past) in cases {
+    for (budget_bytes, header, mode, ticket_fallback, binding_fallback, denials, end) in cases {
         let bundle = json!({
             "schema_version": "2.0",
             "content_hash": "past-budget",
@@ -316,11 +342,6 @@ fn test_reads_a_request_past_the_budget_after_the_ticket_fallback() {
             &mut Budget::default(),
         );
         let got = (&outcome.fallback_denials[..], outcome.end);
-        let end = if past {
-            JudgingEnd::PastBudget
-        } else {
-            JudgingEnd::StoppedByFallback
-        };
         assert_eq!(
             got,
             (denials, end),
