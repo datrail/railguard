@@ -93,6 +93,21 @@ fn a_boolean_is_true_or_false_case_folded() {
 }
 
 #[test]
+fn a_value_parsed_or_its_default_when_unset() {
+    let variables: Variables = [("N", "7"), ("X", "seven")].into_iter().collect();
+    let mut settings = Settings::new(&variables);
+    let parse = |text: &str| {
+        text.parse::<u8>()
+            .map_err(|_| "must be a number".to_owned())
+    };
+
+    assert_eq!(settings.get("N").parsed_or(parse, 1), Ok(7));
+    assert_eq!(settings.get("UNSET").parsed_or(parse, 1), Ok(1));
+    assert!(settings.get("X").parsed_or(parse, 1).is_err());
+    assert_eq!(errors(settings), ["X must be a number"]);
+}
+
+#[test]
 fn a_refused_value_is_quoted_safely() {
     let variables: Variables = [("X", "a\u{1b}[31mb")].into_iter().collect();
     let mut settings = Settings::new(&variables);

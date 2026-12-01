@@ -5,15 +5,13 @@ use std::sync::Arc;
 
 use rail_runtime::{
     BundleSettings, GATEWAY_MAX_BODY_MB, Gateway, GatewaySettings, RailCenterSettings, Refused,
-    Settings, Startup, read_bundle_settings, read_rail_center_with, start_gateway,
+    Settings, read_bundle_settings, read_rail_center_with, start_gateway,
 };
 use tonic::transport::server::Router;
 
-use crate::command::Role;
-use crate::health::check_held;
 use crate::listener::Listener;
 use crate::server::{BodyBound, Server, read_server};
-use crate::{prepare, start_role};
+use crate::{Serving, serve_role};
 
 /// What the gateway runs with.
 #[derive(Debug)]
@@ -42,31 +40,32 @@ impl GatewayConfig {
     }
 }
 
-/// Serves the gateway `config` describes, as `serving`, `add` adding the host's callouts on the
-/// gateway, `None` with Rail Center disabled, and `names` their liveness; a body shorter than its
-/// `Content-Length` cut short if `checks_declared_length`.
+/// Serves the gateway the configuration `read` reads describes, refused configurations exiting
+/// before anything starts: `add` adding the host's callouts on the gateway, `None` with Rail Center
+/// disabled, each message at most the limit it's given; a body shorter than its `Content-Length`
+/// cut short if `checks_declared_length`.
 pub async fn serve_gateway(
-    config: GatewayConfig,
-    startup: &Startup,
+    settings: Settings<'_>,
+    read: impl FnOnce(&mut Settings) -> Result<GatewayConfig, Refused>,
     checks_declared_length: bool,
-    serving: &'static str,
-    names: &[&'static str],
-    add: impl FnOnce(Router, Option<Arc<Gateway>>) -> Router,
+    serving: Serving,
+    add: impl FnOnce(Router, Option<Arc<Gateway>>, usize) -> Router,
 ) -> Result<ExitCode, ExitCode> {
-    let prepared = prepare(&config.server, startup).await?;
+    let (config, startup) = settings.finish_or_exit("RAIL_", read);
+    let server = config.server;
     let settings = GatewaySettings {
-        max_body_bytes: config.server.max_body_bytes,
+        max_body_bytes: server.max_body_bytes,
         checks_declared_length,
         ..GatewaySettings::default()
     };
-    let (gateway, stop) = start_role(config.rail_center, |rail_center| {
-        start_gateway(rail_center, settings)
-    })?
-    .map(|role| (role.gateway, role.stop))
-    .unzip();
-    let check = check_held(gateway.clone(), Gateway::readiness);
-    let add = |router| add(router, gateway);
-    Ok(prepared
-        .serve(serving, names, (Role::Gateway, check), add, stop)
-        .await)
+    serve_role(
+        &server,
+        &startup,
+        serving,
+        config.rail_center,
+        |rail_center| start_gateway(rail_center, settings),
+        |gateway: &Arc<Gateway>| gateway.readiness(),
+        |router, gateway| add(router, gateway, server.max_message_bytes),
+    )
+    .await
 }

@@ -93,6 +93,17 @@ impl XRailHeader {
     }
 }
 
+/// A request's `:authority` from its header lines as sent: the first non-empty one, its name
+/// matched exactly, as the gatherer reads it; empty if none, or not UTF-8.
+pub fn read_authority<'a>(lines: impl IntoIterator<Item = (&'a str, &'a [u8])>) -> &'a str {
+    lines
+        .into_iter()
+        .find(|&(name, value)| name == AUTHORITY && !value.is_empty())
+        .map_or("", |(_, value)| {
+            std::str::from_utf8(value).unwrap_or_default()
+        })
+}
+
 impl XRailHeaders {
     /// From the holder's reading (`None` without Rail Center), the request's `:authority`, the
     /// protected hosts, and every header name the host saw.

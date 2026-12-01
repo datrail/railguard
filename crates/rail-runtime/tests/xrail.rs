@@ -3,6 +3,7 @@ use std::time::{Duration, SystemTime};
 
 use rail_runtime::{
     OpaqueTicket, ProtectedHosts, Route, Secret, Unavailable, XRailHeader, XRailHeaders,
+    read_authority,
 };
 
 use rail_test_support::protect;
@@ -352,4 +353,19 @@ fn debug_shows_the_reason_never_the_ticket() {
 
     assert!(!format!("{ticket:?}").contains("a.b.c"));
     assert!(format!("{reason:?}").contains("expired"));
+}
+
+// The first non-empty `:authority`, by its exact name, as the gatherer reads it.
+#[test]
+fn the_authority_is_the_first_non_empty_one() {
+    for (lines, expected) in [
+        (
+            &[(":authority", &b""[..]), (":authority", b"mcp.example.com")][..],
+            "mcp.example.com",
+        ),
+        (&[(":Authority", &b"mcp.example.com"[..])][..], ""),
+        (&[(":authority", &b"\xff"[..])][..], ""),
+    ] {
+        assert_eq!(read_authority(lines.iter().copied()), expected, "{lines:?}");
+    }
 }

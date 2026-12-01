@@ -10,13 +10,15 @@ use envoy_types::pb::envoy::service::ext_proc::v3::{
     BodyResponse, CommonResponse, HeaderMutation, HeadersResponse, ProcessingRequest,
     ProcessingResponse, TrailersResponse,
 };
-use rail_runtime::{CaptureSender, ProtectedHosts, Route, TicketHolder, XRailHeader, XRailHeaders};
+use rail_runtime::{
+    CaptureSender, ProtectedHosts, Route, TicketHolder, XRailHeader, XRailHeaders, read_authority,
+};
 use tokio_stream::{Stream, StreamExt};
 use tonic::{Status, Streaming};
 
 use crate::capture::{StreamCapture, hand_over};
 use crate::check::check_lines;
-use crate::headers::{process_lines, read_body_mode};
+use crate::process::{process_lines, read_body_mode};
 use crate::xrail::{as_raw_value, as_value};
 
 /// Both callouts, which change a request alike: one clone serves each.
@@ -142,20 +144,15 @@ pub(crate) fn continue_unchanged(request: Request) -> Response {
     }
 }
 
-// The x-rail headers a request gets, from its header lines as capture reads them: the first
-// non-empty `:authority` routes it, and every name sent may be withheld.
+// The x-rail headers a request gets, from its header lines as capture reads them: every name
+// sent may be withheld.
 fn decide<'a>(
     callout: &'static str,
     lines: impl Iterator<Item = (&'a str, &'a [u8])> + Clone,
     tickets: Option<&TicketHolder>,
     protected_hosts: &ProtectedHosts,
 ) -> XRailHeaders {
-    let authority = lines
-        .clone()
-        .find(|(name, value)| *name == ":authority" && !value.is_empty())
-        .map_or("", |(_, value)| {
-            std::str::from_utf8(value).unwrap_or_default()
-        });
+    let authority = read_authority(lines.clone());
     let ticket = tickets.map(TicketHolder::current);
     let names = lines.map(|(name, _)| name);
     let headers = XRailHeaders::of(ticket, authority, protected_hosts, names);

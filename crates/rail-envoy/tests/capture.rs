@@ -17,7 +17,7 @@ use envoy_types::pb::envoy::service::ext_proc::v3::{
     HttpBody, HttpHeaders, HttpTrailers, ProcessingRequest, ProtocolConfiguration,
 };
 use rail_envoy::{Callouts, ProxyConfig};
-use rail_runtime::{Proxy, start_proxy};
+use rail_runtime::{Proxy, RoleStop, start_proxy};
 use rail_test_support::{RailCenter, protect};
 use serde_json::Value;
 use tonic::transport::{Channel, Endpoint};
@@ -64,7 +64,7 @@ fn settings(url: &str) -> [(&str, &str); 7] {
 }
 
 // The proxy for the worked example's agent, against `rail_center`, as its settings start it.
-fn start(rail_center: &RailCenter) -> Proxy {
+fn start(rail_center: &RailCenter) -> (Proxy, RoleStop) {
     let url = rail_center.url();
     let mut pairs = settings(&url).to_vec();
     pairs.push(("RAIL_EXT_SOCKET", "/run/rail/ext.sock"));
@@ -108,11 +108,7 @@ const MIB: usize = 1024 * 1024;
 #[tokio::test(flavor = "multi_thread")]
 async fn ext_authz_calls_are_counted_and_their_window_sent_when_stopped() {
     let rail_center = RailCenter::start_with_plan(worked_example()).await;
-    let Proxy {
-        tickets,
-        capture,
-        stop,
-    } = start(&rail_center);
+    let (Proxy { tickets, capture }, stop) = start(&rail_center);
     // A call is handed over only once the plan is held.
     tokio::task::block_in_place(|| rail_test_support::wait_until(|| capture.is_capturing()));
     let callouts = Callouts {
@@ -228,11 +224,7 @@ async fn process(channel: &Channel, mode: Option<BodySendMode>, phases: Vec<Phas
 #[tokio::test(flavor = "multi_thread")]
 async fn ext_proc_calls_are_kept_from_their_buffered_body() {
     let rail_center = RailCenter::start_with_plan(worked_example()).await;
-    let Proxy {
-        tickets,
-        capture,
-        stop,
-    } = start(&rail_center);
+    let (Proxy { tickets, capture }, stop) = start(&rail_center);
     tokio::task::block_in_place(|| rail_test_support::wait_until(|| capture.is_capturing()));
     let callouts = Callouts {
         tickets: Some(tickets),

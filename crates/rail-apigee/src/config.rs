@@ -1,5 +1,5 @@
 use rail_grpc_host::{
-    BodyBound, CALLOUT_PORT, GatewayConfig, HostLimit, Listener, MAX_MESSAGE_MB, read_callout_port,
+    BodyBound, CALLOUT_PORT, GatewayConfig, Listener, MAX_MESSAGE_MB, read_callout_port,
 };
 use rail_runtime::{Refused, Settings};
 
@@ -13,7 +13,7 @@ const DEFAULT_PORT: u16 = 8080;
 const RETIRED_MAX_MESSAGE_MB: &str = "RAIL_GATEWAY_GRPC_MAX_MESSAGE_MB";
 
 // The answer echoes the request, so Apigee's 4 MiB answer limit can refuse before the cap.
-const APIGEE_LIMIT: HostLimit = HostLimit {
+const APIGEE_LIMIT: BodyBound = BodyBound::Host {
     bytes: MAX_ANSWERED_BYTES,
     why: "Apigee's answer limit, on the whole request",
 };
@@ -29,7 +29,7 @@ pub fn read_config(settings: &mut Settings) -> Result<GatewayConfig, Refused> {
             .get(RETIRED_MAX_MESSAGE_MB)
             .retired(&format!("{MAX_MESSAGE_MB} sets the limit")),
     ];
-    let config = GatewayConfig::read(settings, read_listener, BodyBound::Host(APIGEE_LIMIT));
+    let config = GatewayConfig::read(settings, read_listener, APIGEE_LIMIT);
     retired.into_iter().try_for_each(|retired| retired)?;
     config
 }

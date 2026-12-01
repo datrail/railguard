@@ -422,33 +422,20 @@ fn every_refusal_is_listed_at_once() {
     assert_eq!(errors.len(), 6, "{errors:#?}");
 }
 
+// Both roles hand the shared reader the message as the body's bound.
 #[test]
-fn the_gateway_reads_its_own_settings() {
-    let gateway = |pairs: &[(&str, &str)]| {
-        rail_test_support::read(&listening(pairs), read_gateway_config).map(|(config, _)| config)
-    };
-    assert!(
-        gateway(&[("RAIL_DISABLED", "true")])
-            .unwrap()
-            .rail_center
-            .is_none()
-    );
+fn both_roles_refuse_a_cap_at_the_message_limit() {
+    let pairs = listening(&[
+        ("RAIL_DISABLED", "true"),
+        ("RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB", "2"),
+        ("RAIL_MAX_BODY_MB", "2"),
+    ]);
 
-    let enabled = gateway(&[
-        ("RAIL_CENTER_URL", "https://rail-center.example"),
-        ("RAIL_GATEWAY_SLUG", "gw-1"),
-    ])
-    .unwrap();
-    assert_eq!(enabled.rail_center.unwrap().1.gateway_slug, "gw-1");
-}
+    let proxy = rail_test_support::read(&pairs, ProxyConfig::read).map(|_| ());
+    let gateway = rail_test_support::read(&pairs, read_gateway_config).map(|_| ());
 
-#[test]
-fn the_proxy_refuses_a_cap_past_the_message_limit() {
-    let errors = read(&[("RAIL_DISABLED", "true"), ("RAIL_MAX_BODY_MB", "16")]).unwrap_err();
-
-    assert_eq!(errors.len(), 1, "{errors:?}");
-    assert!(
-        errors[0].starts_with("RAIL_MAX_BODY_MB must be below RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB"),
-        "{errors:?}"
-    );
+    for errors in [proxy.unwrap_err(), gateway.unwrap_err()] {
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert!(errors[0].starts_with("RAIL_MAX_BODY_MB"), "{errors:?}");
+    }
 }

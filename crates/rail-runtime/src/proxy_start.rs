@@ -40,19 +40,19 @@ pub fn read_proxy_settings(
     }))
 }
 
-/// The proxy running: what its callouts read, and what stops it.
+/// The proxy running: what its callouts read.
+#[derive(Clone)]
 pub struct Proxy {
     pub tickets: Arc<TicketHolder>,
     pub capture: CaptureSender,
-    pub stop: RoleStop,
 }
 
 /// Starts the proxy's holders, reporter and capture, a body past `max_body_bytes` or the memory
-/// budget captured unread; calls only read what's held and hand calls over.
+/// budget captured unread, and what stops them; calls only read what's held and hand calls over.
 pub fn start_proxy(
     (rail_center, proxy): (RailCenterSettings, ProxySettings),
     max_body_bytes: usize,
-) -> Result<Proxy, String> {
+) -> Result<(Proxy, RoleStop), String> {
     let (client, thread) = start_rail_center(&rail_center)?;
     let capture_thread = CaptureThread::start()?;
     let runtime = thread.runtime();
@@ -90,12 +90,13 @@ pub fn start_proxy(
         max_body_bytes,
         new_memory_budget(),
     );
-    Ok(Proxy {
+    let proxy = Proxy {
         tickets: Arc::new(tickets),
         capture: sender,
-        stop: RoleStop {
-            capture: Some((capture, capture_thread)),
-            rail_center: thread,
-        },
-    })
+    };
+    let stop = RoleStop {
+        capture: Some((capture, capture_thread)),
+        rail_center: thread,
+    };
+    Ok((proxy, stop))
 }

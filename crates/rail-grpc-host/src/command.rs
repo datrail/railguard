@@ -1,7 +1,6 @@
 //! The command line both binaries take: `<role>` serves as that role, `probe [--ready]` asks
 //! the server already serving.
 
-use std::fmt;
 use std::path::Path;
 
 use rail_model::sanitize::sanitize;
@@ -17,17 +16,11 @@ pub enum Role {
 
 impl Role {
     /// Its name on the command line and in the log.
-    pub fn as_str(self) -> &'static str {
+    pub(crate) fn as_str(self) -> &'static str {
         match self {
             Self::Proxy => "proxy",
             Self::Gateway => "gateway",
         }
-    }
-}
-
-impl fmt::Display for Role {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.as_str())
     }
 }
 
@@ -73,7 +66,7 @@ fn format_usage(program: &str, roles: &[Role]) -> String {
     let program = sanitize(&name.to_string_lossy()).to_string();
     let mut alternatives: Vec<String> = roles
         .iter()
-        .map(|role| format!("{program} {role}"))
+        .map(|role| format!("{program} {}", role.as_str()))
         .collect();
     alternatives.push(format!("{program} probe [--ready]"));
     format!("usage: {}", alternatives.join(" | "))

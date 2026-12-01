@@ -3,7 +3,6 @@
 mod bundle;
 mod bundle_holder;
 mod call_record;
-mod callout;
 mod capture;
 mod capture_plan;
 mod capture_plan_holder;
@@ -33,7 +32,6 @@ mod xrail;
 pub use bundle::{BundleSettings, BundleSource, RailCenterBundles, read_bundle_settings};
 pub use bundle_holder::{BundleHolder, HeldBundle, Posture};
 pub use call_record::{CallRecordReporter, CallRecordSink, RailCenterCallRecords};
-pub use callout::GATEWAY_MAX_BODY_MB;
 pub use capture::{Capture, CaptureSender, CaptureThread, HeldRequest};
 pub use capture_plan::{CapturePlanSource, RailCenterCapturePlans, read_capture_plan_refresh};
 pub use capture_plan_holder::CapturePlanHolder;
@@ -44,8 +42,8 @@ pub use config::{
 };
 pub use denial::{Denial, DenialReporter, DenialSink, DeniedBy, RailCenterDenials};
 pub use gateway::{Answer, UnitSettings};
-pub use gateway_call::{Gateway, GatewaySettings, Gathering};
-pub use gateway_start::{GatewayRole, start_gateway};
+pub use gateway_call::{GATEWAY_MAX_BODY_MB, Gateway, GatewaySettings, Gathering};
+pub use gateway_start::start_gateway;
 pub use gather::{BodyEnding, RequestGatherer};
 pub use key_set::{KeySet, KeySetHolder, KeySource, RailCenterKeys};
 pub use logging::{read_log_format, read_log_level};
@@ -62,5 +60,6 @@ pub use ticket::{
 };
 pub use ticket_holder::TicketHolder;
 pub use xrail::{
-    Route, Unavailable, XRAIL, XRailHeader, XRailHeaders, is_withheld_header, withheld_headers,
+    Route, Unavailable, XRAIL, XRailHeader, XRailHeaders, is_withheld_header, read_authority,
+    withheld_headers,
 };

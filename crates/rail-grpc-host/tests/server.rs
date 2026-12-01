@@ -1,5 +1,5 @@
-use rail_grpc_host::{BodyBound, HostLimit, Listener, Server, read_callout_port, read_server};
-use rail_runtime::{Level, Refused, Settings};
+use rail_grpc_host::{BodyBound, Listener, Server, read_callout_port, read_server};
+use rail_runtime::{Level, Refused, Settings, Variables};
 
 const MB: usize = 1024 * 1024;
 
@@ -23,6 +23,7 @@ fn each_setting_is_described_in_the_startup_lines_order() {
         ("RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB", "3"),
         ("RAIL_CALLOUT_PORT", "9090"),
         ("RAIL_LOG_LEVEL", "debug"),
+        ("RAIL_LOG_FORMAT", "text"),
     ];
 
     let entries =
@@ -31,7 +32,7 @@ fn each_setting_is_described_in_the_startup_lines_order() {
     assert_eq!(
         entries,
         [
-            ("RAIL_LOG_FORMAT", "json".to_owned(), Level::Info),
+            ("RAIL_LOG_FORMAT", "text".to_owned(), Level::Info),
             ("RAIL_LOG_LEVEL", "debug".to_owned(), Level::Info),
             ("RAIL_CALLOUT_PORT", "9090".to_owned(), Level::Info),
             (
@@ -69,22 +70,22 @@ fn a_port_or_limit_out_of_range_is_refused_for_itself() {
 
 #[test]
 fn within_the_message_a_cap_at_the_message_limit_is_refused() {
-    let errors = read(&[("RAIL_MAX_BODY_MB", "16")]).unwrap_err();
+    let pairs = [
+        ("RAIL_MAX_BODY_MB", "2"),
+        ("RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB", "2"),
+    ];
+    let variables: Variables = pairs.iter().copied().collect();
 
+    let read_directly = read_within(&mut Settings::new(&variables), BodyBound::Message);
+
+    assert!(read_directly.is_err());
     assert_eq!(
-        errors,
+        read(&pairs).unwrap_err(),
         [
             "RAIL_MAX_BODY_MB must be below RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB, the largest message \
-             read: a body buffered arrives as one message, with the request's headers"
+             read: a buffered body arrives as one message, with the request's headers"
         ]
     );
-}
-
-#[test]
-fn within_the_message_a_refused_message_limit_is_refused_once() {
-    let errors = read(&[("RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB", "0")]).unwrap_err();
-
-    assert_eq!(errors.len(), 1, "{errors:?}");
 }
 
 #[test]
@@ -93,10 +94,10 @@ fn a_host_limit_is_described_with_the_cap_only_when_lower() {
         (1, "2 (1048576 bytes in force: the host's limit)"),
         (2, "2"),
     ] {
-        let bound = BodyBound::Host(HostLimit {
+        let bound = BodyBound::Host {
             bytes: limit_mb * MB,
             why: "the host's limit",
-        });
+        };
         let entries = rail_test_support::describe(&[("RAIL_MAX_BODY_MB", "2")], |settings| {
             read_within(settings, bound)
         });

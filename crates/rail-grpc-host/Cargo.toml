@@ -3,7 +3,7 @@ name = "rail-grpc-host"
 edition = "2024"
 license.workspace = true
 publish.workspace = true
-# One test binary, `tests/main.rs`.
+# One test binary, `tests/main.rs`, its modules beside it.
 autotests = false
 
 [lib]
@@ -27,7 +27,6 @@ tonic-health = { version = "0.14", default-features = false }
 
 [dev-dependencies]
 rail-test-support = { path = "../rail-test-support" }
-tokio = { version = "1", features = ["rt-multi-thread"] }
 
 [lints.rust]
 unsafe_code = "forbid"

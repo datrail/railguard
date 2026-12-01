@@ -7,7 +7,7 @@ use envoy_types::pb::envoy::service::ext_proc::v3::{HttpBody, HttpHeaders};
 use rail_runtime::{BodyEnding, CaptureSender, HeldRequest};
 
 use crate::check::{check_lines, take_body};
-use crate::headers::{ends_body, process_lines};
+use crate::process::{ends_body, process_lines};
 
 /// ext_authz's call, handed over if capturing.
 pub(crate) fn hand_over(sender: &CaptureSender, mut http: HttpRequest) {

@@ -1,9 +1,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use rail_grpc_host::{
-    Listener, READY, Readiness, Role, RoleCheck, RoleState, Statuses, ask_health,
-};
+use rail_grpc_host::{Listener, READY, Readiness, Role, RoleCheck, Statuses, ask_health};
 use tokio::net::TcpListener;
 use tokio_stream::StreamExt;
 use tokio_stream::wrappers::TcpListenerStream;
@@ -30,10 +28,7 @@ fn switch(ready: bool) -> (Arc<AtomicBool>, RoleCheck) {
     let read = Arc::clone(&switch);
     let check: RoleCheck = Arc::new(move || {
         let ready = read.load(Ordering::SeqCst);
-        RoleState {
-            ready,
-            state: if ready { "up" } else { "down" },
-        }
+        (ready, if ready { "up" } else { "down" })
     });
     (switch, check)
 }
@@ -42,7 +37,7 @@ fn switch(ready: bool) -> (Arc<AtomicBool>, RoleCheck) {
 async fn liveness_answers_for_the_server_and_each_service_named() {
     let (_statuses, readiness) = Statuses::start(
         &["a.Service"],
-        (Role::Proxy, Arc::new(|| RoleState::DISABLED)),
+        (Role::Proxy, Arc::new(|| (true, "disabled"))),
     )
     .await;
 
@@ -128,10 +123,7 @@ async fn the_status_and_the_breakdown_come_from_one_read() {
     let read = Arc::clone(&flip);
     let role: RoleCheck = Arc::new(move || {
         let ready = !read.fetch_xor(true, Ordering::SeqCst);
-        RoleState {
-            ready,
-            state: if ready { "up" } else { "down" },
-        }
+        (ready, if ready { "up" } else { "down" })
     });
     let (_statuses, readiness) = Statuses::start(&[], (Role::Proxy, role)).await;
     let header = "rail-ready-proxy";
@@ -159,47 +151,33 @@ async fn the_status_and_the_breakdown_come_from_one_read() {
     }
 }
 
-// A check made while draining, on a connection still open, mustn't bring readiness back.
+// A check made while draining, on a connection still open, mustn't bring readiness back, whether
+// the role was ready or becomes so; the role reads as stopping.
 #[tokio::test]
 async fn once_stopped_every_service_stays_not_serving() {
-    let (_switch, role) = switch(true);
-    let (statuses, readiness) = Statuses::start(&["a.Service"], (Role::Gateway, role)).await;
-    assert_eq!(check(&readiness, READY).await, ServingStatus::Serving);
+    for ready in [true, false] {
+        let (switch, role) = switch(ready);
+        let (statuses, readiness) = Statuses::start(&["a.Service"], (Role::Gateway, role)).await;
 
-    statuses.stop().await;
+        statuses.stop().await;
+        switch.store(true, Ordering::SeqCst);
 
-    for service in ["", "a.Service", READY] {
-        assert_eq!(
-            check(&readiness, service).await,
-            ServingStatus::NotServing,
-            "{service}"
-        );
+        for service in ["", "a.Service", READY] {
+            assert_eq!(
+                check(&readiness, service).await,
+                ServingStatus::NotServing,
+                "{ready} {service}"
+            );
+        }
+        let answer = readiness
+            .check(tonic::Request::new(HealthCheckRequest {
+                service: READY.to_owned(),
+            }))
+            .await
+            .unwrap();
+        let state = answer.metadata().get("rail-ready-gateway").unwrap();
+        assert_eq!(state.to_str().unwrap(), "stopping", "{ready}");
     }
-}
-
-// Readiness and its breakdown, from one check; liveness gives none.
-#[tokio::test]
-async fn readiness_gives_the_roles_state_in_its_metadata() {
-    let (_switch, check) = switch(true);
-    let (statuses, readiness) = Statuses::start(&[], (Role::Proxy, check)).await;
-    let ask = |service: &str| {
-        readiness.check(tonic::Request::new(HealthCheckRequest {
-            service: service.to_owned(),
-        }))
-    };
-
-    let ready = ask(READY).await.unwrap();
-    let live = ask("").await.unwrap();
-    statuses.stop().await;
-    let stopped = ask(READY).await.unwrap();
-
-    let header = |response: &tonic::Response<HealthCheckResponse>| {
-        let value = response.metadata().get("rail-ready-proxy");
-        value.map(|value| value.to_str().unwrap().to_owned())
-    };
-    assert_eq!(header(&ready).as_deref(), Some("up"));
-    assert_eq!(header(&live), None);
-    assert_eq!(header(&stopped).as_deref(), Some("stopping"));
 }
 
 async fn serve(service: HealthServer<impl Health>) -> Listener {

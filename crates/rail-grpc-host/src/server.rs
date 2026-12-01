@@ -34,22 +34,15 @@ pub struct Server {
     pub max_body_bytes: usize,
 }
 
-/// A limit of the host's own below which the body cap can't be reached, for the startup line.
-#[derive(Clone, Copy, Debug)]
-pub struct HostLimit {
-    pub bytes: usize,
-    /// What sets it, e.g. "Apigee's answer limit".
-    pub why: &'static str,
-}
-
 /// What else bounds a body the host hands over, beside `RAIL_MAX_BODY_MB`.
 #[derive(Clone, Copy, Debug)]
 pub enum BodyBound {
-    /// The largest gRPC message read, which a body buffered arrives in whole: the cap is refused
+    /// The largest gRPC message read, which a buffered body arrives in whole: the cap is refused
     /// unless below it.
     Message,
-    /// A limit of the host's own, which refuses first when lower: described with the cap.
-    Host(HostLimit),
+    /// A limit of the host's own, `bytes`, set by `why`, which refuses first when lower: described
+    /// with the cap.
+    Host { bytes: usize, why: &'static str },
 }
 
 /// The log's format and level, where `read_listener` says the host listens, the largest message,
@@ -68,7 +61,7 @@ pub fn read_server(
     let below_message = match (bound, &max_body_bytes, &max_message_bytes) {
         (BodyBound::Message, Ok(body), Ok(message)) if body >= message => {
             Err(settings.get(MAX_BODY_MB).refuse(format_args!(
-                "must be below {MAX_MESSAGE_MB}, the largest message read: a body buffered \
+                "must be below {MAX_MESSAGE_MB}, the largest message read: a buffered body \
                  arrives as one message, with the request's headers"
             )))
         }
@@ -123,9 +116,9 @@ fn read_max_body_bytes(
         .parsed_or(|text| parse_mb(text, MAX_MAX_BODY_MB), default_mb);
     if let Ok(mb) = &mb {
         match bound {
-            BodyBound::Host(limit) if limit.bytes < mb * MB => settings.describe(
+            BodyBound::Host { bytes, why } if bytes < mb * MB => settings.describe(
                 MAX_BODY_MB,
-                format_args!("{mb} ({} bytes in force: {})", limit.bytes, limit.why),
+                format_args!("{mb} ({bytes} bytes in force: {why})"),
             ),
             _ => settings.describe(MAX_BODY_MB, mb),
         }

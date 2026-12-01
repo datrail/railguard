@@ -24,7 +24,7 @@ use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
 
 use crate::check::{check_lines, take_body};
-use crate::headers::{ends_body, process_lines, read_body_mode};
+use crate::process::{ends_body, process_lines, read_body_mode};
 use crate::services::{ProcessStream, continue_unchanged};
 use crate::xrail::{raw_value_option, value_option};
 use tokio_stream::StreamExt;

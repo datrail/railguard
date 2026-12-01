@@ -14,18 +14,13 @@ use crate::rail_center::RailCenterSettings;
 use crate::retry::Jitter;
 use crate::role::{RoleStop, start_rail_center};
 
-/// The gateway running: what its callouts judge with, and what stops it.
-pub struct GatewayRole {
-    pub gateway: Arc<Gateway>,
-    pub stop: RoleStop,
-}
-
+/// Starts the gateway: what its callouts judge with, and what stops it.
 // The bundle, the key set and the denial reports go through the Rail Center thread; calls only
 // read what's held.
 pub fn start_gateway(
     (rail_center, bundle): (RailCenterSettings, BundleSettings),
     settings: GatewaySettings,
-) -> Result<GatewayRole, String> {
+) -> Result<(Arc<Gateway>, RoleStop), String> {
     let (client, thread) = start_rail_center(&rail_center)?;
     let runtime = thread.runtime();
     let bundles = Arc::new(BundleHolder::start(
@@ -58,11 +53,9 @@ pub fn start_gateway(
         new_memory_budget(),
         settings,
     );
-    Ok(GatewayRole {
-        gateway: Arc::new(gateway),
-        stop: RoleStop {
-            capture: None,
-            rail_center: thread,
-        },
-    })
+    let stop = RoleStop {
+        capture: None,
+        rail_center: thread,
+    };
+    Ok((Arc::new(gateway), stop))
 }

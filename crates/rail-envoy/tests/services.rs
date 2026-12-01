@@ -39,14 +39,21 @@ fn pairs(expected: &[(&str, &str)]) -> Vec<(String, String)> {
         .collect()
 }
 
-async fn check(host: &str, protected: &str) -> (Vec<(String, String)>, Vec<String>) {
+// With `authority` as a header line too, where given.
+async fn check(
+    host: &str,
+    authority: Option<&str>,
+    protected: &str,
+) -> (Vec<(String, String)>, Vec<String>) {
     let allow = Callouts {
         tickets: None,
         protected_hosts: Arc::new(protect(protected)),
         capture: None,
     };
-    let headers: HashMap<String, String> = [("x-rail-upstream", "plain"), ("accept", "*/*")]
+    let lines = [("x-rail-upstream", "plain"), ("accept", "*/*")];
+    let headers: HashMap<String, String> = lines
         .into_iter()
+        .chain(authority.map(|authority| (":authority", authority)))
         .map(|(name, value)| (name.to_owned(), value.to_owned()))
         .collect();
     let request = CheckRequest {
@@ -82,7 +89,7 @@ async fn check(host: &str, protected: &str) -> (Vec<(String, String)>, Vec<Strin
 
 #[tokio::test]
 async fn ext_authz_routes_a_protected_host_from_its_host() {
-    let (set, remove) = check("MCP.example.com:9443", "mcp.example.com").await;
+    let (set, remove) = check("MCP.example.com:9443", None, "mcp.example.com").await;
 
     assert_eq!(
         set,
@@ -96,10 +103,29 @@ async fn ext_authz_routes_a_protected_host_from_its_host() {
 
 #[tokio::test]
 async fn ext_authz_leaves_an_unprotected_host_unrouted() {
-    let (set, remove) = check("open.example.com", "mcp.example.com").await;
+    let (set, remove) = check("open.example.com", None, "mcp.example.com").await;
 
     assert!(set.is_empty());
     assert_eq!(remove, ["x-rail", "x-rail-status", "x-rail-upstream"]);
+}
+
+// The lines' own `:authority` routes the request, before the `host` field, as capture reads it.
+#[tokio::test]
+async fn ext_authz_routes_from_a_header_lines_authority_first() {
+    let (set, _) = check(
+        "open.example.com",
+        Some("mcp.example.com"),
+        "mcp.example.com",
+    )
+    .await;
+
+    assert_eq!(
+        set,
+        pairs(&[
+            ("x-rail-upstream", "tls"),
+            (":authority", "mcp.example.com")
+        ])
+    );
 }
 
 // Each phase's reply from a served ext_proc, the phases sent on one stream as Envoy sends them.

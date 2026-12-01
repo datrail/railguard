@@ -14,7 +14,6 @@ use tokio::task::spawn_blocking;
 use tokio::time::{Instant, timeout_at};
 
 use crate::bundle_holder::{BundleHolder, HeldBundle};
-use crate::callout::{GATEWAY_MAX_BODY_MB, MB};
 use crate::clock::WallClock;
 use crate::denial::DenialReporter;
 use crate::gateway::{
@@ -28,6 +27,11 @@ const MAX_WAIT: Duration = Duration::from_secs(2);
 
 // The deadline a setting past any `Instant` stands for.
 const MAX_DEADLINE: Duration = Duration::from_secs(86_400);
+
+/// The gateway's default for `RAIL_MAX_BODY_MB`.
+pub const GATEWAY_MAX_BODY_MB: usize = 15;
+
+const MB: usize = 1024 * 1024;
 
 /// How the gateway handles each call.
 #[derive(Clone, Copy, Debug)]

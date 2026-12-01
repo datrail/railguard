@@ -137,10 +137,6 @@ async fn with_rail_center_disabled_it_is_ready_and_allows_every_call() {
         first.contains(r#"starting version="dev" revision="unknown" role="gateway""#),
         "{logs}"
     );
-    assert!(
-        logs.contains(&format!("listener=\"port {port}\"")),
-        "{logs}"
-    );
 }
 
 // The answer echoes the content, so it may be a little past the limit a request is held to.
@@ -275,6 +271,7 @@ fn a_port_in_use_is_refused_as_configuration() {
         stderr.contains(&format!("can't listen on port {port}")),
         "{stderr}"
     );
+    assert!(!stderr.contains("serving the ExternalCallout"), "{stderr}");
 }
 
 #[tokio::test(flavor = "multi_thread")]

@@ -43,7 +43,7 @@ Each host's README has its own flow: [rail-apigee](crates/rail-apigee/README.md#
 | [`crates/rail-model`](crates/rail-model/README.md)                     | The rules language: reads bundles, tickets and capture plans, judges a call, and writes its call records.              |
 | [`crates/rail-model-py`](crates/rail-model-py/README.md)               | The language as a Python package, `datrail-model`, for Rail Center and RailDash.                                       |
 | [`crates/rail-runtime`](crates/rail-runtime/README.md)                 | What a running host does around the language: its settings, Rail Center, and the gateway's judging of each call.       |
-| [`crates/rail-grpc-host`](crates/rail-grpc-host/README.md)             | The process parts both gRPC hosts share: the command line, the shared settings, listening, health checks and shutdown. |
+| [`crates/rail-grpc-host`](crates/rail-grpc-host/README.md)             | What both gRPC hosts share: their command line, the shared settings, listening, the gateway role, health and shutdown. |
 | [`crates/rail-apigee`](crates/rail-apigee/README.md)                   | The gateway, as an Apigee callout.                                                                                     |
 | [`crates/apigee-callout-proto`](crates/apigee-callout-proto/README.md) | Apigee's callout interface, as Rust code.                                                                              |
 | [`crates/rail-envoy`](crates/rail-envoy/README.md)                     | The proxy, and the gateway, as an Envoy extension.                                                                     |

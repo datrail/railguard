@@ -17,40 +17,12 @@ use crate::Role;
 /// The service a readiness check names, whatever the role.
 pub const READY: &str = "rail.Ready";
 
-/// Whether a role is ready, and the state it's in, in the role's own words: what a breakdown per
-/// role would report.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct RoleState {
-    pub ready: bool,
-    /// A metadata value: visible ASCII.
-    pub state: &'static str,
-}
+/// How a role tells whether it's ready, and the state it's in, in its own words (a metadata
+/// value: visible ASCII), on each readiness check.
+pub type RoleCheck = Arc<dyn Fn() -> (bool, &'static str) + Send + Sync>;
 
-impl RoleState {
-    /// With Rail Center disabled, a role has nothing to wait for.
-    pub const DISABLED: Self = Self {
-        ready: true,
-        state: "disabled",
-    };
-}
-
-/// How a role tells its state, on each readiness check.
-pub type RoleCheck = Arc<dyn Fn() -> RoleState + Send + Sync>;
-
-/// A role's check on what `held` holds, `read` giving whether it's ready and its state; with
-/// nothing held, Rail Center is disabled, and the role has nothing to wait for.
-pub fn check_held<T: Send + Sync + 'static>(
-    held: Option<Arc<T>>,
-    read: impl Fn(&T) -> (bool, &'static str) + Send + Sync + 'static,
-) -> RoleCheck {
-    match held {
-        None => Arc::new(|| RoleState::DISABLED),
-        Some(held) => Arc::new(move || {
-            let (ready, state) = read(&held);
-            RoleState { ready, state }
-        }),
-    }
-}
+// With Rail Center disabled, a role has nothing to wait for.
+pub(crate) const DISABLED: (bool, &str) = (true, "disabled");
 
 /// Sets what the health service answers; clones share it.
 #[derive(Clone)]
@@ -96,7 +68,7 @@ impl Statuses {
         }
         // Before anything can stop it, and before the first check, for a watch opened first.
         statuses
-            .set_readiness(&mut *statuses.state.lock().await, (statuses.check)())
+            .set_readiness(&mut *statuses.state.lock().await, (statuses.check)().0)
             .await;
         let service = Readiness {
             inner: HealthService::from_health_reporter(reporter),
@@ -117,8 +89,8 @@ impl Statuses {
     }
 
     // `set_service_status` also tells anyone watching, so only a change is set.
-    async fn set_readiness(&self, state: &mut State, role: RoleState) {
-        let status = if role.ready {
+    async fn set_readiness(&self, state: &mut State, ready: bool) {
+        let status = if ready {
             ServingStatus::Serving
         } else {
             ServingStatus::NotServing
@@ -153,14 +125,14 @@ impl Health for Readiness {
         }
         // Held until the answer is built, so its status and its breakdown come from one read.
         let mut held = self.statuses.state.lock().await;
-        let role = (self.statuses.check)();
+        let (ready, state) = (self.statuses.check)();
         let stopping = held.stopping;
         if !stopping {
-            self.statuses.set_readiness(&mut held, role).await;
+            self.statuses.set_readiness(&mut held, ready).await;
         }
         let mut response = self.inner.check(request).await?;
-        let state = if stopping { STOPPING } else { role.state };
-        let name = self.statuses.role;
+        let state = if stopping { STOPPING } else { state };
+        let name = self.statuses.role.as_str();
         let key = MetadataKey::from_bytes(format!("{BREAKDOWN_PREFIX}{name}").as_bytes())
             .expect("a role's name is a header name");
         response

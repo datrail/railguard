@@ -1,4 +1,4 @@
-use rail_apigee::read_config;
+use rail_apigee::{MAX_ANSWERED_BYTES, read_config};
 use rail_grpc_host::GatewayConfig;
 use rail_runtime::Level;
 
@@ -17,22 +17,16 @@ fn read(pairs: &[(&str, &str)]) -> Result<(GatewayConfig, Entries), Vec<String>>
 }
 
 #[test]
-fn the_body_cap_is_described_with_apigees_lower_answer_limit_and_rail_center_needs_its_settings() {
-    let (config, entries) = read(&[("RAIL_DISABLED", "true")]).unwrap();
+fn the_body_cap_is_described_with_apigees_lower_answer_limit() {
+    let (_, entries) = read(&[("RAIL_DISABLED", "true"), ("RAIL_MAX_BODY_MB", "5")]).unwrap();
 
-    assert!(config.rail_center.is_none());
-    assert!(entries.contains(&(
-        "RAIL_MAX_BODY_MB",
-        "15 (4193280 bytes in force: Apigee's answer limit, on the whole request)".to_owned()
-    )));
-    let (enabled, _) = read(&[
-        ("RAIL_CENTER_URL", "https://rail-center.example"),
-        ("RAIL_GATEWAY_SLUG", "gw-1"),
-    ])
-    .unwrap();
-    let (_, bundle) = enabled.rail_center.unwrap();
-    assert_eq!(bundle.gateway_slug, "gw-1");
-    assert!(read(&[("RAIL_CENTER_URL", "https://rail-center.example")]).is_err());
+    let described = format!(
+        "5 ({MAX_ANSWERED_BYTES} bytes in force: Apigee's answer limit, on the whole request)"
+    );
+    assert!(
+        entries.contains(&("RAIL_MAX_BODY_MB", described)),
+        "{entries:?}"
+    );
 }
 
 #[test]

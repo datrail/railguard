@@ -36,7 +36,8 @@ behave the same. See the [main README](../../README.md) for the system around it
     unless its host turns off `checks_declared_length`; a first body adopted past the budget is kept outside it, to send
     on, only its tree refused.
 - **The proxy:**
-  - `XRailHeaders` are the proxy's changes to a request, for a protected host or any other.
+  - `XRailHeaders` are the proxy's changes to a request, for a protected host or any other, by the `:authority`
+    `read_authority` reads from its header lines, as the gatherer does.
   - `CallRecordReporter` sends each closed capture window holding a call or a drop to Rail Center as its call record
     document, gzipped past 10 KiB, oldest first, one at a time, retrying with a backoff as the same bytes:
     - an empty window isn't sent;

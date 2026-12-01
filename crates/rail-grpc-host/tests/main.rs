@@ -1,3 +1,4 @@
+mod gateway;
 mod health;
 mod server;
 
