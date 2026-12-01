@@ -23,9 +23,10 @@ use rail_runtime::{Answer, BodyEnding, Gateway, Gathering, RequestGatherer, with
 use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
 
-use crate::check::{check_lines, take_body, take_http};
-use crate::process::{ends_body, process_lines, read_body_mode, take_phase};
-use crate::services::{ProcessStream, continue_unchanged};
+use crate::check::{allow, check_lines, take_body, take_http};
+use crate::process::{
+    ProcessStream, continue_unchanged, ends_body, process_lines, read_body_mode, reply, take_phase,
+};
 use crate::xrail::{raw_value_option, value_option};
 use tokio_stream::StreamExt;
 use tonic::{Status, Streaming};
@@ -67,14 +68,10 @@ impl Authorization for GatewayCallouts {
             },
         };
         let response = match answer.refusal() {
-            None => {
-                let mut response = CheckResponse::with_status(Status::ok(""));
-                response.set_http_response(OkHttpResponse {
-                    headers_to_remove: removed,
-                    ..Default::default()
-                });
-                response
-            }
+            None => allow(OkHttpResponse {
+                headers_to_remove: removed,
+                ..Default::default()
+            }),
             Some((status, body)) => {
                 let mut response = CheckResponse::with_status(Status::permission_denied(""));
                 response.set_http_response(DeniedHttpResponse {
@@ -367,13 +364,6 @@ enum EndedBy {
     Headers,
     Body,
     Trailers,
-}
-
-fn reply(response: Response) -> ProcessingResponse {
-    ProcessingResponse {
-        response: Some(response),
-        ..Default::default()
-    }
 }
 
 fn streamed(chunk: StreamedBodyResponse) -> Response {

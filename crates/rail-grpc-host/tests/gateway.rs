@@ -1,14 +1,11 @@
 use rail_grpc_host::{BodyBound, GatewayConfig, Listener, read_callout_port};
-use rail_runtime::Settings;
+use rail_runtime::{Refused, Settings};
 
-fn read(pairs: &[(&str, &str)]) -> Result<GatewayConfig, Vec<String>> {
+fn read_config(settings: &mut Settings) -> Result<GatewayConfig, Refused> {
     let read_listener = |settings: &mut Settings| {
         read_callout_port(settings, Some(1)).map(|port| Listener::Tcp(port.unwrap()))
     };
-    rail_test_support::read(pairs, |settings| {
-        GatewayConfig::read(settings, read_listener, BodyBound::Message)
-    })
-    .map(|(config, _)| config)
+    GatewayConfig::read(settings, read_listener, BodyBound::Message)
 }
 
 #[test]
@@ -18,7 +15,24 @@ fn rail_center_is_read_with_the_gateways_bundle_settings() {
         ("RAIL_GATEWAY_SLUG", "gw-1"),
     ];
 
-    let config = read(&pairs).unwrap();
+    let entries = rail_test_support::describe(&pairs, read_config);
 
-    assert_eq!(config.rail_center.unwrap().1.gateway_slug, "gw-1");
+    let slug = entries
+        .iter()
+        .find(|(name, ..)| *name == "RAIL_GATEWAY_SLUG")
+        .map(|(_, value, _)| value.as_str());
+    assert_eq!(slug, Some("gw-1"));
+}
+
+#[test]
+fn a_refused_server_setting_and_a_refused_rail_center_setting_are_both_reported() {
+    let pairs = [
+        ("RAIL_MAX_BODY_MB", "0"),
+        ("RAIL_CENTER_URL", "ftp://rc"),
+        ("RAIL_GATEWAY_SLUG", "gw-1"),
+    ];
+
+    let errors = rail_test_support::read(&pairs, read_config).unwrap_err();
+
+    assert_eq!(errors.len(), 2, "{errors:?}");
 }

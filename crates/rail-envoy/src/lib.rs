@@ -85,14 +85,12 @@ async fn serve_proxy(settings: Settings<'_>) -> Result<ExitCode, ExitCode> {
         config.rail_center,
         |rail_center| start_proxy(rail_center, server.max_body_bytes),
         Proxy::readiness,
-        |router, proxy| {
-            let (tickets, capture) = proxy.map(|proxy| (proxy.tickets, proxy.capture)).unzip();
+        |router, proxy, limit| {
             let callouts = Callouts {
-                tickets,
+                proxy,
                 protected_hosts,
-                capture,
             };
-            add_callouts(router, callouts, server.max_message_bytes)
+            add_callouts(router, callouts, limit)
         },
     )
     .await

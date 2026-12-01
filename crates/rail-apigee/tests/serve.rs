@@ -274,6 +274,22 @@ fn a_port_in_use_is_refused_as_configuration() {
     assert!(!stderr.contains("serving the ExternalCallout"), "{stderr}");
 }
 
+// Apigee serves only the gateway: its roles are its own wiring of the shared command line.
+#[test]
+fn as_the_proxy_it_serves_nothing() {
+    let output = rail_test_support::isolate(env!("CARGO_BIN_EXE_rail-apigee"))
+        .arg("proxy")
+        .output()
+        .unwrap();
+
+    assert_eq!(output.status.code(), Some(2));
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("usage: rail-apigee gateway | rail-apigee probe [--ready]"),
+        "{stderr}"
+    );
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn the_gateway_judges_every_header_item_and_the_normalised_path() {
     let rail_center = RailCenter::start(BY_HEADER_OR_PATH).await;

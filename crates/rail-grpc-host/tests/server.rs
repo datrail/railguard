@@ -45,12 +45,8 @@ fn each_setting_is_described_in_the_startup_lines_order() {
     );
     let server = read(&pairs).unwrap();
     assert_eq!(
-        (
-            server.listener,
-            server.max_message_bytes,
-            server.max_body_bytes
-        ),
-        (Listener::Tcp(9090), 3 * MB, 2 * MB)
+        (server.max_message_bytes, server.max_body_bytes),
+        (3 * MB, 2 * MB)
     );
 }
 
@@ -59,24 +55,30 @@ fn unset_the_body_cap_takes_the_hosts_default() {
     let entries =
         rail_test_support::describe(&[], |settings| read_within(settings, BodyBound::Message));
 
-    let body = entries
-        .iter()
-        .find(|(name, ..)| *name == "RAIL_MAX_BODY_MB")
-        .map(|(_, value, _)| value.as_str());
-    assert_eq!(body, Some("1"));
+    let described = |setting: &str| {
+        entries
+            .iter()
+            .find(|(name, ..)| *name == setting)
+            .map(|(_, value, _)| value.clone())
+    };
+    assert_eq!(described("RAIL_MAX_BODY_MB").as_deref(), Some("1"));
+    assert_eq!(described("RAIL_CALLOUT_PORT").as_deref(), Some("1"));
     assert_eq!(read(&[]).unwrap().max_body_bytes, MB);
 }
 
 #[test]
 fn a_port_or_limit_out_of_range_is_refused_for_itself() {
-    for name in [
-        "RAIL_CALLOUT_PORT",
-        "RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB",
-        "RAIL_MAX_BODY_MB",
+    // Far past any bound, so a bound is checked without pinning it.
+    for (name, value) in [
+        ("RAIL_CALLOUT_PORT", "0"),
+        ("RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB", "0"),
+        ("RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB", "100000"),
+        ("RAIL_MAX_BODY_MB", "0"),
+        ("RAIL_MAX_BODY_MB", "100000"),
     ] {
-        let errors = read(&[(name, "0")]).unwrap_err();
+        let errors = read(&[(name, value)]).unwrap_err();
 
-        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert_eq!(errors.len(), 1, "{name}={value}: {errors:?}");
         assert!(errors[0].starts_with(name), "{errors:?}");
     }
 }

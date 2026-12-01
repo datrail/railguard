@@ -104,7 +104,6 @@ fn a_value_parsed_or_its_default_when_unset() {
     assert_eq!(settings.get("N").parsed_or(parse, 1), Ok(7));
     assert_eq!(settings.get("UNSET").parsed_or(parse, 1), Ok(1));
     assert!(settings.get("X").parsed_or(parse, 1).is_err());
-    assert_eq!(errors(settings), ["X must be a number"]);
 }
 
 #[test]

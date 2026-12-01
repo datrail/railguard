@@ -1,33 +1,31 @@
-use std::pin::Pin;
 use std::sync::Arc;
 
-use envoy_types::ext_authz::v3::CheckResponseExt;
 use envoy_types::ext_authz::v3::pb::{Authorization, CheckRequest, CheckResponse, OkHttpResponse};
 use envoy_types::pb::envoy::service::ext_proc::v3::external_processor_server::ExternalProcessor;
 use envoy_types::pb::envoy::service::ext_proc::v3::processing_request::Request;
 use envoy_types::pb::envoy::service::ext_proc::v3::processing_response::Response;
 use envoy_types::pb::envoy::service::ext_proc::v3::{
-    BodyResponse, CommonResponse, HeaderMutation, HeadersResponse, ProcessingRequest,
-    ProcessingResponse, TrailersResponse,
+    CommonResponse, HeaderMutation, HeadersResponse, ProcessingRequest,
 };
 use rail_runtime::{
-    CaptureSender, ProtectedHosts, Route, TicketHolder, XRailHeader, XRailHeaders, read_authority,
+    ProtectedHosts, Proxy, Route, TicketHolder, XRailHeader, XRailHeaders, read_authority,
 };
-use tokio_stream::{Stream, StreamExt};
+use tokio_stream::StreamExt;
 use tonic::{Status, Streaming};
 
 use crate::capture::{StreamCapture, hand_over};
-use crate::check::{check_lines, take_http};
-use crate::process::{process_lines, read_body_mode, take_phase};
+use crate::check::{allow, check_lines, take_http};
+use crate::process::{
+    ProcessStream, continue_unchanged, process_lines, read_body_mode, reply, take_phase,
+};
 use crate::xrail::{as_raw_value, as_value};
 
 /// Both callouts, which change a request alike: one clone serves each.
 #[derive(Clone)]
 pub struct Callouts {
-    pub tickets: Option<Arc<TicketHolder>>,
+    /// Its tickets and where calls are handed over, when Rail Center is used.
+    pub proxy: Option<Proxy>,
     pub protected_hosts: Arc<ProtectedHosts>,
-    /// Where calls are handed over, when Rail Center is used.
-    pub capture: Option<CaptureSender>,
 }
 
 /// ext_authz: allows every request, with its x-rail headers and, to a protected host, its route;
@@ -40,27 +38,18 @@ impl Authorization for Callouts {
     ) -> Result<tonic::Response<CheckResponse>, Status> {
         let owned = take_http(request);
         let lines = owned.iter().flat_map(check_lines);
-        let headers = decide(
-            "ext_authz",
-            lines,
-            self.tickets.as_deref(),
-            &self.protected_hosts,
-        );
-        if let (Some(capture), Some(http)) = (&self.capture, owned) {
-            hand_over(capture, http);
+        let tickets = self.proxy.as_ref().map(|proxy| &*proxy.tickets);
+        let headers = decide("ext_authz", lines, tickets, &self.protected_hosts);
+        if let (Some(proxy), Some(http)) = (&self.proxy, owned) {
+            hand_over(&proxy.capture, http);
         }
-        let mut response = CheckResponse::with_status(Status::ok(""));
-        response.set_http_response(OkHttpResponse {
+        Ok(tonic::Response::new(allow(OkHttpResponse {
             headers: as_value(&headers),
             headers_to_remove: headers.remove,
             ..Default::default()
-        });
-        Ok(tonic::Response::new(response))
+        })))
     }
 }
-
-pub(crate) type ProcessStream =
-    Pin<Box<dyn Stream<Item = Result<ProcessingResponse, Status>> + Send>>;
 
 /// ext_proc: lets every phase continue, changing the request's headers as ext_authz does; with a
 /// capture plan held at its headers, hands the call to capture once its body is sent, or at its
@@ -73,10 +62,10 @@ impl ExternalProcessor for Callouts {
         &self,
         request: tonic::Request<Streaming<ProcessingRequest>>,
     ) -> Result<tonic::Response<ProcessStream>, Status> {
-        let tickets = self.tickets.clone();
+        let tickets = self.proxy.as_ref().map(|proxy| Arc::clone(&proxy.tickets));
         let protected_hosts = Arc::clone(&self.protected_hosts);
         // Taken at the first message, which names the body mode.
-        let mut sender = self.capture.clone();
+        let mut sender = self.proxy.as_ref().map(|proxy| proxy.capture.clone());
         let mut capture = None;
         let replies = request.into_inner().map(move |message| {
             let message = message?;
@@ -87,14 +76,11 @@ impl ExternalProcessor for Callouts {
             if let Some(capture) = &mut capture {
                 capture.on(&mut request);
             }
-            Ok(ProcessingResponse {
-                response: Some(continue_after(
-                    request,
-                    tickets.as_deref(),
-                    &protected_hosts,
-                )),
-                ..Default::default()
-            })
+            Ok(reply(continue_after(
+                request,
+                tickets.as_deref(),
+                &protected_hosts,
+            )))
         });
         Ok(tonic::Response::new(Box::pin(replies)))
     }
@@ -126,20 +112,7 @@ fn continue_after(
     }
 }
 
-/// Lets a phase go on unchanged, with the empty response of its kind.
-pub(crate) fn continue_unchanged(request: Request) -> Response {
-    match request {
-        Request::RequestHeaders(_) => Response::RequestHeaders(HeadersResponse::default()),
-        Request::ResponseHeaders(_) => Response::ResponseHeaders(HeadersResponse::default()),
-        Request::RequestBody(_) => Response::RequestBody(BodyResponse::default()),
-        Request::ResponseBody(_) => Response::ResponseBody(BodyResponse::default()),
-        Request::RequestTrailers(_) => Response::RequestTrailers(TrailersResponse::default()),
-        Request::ResponseTrailers(_) => Response::ResponseTrailers(TrailersResponse::default()),
-    }
-}
-
-// The x-rail headers a request gets, from its header lines as capture reads them: every name
-// sent may be withheld.
+// The x-rail headers a request gets, from its header lines as capture reads them.
 fn decide<'a>(
     callout: &'static str,
     lines: impl Iterator<Item = (&'a str, &'a [u8])> + Clone,

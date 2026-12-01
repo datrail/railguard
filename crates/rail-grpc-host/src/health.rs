@@ -1,18 +1,26 @@
 //! `grpc.health.v1`: `""`, and each service a host names, is liveness; `rail.Ready` is readiness,
 //! SERVING while the role the process runs is ready, read from the role on each check of it, with
 //! the role's state in the answer's metadata, `rail-ready-<role>: <state>`. Only a check reads the
-//! role, so a watch of `rail.Ready` sees a change once a check has.
+//! role, so a watch of `rail.Ready` sees a change once a check has. And the probe, its client.
 
+use std::error::Error;
+use std::net::Ipv4Addr;
+use std::process::ExitCode;
 use std::sync::Arc;
+use std::time::Duration;
 
+use rail_model::sanitize::sanitize;
 use tokio::sync::Mutex;
 use tonic::metadata::{MetadataKey, MetadataValue};
+use tonic::transport::Endpoint;
 use tonic_health::ServingStatus;
+use tonic_health::pb::health_check_response::ServingStatus as WireStatus;
+use tonic_health::pb::health_client::HealthClient;
 use tonic_health::pb::health_server::Health;
 use tonic_health::pb::{HealthCheckRequest, HealthCheckResponse};
 use tonic_health::server::{HealthReporter, HealthService};
 
-use crate::Role;
+use crate::{Listener, Role};
 
 /// The service a readiness check names, whatever the role.
 pub const READY: &str = "rail.Ready";
@@ -95,7 +103,7 @@ impl Statuses {
     }
 }
 
-pub(crate) const BREAKDOWN_PREFIX: &str = "rail-ready-";
+const BREAKDOWN_PREFIX: &str = "rail-ready-";
 
 // Once stopping, the role reads so, as the status does.
 const STOPPING: &str = "stopping";
@@ -135,4 +143,102 @@ impl Health for Statuses {
     ) -> Result<tonic::Response<Self::WatchStream>, tonic::Status> {
         self.inner.watch(request).await
     }
+}
+
+// Longer than any answer from a live server, and within the e2e health check's timeout.
+const PROBE_TIMEOUT: Duration = Duration::from_secs(5);
+
+// Asks the server on `listener`, over loopback for a port, for its readiness, or with `ready`
+// false, its liveness; prints the answer, and exits 0 only on SERVING.
+pub(crate) async fn probe(listener: &Listener, ready: bool) -> ExitCode {
+    let answer = ask_health(listener, if ready { READY } else { "" }).await;
+    let (Ok(line) | Err(line)) = &answer;
+    println!("{line}");
+    if answer.is_ok() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
+}
+
+/// The line the probe prints: `Ok` only on SERVING, each role's state after the status when the
+/// server gives them, e.g. `not serving: NOT_SERVING (proxy: expired)`.
+// A connection alone proves nothing: the kernel completes it from the backlog of a hung process.
+pub async fn ask_health(listener: &Listener, service: &str) -> Result<String, String> {
+    match tokio::time::timeout(PROBE_TIMEOUT, check_health(listener, service)).await {
+        Ok(Ok((WireStatus::Serving, roles))) => Ok(format!("serving{}", format_roles(&roles))),
+        Ok(Ok((status, roles))) => Err(format!(
+            "not serving: {}{}",
+            status.as_str_name(),
+            format_roles(&roles)
+        )),
+        Ok(Err(error)) => Err(format!(
+            "can't check health on {}: {}",
+            sanitize(&listener.to_string()),
+            sanitize(&error)
+        )),
+        Err(_) => Err(format!(
+            "no answer on {} within {}s",
+            sanitize(&listener.to_string()),
+            PROBE_TIMEOUT.as_secs()
+        )),
+    }
+}
+
+// ` (gateway: held, proxy: valid)`, by role name; nothing for a server that gives none.
+fn format_roles(roles: &[(String, String)]) -> String {
+    if roles.is_empty() {
+        return String::new();
+    }
+    let roles: Vec<String> = roles
+        .iter()
+        .map(|(role, state)| format!("{}: {}", sanitize(role), sanitize(state)))
+        .collect();
+    format!(" ({})", roles.join(", "))
+}
+
+async fn check_health(
+    listener: &Listener,
+    service: &str,
+) -> Result<(WireStatus, Vec<(String, String)>), String> {
+    let uri = match listener {
+        Listener::Unix(socket) => format!("unix:{}", socket.display()),
+        Listener::Tcp(port) => format!("http://{}:{port}", Ipv4Addr::LOCALHOST),
+    };
+    let endpoint = Endpoint::from_shared(uri).map_err(|error| error.to_string())?;
+    let channel = endpoint
+        .connect()
+        .await
+        // The innermost cause: over TCP, tonic wraps the IO error twice.
+        .map_err(|error| {
+            match std::iter::successors(error.source(), |&cause| cause.source()).last() {
+                Some(cause) => format!("can't connect: {cause}"),
+                None => format!("can't connect: {error}"),
+            }
+        })?;
+    let response = HealthClient::new(channel)
+        .check(HealthCheckRequest {
+            service: service.to_owned(),
+        })
+        .await
+        .map_err(|status| format!("{:?}: {}", status.code(), status.message()))?;
+    let (metadata, message, _) = response.into_parts();
+    let mut roles: Vec<(String, String)> = metadata
+        .into_headers()
+        .iter()
+        .filter_map(|(name, value)| {
+            let role = name.as_str().strip_prefix(BREAKDOWN_PREFIX)?;
+            Some((
+                role.to_owned(),
+                String::from_utf8_lossy(value.as_bytes()).into_owned(),
+            ))
+        })
+        .collect();
+    roles.sort();
+    let status = message.status;
+    // A value this version doesn't know isn't SERVING.
+    Ok((
+        WireStatus::try_from(status).unwrap_or(WireStatus::Unknown),
+        roles,
+    ))
 }

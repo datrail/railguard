@@ -53,7 +53,7 @@ impl Default for GatewaySettings {
             deadline: Duration::from_secs(5),
             max_concurrent_judgements: available_parallelism().unwrap_or(NonZeroUsize::MIN),
             no_bundle_fallback: Fallback::Pass,
-            // The hosts set theirs from `RAIL_MAX_BODY_MB`, whose default this is.
+            // rail-grpc-host's `GATEWAY_MAX_BODY_MB`; the hosts set theirs from `RAIL_MAX_BODY_MB`.
             max_body_bytes: 15 * 1024 * 1024,
             checks_declared_length: true,
             unit: UnitSettings::default(),

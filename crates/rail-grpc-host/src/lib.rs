@@ -8,40 +8,29 @@ mod health;
 mod listener;
 mod server;
 
-use std::error::Error;
-use std::net::Ipv4Addr;
-use std::pin::pin;
+use std::pin::{Pin, pin};
 use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Duration;
 
-use rail_model::sanitize::sanitize;
 use rail_runtime::{Refused, RoleStop, Settings, Startup, Variables};
-use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::signal::unix::{Signal, SignalKind, signal};
 use tokio::sync::oneshot;
-use tokio_stream::Stream;
 use tokio_stream::wrappers::{TcpListenerStream, UnixListenerStream};
-use tonic::transport::Endpoint;
-use tonic::transport::server::{Connected, Router};
-use tonic_health::pb::HealthCheckRequest;
-use tonic_health::pb::health_check_response::ServingStatus as WireStatus;
-use tonic_health::pb::health_client::HealthClient;
+use tonic::transport::server::Router;
 use tonic_health::pb::health_server::HealthServer;
 
 pub use crate::command::Role;
 use crate::command::{Command, parse_command};
 pub use crate::gateway::{GatewayConfig, serve_gateway};
-pub use crate::health::{READY, RoleCheck, Statuses};
+use crate::health::probe;
+pub use crate::health::{READY, RoleCheck, Statuses, ask_health};
 pub use crate::listener::Listener;
 use crate::listener::{Bound, bind};
 pub use crate::server::{BodyBound, CALLOUT_PORT, Server, read_callout_port, read_server};
 
 // Envoy keeps its connections open, and an ext_proc stream lasts as long as its request.
 const SHUTDOWN_DEADLINE: Duration = Duration::from_secs(5);
-
-// Longer than any answer from a live server, and within the e2e health check's timeout.
-const PROBE_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// The binary: serves as the role named, among `roles`, `serve` reading the role's settings and
 /// giving its exit code, as `Err` where it stopped short; or with `probe [--ready]`, asks the
@@ -86,7 +75,7 @@ pub struct Serving {
 
 /// Serves `role` on `server`'s listener once `startup` is logged and the listener bound: the role
 /// started by `start` on its Rail Center settings, `None` with Rail Center disabled, ready as
-/// `read` says, and `add` adding the host's services on it. Serves until SIGTERM or Ctrl-C, then
+/// `read` says, and `add` adding the host's services on it, given the largest message. Serves until SIGTERM or Ctrl-C, then
 /// reports NOT_SERVING, drains for at most 5 s and stops the role off the async workers. Exits 0
 /// once stopped, 1 if the server failed; on a failure to start, logged, `Err` with the exit code.
 pub async fn serve_role<S, T>(
@@ -96,7 +85,7 @@ pub async fn serve_role<S, T>(
     rail_center: Option<S>,
     start: impl FnOnce(S) -> Result<(T, RoleStop), String>,
     read: impl Fn(&T) -> (bool, &'static str) + Send + Sync + 'static,
-    add: impl FnOnce(Router, Option<T>) -> Router,
+    add: impl FnOnce(Router, Option<T>, usize) -> Router,
 ) -> Result<ExitCode, ExitCode>
 where
     T: Clone + Send + Sync + 'static,
@@ -128,51 +117,34 @@ where
     tracing::info!(listener = %server.listener, "{}", serving.line);
     let router =
         tonic::transport::Server::builder().add_service(HealthServer::new(statuses.clone()));
-    let router = add(router, held);
-    Ok(match bound {
-        Bound::Unix(listener) => {
-            let incoming = UnixListenerStream::new(listener);
-            serve_until_stopped(router, incoming, statuses, terminate, stop).await
-        }
-        Bound::Tcp(listener) => {
-            let incoming = TcpListenerStream::new(listener);
-            serve_until_stopped(router, incoming, statuses, terminate, stop).await
-        }
-    })
-}
-
-async fn serve_until_stopped<I, IO, IE>(
-    router: Router,
-    incoming: I,
-    statuses: Statuses,
-    terminate: Signal,
-    stop: Option<RoleStop>,
-) -> ExitCode
-where
-    I: Stream<Item = Result<IO, IE>>,
-    IO: AsyncRead + AsyncWrite + Connected + Unpin + Send + 'static,
-    IO::ConnectInfo: Clone + Send + Sync + 'static,
-    IE: Into<Box<dyn Error + Send + Sync>>,
-{
+    let router = add(router, held, server.max_message_bytes);
     let (draining, drain_started) = oneshot::channel();
     let stopping = async {
         terminated(terminate).await;
         statuses.stop().await;
         let _ = draining.send(());
     };
-    let server = router.serve_with_incoming_shutdown(incoming, stopping);
-    let served = drain_until_deadline(server, drain_started).await;
+    // One future whichever the listener, so it's drained and stopped once.
+    let served: Pin<Box<dyn Future<Output = Result<(), tonic::transport::Error>>>> = match bound {
+        Bound::Unix(listener) => Box::pin(
+            router.serve_with_incoming_shutdown(UnixListenerStream::new(listener), stopping),
+        ),
+        Bound::Tcp(listener) => Box::pin(
+            router.serve_with_incoming_shutdown(TcpListenerStream::new(listener), stopping),
+        ),
+    };
+    let served = drain_until_deadline(served, drain_started).await;
     // It may block on a join, so it's kept off the async workers.
     if let Some(stop) = stop {
         let _ = tokio::task::spawn_blocking(|| stop.stop()).await;
     }
-    match served {
+    Ok(match served {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             tracing::error!(error = %error, "the gRPC server failed");
             ExitCode::FAILURE
         }
-    }
+    })
 }
 
 // At the deadline the server is dropped; tonic's connection tasks end with the runtime, on exit.
@@ -205,99 +177,4 @@ async fn terminated(mut terminate: Signal) {
         _ = terminate.recv() => {}
         _ = tokio::signal::ctrl_c() => {}
     }
-}
-
-// Asks the server on `listener`, over loopback for a port, for its readiness, or with `ready`
-// false, its liveness; prints the answer, and exits 0 only on SERVING.
-async fn probe(listener: &Listener, ready: bool) -> ExitCode {
-    let answer = ask_health(listener, if ready { READY } else { "" }).await;
-    let (Ok(line) | Err(line)) = &answer;
-    println!("{line}");
-    if answer.is_ok() {
-        ExitCode::SUCCESS
-    } else {
-        ExitCode::FAILURE
-    }
-}
-
-/// The line the probe prints: `Ok` only on SERVING, each role's state after the status when the
-/// server gives them, e.g. `not serving: NOT_SERVING (proxy: expired)`.
-// A connection alone proves nothing: the kernel completes it from the backlog of a hung process.
-pub async fn ask_health(listener: &Listener, service: &str) -> Result<String, String> {
-    match tokio::time::timeout(PROBE_TIMEOUT, check_health(listener, service)).await {
-        Ok(Ok((WireStatus::Serving, roles))) => Ok(format!("serving{}", format_roles(&roles))),
-        Ok(Ok((status, roles))) => Err(format!(
-            "not serving: {}{}",
-            status.as_str_name(),
-            format_roles(&roles)
-        )),
-        Ok(Err(error)) => Err(format!(
-            "can't check health on {}: {}",
-            sanitize(&listener.to_string()),
-            sanitize(&error)
-        )),
-        Err(_) => Err(format!(
-            "no answer on {} within {}s",
-            sanitize(&listener.to_string()),
-            PROBE_TIMEOUT.as_secs()
-        )),
-    }
-}
-
-// ` (gateway: held, proxy: valid)`, by role name; nothing for a server that gives none.
-fn format_roles(roles: &[(String, String)]) -> String {
-    if roles.is_empty() {
-        return String::new();
-    }
-    let roles: Vec<String> = roles
-        .iter()
-        .map(|(role, state)| format!("{}: {}", sanitize(role), sanitize(state)))
-        .collect();
-    format!(" ({})", roles.join(", "))
-}
-
-async fn check_health(
-    listener: &Listener,
-    service: &str,
-) -> Result<(WireStatus, Vec<(String, String)>), String> {
-    let uri = match listener {
-        Listener::Unix(socket) => format!("unix:{}", socket.display()),
-        Listener::Tcp(port) => format!("http://{}:{port}", Ipv4Addr::LOCALHOST),
-    };
-    let endpoint = Endpoint::from_shared(uri).map_err(|error| error.to_string())?;
-    let channel = endpoint
-        .connect()
-        .await
-        // The innermost cause: over TCP, tonic wraps the IO error twice.
-        .map_err(|error| {
-            match std::iter::successors(error.source(), |&cause| cause.source()).last() {
-                Some(cause) => format!("can't connect: {cause}"),
-                None => format!("can't connect: {error}"),
-            }
-        })?;
-    let response = HealthClient::new(channel)
-        .check(HealthCheckRequest {
-            service: service.to_owned(),
-        })
-        .await
-        .map_err(|status| format!("{:?}: {}", status.code(), status.message()))?;
-    let (metadata, message, _) = response.into_parts();
-    let mut roles: Vec<(String, String)> = metadata
-        .into_headers()
-        .iter()
-        .filter_map(|(name, value)| {
-            let role = name.as_str().strip_prefix(health::BREAKDOWN_PREFIX)?;
-            Some((
-                role.to_owned(),
-                String::from_utf8_lossy(value.as_bytes()).into_owned(),
-            ))
-        })
-        .collect();
-    roles.sort();
-    let status = message.status;
-    // A value this version doesn't know isn't SERVING.
-    Ok((
-        WireStatus::try_from(status).unwrap_or(WireStatus::Unknown),
-        roles,
-    ))
 }

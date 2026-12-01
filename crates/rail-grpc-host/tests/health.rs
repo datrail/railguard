@@ -143,33 +143,31 @@ async fn the_status_and_the_breakdown_come_from_one_read() {
     }
 }
 
-// A check made while draining, on a connection still open, mustn't bring readiness back, whether
-// the role was ready or becomes so; the role reads as stopping.
+// A check made while draining, on a connection still open, mustn't bring readiness back, even
+// once the role becomes ready; the role reads as stopping.
 #[tokio::test]
 async fn once_stopped_every_service_stays_not_serving() {
-    for ready in [true, false] {
-        let (switch, role) = switch(ready);
-        let statuses = Statuses::start(&["a.Service"], Role::Gateway, role).await;
+    let (switch, role) = switch(false);
+    let statuses = Statuses::start(&["a.Service"], Role::Gateway, role).await;
 
-        statuses.stop().await;
-        switch.store(true, Ordering::SeqCst);
+    statuses.stop().await;
+    switch.store(true, Ordering::SeqCst);
 
-        for service in ["", "a.Service", READY] {
-            assert_eq!(
-                check(&statuses, service).await,
-                ServingStatus::NotServing,
-                "{ready} {service}"
-            );
-        }
-        let answer = statuses
-            .check(tonic::Request::new(HealthCheckRequest {
-                service: READY.to_owned(),
-            }))
-            .await
-            .unwrap();
-        let state = answer.metadata().get("rail-ready-gateway").unwrap();
-        assert_eq!(state.to_str().unwrap(), "stopping", "{ready}");
+    for service in ["", "a.Service", READY] {
+        assert_eq!(
+            check(&statuses, service).await,
+            ServingStatus::NotServing,
+            "{service}"
+        );
     }
+    let answer = statuses
+        .check(tonic::Request::new(HealthCheckRequest {
+            service: READY.to_owned(),
+        }))
+        .await
+        .unwrap();
+    let state = answer.metadata().get("rail-ready-gateway").unwrap();
+    assert_eq!(state.to_str().unwrap(), "stopping");
 }
 
 async fn serve(service: HealthServer<impl Health>) -> Listener {

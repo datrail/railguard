@@ -20,9 +20,9 @@ const GATEWAY_MAX_BODY_MB: usize = 15;
 #[derive(Debug)]
 pub struct GatewayConfig {
     /// Where it listens, its log level and its limits, the largest body judged.
-    pub server: Server,
+    pub(crate) server: Server,
     /// Where the bundle and keys come from and denials go; `None` when Rail Center is disabled.
-    pub rail_center: Option<(RailCenterSettings, BundleSettings)>,
+    pub(crate) rail_center: Option<(RailCenterSettings, BundleSettings)>,
 }
 
 impl GatewayConfig {
@@ -68,7 +68,7 @@ pub async fn serve_gateway(
         config.rail_center,
         |rail_center| start_gateway(rail_center, settings),
         |gateway: &Arc<Gateway>| gateway.readiness(),
-        |router, gateway| add(router, gateway, server.max_message_bytes),
+        add,
     )
     .await
 }

@@ -108,13 +108,12 @@ const MIB: usize = 1024 * 1024;
 #[tokio::test(flavor = "multi_thread")]
 async fn ext_authz_calls_are_counted_and_their_window_sent_when_stopped() {
     let rail_center = RailCenter::start_with_plan(worked_example()).await;
-    let (Proxy { tickets, capture }, stop) = start(&rail_center);
+    let (proxy, stop) = start(&rail_center);
     // A call is handed over only once the plan is held.
-    tokio::task::block_in_place(|| rail_test_support::wait_until(|| capture.is_capturing()));
+    tokio::task::block_in_place(|| rail_test_support::wait_until(|| proxy.capture.is_capturing()));
     let callouts = Callouts {
-        tickets: Some(tickets),
+        proxy: Some(proxy),
         protected_hosts: Arc::new(protect("mcp.example.com")),
-        capture: Some(capture),
     };
     let whole = mcp_call("docs", "x");
 
@@ -224,12 +223,11 @@ async fn process(channel: &Channel, mode: Option<BodySendMode>, phases: Vec<Phas
 #[tokio::test(flavor = "multi_thread")]
 async fn ext_proc_calls_are_kept_from_their_buffered_body() {
     let rail_center = RailCenter::start_with_plan(worked_example()).await;
-    let (Proxy { tickets, capture }, stop) = start(&rail_center);
-    tokio::task::block_in_place(|| rail_test_support::wait_until(|| capture.is_capturing()));
+    let (proxy, stop) = start(&rail_center);
+    tokio::task::block_in_place(|| rail_test_support::wait_until(|| proxy.capture.is_capturing()));
     let callouts = Callouts {
-        tickets: Some(tickets),
+        proxy: Some(proxy),
         protected_hosts: Arc::new(protect("mcp.example.com")),
-        capture: Some(capture),
     };
     let (_socket, channel) = serve_ext_proc("ext-proc-capture", callouts).await;
     let whole = mcp_call("docs", "x");

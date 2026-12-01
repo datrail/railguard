@@ -20,11 +20,10 @@ fn read(pairs: &[(&str, &str)]) -> Result<(GatewayConfig, Entries), Vec<String>>
 fn the_body_cap_is_described_with_apigees_lower_answer_limit() {
     let (_, entries) = read(&[("RAIL_DISABLED", "true"), ("RAIL_MAX_BODY_MB", "5")]).unwrap();
 
-    let described = format!(
-        "5 ({MAX_ANSWERED_BYTES} bytes in force: Apigee's answer limit, on the whole request)"
-    );
+    // The description's form is rail-grpc-host's; that Apigee's limit is handed in is ours.
+    let body = entries.iter().find(|(name, _)| *name == "RAIL_MAX_BODY_MB");
     assert!(
-        entries.contains(&("RAIL_MAX_BODY_MB", described)),
+        body.is_some_and(|(_, value)| value.contains(&MAX_ANSWERED_BYTES.to_string())),
         "{entries:?}"
     );
 }

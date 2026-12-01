@@ -1,10 +1,13 @@
-//! ext_authz's request as both roles read it: its header lines, its body, and how the body ended.
+//! ext_authz's request as both roles read it: its header lines, its body, and how the body ended;
+//! and how a request it allows is answered.
 
-use envoy_types::ext_authz::v3::pb::CheckRequest;
+use envoy_types::ext_authz::v3::CheckResponseExt;
+use envoy_types::ext_authz::v3::pb::{CheckRequest, CheckResponse, OkHttpResponse};
 use envoy_types::pb::envoy::service::auth::v3::attribute_context::HttpRequest;
 use rail_runtime::BodyEnding;
+use tonic::Status;
 
-use crate::process::value_of;
+use crate::process::map_lines;
 
 // Set by Envoy when `allow_partial_message` cut the body at `max_request_bytes`.
 const PARTIAL_BODY: &str = "x-envoy-auth-partial-body";
@@ -26,12 +29,7 @@ pub(crate) fn check_lines(http: &HttpRequest) -> impl Iterator<Item = (&str, &[u
     http.headers
         .iter()
         .map(|(name, value)| (name.as_str(), value.as_bytes()))
-        .chain(
-            http.header_map
-                .iter()
-                .flat_map(|map| &map.headers)
-                .map(|header| (header.key.as_str(), value_of(header))),
-        )
+        .chain(map_lines(http.header_map.as_ref()))
         .chain(fields.map(|(name, value)| (name, value.as_bytes())))
 }
 
@@ -53,4 +51,11 @@ pub(crate) fn take_body(http: &mut HttpRequest) -> (Vec<u8>, BodyEnding) {
         BodyEnding::Whole
     };
     (body, ending)
+}
+
+/// The answer allowing a request, changed as `ok` says.
+pub(crate) fn allow(ok: OkHttpResponse) -> CheckResponse {
+    let mut response = CheckResponse::with_status(Status::ok(""));
+    response.set_http_response(ok);
+    response
 }

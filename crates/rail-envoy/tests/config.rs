@@ -1,8 +1,6 @@
-use std::path::PathBuf;
 use std::time::Duration;
 
 use rail_envoy::{ProxyConfig, read_gateway_config};
-use rail_grpc_host::Listener;
 use rail_runtime::{Level, Source, Startup};
 
 const TOKEN: &str = "rc_svc_abcdefghijklmnopqrstuvwxyzABCDEFGHIJK-_0123";
@@ -257,10 +255,6 @@ fn nothing_set_and_unused_is_unread() {
 fn rail_center_and_the_ticket_are_read_together() {
     let config = read(&ENABLED).unwrap();
 
-    assert_eq!(
-        config.server.listener,
-        Listener::Unix(PathBuf::from("/run/rail/ext.sock"))
-    );
     let (rail_center, proxy) = config.rail_center.unwrap();
     let ticket = &proxy.ticket;
     assert_eq!(rail_center.url.to_string(), "https://rail-center.example");
@@ -353,14 +347,18 @@ fn an_unreadable_disabled_flag_requires_nothing_but_judges_the_rest() {
 
 #[test]
 fn the_socket_path_is_set_absolute() {
-    let config = read(&[
+    let (_, startup) = read_startup(&[
         ("RAIL_DISABLED", "true"),
         ("RAIL_EXT_SOCKET", "/tmp/x.sock"),
     ])
     .unwrap();
-    assert_eq!(
-        config.server.listener,
-        Listener::Unix(PathBuf::from("/tmp/x.sock"))
+    assert!(
+        startup
+            .entries
+            .iter()
+            .any(|entry| entry.name == "RAIL_EXT_SOCKET" && entry.value == "/tmp/x.sock"),
+        "{:?}",
+        startup.entries
     );
 
     let errors = read(&[("RAIL_DISABLED", "true"), ("RAIL_EXT_SOCKET", "x.sock")]).unwrap_err();
@@ -369,9 +367,8 @@ fn the_socket_path_is_set_absolute() {
 
 #[test]
 fn it_listens_on_exactly_one_of_the_socket_and_the_port() {
-    let (config, startup) =
+    let (_, startup) =
         read_startup(&[("RAIL_DISABLED", "true"), ("RAIL_CALLOUT_PORT", "8080")]).unwrap();
-    assert_eq!(config.server.listener, Listener::Tcp(8080));
     let described: Vec<_> = startup.entries.iter().map(|entry| entry.name).collect();
     assert!(described.contains(&"RAIL_CALLOUT_PORT"), "{described:?}");
     assert!(!described.contains(&"RAIL_EXT_SOCKET"), "{described:?}");

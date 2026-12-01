@@ -78,6 +78,7 @@ left.
 
 - **Judging:** the proxy role judges nothing; [`envoy-gateway`](../envoy-gateway/README.md) covers the gateway.
 - **Signed tickets:** no case sends one.
-- **The drain and SIGTERM:** `rail-envoy`'s own tests (`tests/shutdown.rs`).
+- **The drain and SIGTERM:** `rail-envoy`'s own tests (`tests/shutdown.rs`), and `rail-apigee`'s, through
+  `rail-grpc-host`.
 - **Capture's own rules:** what a document holds, its retries, and a body cut short of its length are `rail-model`'s,
   `rail-runtime`'s and `rail-envoy`'s own tests (`tests/capture.rs`); the stack checks what crosses Envoy.

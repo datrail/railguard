@@ -5,8 +5,7 @@ use std::hash::{BuildHasher, RandomState};
 use std::sync::Arc;
 use std::time::Duration;
 
-// The backoff's first step, before the jitter, and the holders' lowest interval and shortest wait,
-// not settings: a lower one would let a fleet hammer Rail Center.
+// The backoff's first step and the holders' floor: lower would let a fleet hammer Rail Center.
 pub(crate) const FLOOR: Duration = Duration::from_secs(5);
 
 // Six doublings of the floor: 320 s.
