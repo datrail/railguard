@@ -23,6 +23,7 @@ pub struct RequestGatherer {
     declared: Option<u64>,
     body: BodyBuffer,
     cap_bytes: usize,
+    budget: Arc<ByteBudget>,
 }
 
 /// How a host saw a body end, in its mode's terms.
@@ -109,6 +110,7 @@ impl RequestGatherer {
             declared,
             body: BodyBuffer::new(cap_bytes, budget),
             cap_bytes,
+            budget: Arc::clone(budget),
         }
     }
 
@@ -173,6 +175,7 @@ impl RequestGatherer {
             self.header_lines,
             body,
             body_bytes,
+            &self.budget,
         )
     }
 }

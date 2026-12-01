@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use rail_model::body::{BodyBuffer, BodyRead, ByteBudget};
+use rail_model::body::{BodyBuffer, BodyRead, ByteBudget, Unread};
 use rail_model::condition::{
     Budget, Condition, ConditionUse, Environment, Refusal, Verdict, compile_condition,
     evaluate_condition,
@@ -216,8 +216,9 @@ fn test_reads_a_policys_headers_from_an_observed_request() {
             .map(|(name, value)| (name.to_vec(), value.to_vec()))
             .collect();
         let (method, path) = (b"POST".to_vec(), b"/mcp".to_vec());
-        let request =
-            ObservedRequest::new(authority.into(), method, path, sent, keep_body(b"{}"), 2);
+        let budget = ByteBudget::new(1 << 20);
+        let body = keep_body(b"{}");
+        let request = ObservedRequest::new(authority.into(), method, path, sent, body, 2, &budget);
         let compiled = compile_condition(
             &serde_json::from_value(condition).unwrap(),
             ConditionUse::GatewayPolicy,
@@ -232,7 +233,7 @@ fn test_reads_a_policys_headers_from_an_observed_request() {
     }
 }
 
-// Charged to its body's budget, by their size and their comma parts: past it, they can't be read.
+// Charged to the request's budget, by their size and their comma parts: past it, they can't be read.
 #[test]
 fn test_refuses_headers_past_the_budget() {
     let long = "a".repeat(256 << 10);
@@ -251,6 +252,21 @@ fn test_refuses_headers_past_the_budget() {
         let request = crate::request_on(&budget, b"{}", lines);
         assert_eq!(read_x_a(&request), verdict, "{}", lines.len());
     }
+}
+
+// Charged whatever the body's state: beside a body kept outside the budget, and beside one unread.
+#[test]
+fn test_charges_the_headers_whatever_the_body() {
+    let budget = ByteBudget::new(1 << 10);
+    let outside = crate::request_on(&budget, &[b' '; 2 << 10], &[("x-a", "1")]);
+    assert_eq!(read_x_a(&outside), Verdict::Holds);
+
+    let lines = vec![(b"x-a".to_vec(), b"1".to_vec())];
+    let (method, path) = (b"POST".to_vec(), b"/mcp".to_vec());
+    let unread = BodyRead::Unread(Unread::CutShort);
+    let budget = ByteBudget::new(16);
+    let request = ObservedRequest::new(Vec::new(), method, path, lines, unread, 2, &budget);
+    assert_eq!(read_x_a(&request), Verdict::Refused(Refusal::PastBudget));
 }
 
 // Their charge held while the request is, and given back with it.

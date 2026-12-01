@@ -8,7 +8,7 @@ use serde_json::{Map, Value};
 
 use super::value::{Bytes, decode_unread, keep};
 use super::{DEFAULT_BYTE_BUDGET, read_written};
-use crate::body::BodyRead;
+use crate::body::{BodyRead, ByteBudget};
 use crate::capture::capture_environment;
 use crate::condition::Environment;
 use crate::endpoint::Endpoint;
@@ -75,8 +75,8 @@ enum BodySpec {
 
 impl CallSpec {
     pub(super) fn to_call(&self) -> Result<ObservedRequest, String> {
-        let sent = |bytes: &[u8]| match keep(bytes, self.byte_budget.unwrap_or(DEFAULT_BYTE_BUDGET))
-        {
+        let budget = ByteBudget::new(self.byte_budget.unwrap_or(DEFAULT_BYTE_BUDGET));
+        let sent = |bytes: &[u8]| match keep(bytes, &budget) {
             Ok(body) => BodyRead::Whole(Arc::new(body)),
             Err(why) => BodyRead::Unread(why),
         };
@@ -98,6 +98,7 @@ impl CallSpec {
             Vec::new(),
             body,
             self.body_bytes,
+            &budget,
         ))
     }
 }

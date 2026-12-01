@@ -23,6 +23,7 @@ pub fn post(path: &str, body: BodyRead) -> ObservedRequest {
         Vec::new(),
         body,
         0,
+        &new_memory_budget(),
     )
 }
 

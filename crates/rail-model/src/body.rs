@@ -88,6 +88,12 @@ impl Charge {
         }
     }
 
+    // `bytes` taken from `budget`; `None` if that would pass it.
+    pub(crate) fn taking(budget: &Arc<ByteBudget>, bytes: usize) -> Option<Self> {
+        let mut charge = Self::new(budget);
+        charge.grow(bytes).then_some(charge)
+    }
+
     // Takes `bytes` more, unless that would pass the budget.
     fn grow(&mut self, bytes: usize) -> bool {
         let limit = self.budget.limit_bytes;
@@ -273,12 +279,6 @@ impl RequestBody {
     pub fn mcp(&self) -> &McpReading {
         self.mcp
             .get_or_init(|| McpReading::of(self.content(), self.json()))
-    }
-
-    // `bytes` charged to its budget, for what's read from its request; `None` past it, or outside it.
-    pub(crate) fn charge_for(&self, bytes: usize) -> Option<Charge> {
-        let mut charge = self.new_charge()?;
-        charge.grow(bytes).then_some(charge)
     }
 
     fn new_charge(&self) -> Option<Charge> {

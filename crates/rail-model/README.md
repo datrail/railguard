@@ -45,11 +45,12 @@ By module:
     non-standard method.
 - **`request`:**
   - **`ObservedRequest`**, an agent's request as a host received it, before any rewrite: its request line as sent, the
-    header lines its host passes (capture's carry none), its body as a `BodyRead` and its length;
+    header lines its host passes (capture's carry none), its body as a `BodyRead` and its length, and the `ByteBudget`
+    what's read from it is charged to;
   - each read once, when first read: its request line as below, its **`Headers`** as conditions read them (names
-    lowercased, values split on commas, its authority as `host` where no `host` line was sent; charged to its body's
-    budget, refused past it) and the endpoint it names, from its path read as capture reads it (a `#` in it leaving the
-    endpoint unrecognised).
+    lowercased, values split on commas, its authority as `host` where no `host` line was sent; charged to the budget
+    whatever the body's state, refused past it) and the endpoint it names, from its path read as capture reads it (a `#`
+    in it leaving the endpoint unrecognised).
 - **`endpoint`:** **`Endpoint`** and **`ResolvedKey`**, the endpoint a call asks for, keyed as a bundle binds it, and
   **`Resolution`**, whether a message is judged at all.
 - **`agent`:** **`AgentId`**, which agent a host serves, as Rail Center names it: its tickets are fetched for it, and a

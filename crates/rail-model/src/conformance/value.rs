@@ -2,6 +2,7 @@
 //! name, one holding something as a one-key object of it.
 
 use std::borrow::Cow;
+use std::sync::Arc;
 
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -167,8 +168,8 @@ pub(super) fn decode_unread(name: &str) -> Option<Unread> {
 }
 
 /// `bytes` kept whole, within a budget shared with its tree.
-pub(super) fn keep(bytes: &[u8], budget_bytes: usize) -> Result<RequestBody, Unread> {
-    let mut buffer = BodyBuffer::new(usize::MAX, &ByteBudget::new(budget_bytes));
+pub(super) fn keep(bytes: &[u8], budget: &Arc<ByteBudget>) -> Result<RequestBody, Unread> {
+    let mut buffer = BodyBuffer::new(usize::MAX, budget);
     buffer.append(bytes);
     buffer.finish().map_err(Unread::from)
 }
@@ -202,7 +203,7 @@ impl HeldValue {
                     ("list", Value::Array(_)) => {
                         let mut text = String::new();
                         write_body_text(value, &mut text)?;
-                        let body = keep(text.as_bytes(), DEFAULT_BYTE_BUDGET)
+                        let body = keep(text.as_bytes(), &ByteBudget::new(DEFAULT_BYTE_BUDGET))
                             .map_err(|why| format!("{why:?}"))?;
                         // `lookup` reads it back as JSON.
                         if body.json().is_err() {

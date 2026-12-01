@@ -33,7 +33,8 @@ fn request_on(budget: &Arc<ByteBudget>, body: &[u8], lines: &[(&str, &str)]) -> 
         .map(|(name, value)| (name.as_bytes().to_vec(), value.as_bytes().to_vec()))
         .collect();
     let (method, path) = (b"POST".to_vec(), b"/mcp".to_vec());
-    ObservedRequest::new(Vec::new(), method, path, lines, read, body.len() as u64)
+    let bytes = body.len() as u64;
+    ObservedRequest::new(Vec::new(), method, path, lines, read, bytes, budget)
 }
 
 // A request with no header lines, as the proxy hands one to capture.
@@ -45,5 +46,6 @@ fn observed(
     bytes: u64,
 ) -> ObservedRequest {
     let [authority, method, path] = [authority, method, path].map(|part| part.as_bytes().to_vec());
-    ObservedRequest::new(authority, method, path, Vec::new(), body, bytes)
+    let budget = ByteBudget::new(BYTE_BUDGET_BYTES);
+    ObservedRequest::new(authority, method, path, Vec::new(), body, bytes, &budget)
 }
