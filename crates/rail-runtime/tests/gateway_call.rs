@@ -82,6 +82,26 @@ async fn the_gateways_request_keeps_its_header_lines() {
     );
 }
 
+// The first `:method` sent that isn't empty is the call's, as for its path and authority.
+#[tokio::test(start_paused = true)]
+async fn the_first_method_sent_is_the_calls() {
+    let clock = TestClock::new();
+    let started = start(
+        &clock,
+        Script::new(&clock, |_| bundles::failed()),
+        GatewaySettings::default(),
+    );
+    for (first, second, is_judged) in [("", "POST", true), ("GET", "POST", false)] {
+        let lines = [(":method", first), (":method", second), (":path", "/mcp")];
+        let gathering = started.gateway.gather(lines);
+        assert_eq!(
+            gathering.judged().is_some(),
+            is_judged,
+            "{first:?} {second:?}"
+        );
+    }
+}
+
 #[tokio::test(start_paused = true)]
 async fn with_no_bundle_a_call_takes_the_setting() {
     // A bundle is waited for 2 s, or to the deadline if sooner.
