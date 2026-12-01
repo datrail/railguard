@@ -1,7 +1,7 @@
 //! `grpc.health.v1`: `""`, and each service a host names, is liveness; `rail.Ready` is readiness,
-//! SERVING while every role the process runs is ready, read from each role on each check of it,
-//! with each role's state in the answer's metadata, `rail-ready-<role>: <state>`. Only a check
-//! reads the roles, so a watch of `rail.Ready` sees a change once a check has.
+//! SERVING while the role the process runs is ready, read from the role on each check of it, with
+//! the role's state in the answer's metadata, `rail-ready-<role>: <state>`. Only a check reads the
+//! role, so a watch of `rail.Ready` sees a change once a check has.
 
 use std::sync::Arc;
 
@@ -58,7 +58,8 @@ pub struct Statuses {
     reporter: HealthReporter,
     // `""` and the host's own services, SERVING while it serves.
     live: Arc<[&'static str]>,
-    roles: Arc<[(Role, RoleCheck)]>,
+    role: Role,
+    check: RoleCheck,
     // Held across each change, so none can follow the stop.
     state: Arc<Mutex<State>>,
 }
@@ -71,10 +72,10 @@ struct State {
 }
 
 impl Statuses {
-    /// Liveness SERVING for `""` and each of `services`, and readiness as `roles` say.
+    /// Liveness SERVING for `""` and each of `services`, and readiness as `role`'s check says.
     pub async fn start(
         services: &[&'static str],
-        roles: Vec<(Role, RoleCheck)>,
+        (role, check): (Role, RoleCheck),
     ) -> (Self, Readiness) {
         let reporter = HealthReporter::new();
         let live: Vec<&'static str> = std::iter::once("")
@@ -83,7 +84,8 @@ impl Statuses {
         let statuses = Self {
             reporter: reporter.clone(),
             live: live.into(),
-            roles: roles.into(),
+            role,
+            check,
             state: Arc::default(),
         };
         for &service in statuses.live.iter() {
@@ -94,7 +96,7 @@ impl Statuses {
         }
         // Before anything can stop it, and before the first check, for a watch opened first.
         statuses
-            .set_readiness(&mut *statuses.state.lock().await, &statuses.read_roles())
+            .set_readiness(&mut *statuses.state.lock().await, (statuses.check)())
             .await;
         let service = Readiness {
             inner: HealthService::from_health_reporter(reporter),
@@ -114,17 +116,9 @@ impl Statuses {
         }
     }
 
-    // Each role's state now, in the order given.
-    fn read_roles(&self) -> Vec<(Role, RoleState)> {
-        self.roles
-            .iter()
-            .map(|(role, check)| (*role, check()))
-            .collect()
-    }
-
     // `set_service_status` also tells anyone watching, so only a change is set.
-    async fn set_readiness(&self, state: &mut State, roles: &[(Role, RoleState)]) {
-        let status = if roles.iter().all(|(_, role)| role.ready) {
+    async fn set_readiness(&self, state: &mut State, role: RoleState) {
+        let status = if role.ready {
             ServingStatus::Serving
         } else {
             ServingStatus::NotServing
@@ -138,10 +132,10 @@ impl Statuses {
 
 pub(crate) const BREAKDOWN_PREFIX: &str = "rail-ready-";
 
-// Once stopping, every role reads so, as the status does.
+// Once stopping, the role reads so, as the status does.
 const STOPPING: &str = "stopping";
 
-/// tonic-health's service, with readiness brought up to date before each check of it, and each
+/// tonic-health's service, with readiness brought up to date before each check of it, and the
 /// role's state in the answer's metadata.
 pub struct Readiness {
     inner: HealthService,
@@ -159,20 +153,19 @@ impl Health for Readiness {
         }
         // Held until the answer is built, so its status and its breakdown come from one read.
         let mut held = self.statuses.state.lock().await;
-        let roles = self.statuses.read_roles();
+        let role = (self.statuses.check)();
         let stopping = held.stopping;
         if !stopping {
-            self.statuses.set_readiness(&mut held, &roles).await;
+            self.statuses.set_readiness(&mut held, role).await;
         }
         let mut response = self.inner.check(request).await?;
-        for (role, state) in roles {
-            let state = if stopping { STOPPING } else { state.state };
-            let key = MetadataKey::from_bytes(format!("{BREAKDOWN_PREFIX}{role}").as_bytes())
-                .expect("a role's name is a header name");
-            response
-                .metadata_mut()
-                .insert(key, MetadataValue::from_static(state));
-        }
+        let state = if stopping { STOPPING } else { role.state };
+        let name = self.statuses.role;
+        let key = MetadataKey::from_bytes(format!("{BREAKDOWN_PREFIX}{name}").as_bytes())
+            .expect("a role's name is a header name");
+        response
+            .metadata_mut()
+            .insert(key, MetadataValue::from_static(state));
         Ok(response)
     }
 

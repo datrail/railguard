@@ -12,8 +12,8 @@ around it.
   gives after the status;
 - **`Statuses`** and **`Readiness`**, the health service:
   - `""` and the services a host names are liveness;
-  - `rail.Ready` is readiness, SERVING while every role's `RoleCheck` says it's ready, read on each check, with each
-    role's state in the answer's metadata (`rail-ready-<role>`);
+  - `rail.Ready` is readiness, SERVING while the process's one role's `RoleCheck` says it's ready, read on each check,
+    with the role's state in the answer's metadata (`rail-ready-<role>`);
   - a watch of `rail.Ready` hears a change only once a check has read it;
   - once stopping, all are NOT_SERVING for good;
 - **`check_held`** builds a role's check on what it holds, a role with nothing held (Rail Center disabled) always ready;

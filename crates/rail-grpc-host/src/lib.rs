@@ -133,7 +133,7 @@ impl Prepared {
         add: impl FnOnce(Router) -> Router,
         stop: Option<RoleStop>,
     ) -> ExitCode {
-        let (statuses, readiness) = Statuses::start(names, vec![role]).await;
+        let (statuses, readiness) = Statuses::start(names, role).await;
         tracing::info!(listener = %self.listener, "{serving}");
         let router =
             add(tonic::transport::Server::builder().add_service(HealthServer::new(readiness)));
