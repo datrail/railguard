@@ -116,7 +116,7 @@ pub enum Replacement {
 impl CompiledPlan {
     /// Matches `call`, then reads what the record counting it holds.
     pub fn capture(&self, call: &ObservedRequest) -> CapturedCall<'_> {
-        let mut reader = CallReader::new(call);
+        let mut reader = CallReader::new(call, Budget::default());
         let taken = reader.take(self);
         let record = reader.read(taken.record().1);
         CapturedCall { taken, record }
@@ -153,11 +153,8 @@ pub(crate) struct CallReader<'c> {
 }
 
 impl<'c> CallReader<'c> {
-    pub(crate) fn new(call: &'c ObservedRequest) -> Self {
-        Self {
-            call,
-            budget: Budget::default(),
-        }
+    pub(crate) fn new(call: &'c ObservedRequest, budget: Budget) -> Self {
+        Self { call, budget }
     }
 
     /// Which of `plan`'s records counts the call.

@@ -20,7 +20,7 @@ use crate::denial::DenialReporter;
 use crate::gateway::{
     Answer, Unit, UnitSettings, answer_unjudged, decode_x_rail, judge_call, unjudged_fallback,
 };
-use crate::gather::{BODY_BUDGET_BYTES, BodyEnding, RequestGatherer};
+use crate::gather::{BodyEnding, RequestGatherer};
 use crate::key_set::KeySetHolder;
 
 // The longest a call waits for a bundle, and for a key it names: each within the deadline too.
@@ -94,12 +94,13 @@ pub struct Gateway {
 
 impl Gateway {
     /// Judges calls against what `bundles` and `key_sets` hold, denials reported to `reporter`,
-    /// tickets read at `now`.
+    /// tickets read at `now`, what it keeps of them within `budget`.
     pub fn new(
         bundles: Arc<BundleHolder>,
         key_sets: Arc<KeySetHolder>,
         reporter: Arc<DenialReporter>,
         now: WallClock,
+        budget: Arc<ByteBudget>,
         settings: GatewaySettings,
     ) -> Self {
         Self {
@@ -108,7 +109,7 @@ impl Gateway {
             reporter,
             now,
             judgements: Arc::new(Semaphore::new(settings.max_concurrent_judgements.get())),
-            budget: ByteBudget::new(BODY_BUDGET_BYTES),
+            budget,
             settings,
         }
     }
@@ -122,11 +123,10 @@ impl Gateway {
         V: AsRef<[u8]> + Into<Vec<u8>>,
     {
         let mut gatherer =
-            RequestGatherer::keeping_lines(lines, self.settings.max_body_bytes, &self.budget);
+            RequestGatherer::for_gateway(lines, self.settings.max_body_bytes, &self.budget);
         if !is_judged(&gatherer) {
             return Gathering::Unjudged;
         }
-        gatherer.keep_past_budget();
         if !self.settings.checks_declared_length {
             gatherer.ignore_declared_length();
         }
@@ -214,9 +214,13 @@ impl Gateway {
             stop: Arc::clone(&stop),
         };
         let reporter = Arc::clone(&self.reporter);
+        // The caller's subscriber, so what the worker logs goes where the caller's logs do.
+        let logging = tracing::dispatcher::get_default(Clone::clone);
         let mut worker = spawn_blocking(move || {
             let _slot = slot;
-            judge_call(unit, &|denial| reporter.report(denial))
+            tracing::dispatcher::with_default(&logging, || {
+                judge_call(unit, &|denial| reporter.report(denial))
+            })
         });
         let finished = match timeout_at(deadline, &mut worker).await {
             Ok(finished) => finished,

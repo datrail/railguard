@@ -2,11 +2,11 @@
 
 use std::collections::BTreeMap;
 use std::fmt;
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 use serde_json::Value;
 
-use crate::body::{BodyRead, Charge, Unread};
+use crate::body::{BodyRead, ByteBudget, Charge, Unread};
 use crate::endpoint::{Resolution, resolve_endpoint};
 use crate::request_line::RequestLine;
 
@@ -22,15 +22,17 @@ pub struct ObservedRequest {
     body: BodyRead,
     /// The body's length: as declared, or the bytes received if more.
     body_bytes: u64,
+    // What the headers read are charged to, whatever the body's state.
+    budget: Arc<ByteBudget>,
     // Each read once, by whichever use asks first, on whichever thread.
     request_line: OnceLock<RequestLine>,
     // `None` past the budget; else the headers and the charge they hold.
-    headers: OnceLock<Option<(Headers, Option<Charge>)>>,
+    headers: OnceLock<Option<(Headers, Charge)>>,
     endpoint: OnceLock<Resolution>,
 }
 
 impl ObservedRequest {
-    /// From each part as sent, `headers` its lines in order.
+    /// From each part as sent, `headers` its lines in order; the headers read charged to `budget`.
     pub fn new(
         authority: Vec<u8>,
         method: Vec<u8>,
@@ -38,6 +40,7 @@ impl ObservedRequest {
         headers: Vec<(Vec<u8>, Vec<u8>)>,
         body: BodyRead,
         body_bytes: u64,
+        budget: &Arc<ByteBudget>,
     ) -> Self {
         Self {
             authority: authority.into(),
@@ -49,6 +52,7 @@ impl ObservedRequest {
                 .collect(),
             body,
             body_bytes,
+            budget: Arc::clone(budget),
             request_line: OnceLock::new(),
             headers: OnceLock::new(),
             endpoint: OnceLock::new(),
@@ -83,8 +87,8 @@ impl ObservedRequest {
     }
 
     /// Its header lines as conditions read them, its authority as `host` where no `host` line was
-    /// sent: rules read `host` whether the request came as HTTP/1 or HTTP/2. Charged to its body's
-    /// budget if its body is whole; `None` past it, or for a body kept outside it.
+    /// sent: rules read `host` whether the request came as HTTP/1 or HTTP/2. Charged to its budget,
+    /// whatever its body's state; `None` past it.
     pub(crate) fn headers(&self) -> Option<&Headers> {
         let held = self.headers.get_or_init(|| {
             let sent = self
@@ -93,10 +97,7 @@ impl ObservedRequest {
             let authority = (!self.authority.as_bytes().is_empty() && !sent)
                 .then(|| ("host", self.authority.as_str()));
             let lines = || self.header_lines().chain(authority);
-            let charge = match &self.body {
-                BodyRead::Whole(body) => Some(body.charge_for(Headers::bytes_for(lines()))?),
-                BodyRead::Unread(_) => None,
-            };
+            let charge = Charge::taking(&self.budget, Headers::bytes_for(lines()))?;
             Some((Headers::from_lines(lines()), charge))
         });
         held.as_ref().map(|(headers, _)| headers)

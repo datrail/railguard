@@ -23,8 +23,8 @@ By module:
   - **`parse_bundle`** reads a policy bundle, refusing one it can't use with why;
   - **`compile_bundle`** makes it a `CompiledBundle`, ready to judge with;
   - **`judge`** judges one call against a `CompiledBundle`, its `Outcome` telling how judging ended (`JudgingEnd`): the
-    policies walked, a fallback denying at `enforce`, or the body's tree (after any ticket fallback) or headers past the
-    byte budget;
+    policies walked, a fallback denying at `enforce`, or the byte budget passed, by the body's tree (after any ticket
+    fallback) or by the headers (**`PassedBudget`**);
   - **`judge_traced`** also hands a `Tracer` each policy evaluated;
   - **`parse_ticket`** reads an `x-rail` value: base64, or a signed JWT checked against a `SignedTicketConfig`'s keys,
     issuer and audience;
@@ -45,11 +45,12 @@ By module:
     non-standard method.
 - **`request`:**
   - **`ObservedRequest`**, an agent's request as a host received it, before any rewrite: its request line as sent, the
-    header lines its host passes (capture's carry none), its body as a `BodyRead` and its length;
+    header lines its host passes (capture's carry none), its body as a `BodyRead` and its length, and the `ByteBudget`
+    charged for what's read from it;
   - each read once, when first read: its request line as below, its **`Headers`** as conditions read them (names
-    lowercased, values split on commas, its authority as `host` where no `host` line was sent; charged to its body's
-    budget, refused past it) and the endpoint it names, from its path read as capture reads it (a `#` in it leaving the
-    endpoint unrecognised).
+    lowercased, values split on commas, its authority as `host` where no `host` line was sent; charged to the budget
+    whatever the body's state, refused past it) and the endpoint it names, from its path read as capture reads it (a `#`
+    in it leaving the endpoint unrecognised).
 - **`endpoint`:** **`Endpoint`** and **`ResolvedKey`**, the endpoint a call asks for, keyed as a bundle binds it, and
   **`Resolution`**, whether a message is judged at all.
 - **`agent`:** **`AgentId`**, which agent a host serves, as Rail Center names it: its tickets are fetched for it, and a
@@ -58,8 +59,8 @@ By module:
   compared.
 - **`body`:**
   - **`BodyBuffer`** keeps a body as it arrives, up to a cap and within a **`ByteBudget`** every kept body shares (or,
-    for a host that sends it back, a first body adopted past it outside it, `keep_past_budget`), as a **`RequestBody`**,
-    read once into:
+    for a host that sends it back, a first body adopted past it outside it, `keeping_past_budget`), as a
+    **`RequestBody`**, read once into:
     - a JSON tree (**`json`**, walked with `tree::Node`, a walk finding a value, nothing, or one that can't be told;
       charged to the budget, refused past it);
     - an MCP reading (**`mcp`**, or why it names nothing);
@@ -96,7 +97,7 @@ By module:
       loss;
     - with each host's total (as many hosts as groups, a host first seen past either under `[overflow]`);
     - with what its calls lost, a path that found nothing counted for an entry's record, not the catch-all's, whose
-      calls are of any kind;
+      calls are of any kind, and one the step budget refused counted for both;
     - with the calls' order, up to the plan's `max_steps_per_window`;
   - **`close`** gives a **`ClosedWindow`**, which tells:
     - its records and steps;

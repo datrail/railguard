@@ -88,6 +88,12 @@ impl Charge {
         }
     }
 
+    // `bytes` taken from `budget`; `None` if that would pass it.
+    pub(crate) fn taking(budget: &Arc<ByteBudget>, bytes: usize) -> Option<Self> {
+        let mut charge = Self::new(budget);
+        charge.grow(bytes).then_some(charge)
+    }
+
     // Takes `bytes` more, unless that would pass the budget.
     fn grow(&mut self, bytes: usize) -> bool {
         let limit = self.budget.limit_bytes;
@@ -144,10 +150,13 @@ impl BodyBuffer {
         }
     }
 
-    /// From now, a first body adopted past the budget is kept outside it, its tree refused, for a
-    /// host that sends it back: it holds it already.
-    pub fn keep_past_budget(&mut self) {
-        self.keep_past_budget = true;
+    /// As `new`, but a first body adopted past the budget is kept outside it, its tree refused, for
+    /// a host that sends it back: it holds it already.
+    pub fn keeping_past_budget(cap_bytes: usize, budget: &Arc<ByteBudget>) -> Self {
+        Self {
+            keep_past_budget: true,
+            ..Self::new(cap_bytes, budget)
+        }
     }
 
     /// Keeps `chunk`, unless the body would pass the cap or the budget: then every byte kept is
@@ -218,11 +227,7 @@ impl BodyBuffer {
     // Its charge, a body kept outside the budget charged whole first: `None` if that passes it.
     fn charge_whole(&mut self) -> Option<&mut Charge> {
         if self.charge.is_none() {
-            let mut charge = Charge::new(&self.budget);
-            if !charge.grow(self.bytes.capacity()) {
-                return None;
-            }
-            self.charge = Some(charge);
+            self.charge = Some(Charge::taking(&self.budget, self.bytes.capacity())?);
         }
         self.charge.as_mut()
     }
@@ -260,7 +265,9 @@ impl RequestBody {
     /// The body read as JSON: its top value, past one UTF-8 BOM.
     pub fn json(&self) -> Result<Node<'_>, Unparsed> {
         let tree = self.tree.get_or_init(|| {
-            let mut charge = self.new_charge().ok_or(Unparsed::PastBudget)?;
+            // A body kept outside the budget has no charge to grow its tree's from.
+            let held = self.charge.as_ref().ok_or(Unparsed::PastBudget)?;
+            let mut charge = Charge::new(&held.budget);
             let tree = json::parse(self.content(), &mut |bytes| charge.grow(bytes))?;
             Ok((tree, charge))
         });
@@ -273,18 +280,6 @@ impl RequestBody {
     pub fn mcp(&self) -> &McpReading {
         self.mcp
             .get_or_init(|| McpReading::of(self.content(), self.json()))
-    }
-
-    // `bytes` charged to its budget, for what's read from its request; `None` past it, or outside it.
-    pub(crate) fn charge_for(&self, bytes: usize) -> Option<Charge> {
-        let mut charge = self.new_charge()?;
-        charge.grow(bytes).then_some(charge)
-    }
-
-    fn new_charge(&self) -> Option<Charge> {
-        self.charge
-            .as_ref()
-            .map(|charge| Charge::new(&charge.budget))
     }
 
     // What the readings parse: the bytes as sent, until `Content-Encoding` is decoded.

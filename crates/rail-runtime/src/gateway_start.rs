@@ -9,6 +9,7 @@ use crate::client::RailCenterClient;
 use crate::clock::Clock;
 use crate::denial::{DenialReporter, RailCenterDenials};
 use crate::gateway_call::{Gateway, GatewaySettings};
+use crate::gather::new_memory_budget;
 use crate::key_set::{KeySetHolder, RailCenterKeys};
 use crate::rail_center::RailCenterSettings;
 use crate::rail_center_thread::RailCenterThread;
@@ -50,6 +51,7 @@ pub fn start_gateway(
         key_sets,
         reporter,
         Arc::new(SystemTime::now),
+        new_memory_budget(),
         settings,
     );
     Ok((thread, Arc::new(gateway)))

@@ -118,6 +118,11 @@ Center on, its thread then has at most 1 s more to stop.
   and forwarded, as replaced (seen live).
 - **A compressed body:** Apigee decompresses it before the callout, so it's judged as sent (seen live), and no body is
   checked against its `Content-Length`, which may be the compressed one.
+- **The path:** the endpoint is keyed on the path Apigee forwards, normalised as RFC 3986 does: an unreserved
+  character's escape decoded (`/m%63p` is `/mcp`), every other escape kept, its hex upper case, a `%` beginning none
+  written `%25`. Apigee decodes nothing; Google's load balancer in front decodes unreserved escapes, redirects dot
+  segments and refuses a raw `#` (seen live). `%2F` stays an escape: an upstream that decodes it may route `/a%2Fb/mcp`
+  as `/a/b/mcp`, but its key is another, bound to no server, so the binding fallback applies.
 - **A header with commas:** Apigee splits it on its commas, so a ticket holding one reads as undecodable (seen live).
 - **The gateway's memory** (size it for the calls it serves at once):
   - reading a call's endpoint parses its body into a tree of up to 16 times the body, for a body of small array items;

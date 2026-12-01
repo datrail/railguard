@@ -10,6 +10,7 @@ use crate::capture_plan::{RailCenterCapturePlans, read_capture_plan_refresh};
 use crate::capture_plan_holder::CapturePlanHolder;
 use crate::client::RailCenterClient;
 use crate::config::{Refused, Settings};
+use crate::gather::new_memory_budget;
 use crate::rail_center::RailCenterSettings;
 use crate::rail_center_thread::RailCenterThread;
 use crate::retry::Jitter;
@@ -65,8 +66,8 @@ impl ProxyStop {
     }
 }
 
-/// Starts the proxy's holders, reporter and capture, a body past `max_body_bytes` captured unread;
-/// calls only read what's held and hand calls over.
+/// Starts the proxy's holders, reporter and capture, a body past `max_body_bytes` or the memory
+/// budget captured unread; calls only read what's held and hand calls over.
 pub fn start_proxy(
     (rail_center, proxy): (RailCenterSettings, ProxySettings),
     max_body_bytes: usize,
@@ -107,6 +108,7 @@ pub fn start_proxy(
         reporter,
         Arc::new(SystemTime::now),
         max_body_bytes,
+        new_memory_budget(),
     );
     Ok(Proxy {
         tickets: Arc::new(tickets),

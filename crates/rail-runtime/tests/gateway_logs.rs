@@ -2,7 +2,9 @@ use std::pin::pin;
 use std::sync::Arc;
 use std::time::Duration;
 
+use rail_model::body::ByteBudget;
 use rail_runtime::{Answer, BodyEnding, Gateway, GatewaySettings};
+use serde_json::{Value, json};
 
 use crate::bundles::{self, Script};
 use crate::calls::{Call, call, handle, judged_post, scanned_call};
@@ -12,29 +14,52 @@ use crate::logs::{Logs, lines_with};
 use crate::scanning::{scanning, scanning_settings};
 use crate::sink::Sink;
 
+// A gateway on `bundles`, within `budget`.
+fn gateway(
+    clock: &TestClock,
+    bundles: &Script,
+    budget: Arc<ByteBudget>,
+    settings: GatewaySettings,
+) -> Gateway {
+    Gateway::new(
+        Arc::new(bundles::start(bundles, bundles::MINUTE)),
+        Arc::new(keys::start(clock, &Script::new(clock, |_| keys::ok(&[])))),
+        Arc::new(Sink::accepting().start()),
+        clock.wall(),
+        budget,
+        settings,
+    )
+}
+
 // A gateway that never holds a bundle: a call refused before the wait for one is all it answers.
-fn holding_nothing(clock: &TestClock, max_body_bytes: usize) -> Gateway {
+fn holding_nothing(clock: &TestClock, max_body_bytes: usize, budget: Arc<ByteBudget>) -> Gateway {
     let never = Script {
         takes: Duration::from_secs(3600),
         ..Script::new(clock, |_| bundles::failed())
     };
-    Gateway::new(
-        Arc::new(bundles::start(&never, bundles::MINUTE)),
-        Arc::new(keys::start(clock, &Script::new(clock, |_| keys::ok(&[])))),
-        Arc::new(Sink::accepting().start()),
-        clock.wall(),
-        GatewaySettings {
-            max_body_bytes,
-            ..GatewaySettings::default()
-        },
-    )
+    let settings = GatewaySettings {
+        max_body_bytes,
+        ..GatewaySettings::default()
+    };
+    gateway(clock, &never, budget, settings)
+}
+
+// A gateway holding `bundle` once its fetch is answered.
+fn holding(
+    clock: &TestClock,
+    bundle: Value,
+    budget: Arc<ByteBudget>,
+    settings: GatewaySettings,
+) -> Gateway {
+    let answering = Script::new(clock, move |_| bundles::ok(&bundle));
+    gateway(clock, &answering, budget, settings)
 }
 
 #[tokio::test(start_paused = true)]
 async fn a_body_past_the_cap_is_warned_of_with_its_size_and_the_cap() {
     let logs = Logs::default();
     let _logging = logs.capture();
-    let gateway = holding_nothing(&TestClock::new(), 4);
+    let gateway = holding_nothing(&TestClock::new(), 4, ByteBudget::new(usize::MAX));
     let past = Call {
         body: "12345".into(),
         ..call("POST", None)
@@ -55,10 +80,9 @@ async fn a_body_past_the_cap_is_warned_of_with_its_size_and_the_cap() {
 async fn a_body_dropped_past_the_memory_budget_is_an_error() {
     let logs = Logs::default();
     let _logging = logs.capture();
-    let gateway = holding_nothing(&TestClock::new(), 512 << 20);
+    let gateway = holding_nothing(&TestClock::new(), 4 << 10, ByteBudget::new(1 << 10));
     let mut gatherer = judged_post(&gateway);
-    // Zeroed lazily, so it takes no memory until read.
-    gatherer.adopt(vec![0; 257 << 20]);
+    gatherer.adopt(vec![0; 2 << 10]);
     gatherer.adopt(b"0".to_vec());
 
     let (answer, _) = gateway.handle(gatherer, BodyEnding::Whole).await;
@@ -70,6 +94,92 @@ async fn a_body_dropped_past_the_memory_budget_is_an_error() {
     assert!(lines[0].contains("ERROR"), "{}", lines[0]);
 }
 
+// Judged on a worker, logged as the caller logs: what a policy concluded, and at observe what
+// enforce would have done.
+#[tokio::test(start_paused = true)]
+async fn a_judged_calls_outcome_is_logged() {
+    for (mode, answer, said) in [
+        (
+            "observe",
+            Answer::Forward,
+            "would deny, by a policy; forwarded, at enforcement observe",
+        ),
+        ("enforce", Answer::Deny, "denied by a policy"),
+    ] {
+        let logs = Logs::default();
+        let _logging = logs.capture();
+        let clock = TestClock::new();
+        let bundle = bundles::denying_unticketed(json!({"enforcement": {"mode": mode}}));
+        let gateway = holding(
+            &clock,
+            bundle,
+            ByteBudget::new(usize::MAX),
+            GatewaySettings::default(),
+        );
+        until(&clock, 0).await;
+
+        assert_eq!(handle(&gateway, call("POST", None)).await.0, answer);
+
+        let logs = logs.text();
+        let lines = lines_with(&logs, said);
+        assert_eq!(lines.len(), 1, "{mode}: {logs}");
+        for field in ["WARN", r#"ticket="absent""#, "policy="] {
+            assert!(lines[0].contains(field), "{mode} {field}: {}", lines[0]);
+        }
+    }
+}
+
+// Which part passed the budget, so an operator knows whether the body or the headers did.
+#[tokio::test(start_paused = true)]
+async fn a_call_past_the_memory_budget_says_what_passed_it() {
+    let reading_a_header = json!({"policies": [{
+        "id": bundles::ONE,
+        "name": "P",
+        "priority": 1,
+        "condition": {"path": "request.headers.x-a", "op": "existing"},
+        "action": "block",
+        "enabled": true,
+    }]});
+    for (with, budget, sent, said) in [
+        // Adopted past the budget, the body is kept outside it, so its tree can't be read.
+        (
+            json!({}),
+            1 << 10,
+            Call {
+                body: "0".repeat(2 << 10),
+                ..call("POST", None)
+            },
+            "its body's tree is past the memory budget",
+        ),
+        (
+            reading_a_header,
+            64 << 10,
+            Call {
+                headers: vec![("x-a".into(), "a".repeat(128 << 10))],
+                ..call("POST", None)
+            },
+            "its headers are past the memory budget",
+        ),
+    ] {
+        let logs = Logs::default();
+        let _logging = logs.capture();
+        let clock = TestClock::new();
+        let bundle = bundles::denying_unticketed(with);
+        let gateway = holding(
+            &clock,
+            bundle,
+            ByteBudget::new(budget),
+            GatewaySettings::default(),
+        );
+        until(&clock, 0).await;
+
+        handle(&gateway, sent).await;
+
+        let logs = logs.text();
+        assert_eq!(lines_with(&logs, said).len(), 1, "{said}: {logs}");
+    }
+}
+
 // On real time: a worker holds back paused time, so a deadline can't pass while it runs. Judged,
 // the calls would be forwarded too, so only the log shows they went unjudged.
 #[tokio::test]
@@ -78,14 +188,10 @@ async fn a_call_with_no_verdict_by_its_deadline_is_forwarded_at_observe() {
     let _logging = logs.capture();
     let clock = TestClock::new();
     let bundle = scanning("observe");
-    let gateway = Gateway::new(
-        Arc::new(bundles::start(
-            &Script::new(&clock, move |_| bundles::ok(&bundle)),
-            bundles::MINUTE,
-        )),
-        Arc::new(keys::start(&clock, &Script::new(&clock, |_| keys::ok(&[])))),
-        Arc::new(Sink::accepting().start()),
-        clock.wall(),
+    let gateway = holding(
+        &clock,
+        bundle,
+        ByteBudget::new(usize::MAX),
         scanning_settings(Duration::from_millis(100)),
     );
     until(&clock, 0).await;

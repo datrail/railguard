@@ -2,8 +2,8 @@ use rail_model::body::{BodyRead, ByteBudget, Unread};
 use rail_model::condition::{Budget, Environment, Evaluation, Refusal, Verdict};
 use rail_model::endpoint::Endpoint;
 use rail_model::policy::{
-    Decision, EnforcementMode, FallbackDenial, JudgingEnd, JudgingMode, Outcome, Tracer,
-    compile_bundle, judge, judge_traced, parse_bundle,
+    Decision, EnforcementMode, FallbackDenial, JudgingEnd, JudgingMode, Outcome, PassedBudget,
+    Tracer, compile_bundle, judge, judge_traced, parse_bundle,
 };
 use rail_model::request::Headers;
 use serde_json::{Value, json};
@@ -288,24 +288,28 @@ fn test_reads_an_endpoint_not_read_as_unbound() {
 #[test]
 fn test_reads_a_request_past_the_budget_after_the_ticket_fallback() {
     use FallbackDenial::Ticket;
+    use JudgingEnd::{PastBudget, StoppedByFallback};
     use JudgingMode::{Enforce, Observe};
+    use PassedBudget::{Headers, Tree};
     let call = br#"{"method": "tools/call", "params": {"name": "t"}}"#;
     let long = "a".repeat(32 << 10);
+    let long = long.as_str();
     // A tree's least reservation passes 64 bytes; 16 KiB holds it, not the long header.
     let cases = [
-        (64, "1", Enforce, "block", "block", &[Ticket][..], false),
-        (64, "1", Observe, "block", "block", &[Ticket], true),
-        (16 << 10, &long[..], Enforce, "pass", "pass", &[], true),
+        (64, "1", Enforce, "block", &[Ticket][..], StoppedByFallback),
+        (64, "1", Observe, "block", &[Ticket], PastBudget(Tree)),
+        (16 << 10, long, Enforce, "pass", &[], PastBudget(Headers)),
     ];
-    for (budget_bytes, header, mode, ticket_fallback, binding_fallback, denials, past) in cases {
+    // Both fallbacks alike: the binding's would fire too, were the tree read.
+    for (budget_bytes, header, mode, fallback, denials, end) in cases {
         let bundle = json!({
             "schema_version": "2.0",
             "content_hash": "past-budget",
             "enforcement": {"mode": "enforce"},
             "policies": [traced_policy(1, json!({"path": "request.headers.x-a", "op": "existing"}), "block")],
             "bindings": [],
-            "binding_fallback": binding_fallback,
-            "ticket_fallback": ticket_fallback,
+            "binding_fallback": fallback,
+            "ticket_fallback": fallback,
         });
         let bundle = compile_bundle(&parse_bundle(&bundle.to_string()).unwrap());
         let request = crate::request_on(&ByteBudget::new(budget_bytes), call, &[("x-a", header)]);
@@ -316,15 +320,6 @@ fn test_reads_a_request_past_the_budget_after_the_ticket_fallback() {
             &mut Budget::default(),
         );
         let got = (&outcome.fallback_denials[..], outcome.end);
-        let end = if past {
-            JudgingEnd::PastBudget
-        } else {
-            JudgingEnd::StoppedByFallback
-        };
-        assert_eq!(
-            got,
-            (denials, end),
-            "{mode:?} {ticket_fallback} {budget_bytes}"
-        );
+        assert_eq!(got, (denials, end), "{mode:?} {fallback} {budget_bytes}");
     }
 }

@@ -4,6 +4,7 @@ use reqwest::StatusCode;
 use serde::Deserialize;
 use serde_json::Value;
 
+use rail_model::body::ByteBudget;
 use rail_runtime::{Gateway, GatewaySettings};
 
 use crate::bundles::{self, Script};
@@ -119,6 +120,7 @@ fn start(
         Arc::new(keys::start(clock, &answering(key_set))),
         Arc::new(sink.start()),
         clock.wall(),
+        ByteBudget::new(usize::MAX),
         GatewaySettings::default(),
     )
 }

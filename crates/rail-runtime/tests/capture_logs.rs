@@ -1,4 +1,4 @@
-use rail_model::body::{BodyRead, Unread};
+use rail_model::body::{BodyRead, ByteBudget, Unread};
 use rail_runtime::{Capture, CaptureThread};
 
 use crate::call_record_center::Center;
@@ -47,6 +47,7 @@ async fn a_stop_after_its_thread_stopped_is_warned_of() {
         center.start(&clock),
         clock.wall(),
         usize::MAX,
+        ByteBudget::new(usize::MAX),
     );
 
     // Stopped the wrong way round: the task goes with its thread.

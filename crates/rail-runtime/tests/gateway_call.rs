@@ -2,6 +2,7 @@ use std::pin::pin;
 use std::sync::Arc;
 use std::time::Duration;
 
+use rail_model::body::ByteBudget;
 use rail_model::policy::Fallback;
 use rail_runtime::{Answer, BodyEnding, Gateway, GatewaySettings};
 use serde_json::json;
@@ -28,6 +29,15 @@ struct Started {
 }
 
 fn start(clock: &TestClock, bundles: Script, settings: GatewaySettings) -> Started {
+    start_within(clock, bundles, settings, ByteBudget::new(usize::MAX))
+}
+
+fn start_within(
+    clock: &TestClock,
+    bundles: Script,
+    settings: GatewaySettings,
+    budget: Arc<ByteBudget>,
+) -> Started {
     // Slow, so a wait for a key not held lasts its limit.
     let keys = Script {
         takes: Duration::from_secs(10),
@@ -39,6 +49,7 @@ fn start(clock: &TestClock, bundles: Script, settings: GatewaySettings) -> Start
         Arc::new(keys::start(clock, &keys)),
         Arc::new(sink.start()),
         clock.wall(),
+        budget,
         settings,
     );
     Started {
@@ -69,6 +80,26 @@ async fn the_gateways_request_keeps_its_header_lines() {
         request.header_lines().collect::<Vec<_>>(),
         [("x-a", "1"), ("X-B", "2")]
     );
+}
+
+// The first `:method` sent that isn't empty is the call's, as for its path and authority.
+#[tokio::test(start_paused = true)]
+async fn the_first_method_sent_is_the_calls() {
+    let clock = TestClock::new();
+    let started = start(
+        &clock,
+        Script::new(&clock, |_| bundles::failed()),
+        GatewaySettings::default(),
+    );
+    for (first, second, is_judged) in [("", "POST", true), ("GET", "POST", false)] {
+        let lines = [(":method", first), (":method", second), (":path", "/mcp")];
+        let gathering = started.gateway.gather(lines);
+        assert_eq!(
+            gathering.judged().is_some(),
+            is_judged,
+            "{first:?} {second:?}"
+        );
+    }
 }
 
 #[tokio::test(start_paused = true)]
@@ -152,22 +183,18 @@ async fn a_judged_body_past_the_cap_or_cut_short_is_refused_unjudged() {
 async fn a_body_kept_past_the_budget_is_unjudged_and_sent_back() {
     let clock = TestClock::new();
     let bundle = bundles::denying_unticketed(json!({"enforcement": {"mode": "enforce"}}));
-    let settings = GatewaySettings {
-        max_body_bytes: 512 << 20,
-        ..GatewaySettings::default()
-    };
-    let started = start(
+    let started = start_within(
         &clock,
         Script::new(&clock, move |_| bundles::ok(&bundle)),
-        settings,
+        GatewaySettings::default(),
+        ByteBudget::new(1 << 10),
     );
     until(&clock, 0).await;
     let mut gatherer = judged_post(&started.gateway);
-    // Zeroed lazily, so it takes no memory until read.
-    assert!(gatherer.adopt(vec![0; 257 << 20]));
+    assert!(gatherer.adopt(vec![0; 2 << 10]));
     let (answer, back) = started.gateway.handle(gatherer, BodyEnding::Whole).await;
     assert_eq!(answer, Answer::CannotApply);
-    assert_eq!(back.len(), 257 << 20);
+    assert_eq!(back.len(), 2 << 10);
 }
 
 #[tokio::test(start_paused = true)]

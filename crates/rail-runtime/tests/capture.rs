@@ -2,7 +2,8 @@ use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use rail_runtime::{Capture, CapturePlanHolder, Jitter, RailCenterThread, WallClock};
+use rail_model::body::ByteBudget;
+use rail_runtime::{BodyEnding, Capture, CapturePlanHolder, Jitter, RailCenterThread, WallClock};
 use tokio::runtime::Handle;
 
 use crate::call_record_center::{Center, accepted, calls};
@@ -27,6 +28,39 @@ async fn a_window_ends_on_its_boundary_and_is_sent() {
 
     assert_eq!(center.sent_at(), [900]);
     assert_eq!(calls(&center.documents()[0]), 2);
+}
+
+// A body past the memory budget is captured unread, so a walk that reads it ends in the catch-all.
+#[tokio::test(start_paused = true)]
+async fn a_body_past_the_memory_budget_is_captured_unread() {
+    let clock = TestClock::new();
+    let center = Center::accepting(&clock);
+    let plans = start(&Script::new(&clock, |_| a_plan()), MINUTE);
+    let (_capture, sender) = Capture::start(
+        &Handle::current(),
+        plans,
+        center.start(&clock),
+        clock.wall(),
+        usize::MAX,
+        ByteBudget::new(1 << 10),
+    );
+
+    until(&clock, 1).await;
+    let lines = [
+        (":authority", "api.github.com"),
+        (":method", "POST"),
+        (":path", "/mcp"),
+    ];
+    let mut call = sender.hold(lines).unwrap();
+    call.adopt(vec![b' '; 2 << 10]);
+    call.finish(BodyEnding::Whole);
+    until(&clock, 901).await;
+
+    let document = &center.documents()[0];
+    assert_eq!(
+        document["truncated"]["body_unread"]["past_budget"], 1,
+        "{document}"
+    );
 }
 
 #[tokio::test(start_paused = true)]
@@ -107,6 +141,7 @@ async fn the_plans_refreshes_ending_leaves_the_window_to_its_end() {
         reporter,
         clock.wall(),
         usize::MAX,
+        ByteBudget::new(usize::MAX),
     );
     let fetched_by = Instant::now() + Duration::from_secs(10);
     while !sender.is_capturing() {
@@ -144,6 +179,7 @@ async fn a_clock_stepped_back_is_seen_within_a_minute_though_no_call_comes() {
         center.start(&clock),
         stepped,
         usize::MAX,
+        ByteBudget::new(usize::MAX),
     );
 
     until(&clock, 1).await;

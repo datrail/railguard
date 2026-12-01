@@ -4,7 +4,7 @@
 
 use std::time::Duration;
 
-use rail_model::body::{BodyRead, Unread};
+use rail_model::body::{BodyRead, ByteBudget, Unread};
 use rail_model::request::ObservedRequest;
 use rail_runtime::{Capture, CaptureSender};
 use serde_json::json;
@@ -23,6 +23,7 @@ pub fn post(path: &str, body: BodyRead) -> ObservedRequest {
         Vec::new(),
         body,
         0,
+        &ByteBudget::new(usize::MAX),
     )
 }
 
@@ -53,6 +54,7 @@ pub fn capture_every(
         center.start(clock),
         clock.wall(),
         usize::MAX,
+        ByteBudget::new(usize::MAX),
     )
 }
 

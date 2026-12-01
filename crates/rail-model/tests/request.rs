@@ -1,4 +1,4 @@
-use rail_model::body::{BodyRead, Unread};
+use rail_model::body::{BodyRead, ByteBudget, Unread};
 use rail_model::request::ObservedRequest;
 
 // Its path and headers can carry credentials.
@@ -13,6 +13,7 @@ fn test_debugs_a_request_without_its_path_or_headers() {
         header,
         body,
         0,
+        &ByteBudget::new(1 << 10),
     );
     let debug = format!("{request:?}");
     assert!(

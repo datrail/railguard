@@ -8,7 +8,7 @@ use uuid::Uuid;
 
 use super::environment::CallSpec;
 use super::plans::{NamedPlans, PlanSpec};
-use super::{Outcome, read_cases, run_each, to_time};
+use super::{Outcome, build_budget, read_cases, run_each, to_time};
 use crate::capture::Window;
 
 #[derive(Deserialize)]
@@ -23,6 +23,8 @@ struct Case {
     start: u64,
     end: u64,
     calls: Vec<Received>,
+    /// Each call's, where not the default.
+    step_limit: Option<u64>,
     calls_dropped: u64,
     sent: Sent,
     expect: Value,
@@ -57,7 +59,8 @@ fn run_case(case: &Case, plans: &NamedPlans) -> Result<Value, String> {
     window.count_dropped(case.calls_dropped);
     for received in &case.calls {
         // What it says of the call is the windowing's layer.
-        window.record(&received.call.to_call()?, to_time(received.at));
+        let budget = build_budget(case.step_limit);
+        window.record_within(&received.call.to_call()?, to_time(received.at), budget);
     }
     let document = window.close(to_time(case.end)).into_document(
         case.sent.document_id,

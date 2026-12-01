@@ -5,8 +5,13 @@ use std::sync::Arc;
 use rail_model::body::{BodyBuffer, BodyRead, ByteBudget, Unkept, Unread};
 use rail_model::request::ObservedRequest;
 
-// What every body a role keeps, and what's read from their requests, may take together.
-pub(crate) const BODY_BUDGET_BYTES: usize = 256 * 1024 * 1024;
+// What every body a process keeps, and what's read from their requests, may take together.
+const MEMORY_BUDGET_BYTES: usize = 256 * 1024 * 1024;
+
+// The memory budget a process's calls share: made once, as each process runs one role.
+pub(crate) fn new_memory_budget() -> Arc<ByteBudget> {
+    ByteBudget::new(MEMORY_BUDGET_BYTES)
+}
 
 /// A request as its host is sent it: its request line, declared length and the header lines it
 /// keeps from its headers, then its body, kept up to a cap within a budget.
@@ -18,6 +23,7 @@ pub struct RequestGatherer {
     declared: Option<u64>,
     body: BodyBuffer,
     cap_bytes: usize,
+    budget: Arc<ByteBudget>,
 }
 
 /// How a host saw a body end, in its mode's terms.
@@ -48,8 +54,9 @@ impl RequestGatherer {
         Self::read(lines, false, cap_bytes, budget)
     }
 
-    /// As `start`, keeping every header line but the pseudo-headers.
-    pub(crate) fn keeping_lines<N, V>(
+    /// As `start`, for the gateway: keeping every header line but the pseudo-headers, and a first
+    /// body adopted past the budget, which its host sends back.
+    pub(crate) fn for_gateway<N, V>(
         lines: impl IntoIterator<Item = (N, V)>,
         cap_bytes: usize,
         budget: &Arc<ByteBudget>,
@@ -96,14 +103,20 @@ impl RequestGatherer {
                 *part = value.into();
             }
         }
+        let body = if keep {
+            BodyBuffer::keeping_past_budget(cap_bytes, budget)
+        } else {
+            BodyBuffer::new(cap_bytes, budget)
+        };
         Self {
             authority,
             method,
             path,
             header_lines,
             declared,
-            body: BodyBuffer::new(cap_bytes, budget),
+            body,
             cap_bytes,
+            budget: Arc::clone(budget),
         }
     }
 
@@ -113,10 +126,6 @@ impl RequestGatherer {
 
     pub(crate) fn method(&self) -> &[u8] {
         &self.method
-    }
-
-    pub(crate) fn keep_past_budget(&mut self) {
-        self.body.keep_past_budget();
     }
 
     /// Keeps `body`, without a copy if it's the first; whether it's still kept, else past the cap
@@ -168,6 +177,7 @@ impl RequestGatherer {
             self.header_lines,
             body,
             body_bytes,
+            &self.budget,
         )
     }
 }

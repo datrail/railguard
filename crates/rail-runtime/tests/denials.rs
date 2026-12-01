@@ -1,6 +1,8 @@
 use rail_model::condition::Refusal;
 use rail_model::endpoint::Endpoint;
-use rail_model::policy::{ChainOutcome, Decision, FallbackDenial, JudgingEnd, Outcome};
+use rail_model::policy::{
+    ChainOutcome, Decision, FallbackDenial, JudgingEnd, Outcome, PassedBudget,
+};
 use rail_runtime::{Denial, DenialSink, DeniedBy, PostBody, RailCenterDenials};
 use reqwest::StatusCode;
 use serde_json::{Value, json};
@@ -157,7 +159,7 @@ fn what_denied_is_the_first_fallback_else_the_policy_and_never_a_refusal() {
         (
             Outcome {
                 fallback_denials: Vec::new(),
-                end: JudgingEnd::PastBudget,
+                end: JudgingEnd::PastBudget(PassedBudget::Headers),
             },
             None,
         ),
