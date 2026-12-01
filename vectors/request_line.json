@@ -9,11 +9,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -27,11 +27,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -45,11 +45,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -63,11 +63,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -81,11 +81,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -99,11 +99,11 @@
         "host": {
           "read": "999.0.0.1"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       },
@@ -118,11 +118,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -136,11 +136,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -154,11 +154,11 @@
         "host": {
           "read": "my_host-1"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -172,11 +172,11 @@
         "host": {
           "read": "10.0.0.7"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -190,11 +190,11 @@
         "host": {
           "read": "2001:db8::1"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -208,11 +208,11 @@
         "host": {
           "read": "2001:db8::1"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -227,11 +227,11 @@
         "host": {
           "read": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -245,28 +245,28 @@
         "host": {
           "read": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
     },
     {
       "id": "host-of-254-characters-past-longest",
-      "note": "Reported as [unparseable], so its length can't carry data.",
+      "note": "Read as a marker, compared as [unparseable], so its length can't carry data.",
       "authority": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "past_longest",
-        "method": "POST",
+        "host": {"marker": "host_past_longest"},
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -277,12 +277,12 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
-        "method": "POST",
+        "host": {"marker": "unparseable_host"},
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -293,12 +293,12 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
-        "method": "POST",
+        "host": {"marker": "unparseable_host"},
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -309,12 +309,12 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
-        "method": "POST",
+        "host": {"marker": "unparseable_host"},
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -325,12 +325,12 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
-        "method": "POST",
+        "host": {"marker": "unparseable_host"},
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -341,12 +341,12 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
-        "method": "POST",
+        "host": {"marker": "unparseable_host"},
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -357,12 +357,12 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
-        "method": "POST",
+        "host": {"marker": "unparseable_host"},
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -373,12 +373,12 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
-        "method": "POST",
+        "host": {"marker": "unparseable_host"},
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -389,12 +389,12 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
-        "method": "POST",
+        "host": {"marker": "unparseable_host"},
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -405,12 +405,12 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
-        "method": "POST",
+        "host": {"marker": "unparseable_host"},
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -421,12 +421,12 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
-        "method": "POST",
+        "host": {"marker": "unparseable_host"},
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -437,12 +437,12 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
-        "method": "POST",
+        "host": {"marker": "unparseable_host"},
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -453,12 +453,12 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
-        "method": "POST",
+        "host": {"marker": "unparseable_host"},
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -469,12 +469,12 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
-        "method": "POST",
+        "host": {"marker": "unparseable_host"},
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -485,12 +485,12 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
-        "method": "POST",
+        "host": {"marker": "unparseable_host"},
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -501,12 +501,12 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
-        "method": "POST",
+        "host": {"marker": "unparseable_host"},
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -517,12 +517,12 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
-        "method": "POST",
+        "host": {"marker": "unparseable_host"},
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -535,12 +535,12 @@
       "method": "POST",
       "path": "/mcp",
       "expect": {
-        "host": "refused",
-        "method": "POST",
+        "host": {"marker": "unparseable_host"},
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -554,15 +554,15 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "[other]",
+        "method": {"marker": "other_method"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       },
-      "note": "Not a standard method, so read as [other], in a condition and a record alike."
+      "note": "Not a standard method, so read as a marker, compared as [other], a record writing it lost as other."
     },
     {
       "id": "path-cut-at-its-query",
@@ -573,11 +573,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {
           "key": ["sk-live-abc12345"]
         },
@@ -593,11 +593,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -611,11 +611,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/m%63p",
         "redacted_path": "/m%63p",
         "segments": ["m%63p"],
-        "redacted_segments": ["m%63p"],
+        "redacted_segments": [{"read": "m%63p"}],
         "query": {},
         "unmatchable": null
       }
@@ -629,7 +629,7 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "",
         "redacted_path": "/",
         "segments": [],
@@ -649,7 +649,7 @@
         "host": {
           "read": "2001:db8::1"
         },
-        "method": "CONNECT",
+        "method": {"read": "CONNECT"},
         "path": "/",
         "redacted_path": "/",
         "segments": [],
@@ -667,11 +667,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "[other]",
+        "method": {"marker": "other_method"},
         "path": "mcp.example.com:443",
         "redacted_path": "/mcp.example.com:443",
         "segments": ["mcp.example.com:443"],
-        "redacted_segments": ["mcp.example.com:443"],
+        "redacted_segments": [{"read": "mcp.example.com:443"}],
         "query": {},
         "unmatchable": null
       }
@@ -688,11 +688,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/[mcp]/�",
         "redacted_path": "/%5Bmcp%5D/�",
         "segments": ["[mcp]", "�"],
-        "redacted_segments": ["%5Bmcp%5D", "�"],
+        "redacted_segments": [{"read": "%5Bmcp%5D"}, {"read": "�"}],
         "query": {},
         "unmatchable": "not_utf8"
       }
@@ -706,11 +706,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp/�",
         "redacted_path": "/mcp/�",
         "segments": ["mcp", "�"],
-        "redacted_segments": ["mcp", "�"],
+        "redacted_segments": [{"read": "mcp"}, {"read": "�"}],
         "query": {},
         "unmatchable": null
       }
@@ -724,11 +724,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/s3cret-s3cret-s3cret/mcp",
         "redacted_path": "/[redacted]/mcp",
         "segments": ["s3cret-s3cret-s3cret", "mcp"],
-        "redacted_segments": ["[redacted]", "mcp"],
+        "redacted_segments": [{"marker": "redacted_segment"}, {"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -742,11 +742,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp/",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": null
       }
@@ -761,7 +761,7 @@
         "host": {
           "read": "2001:db8::1"
         },
-        "method": "CONNECT",
+        "method": {"read": "CONNECT"},
         "path": "/",
         "redacted_path": "/",
         "segments": [],
@@ -779,11 +779,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/a.b/..c/.d",
         "redacted_path": "/a.b/..c/.d",
         "segments": ["a.b", "..c", ".d"],
-        "redacted_segments": ["a.b", "..c", ".d"],
+        "redacted_segments": [{"read": "a.b"}, {"read": "..c"}, {"read": ".d"}],
         "query": {},
         "unmatchable": null
       }
@@ -797,11 +797,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {
           "x": ["[1]//../a//b"]
         },
@@ -817,11 +817,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/[redacted]/mcp",
         "redacted_path": "/[redacted]/mcp",
         "segments": ["[redacted]", "mcp"],
-        "redacted_segments": ["[redacted]", "mcp"],
+        "redacted_segments": [{"marker": "redacted_segment"}, {"read": "mcp"}],
         "query": {},
         "unmatchable": "bracket"
       }
@@ -835,11 +835,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/a[",
         "redacted_path": "/a%5B",
         "segments": ["a["],
-        "redacted_segments": ["a%5B"],
+        "redacted_segments": [{"read": "a%5B"}],
         "query": {},
         "unmatchable": "bracket"
       }
@@ -853,11 +853,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/a]",
         "redacted_path": "/a%5D",
         "segments": ["a]"],
-        "redacted_segments": ["a%5D"],
+        "redacted_segments": [{"read": "a%5D"}],
         "query": {},
         "unmatchable": "bracket"
       }
@@ -872,11 +872,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/%5Bredacted%5D/mcp",
         "redacted_path": "/[redacted]/mcp",
         "segments": ["%5Bredacted%5D", "mcp"],
-        "redacted_segments": ["[redacted]", "mcp"],
+        "redacted_segments": [{"marker": "redacted_segment"}, {"read": "mcp"}],
         "query": {},
         "unmatchable": "bracket"
       }
@@ -890,11 +890,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/%5bredacted/mcp",
         "redacted_path": "/%5Bredacted/mcp",
         "segments": ["%5bredacted", "mcp"],
-        "redacted_segments": ["%5Bredacted", "mcp"],
+        "redacted_segments": [{"read": "%5Bredacted"}, {"read": "mcp"}],
         "query": {},
         "unmatchable": "bracket"
       }
@@ -908,11 +908,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/a%5d",
         "redacted_path": "/a%5D",
         "segments": ["a%5d"],
-        "redacted_segments": ["a%5D"],
+        "redacted_segments": [{"read": "a%5D"}],
         "query": {},
         "unmatchable": "bracket"
       }
@@ -926,11 +926,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/a%2Fb",
         "redacted_path": "/a%2Fb",
         "segments": ["a%2Fb"],
-        "redacted_segments": ["a%2Fb"],
+        "redacted_segments": [{"read": "a%2Fb"}],
         "query": {},
         "unmatchable": "encoded_slash"
       }
@@ -944,11 +944,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/a%2fb",
         "redacted_path": "/a%2fb",
         "segments": ["a%2fb"],
-        "redacted_segments": ["a%2fb"],
+        "redacted_segments": [{"read": "a%2fb"}],
         "query": {},
         "unmatchable": "encoded_slash"
       }
@@ -962,11 +962,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/a]%2Fb/..//c",
         "redacted_path": "/a%5D%2Fb/../c",
         "segments": ["a]%2Fb", "..", "c"],
-        "redacted_segments": ["a%5D%2Fb", "..", "c"],
+        "redacted_segments": [{"read": "a%5D%2Fb"}, {"read": ".."}, {"read": "c"}],
         "query": {},
         "unmatchable": "bracket"
       }
@@ -980,11 +980,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/a%2Fb/..//c",
         "redacted_path": "/a%2Fb/../c",
         "segments": ["a%2Fb", "..", "c"],
-        "redacted_segments": ["a%2Fb", "..", "c"],
+        "redacted_segments": [{"read": "a%2Fb"}, {"read": ".."}, {"read": "c"}],
         "query": {},
         "unmatchable": "encoded_slash"
       }
@@ -998,11 +998,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/../a/c",
         "redacted_path": "/../a/c",
         "segments": ["..", "a", "c"],
-        "redacted_segments": ["..", "a", "c"],
+        "redacted_segments": [{"read": ".."}, {"read": "a"}, {"read": "c"}],
         "query": {},
         "unmatchable": "dot_segment"
       }
@@ -1016,11 +1016,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/../a//c",
         "redacted_path": "/../a/c",
         "segments": ["..", "a", "c"],
-        "redacted_segments": ["..", "a", "c"],
+        "redacted_segments": [{"read": ".."}, {"read": "a"}, {"read": "c"}],
         "query": {},
         "unmatchable": "dot_segment"
       }
@@ -1034,11 +1034,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/./mcp",
         "redacted_path": "/./mcp",
         "segments": [".", "mcp"],
-        "redacted_segments": [".", "mcp"],
+        "redacted_segments": [{"read": "."}, {"read": "mcp"}],
         "query": {},
         "unmatchable": "dot_segment"
       }
@@ -1052,11 +1052,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp//",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {},
         "unmatchable": "empty_segment"
       }
@@ -1070,11 +1070,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {
           "q": ["a b"]
         },
@@ -1090,11 +1090,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {
           "q": ["a b+c"]
         },
@@ -1110,11 +1110,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {
           "a b!": ["1"]
         },
@@ -1130,11 +1130,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {
           "x": ["2", "1"]
         },
@@ -1150,11 +1150,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {
           "flag": [""]
         },
@@ -1170,11 +1170,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {
           "a": ["1"]
         },
@@ -1190,11 +1190,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {
           "a": ["b=c"]
         },
@@ -1210,11 +1210,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {
           "a": ["1;b=2"]
         },
@@ -1230,11 +1230,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {
           "a": ["1"]
         },
@@ -1250,11 +1250,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {
           "a": ["�"]
         },
@@ -1270,11 +1270,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {
           "a": ["b%2"],
           "c": ["%"]
@@ -1291,11 +1291,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {
           "a": ["€"]
         },
@@ -1311,11 +1311,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {
           "a": ["/x"]
         },
@@ -1334,11 +1334,11 @@
         "host": {
           "read": "mcp.example.com"
         },
-        "method": "POST",
+        "method": {"read": "POST"},
         "path": "/mcp",
         "redacted_path": "/mcp",
         "segments": ["mcp"],
-        "redacted_segments": ["mcp"],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {
           "�": [""]
         },

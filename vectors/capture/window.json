@@ -214,7 +214,7 @@
               "host": "hooks.slack.com",
               "segment": "services",
               "method": "POST",
-              "operation": null
+              "operation": {"lost": "body_unread"}
             },
             "measures": {
               "call_count": 2,
@@ -253,7 +253,7 @@
           }
         ]
       },
-      "note": "The capture design's worked example (section 3), but where the proxy departs from it: no error_count, a string's size counts its quotes, and truncated adds values_replaced and values_ambiguous. The entry's destination found nothing, counted in path_unresolved; the catch-all's operation found nothing too, not counted, its calls of any kind."
+      "note": "The capture design's worked example (section 3), but where the proxy departs from it: no error_count, a string's size counts its quotes, and truncated adds values_replaced and values_ambiguous. The entry's destination found nothing, counted in path_unresolved; the catch-all's operation lost to a body unread, not counted, its calls of any kind."
     },
     {
       "id": "a-hashed-key-written-as-its-hash",
@@ -508,7 +508,7 @@
               "host": "hooks.slack.com",
               "segment": "services",
               "method": "POST",
-              "operation": null
+              "operation": {"lost": "body_unread"}
             },
             "measures": {
               "call_count": 2,
@@ -2757,7 +2757,7 @@
       }
     },
     {
-      "id": "a-value-that-cant-be-told-written-as-the-marker-a-loss-counted-once-per-call",
+      "id": "a-value-that-cant-be-told-written-as-a-loss-counted-once-per-call",
       "plan": "worked-example",
       "start": 1794304800,
       "end": 1794305700,
@@ -2851,7 +2851,7 @@
             "record_id": "r1",
             "entry_id": "e1",
             "context_keys": {
-              "destination": "[ambiguous]"
+              "destination": {"lost": "ambiguous"}
             },
             "field_types": {
               "destination": "repository"
@@ -2910,8 +2910,113 @@
       }
     },
     {
+      "id": "each-loss-written-under-its-reason",
+      "note": "A segment the redaction rule replaced is redacted, counted nowhere; an object is not_text and a body that isn't JSON body_unread, each counted in path_unresolved for an entry.",
+      "plan": "worked-example",
+      "entries": [
+        {
+          "id": "e1",
+          "match": [{"path": ["request", "host"], "op": "eq", "value": "api.example.com"}],
+          "record": {
+            "context_keys": [
+              {"name": "token", "path": ["request", "redacted_path", 3], "field_type": "unknown"},
+              {"name": "options", "path": ["request", "body", "options"], "field_type": "unknown"}
+            ],
+            "measures": [{"name": "call_count", "type": "sum", "function": "is_set", "paths": [["request"]]}]
+          }
+        }
+      ],
+      "start": 1794304800,
+      "end": 1794305700,
+      "calls": [
+        {
+          "at": 1794304801,
+          "call": {
+            "authority": "api.example.com",
+            "method": "POST",
+            "path": "/services/T000/B000/XXXXXXXXXXXXXXXXXXXXXXXX",
+            "body": {"text": "{\"options\": {\"a\": 1}, \"count\": 7}"},
+            "body_bytes": 33
+          }
+        },
+        {
+          "at": 1794304802,
+          "call": {
+            "authority": "api.example.com",
+            "method": "POST",
+            "path": "/services/T000/B000/XXXXXXXXXXXXXXXXXXXXXXXX",
+            "body": {"text": "not json"},
+            "body_bytes": 8
+          }
+        }
+      ],
+      "calls_dropped": 0,
+      "sent": {
+        "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "generated_at": 1794305701,
+        "windows_dropped": 0
+      },
+      "expect": {
+        "schema_version": "1.0",
+        "generated_at": "2026-11-10T10:15:01Z",
+        "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "agent": {"host_id": "host-7f3c", "sandbox_name": "agent-finretail"},
+        "plan_version": 7,
+        "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
+        "redaction_version": 1,
+        "window": {"start": "2026-11-10T10:00:00Z", "end": "2026-11-10T10:15:00Z"},
+        "truncated": {
+          "calls_coarsened": 0,
+          "calls_dropped": 0,
+          "entries_skipped": 0,
+          "body_unread": {
+            "past_cap": 0,
+            "past_budget": 0,
+            "not_sent": 0,
+            "cut_short": 0,
+            "not_json": 0,
+            "batch": 0,
+            "ambiguous": 0,
+            "step_budget": 0
+          },
+          "windows_dropped": 0,
+          "path_unresolved": 2,
+          "values_replaced": 0,
+          "values_ambiguous": 0,
+          "steps_dropped": 0
+        },
+        "hosts": [{"host": "api.example.com", "count": 2}],
+        "records": [
+          {
+            "record_id": "r1",
+            "entry_id": "e1",
+            "context_keys": {
+              "token": {"lost": "redacted"},
+              "options": {"lost": "not_text"}
+            },
+            "field_types": {"token": "unknown", "options": "unknown"},
+            "measures": {"call_count": 1}
+          },
+          {
+            "record_id": "r2",
+            "entry_id": "e1",
+            "context_keys": {
+              "token": {"lost": "redacted"},
+              "options": {"lost": "body_unread"}
+            },
+            "field_types": {"token": "unknown", "options": "unknown"},
+            "measures": {"call_count": 1}
+          }
+        ],
+        "sequence": [
+          {"at": "2026-11-10T10:00:01Z", "record_id": "r1"},
+          {"at": "2026-11-10T10:00:02Z", "record_id": "r2"}
+        ]
+      }
+    },
+    {
       "id": "values-replaced-each-counted",
-      "note": "A host that doesn't parse reads as [unparseable] but replaces nothing the call sent, so isn't counted.",
+      "note": "A value past the bounds is replaced, a method outside the standard nine other, a host past the longest name or that doesn't parse unparseable; each counted but the host that doesn't parse, which replaces nothing the call sent.",
       "plan": "worked-example",
       "start": 1794304800,
       "end": 1794305700,
@@ -3024,7 +3129,7 @@
               "host": "api.github.com",
               "segment": "mcp",
               "method": "POST",
-              "operation": "[redacted]"
+              "operation": {"lost": "replaced"}
             },
             "measures": {
               "call_count": 1,
@@ -3037,7 +3142,7 @@
             "context_keys": {
               "host": "api.github.com",
               "segment": "mcp",
-              "method": "[other]",
+              "method": {"lost": "other"},
               "operation": null
             },
             "measures": {
@@ -3049,9 +3154,9 @@
             "record_id": "r3",
             "entry_id": "catch_all",
             "context_keys": {
-              "host": "[unparseable]",
+              "host": {"lost": "unparseable"},
               "segment": "mcp",
-              "method": "[other]",
+              "method": {"lost": "other"},
               "operation": null
             },
             "measures": {
@@ -3063,7 +3168,7 @@
             "record_id": "r4",
             "entry_id": "catch_all",
             "context_keys": {
-              "host": "[unparseable]",
+              "host": {"lost": "unparseable"},
               "segment": "mcp",
               "method": "POST",
               "operation": null
@@ -3181,7 +3286,7 @@
               "host": "hooks.slack.com",
               "segment": "services",
               "method": "POST",
-              "operation": null
+              "operation": {"lost": "body_unread"}
             },
             "measures": {
               "call_count": 2,
@@ -3680,7 +3785,7 @@
               "host": "api.github.com",
               "segment": "mcp",
               "method": "POST",
-              "operation": null
+              "operation": {"lost": "body_unread"}
             },
             "measures": {
               "call_count": 7,
@@ -3694,7 +3799,7 @@
               "host": "api.github.com",
               "segment": "mcp",
               "method": "POST",
-              "operation": "[ambiguous]"
+              "operation": {"lost": "ambiguous"}
             },
             "measures": {
               "call_count": 1,

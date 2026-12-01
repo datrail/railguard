@@ -269,6 +269,14 @@
       "body": "{\"method\": \"initialize\"}",
       "body_bytes": 24
     },
+    "capture-body-long-number": {
+      "for": "capture",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": "/mcp",
+      "body": "{\"long\": 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111}",
+      "body_bytes": 267
+    },
     "capture-host-unparseable": {
       "for": "capture",
       "authority": "user@mcp.example.com",

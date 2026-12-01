@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use super::DEFAULT_BYTE_BUDGET;
 use crate::body::{BodyBuffer, ByteBudget, RequestBody, Unparsed, Unread};
 use crate::condition::{BodyUnread, Items, Lookup, Refusal, Verdict};
-use crate::request_line::{HostReading, Unmatchable};
+use crate::request_line::{Marker, Unmatchable};
 
 /// Bytes as a vector writes them: text, or `{"hex": …}` for bytes that aren't UTF-8.
 #[derive(Deserialize)]
@@ -62,6 +62,16 @@ pub(super) fn encode_lookup(lookup: &Lookup) -> Value {
         Lookup::Object => json!("object"),
         Lookup::Ambiguous => json!("ambiguous"),
         Lookup::BodyUnread(why) => json!({"body_unread": encode_body_unread(*why)}),
+        Lookup::Marker(marker) => json!({"marker": encode_marker(*marker)}),
+    }
+}
+
+pub(super) fn encode_marker(marker: Marker) -> &'static str {
+    match marker {
+        Marker::UnparseableHost => "unparseable_host",
+        Marker::HostPastLongest => "host_past_longest",
+        Marker::OtherMethod => "other_method",
+        Marker::RedactedSegment => "redacted_segment",
     }
 }
 
@@ -119,11 +129,10 @@ pub(super) fn encode_verdict(verdict: Verdict) -> Value {
     }
 }
 
-pub(super) fn encode_host_reading(host: &HostReading) -> Value {
-    match host {
-        HostReading::Read(host) => json!({"read": host}),
-        HostReading::Refused => json!("refused"),
-        HostReading::PastLongest => json!("past_longest"),
+pub(super) fn encode_read(read: Result<&str, Marker>) -> Value {
+    match read {
+        Ok(read) => json!({"read": read}),
+        Err(marker) => json!({"marker": encode_marker(marker)}),
     }
 }
 
@@ -173,6 +182,7 @@ pub(super) enum HeldValue {
     Object,
     Ambiguous,
     BodyUnread(BodyUnread),
+    Marker(Marker),
 }
 
 impl HeldValue {
@@ -199,6 +209,9 @@ impl HeldValue {
                         Self::List(body)
                     }
                     ("body_unread", why) => Self::BodyUnread(decode_body_unread(why)?),
+                    ("marker", Value::String(name)) => Self::Marker(
+                        decode_marker(name).ok_or_else(|| format!("not a marker: {name}"))?,
+                    ),
                     _ => return Err(format!("not a value: {value}")),
                 }
             }
@@ -218,8 +231,20 @@ impl HeldValue {
             Self::Object => Lookup::Object,
             Self::Ambiguous => Lookup::Ambiguous,
             Self::BodyUnread(why) => Lookup::BodyUnread(*why),
+            Self::Marker(marker) => Lookup::Marker(*marker),
         }
     }
+}
+
+fn decode_marker(name: &str) -> Option<Marker> {
+    [
+        Marker::UnparseableHost,
+        Marker::HostPastLongest,
+        Marker::OtherMethod,
+        Marker::RedactedSegment,
+    ]
+    .into_iter()
+    .find(|marker| encode_marker(*marker) == name)
 }
 
 fn decode_number(number: &Value) -> Result<f64, String> {

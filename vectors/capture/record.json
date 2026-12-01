@@ -176,7 +176,7 @@
       "expect": {
         "context_keys": {
           "k": {
-            "found": "not_a_string"
+            "found": "not_text"
           }
         },
         "measures": {}
@@ -256,7 +256,7 @@
       "expect": {
         "context_keys": {
           "k": {
-            "found": "not_a_string"
+            "found": "not_text"
           }
         },
         "measures": {}
@@ -292,28 +292,6 @@
       }
     },
     {
-      "id": "key-body-false",
-      "environment": "capture-sample",
-      "record": {
-        "context_keys": [
-          {
-            "name": "k",
-            "path": ["request", "body", "params", "arguments", "draft"],
-            "field_type": "unknown"
-          }
-        ],
-        "measures": []
-      },
-      "expect": {
-        "context_keys": {
-          "k": {
-            "found": "not_a_string"
-          }
-        },
-        "measures": {}
-      }
-    },
-    {
       "id": "size-body-false",
       "environment": "capture-sample",
       "record": {
@@ -340,28 +318,6 @@
             ]
           }
         }
-      }
-    },
-    {
-      "id": "key-body-number",
-      "environment": "capture-sample",
-      "record": {
-        "context_keys": [
-          {
-            "name": "k",
-            "path": ["request", "body", "params", "arguments", "size"],
-            "field_type": "unknown"
-          }
-        ],
-        "measures": []
-      },
-      "expect": {
-        "context_keys": {
-          "k": {
-            "found": "not_a_string"
-          }
-        },
-        "measures": {}
       }
     },
     {
@@ -576,6 +532,56 @@
       }
     },
     {
+      "id": "key-body-number-as-written",
+      "note": "Its text, not the number it reads as.",
+      "environment": "capture-body-written-forms",
+      "record": {
+        "context_keys": [
+          {
+            "name": "k",
+            "path": ["request", "body", "price"],
+            "field_type": "unknown"
+          }
+        ],
+        "measures": []
+      },
+      "expect": {
+        "context_keys": {
+          "k": {
+            "found": {
+              "string": "12.50"
+            }
+          }
+        },
+        "measures": {}
+      }
+    },
+    {
+      "id": "key-body-number-past-the-longest-replaced",
+      "note": "A number's text is bounded as any text is.",
+      "environment": "capture-body-long-number",
+      "record": {
+        "context_keys": [
+          {
+            "name": "k",
+            "path": ["request", "body", "long"],
+            "field_type": "unknown"
+          }
+        ],
+        "measures": []
+      },
+      "expect": {
+        "context_keys": {
+          "k": {
+            "found": {
+              "replaced": "past_longest"
+            }
+          }
+        },
+        "measures": {}
+      }
+    },
+    {
       "id": "key-body-whole",
       "environment": "capture-sample",
       "record": {
@@ -591,7 +597,7 @@
       "expect": {
         "context_keys": {
           "k": {
-            "found": "not_a_string"
+            "found": "not_text"
           }
         },
         "measures": {}
@@ -947,31 +953,8 @@
       }
     },
     {
-      "id": "key-redacted-path-segment",
-      "environment": "capture-sample",
-      "record": {
-        "context_keys": [
-          {
-            "name": "k",
-            "path": ["request", "redacted_path", 0],
-            "field_type": "unknown"
-          }
-        ],
-        "measures": []
-      },
-      "expect": {
-        "context_keys": {
-          "k": {
-            "found": {
-              "string": "[redacted]"
-            }
-          }
-        },
-        "measures": {}
-      }
-    },
-    {
       "id": "size-redacted-path-segment",
+      "note": "A marker's size isn't told: what the call sent is hidden.",
       "environment": "capture-sample",
       "record": {
         "context_keys": [],
@@ -988,13 +971,7 @@
         "context_keys": {},
         "measures": {
           "m": {
-            "size_in_bytes": [
-              {
-                "found": {
-                  "bytes": 10
-                }
-              }
-            ]
+            "size_in_bytes": ["ambiguous"]
           }
         }
       }
@@ -1176,7 +1153,7 @@
       }
     },
     {
-      "id": "key-redaction-marker-in-a-body-kept",
+      "id": "key-redaction-marker-in-a-body-a-string",
       "environment": "capture-body-strings",
       "record": {
         "context_keys": [
@@ -1277,33 +1254,7 @@
       }
     },
     {
-      "id": "key-redaction-marker-in-a-body-hashed",
-      "note": "Only a redacted path's marker is kept.",
-      "environment": "capture-body-strings",
-      "record": {
-        "context_keys": [
-          {
-            "name": "k",
-            "path": ["request", "body", "marker"],
-            "field_type": "unknown",
-            "function": "sha256"
-          }
-        ],
-        "measures": []
-      },
-      "expect": {
-        "context_keys": {
-          "k": {
-            "found": {
-              "hashed": "017ad73325fcf108a972edac618f9edfc957c5b1de10f8b371b0a8bfa4f59e2d"
-            }
-          }
-        },
-        "measures": {}
-      }
-    },
-    {
-      "id": "key-redacted-segment-marker-kept-not-hashed",
+      "id": "key-redacted-segment-a-marker-not-hashed",
       "note": "So the loss still reads as one.",
       "environment": "capture-body-strings",
       "record": {
@@ -1321,7 +1272,7 @@
         "context_keys": {
           "k": {
             "found": {
-              "string": "[redacted]"
+              "marker": "redacted_segment"
             }
           }
         },
@@ -1379,7 +1330,7 @@
       }
     },
     {
-      "id": "key-hashed-not-a-string",
+      "id": "key-hashed-not-text",
       "environment": "capture-body-strings",
       "record": {
         "context_keys": [
@@ -1395,7 +1346,7 @@
       "expect": {
         "context_keys": {
           "k": {
-            "found": "not_a_string"
+            "found": "not_text"
           }
         },
         "measures": {}
@@ -2033,7 +1984,7 @@
           },
           "segment": {
             "found": {
-              "string": "[redacted]"
+              "marker": "redacted_segment"
             }
           },
           "method": {
@@ -2044,29 +1995,6 @@
           "operation": {
             "found": {
               "string": "create_or_update_file"
-            }
-          }
-        },
-        "measures": {}
-      }
-    },
-    {
-      "id": "host-key-past-the-longest-name-a-marker",
-      "environment": "capture-host-past-longest",
-      "record": {
-        "context_keys": [
-          {
-            "name": "host",
-            "path": ["request", "host"]
-          }
-        ],
-        "measures": []
-      },
-      "expect": {
-        "context_keys": {
-          "host": {
-            "found": {
-              "marker": "host_past_longest"
             }
           }
         },
@@ -2092,29 +2020,6 @@
           "host": {
             "found": {
               "marker": "unparseable_host"
-            }
-          }
-        },
-        "measures": {}
-      }
-    },
-    {
-      "id": "method-key-of-a-custom-method-a-marker",
-      "environment": "capture-method-custom",
-      "record": {
-        "context_keys": [
-          {
-            "name": "method",
-            "path": ["request", "method"]
-          }
-        ],
-        "measures": []
-      },
-      "expect": {
-        "context_keys": {
-          "method": {
-            "found": {
-              "marker": "other_method"
             }
           }
         },
@@ -2378,7 +2283,9 @@
       "expect": {
         "context_keys": {
           "k": {
-            "found": "not_a_string"
+            "found": {
+              "string": "0"
+            }
           }
         },
         "measures": {}
@@ -2517,7 +2424,9 @@
       "expect": {
         "context_keys": {
           "k": {
-            "found": "not_a_string"
+            "found": {
+              "string": "0"
+            }
           },
           "j": {
             "refused": "budget_exceeded"
@@ -2758,7 +2667,7 @@
     },
     {
       "id": "size-of-a-custom-method",
-      "note": "The marker's bytes, as a condition reads it.",
+      "note": "A marker's size isn't told, so a custom method's length can't carry data.",
       "environment": "capture-method-custom",
       "record": {
         "context_keys": [],
@@ -2775,13 +2684,7 @@
         "context_keys": {},
         "measures": {
           "m": {
-            "size_in_bytes": [
-              {
-                "found": {
-                  "bytes": 7
-                }
-              }
-            ]
+            "size_in_bytes": ["ambiguous"]
           }
         }
       }

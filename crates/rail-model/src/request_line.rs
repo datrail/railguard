@@ -1,5 +1,6 @@
-//! A call's request line, read once, its host, method and path spelled one way wherever they're
-//! read, by a condition or a record alike, its path's segments and its query too.
+//! A call's request line, read once, its host, method and path read one way wherever they're
+//! read, a marker compared by a condition as its spelling and written by a record as a loss, its
+//! path's segments and its query too.
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
@@ -8,7 +9,7 @@ use std::fmt;
 use serde_json::Value;
 
 use crate::authority::parse_authority;
-use crate::redaction::{redact_path, segments};
+use crate::redaction::{REDACTED, redact_path, segments};
 
 // What a host that can't be read reads as, compared and reported.
 const UNPARSEABLE: &str = "[unparseable]";
@@ -16,7 +17,7 @@ const UNPARSEABLE: &str = "[unparseable]";
 // DNS's longest name.
 const MAX_HOST_CHARS: usize = 253;
 
-// What a method outside the standard nine reads as, compared and reported.
+// What a method outside the standard nine reads as, as a condition compares it.
 const OTHER_METHOD: &str = "[other]";
 
 const STANDARD_METHODS: [&str; 9] = [
@@ -25,24 +26,13 @@ const STANDARD_METHODS: [&str; 9] = [
 
 /// A call's host, method, path and query, as conditions and records read them under `request`.
 pub struct RequestLine {
-    host: HostReading,
-    method: MethodReading,
+    host: Result<String, Marker>,
+    method: Result<&'static str, Marker>,
     path: String,
     path_lossy: bool,
     redacted_path: String,
     /// Each parameter's values by its name, both decoded, in the order sent.
     query: BTreeMap<String, Vec<Value>>,
-}
-
-/// How a call's host was read.
-#[derive(Debug)]
-pub(crate) enum HostReading {
-    /// Spelled as `parse_authority` spells it.
-    Read(String),
-    /// An authority `parse_authority` refuses, or one that isn't UTF-8: `[unparseable]`.
-    Refused,
-    /// Past DNS's longest name: `[unparseable]`, so its length can't carry data.
-    PastLongest,
 }
 
 /// Why a request path matches no capture plan entry, whatever its conditions say.
@@ -60,45 +50,30 @@ pub enum Unmatchable {
     EmptySegment,
 }
 
-/// How a call's method was read.
+/// What a request line's value reads as in place of what the call sent, which isn't told.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum MethodReading {
-    /// One of the nine standard methods, as sent.
-    Standard(&'static str),
-    /// Any other, so a custom method can't carry data: `[other]`.
-    Other,
-}
-
-impl MethodReading {
-    fn as_str(&self) -> &'static str {
-        match self {
-            Self::Standard(method) => method,
-            Self::Other => OTHER_METHOD,
-        }
-    }
-}
-
-/// A marker the host or the method reads as, in a value's place.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PathMarker {
-    /// A host that doesn't parse: `[unparseable]`.
+pub enum Marker {
+    /// An authority `parse_authority` refuses, or one that isn't UTF-8: `[unparseable]`.
     UnparseableHost,
     /// A host past DNS's longest name: `[unparseable]`, so its length can't carry data.
     HostPastLongest,
-    /// A method outside the standard nine: `[other]`.
+    /// A method outside the standard nine: `[other]`, so a custom method can't carry data.
     OtherMethod,
+    /// A redacted path's segment the redaction rule replaced: `[redacted]`.
+    RedactedSegment,
 }
 
-impl PathMarker {
-    /// As it's compared and written.
-    pub(crate) fn as_str(self) -> &'static str {
+impl Marker {
+    /// As a condition compares it.
+    pub fn as_str(self) -> &'static str {
         match self {
             Self::UnparseableHost | Self::HostPastLongest => UNPARSEABLE,
             Self::OtherMethod => OTHER_METHOD,
+            Self::RedactedSegment => REDACTED,
         }
     }
 
-    /// Whether it stands for a value the call sent, replaced so it can't carry data.
+    /// Whether it stands for a value the call sent, replaced by the proxy's own bounds.
     pub(crate) fn is_replacement(self) -> bool {
         matches!(self, Self::HostPastLongest | Self::OtherMethod)
     }
@@ -110,11 +85,7 @@ impl RequestLine {
     pub fn read(authority: &[u8], method: &[u8], path: &[u8]) -> Self {
         let host = read_host(authority);
         let method = read_method(method);
-        let target = if method == MethodReading::Standard("CONNECT") {
-            b"/"
-        } else {
-            path
-        };
+        let target = if method == Ok("CONNECT") { b"/" } else { path };
         let end = target
             .iter()
             .position(|byte| matches!(byte, b'?' | b'#'))
@@ -141,22 +112,19 @@ impl RequestLine {
     }
 
     /// As `parse_authority` spells it, or `[unparseable]`.
-    pub fn host(&self) -> &str {
-        match &self.host {
-            HostReading::Read(host) => host,
-            HostReading::Refused | HostReading::PastLongest => UNPARSEABLE,
-        }
+    pub(crate) fn host(&self) -> &str {
+        self.host_or_marker()
+            .unwrap_or_else(|marker| marker.as_str())
     }
 
-    /// Whether `host` is the name, or `[unparseable]` and why.
-    #[cfg(feature = "conformance")]
-    pub(crate) fn host_reading(&self) -> &HostReading {
-        &self.host
+    /// As `parse_authority` spells it, or the marker it reads as.
+    pub(crate) fn host_or_marker(&self) -> Result<&str, Marker> {
+        self.host.as_deref().map_err(|marker| *marker)
     }
 
-    /// A standard method as sent, any other `[other]`.
-    pub fn method(&self) -> &str {
-        self.method.as_str()
+    /// A standard method as sent, or the marker any other reads as.
+    pub(crate) fn method_or_marker(&self) -> Result<&str, Marker> {
+        self.method
     }
 
     /// As received, never percent-decoded; bytes that aren't UTF-8 replaced.
@@ -175,10 +143,18 @@ impl RequestLine {
         segment(&self.path, index)
     }
 
-    /// The redacted path's segment at `index`, from 0: `[redacted]` for one that looked like a
+    /// The redacted path's segment at `index`, from 0, or the marker for one that looked like a
     /// secret.
-    pub(crate) fn redacted_path_segment(&self, index: usize) -> Option<&str> {
-        segment(&self.redacted_path, index)
+    pub(crate) fn redacted_path_segment_or_marker(
+        &self,
+        index: usize,
+    ) -> Option<Result<&str, Marker>> {
+        // Only a segment the rule replaced reads just `[redacted]`: brackets in any other are
+        // escaped.
+        segment(&self.redacted_path, index).map(|segment| match segment {
+            REDACTED => Err(Marker::RedactedSegment),
+            segment => Ok(segment),
+        })
     }
 
     /// A query parameter's values, as strings, in the order sent: none if it isn't sent. Names
@@ -219,20 +195,6 @@ impl RequestLine {
         }
         None
     }
-
-    /// The marker the host reads as, if it does.
-    pub(crate) fn host_marker(&self) -> Option<PathMarker> {
-        match self.host {
-            HostReading::Read(_) => None,
-            HostReading::Refused => Some(PathMarker::UnparseableHost),
-            HostReading::PastLongest => Some(PathMarker::HostPastLongest),
-        }
-    }
-
-    /// The marker the method reads as, if it does.
-    pub(crate) fn method_marker(&self) -> Option<PathMarker> {
-        (self.method == MethodReading::Other).then_some(PathMarker::OtherMethod)
-    }
 }
 
 // The path as received can hold a secret.
@@ -261,21 +223,21 @@ fn read_query(query: &[u8]) -> BTreeMap<String, Vec<Value>> {
     parameters
 }
 
-fn read_method(method: &[u8]) -> MethodReading {
+fn read_method(method: &[u8]) -> Result<&'static str, Marker> {
     STANDARD_METHODS
         .into_iter()
         .find(|standard| standard.as_bytes() == method)
-        .map_or(MethodReading::Other, MethodReading::Standard)
+        .ok_or(Marker::OtherMethod)
 }
 
-fn read_host(authority: &[u8]) -> HostReading {
+fn read_host(authority: &[u8]) -> Result<String, Marker> {
     let read = std::str::from_utf8(authority)
         .ok()
         .and_then(|authority| parse_authority(authority).ok());
     match read {
-        None => HostReading::Refused,
+        None => Err(Marker::UnparseableHost),
         // ASCII, so its length in bytes is in characters.
-        Some((host, _)) if host.len() > MAX_HOST_CHARS => HostReading::PastLongest,
-        Some((host, _)) => HostReading::Read(host),
+        Some((host, _)) if host.len() > MAX_HOST_CHARS => Err(Marker::HostPastLongest),
+        Some((host, _)) => Ok(host),
     }
 }

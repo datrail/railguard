@@ -9,9 +9,9 @@ use crate::condition::{
     BodyPath, BodyUnread, Budget, Environment, Items, Lookup, Path, Refusal, RequestPath, Verdict,
     evaluate_condition, resolve_path,
 };
-use crate::redaction::{REDACTED, is_secret_token};
+use crate::redaction::is_secret_token;
 use crate::request::ObservedRequest;
-use crate::request_line::{PathMarker, RequestLine, Unmatchable};
+use crate::request_line::{Marker, Unmatchable};
 
 // Past this, a kept value could carry data of any length.
 const MAX_KEPT_CHARS: usize = 256;
@@ -81,8 +81,8 @@ pub enum PathReading<T> {
     Found(T),
     /// Nothing there, or a JSON `null`.
     Absent,
-    /// A value that can't be told: readers differ on it, or, for a context key, a query parameter
-    /// sent several times.
+    /// A value that can't be told: readers differ on it; for a context key, a query parameter sent
+    /// several times; for a size, a marker read in the value's place.
     Ambiguous,
     BodyUnread(BodyUnread),
     /// The step budget spent.
@@ -92,18 +92,19 @@ pub enum PathReading<T> {
 /// A context key's value found.
 #[derive(Debug, PartialEq)]
 pub enum KeptValue {
+    /// A string, or a number or a bool as the body writes it.
     String(String),
-    /// A string too, its SHA-256 kept, as 64 lower-case hex digits.
+    /// That text's SHA-256, as 64 lower-case hex digits.
     Hashed(String),
-    /// A string too, not kept.
+    /// That text, not kept.
     Replaced(Replacement),
-    /// A marker its path reads in the value's place, kept as it is, never hashed.
-    Marker(PathMarker),
-    /// Anything else, which a context key doesn't keep.
-    NotAString,
+    /// A marker its path reads in the value's place, never hashed, written as a loss.
+    Marker(Marker),
+    /// A list or an object, which a context key doesn't keep.
+    NotText,
 }
 
-/// Why a string found isn't kept.
+/// Why the text found isn't kept.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Replacement {
     /// The whole of it in a shape some vendor issues credentials in.
@@ -205,13 +206,12 @@ pub(crate) fn read_record(
     call: &ObservedRequest,
     budget: &mut Budget,
 ) -> RecordReading {
-    let request_line = call.request_line();
     let environment = &capture_environment(call);
     let body_bytes = call.body_bytes;
     let context_keys = record
         .context_keys
         .iter()
-        .map(|key| read_key(&key.path, key.function, request_line, environment, budget))
+        .map(|key| read_key(&key.path, key.function, environment, budget))
         .collect();
     let measures = record
         .measures
@@ -244,56 +244,42 @@ pub(crate) fn read_record(
 fn read_key(
     path: &Path,
     function: KeyFunction,
-    request_line: &RequestLine,
     environment: &Environment,
     budget: &mut Budget,
 ) -> PathReading<KeptValue> {
-    let lookup = match resolve_path(path, environment, budget) {
-        Ok((lookup, _)) => lookup,
+    let (lookup, node) = match resolve_path(path, environment, budget) {
+        Ok(found) => found,
         Err(refusal) => return PathReading::Refused(refusal),
     };
-    if let Some(marker) = path_marker(path, request_line) {
-        return PathReading::Found(KeptValue::Marker(marker));
-    }
-    match lookup {
-        Lookup::String(text) => PathReading::Found(match function {
-            // Within DNS's longest name already, and written as the hosts' totals write it.
-            KeyFunction::None if matches!(path, Path::Request(RequestPath::Host)) => {
-                KeptValue::String(text.into_owned())
-            }
-            KeyFunction::None => keep(&text),
-            // The redaction's marker, kept so the loss still reads as one.
-            KeyFunction::Sha256
-                if text == REDACTED
-                    && matches!(path, Path::Request(RequestPath::RedactedPath(_))) =>
-            {
-                KeptValue::String(text.into_owned())
-            }
-            // Its bounds are on what leaves, and a hash leaves none of the string.
-            KeyFunction::Sha256 => KeptValue::Hashed(hash(&text)),
-        }),
+    let text = match (lookup, node) {
+        (Lookup::String(text), _) => text,
+        // A number or a bool as the body writes it, so a numeric id is kept.
+        (Lookup::Number(_) | Lookup::Bool(_), Some(node)) => String::from_utf8_lossy(node.raw()),
         // A parameter sent several times: which one a server reads differs.
-        Lookup::List(_)
+        (Lookup::List(_), _)
             if matches!(path, Path::Request(RequestPath::Query { index: None, .. })) =>
         {
-            PathReading::Ambiguous
+            return PathReading::Ambiguous;
         }
-        Lookup::Number(_) | Lookup::Bool(_) | Lookup::List(_) | Lookup::Object => {
-            PathReading::Found(KeptValue::NotAString)
+        // A number or a bool is only ever the body's.
+        (Lookup::Number(_) | Lookup::Bool(_) | Lookup::List(_) | Lookup::Object, _) => {
+            return PathReading::Found(KeptValue::NotText);
         }
-        Lookup::Absent => PathReading::Absent,
-        Lookup::Ambiguous => PathReading::Ambiguous,
-        Lookup::BodyUnread(why) => PathReading::BodyUnread(why),
-    }
-}
-
-// The marker the host or the method reads as, where it does.
-fn path_marker(path: &Path, request_line: &RequestLine) -> Option<PathMarker> {
-    match path {
-        Path::Request(RequestPath::Host) => request_line.host_marker(),
-        Path::Request(RequestPath::Method) => request_line.method_marker(),
-        _ => None,
-    }
+        // Kept so the loss still reads as one.
+        (Lookup::Marker(marker), _) => return PathReading::Found(KeptValue::Marker(marker)),
+        (Lookup::Absent, _) => return PathReading::Absent,
+        (Lookup::Ambiguous, _) => return PathReading::Ambiguous,
+        (Lookup::BodyUnread(why), _) => return PathReading::BodyUnread(why),
+    };
+    PathReading::Found(match function {
+        // Within DNS's longest name already, and written as the hosts' totals write it.
+        KeyFunction::None if matches!(path, Path::Request(RequestPath::Host)) => {
+            KeptValue::String(text.into_owned())
+        }
+        KeyFunction::None => keep(&text),
+        // Its bounds are on what leaves, and a hash leaves none of the text.
+        KeyFunction::Sha256 => KeptValue::Hashed(hash(&text)),
+    })
 }
 
 // Any value but a JSON `null`: a parameter sent several times is set, whichever a server reads.
@@ -346,6 +332,8 @@ fn read_size_in_bytes(
     let bytes = match (lookup, node) {
         (Lookup::Absent, _) => return PathReading::Absent,
         (Lookup::BodyUnread(why), _) => return PathReading::BodyUnread(why),
+        // What the call sent isn't told, so neither is its size.
+        (Lookup::Marker(_), _) => return PathReading::Ambiguous,
         // Read from the body: its bytes whether or not they decode.
         (_, Some(node)) => node.raw().len(),
         (Lookup::Ambiguous, None) => return PathReading::Ambiguous,

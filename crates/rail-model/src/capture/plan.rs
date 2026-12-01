@@ -112,13 +112,13 @@ enum Combine {
     Sum,
 }
 
-/// What a context key keeps of a string found.
+/// What a context key keeps of the text found: a string, or a body's number or bool as written.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum KeyFunction {
-    /// The string, within the bounds on what leaves.
+    /// The text, within the bounds on what leaves.
     None,
-    /// The SHA-256 of the string as found, never the string.
+    /// The SHA-256 of the text as found, never the text.
     Sha256,
 }
 

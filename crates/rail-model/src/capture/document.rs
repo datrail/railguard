@@ -126,10 +126,39 @@ pub(crate) struct CallRecord {
     pub(crate) record_id: String,
     pub(crate) entry_id: String,
     /// Each in the plan's order.
-    pub(crate) context_keys: IndexMap<String, Option<String>>,
+    pub(crate) context_keys: IndexMap<String, KeyValue>,
     #[serde(skip_serializing_if = "IndexMap::is_empty")]
     pub(crate) field_types: IndexMap<String, String>,
     pub(crate) measures: IndexMap<String, u64>,
+}
+
+/// A context key's value: the string found, `null` for nothing there, or `{"lost": reason}`.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize)]
+#[serde(untagged)]
+pub(crate) enum KeyValue {
+    Text(String),
+    Nothing,
+    Lost { lost: Loss },
+}
+
+/// Why a context key's value isn't written, coarse so no detail of a value splits groups.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum Loss {
+    /// A path segment RailMon's rule redacted.
+    Redacted,
+    /// Past 256 characters, or a vendor key's shape.
+    Replaced,
+    Ambiguous,
+    /// The host.
+    Unparseable,
+    /// The method.
+    Other,
+    /// A list or an object.
+    NotText,
+    BodyUnread,
+    /// The step budget spent.
+    Budget,
 }
 
 #[derive(Debug, Serialize)]

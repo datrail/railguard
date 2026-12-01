@@ -39,7 +39,9 @@ By module:
     - `for_judging` a call given as a policy reads it (its claims, endpoint and headers), its request line read as
       absent and its body as not sent;
   - a body value that can't be told, or isn't read, is a verdict of its own (`Ambiguous`, `BodyUnread`), never false; a
-    refusal keeps its cause.
+    refusal keeps its cause;
+  - a marker read in a value's place (`Lookup::Marker`) is compared as its spelling: `eq "[other]"` holds for a
+    non-standard method.
 - **`request`:**
   - **`ObservedRequest`**, an agent's request as a host received it, before any rewrite: its request line as sent, the
     header lines its host passes (capture's carry none), its body as a `BodyRead` and its length;
@@ -82,11 +84,15 @@ By module:
       that can't be told or a body unread, or one that spent the step budget;
     - what that record, the entry's or the catch-all's, reads of the call (**`RecordReading`**): each key and measure
       the plan lists, each path's finding kept apart (a value, nothing, one that can't be told, a body unread, the step
-      budget spent); a key's string kept, or its SHA-256, as its `function`, `none` or `sha256`, says, a marker the host
-      or the method reads as (`[unparseable]`, `[other]`) kept as it is, the host and the method kept whole;
+      budget spent); a key's string kept, or its SHA-256, as its `function`, `none` or `sha256`, says, a number or a
+      bool as the body writes it, a list or an object not kept, a marker never hashed, the host and the method kept
+      whole;
   - a **`Window`** counts the calls captured between two times:
     - grouped into call records by their record and its context keys' values, up to the plan's group ceiling (past it,
       an entry's new group in the catch-all, a catch-all's in the `overflow` record, which holds no key);
+    - each key's value the string found, `null` for nothing there, or `{"lost": <reason>}`: `redacted`, `replaced`,
+      `ambiguous`, `unparseable`, `other`, `not_text`, `body_unread` or `budget`, so no string a call sends reads as a
+      loss;
     - with each host's total (as many hosts as groups, a host first seen past either under `[overflow]`);
     - with what its calls lost, a path that found nothing counted for an entry's record, not the catch-all's, whose
       calls are of any kind;
@@ -112,11 +118,11 @@ By module:
 - **`timestamp`:** **`Timestamp`**, a moment as Rail Center's documents write one: RFC 3339 in UTC, `Z`, to the
   nanosecond the clock gives.
 - **`request_line`:** **`RequestLine::read`** reads a call's `:authority`, `:method` and `:path` once:
-  - as conditions and records read them under `request`: the host as `parse_authority` spells it, or `[unparseable]`; a
-    standard method as sent, any other `[other]`; the path up to its query or fragment (`/` for a `CONNECT`), as
-    received and redacted, its segments, and its query, read as a form's;
+  - as conditions read them under `request` (a record writing a marker as a loss): the host as `parse_authority` spells
+    it, or `[unparseable]`; a standard method as sent, any other `[other]`; the path up to its query or fragment (`/`
+    for a `CONNECT`), as received and redacted, its segments, and its query, read as a form's;
   - why a path can match no capture plan entry (**`unmatchable`**);
-  - why the host reads as a marker (**`host_reading`**).
+  - the marker the host, the method or a redacted segment reads as in place of what the call sent (**`Marker`**).
 - **`redaction`:** RailMon's rule for a path, at **`REDACTION_VERSION`**, as Rail Center writes a capture plan's paths.
 - **`sanitize`:** **`sanitize`**, **`sanitize_quoted`**, **`sanitize_unquoted`** and **`sanitize_for_json`** make text
   from a call safe to log.
