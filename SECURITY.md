@@ -61,9 +61,13 @@ A refusal names no policy:
 - 413, unjudged, for a `POST`'s body past `RAIL_MAX_BODY_MB`, or cut short (on Envoy: flagged by it, or shorter than its
   `Content-Length`); on Apigee, also for a request past 4 MiB less 1 KiB.
 
-The bodies the gateway keeps, their trees and the headers conditions read share those 256 MiB, so many large calls at
-once can't exhaust its memory. If the callout is down or answers no decision, the reference Apigee proxy refuses the
-call, 503.
+Those 256 MiB, one budget per process, bound what the gateway keeps of the calls in flight once gRPC hands them over:
+their bodies, their trees and the headers conditions read, so many large calls at once can't grow it without bound. Not
+the messages gRPC decodes, bounded only per message by `RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB`, nor a first body adopted past
+the budget: kept outside it until judged, since the host already holds it and the gateway sends it on. A judgement past
+its deadline keeps its body's charge until its worker stops; meanwhile rail-apigee sends the body back as a copy,
+outside the budget, at most one per judging slot. If the callout is down or answers no decision, the reference Apigee
+proxy refuses the call, 503.
 
 **The callout's port.** It receives every header and the body, bearer token included, and logs no header value.
 rail-apigee authenticates no caller, so only Apigee may reach it: a caller could otherwise ask for verdicts, and send
@@ -96,8 +100,11 @@ alone. Elsewhere, keep it reachable from Apigee only.
   for a path segment RailMon's rule replaces, `unparseable` for a host that doesn't parse or is past DNS's longest name,
   `other` for a non-standard method, `ambiguous` for one readers may read differently, `not_text` for a list or an
   object, `body_unread` where the body wasn't read, `budget` where the step budget ran out first. A value leaving that
-  the plan didn't name, or any other value unhashed where it said to hash, is a report. The bodies kept share 256 MiB
-  and at most 4096 calls wait, so an agent can't grow the proxy's memory through capture without bound.
+  the plan didn't name, or any other value unhashed where it said to hash, is a report. The bodies kept and their trees
+  share the proxy's 256 MiB budget, and at most 4096 calls wait for capture, each holding its body's charge until
+  captured, so a backlog reads later bodies past the budget, counted in `truncated.body_unread`, and the request lines
+  waiting are each bounded by Envoy's header limit: an agent can't grow the proxy's memory through capture without
+  bound.
 - **The socket, or the port.** Whatever can connect to it can ask what rail-envoy would attach to a request, ticket
   included. The socket is made `0660`, for rail-envoy's own user and group; Envoy reaches it by sharing the group: don't
   put the agent in it. A port (`RAIL_CALLOUT_PORT`) is bound on every interface, so anything that reaches it can read
