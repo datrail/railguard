@@ -4,7 +4,6 @@
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
-use std::fmt;
 
 use serde_json::Value;
 
@@ -25,7 +24,8 @@ const STANDARD_METHODS: [&str; 9] = [
 ];
 
 /// A call's host, method, path and query, as conditions and records read them under `request`.
-pub struct RequestLine {
+// No `Debug`: the unredacted path can hold a secret.
+pub(crate) struct RequestLine {
     host: Result<String, Marker>,
     method: Result<&'static str, Marker>,
     path: String,
@@ -87,7 +87,7 @@ impl RequestLine {
     /// From a call's `:authority`, `:method` and `:path` as sent: the path up to its first `?`,
     /// normalised (`/` if empty), the query past it up to a `#`, and `/` with no query for a
     /// `CONNECT`.
-    pub fn read(authority: &[u8], method: &[u8], path: &[u8]) -> Self {
+    pub(crate) fn read(authority: &[u8], method: &[u8], path: &[u8]) -> Self {
         let host = read_host(authority);
         let method = read_method(method);
         let target = if method == Ok("CONNECT") { b"/" } else { path };
@@ -201,18 +201,6 @@ impl RequestLine {
             return Some(Unmatchable::EmptySegment);
         }
         None
-    }
-}
-
-// The unredacted path can hold a secret.
-impl fmt::Debug for RequestLine {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter
-            .debug_struct("RequestLine")
-            .field("host", &self.host)
-            .field("method", &self.method)
-            .field("redacted_path", &self.redacted_path)
-            .finish_non_exhaustive()
     }
 }
 

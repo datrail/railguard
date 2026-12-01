@@ -7,13 +7,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use rail_model::condition::{Budget, DEFAULT_STEP_LIMIT, Environment};
 use rail_model::endpoint::{Endpoint, Resolution};
 use rail_model::policy::{
-    Decision, DecodedTicket, EnforcementMode, Fallback, JudgingMode, Outcome, SignedTicketConfig,
-    TicketState, decode_ticket, judge,
+    Decision, DecodedTicket, EnforcementMode, Fallback, JudgingEnd, JudgingMode, Outcome,
+    SignedTicketConfig, TicketState, decode_ticket, judge,
 };
 use rail_model::request::ObservedRequest;
 
 use crate::bundle_holder::HeldBundle;
-use crate::denial::{Denial, DeniedBy, ticket_state};
+use crate::denial::{Denial, DeniedBy};
 use crate::key_set::KeySet;
 use crate::xrail::{XRAIL, XRAIL_STATUS};
 
@@ -139,8 +139,8 @@ pub(crate) fn judge_call(unit: Unit, report: &dyn Fn(&Denial)) -> Answer {
     if stop.swap(true, Ordering::AcqRel) {
         return Answer::Forward;
     }
-    log_outcome(&outcome, mode, named, ticket_state(&ticket));
-    if outcome.past_budget {
+    log_outcome(&outcome, mode, named, ticket.name());
+    if outcome.end == JudgingEnd::PastBudget {
         return answer_unjudged(
             unjudged_fallback(&bundle),
             "what it reads is past the memory budget",
@@ -158,7 +158,7 @@ pub(crate) fn judge_call(unit: Unit, report: &dyn Fn(&Denial)) -> Answer {
         });
         return Answer::Deny;
     }
-    match outcome.chain.map(|chain| chain.decision) {
+    match outcome.chain().map(|chain| &chain.decision) {
         Some(Decision::Refused { .. }) => Answer::CannotApply,
         _ => Answer::Forward,
     }
@@ -217,7 +217,7 @@ fn log_outcome(outcome: &Outcome, mode: JudgingMode, endpoint: &str, ticket: &st
             );
         }
     }
-    let Some(chain) = &outcome.chain else {
+    let Some(chain) = outcome.chain() else {
         return;
     };
     for policy in &chain.alerts {

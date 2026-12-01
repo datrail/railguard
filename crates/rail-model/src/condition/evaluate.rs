@@ -7,7 +7,8 @@ use serde_json::Value;
 
 use super::environment::Environment;
 use super::grammar::{
-    BodyPath, BodyStep, Condition, ConditionUse, Path, Predicate, RequestPath, Scalar, TicketPath,
+    BodyPath, BodyStep, Condition, ConditionUse, Op, Path, Predicate, RequestPath, Scalar,
+    TicketPath,
 };
 use crate::body::mcp::McpReading;
 use crate::body::tree::{self, Kind, Member, Step};
@@ -82,54 +83,31 @@ pub enum Refusal {
 
 /// A condition in the form it is evaluated in.
 #[derive(Debug)]
-pub struct CompiledCondition(Node);
+pub struct CompiledCondition(Result<Predicate, Refusal>);
 
 impl CompiledCondition {
     /// Why it's refused whatever it's evaluated in, if it is.
     pub(crate) fn refusal(&self) -> Option<Refusal> {
-        match self.0 {
-            Node::Refused(refusal) => Some(refusal),
-            Node::Test(..) => None,
-        }
+        self.0.as_ref().err().copied()
     }
 
     /// Whether it reads the body, which a reader may hold only once the request is whole.
     pub(crate) fn reads_the_body(&self) -> bool {
-        matches!(&self.0, Node::Test(Path::Request(path), _) if path.reads_the_body())
+        matches!(&self.0, Ok(Predicate { path: Path::Request(path), .. }) if path.reads_the_body())
     }
 
     /// The host every call it holds for is to, where it requires one: an `eq` on a string.
     pub(crate) fn implied_host(&self) -> Option<&str> {
         match &self.0 {
-            Node::Test(Path::Request(RequestPath::Host), Test::Eq(Scalar::String(host))) => {
-                Some(host)
-            }
+            Ok(Predicate {
+                path: Path::Request(RequestPath::Host),
+                op: Op::Eq {
+                    value: Scalar::String(host),
+                },
+            }) => Some(host),
             _ => None,
         }
     }
-}
-
-#[derive(Debug)]
-enum Node {
-    Refused(Refusal),
-    Test(Path, Test),
-}
-
-#[derive(Debug)]
-enum Test {
-    Existing,
-    NotExisting,
-    Eq(Scalar),
-    Ne(Scalar),
-    Lt(f64),
-    Lte(f64),
-    Gt(f64),
-    Gte(f64),
-    /// Only the operand's strings and numbers: anything else is a member of nothing.
-    In(Vec<Scalar>),
-    Contains(Scalar),
-    NotContains(Scalar),
-    Matches(Glob),
 }
 
 /// What a path resolves to, borrowed from the environment where it can be.
@@ -187,30 +165,16 @@ pub enum BodyUnread {
 /// `condition` as its `use_case` evaluates it: one this reader can't evaluate, or whose path
 /// that use case doesn't read, is refused with its cause.
 pub fn compile_condition(condition: &Condition, use_case: ConditionUse) -> CompiledCondition {
-    let refused = |why| CompiledCondition(Node::Refused(why));
+    let refused = |why| CompiledCondition(Err(why));
     let predicate = match condition {
         Condition::Valid(predicate) => predicate,
         Condition::Unknown(_) => return refused(Refusal::UnknownOp),
         Condition::Invalid(_) => return refused(Refusal::Invalid),
     };
-    if !use_case.reads(predicate.path()) {
+    if !use_case.reads(&predicate.path) {
         return refused(Refusal::NotForUse);
     }
-    let (path, test) = match predicate {
-        Predicate::Existing { path } => (path, Test::Existing),
-        Predicate::NotExisting { path } => (path, Test::NotExisting),
-        Predicate::Eq { path, value } => (path, Test::Eq(value.clone())),
-        Predicate::Ne { path, value } => (path, Test::Ne(value.clone())),
-        Predicate::Lt { path, value } => (path, Test::Lt(*value)),
-        Predicate::Lte { path, value } => (path, Test::Lte(*value)),
-        Predicate::Gt { path, value } => (path, Test::Gt(*value)),
-        Predicate::Gte { path, value } => (path, Test::Gte(*value)),
-        Predicate::In { path, value } => (path, Test::In(read_scalars(value))),
-        Predicate::Contains { path, value } => (path, Test::Contains(value.clone())),
-        Predicate::NotContains { path, value } => (path, Test::NotContains(value.clone())),
-        Predicate::Matches { path, value } => (path, Test::Matches(Glob::new(value))),
-    };
-    CompiledCondition(Node::Test(path.clone(), test))
+    CompiledCondition(Ok(predicate.clone()))
 }
 
 /// What evaluating a condition found.
@@ -252,15 +216,15 @@ pub fn evaluate_condition<'a>(
         resolved: None,
         verdict: Verdict::Refused(refusal),
     };
-    let (path, test) = match start(condition, budget) {
-        Ok(started) => started,
+    let predicate = match start(condition, budget) {
+        Ok(predicate) => predicate,
         Err(refusal) => return refuse(refusal),
     };
-    let value = match resolve(path, environment, budget) {
-        Ok(value) => value,
+    let value = match resolve_path(&predicate.path, environment, budget) {
+        Ok((value, _)) => value,
         Err(refusal) => return refuse(refusal),
     };
-    let verdict = apply(test, &value, budget);
+    let verdict = apply(&predicate.op, &value, budget);
     Evaluation {
         resolved: Some(value),
         verdict,
@@ -276,40 +240,18 @@ pub(crate) fn apply_condition(
     budget: &mut Budget,
 ) -> Verdict {
     match start(condition, budget) {
-        Ok((_, test)) => apply(test, value, budget),
+        Ok(predicate) => apply(&predicate.op, value, budget),
         Err(refusal) => Verdict::Refused(refusal),
     }
 }
 
-// One step for the condition, then its path and test, or why it's refused.
+// One step for the condition, then its predicate, or why it's refused.
 fn start<'c>(
     condition: &'c CompiledCondition,
     budget: &mut Budget,
-) -> Result<(&'c Path, &'c Test), Refusal> {
+) -> Result<&'c Predicate, Refusal> {
     budget.charge(1)?;
-    match &condition.0 {
-        Node::Refused(refusal) => Err(*refusal),
-        Node::Test(path, test) => Ok((path, test)),
-    }
-}
-
-fn read_scalars(items: &[Value]) -> Vec<Scalar> {
-    items
-        .iter()
-        .filter_map(|item| match item {
-            Value::String(text) => Some(Scalar::String(text.clone())),
-            Value::Number(number) => number.as_f64().map(Scalar::Number),
-            _ => None,
-        })
-        .collect()
-}
-
-fn resolve<'a>(
-    path: &Path,
-    environment: &Environment<'a>,
-    budget: &mut Budget,
-) -> Result<Lookup<'a>, Refusal> {
-    resolve_path(path, environment, budget).map(|(lookup, _)| lookup)
+    condition.0.as_ref().map_err(|refusal| *refusal)
 }
 
 /// What `path` resolves to, with the body's node it was read from, if it was one: a record's
@@ -364,14 +306,12 @@ fn resolve_request<'a>(
 ) -> Result<(Lookup<'a>, Option<tree::Node<'a>>), Refusal> {
     // Built only for a path into it.
     let request_line = || environment.request_line();
-    let text = |text: Option<&'a str>| {
-        text.map_or(Lookup::Absent, |text| Lookup::String(Cow::Borrowed(text)))
-    };
     let marked = |read: Option<Result<&'a str, Marker>>| match read {
         Some(Err(marker)) => Lookup::Marker(marker),
         Some(Ok(read)) => Lookup::String(Cow::Borrowed(read)),
         None => Lookup::Absent,
     };
+    let text = |text: Option<&'a str>| marked(text.map(Ok));
     let lookup = match path {
         RequestPath::Whole | RequestPath::Headers => Lookup::Object,
         RequestPath::EndpointKey => match environment.endpoint() {
@@ -499,8 +439,8 @@ fn read_node(node: tree::Node<'_>) -> Lookup<'_> {
 }
 
 // What can't be told, or isn't read, is its own verdict whatever the op. A list's items are read
-// once, so the tests see them as values; one that can't be told makes the list so.
-fn apply(test: &Test, value: &Lookup, budget: &mut Budget) -> Verdict {
+// once, so the ops see them as values; one that can't be told makes the list so.
+fn apply(op: &Op, value: &Lookup, budget: &mut Budget) -> Verdict {
     let mut items = None;
     match value {
         Lookup::Ambiguous => return Verdict::Ambiguous,
@@ -522,62 +462,69 @@ fn apply(test: &Test, value: &Lookup, budget: &mut Budget) -> Verdict {
         }
         _ => {}
     }
-    holds(test, value, items.as_deref(), budget).into()
+    holds(op, value, items.as_deref(), budget).into()
 }
 
 fn holds(
-    test: &Test,
+    op: &Op,
     value: &Lookup,
     items: Option<&[Lookup]>,
     budget: &mut Budget,
 ) -> Result<bool, Refusal> {
-    Ok(match (test, value, items) {
-        (Test::Existing, value, _) => !matches!(value, Lookup::Absent),
-        (Test::NotExisting, value, _) => matches!(value, Lookup::Absent),
-        // On a list, `eq` needs every value to equal, and `ne` any value to differ.
-        (Test::Eq(operand), _, Some(items)) => {
-            !items.is_empty() && items.iter().all(|item| equals(item, operand))
+    Ok(match (op, value, items) {
+        (Op::Existing, value, _) => !matches!(value, Lookup::Absent),
+        (Op::NotExisting, value, _) => matches!(value, Lookup::Absent),
+        (Op::Eq { value: operand }, value, items) => equals_every(value, items, operand),
+        // Where `eq` compares the value, and doesn't hold.
+        (Op::Ne { value: operand }, value, items) => {
+            let compares = items.map_or(is_scalar(value), |items| !items.is_empty());
+            compares && !equals_every(value, items, operand)
         }
-        (Test::Eq(operand), value, None) => equals(value, operand),
-        (Test::Ne(operand), _, Some(items)) => {
-            !items.is_empty() && items.iter().any(|item| !equals(item, operand))
-        }
-        (Test::Ne(operand), value, None) => is_scalar(value) && !equals(value, operand),
-        (Test::Lt(operand), Lookup::Number(number), _) => number < operand,
-        (Test::Lte(operand), Lookup::Number(number), _) => number <= operand,
-        (Test::Gt(operand), Lookup::Number(number), _) => number > operand,
-        (Test::Gte(operand), Lookup::Number(number), _) => number >= operand,
-        (Test::In(operand), _, Some(items)) => {
+        (Op::Lt { value: operand }, Lookup::Number(number), _) => number < operand,
+        (Op::Lte { value: operand }, Lookup::Number(number), _) => number <= operand,
+        (Op::Gt { value: operand }, Lookup::Number(number), _) => number > operand,
+        (Op::Gte { value: operand }, Lookup::Number(number), _) => number >= operand,
+        (Op::In { value: operand }, _, Some(items)) => {
             budget.charge((items.len() as u64).saturating_mul(operand.len() as u64))?;
             items.iter().any(|item| is_member(item, operand))
         }
-        (Test::In(operand), value, None) => {
+        (Op::In { value: operand }, value, None) => {
             budget.charge(operand.len() as u64)?;
             is_member(value, operand)
         }
-        (Test::Contains(operand), _, Some(items)) => items.iter().any(|item| equals(item, operand)),
-        (Test::NotContains(operand), _, Some(items)) => {
+        (Op::Contains { value: operand }, _, Some(items)) => {
+            items.iter().any(|item| equals(item, operand))
+        }
+        (Op::NotContains { value: operand }, _, Some(items)) => {
             !items.iter().any(|item| equals(item, operand))
         }
-        (Test::Matches(glob), _, Some(items)) => {
+        (Op::Matches { value: pattern }, _, Some(items)) => {
             for item in items {
                 if let Lookup::String(text) = item
-                    && glob.matches(text, budget)?
+                    && matches_glob(pattern, text, budget)?
                 {
                     return Ok(true);
                 }
             }
             false
         }
-        (Test::Matches(glob), value, None) => match spelling(value) {
-            Some(text) => glob.matches(text, budget)?,
+        (Op::Matches { value: pattern }, value, None) => match spelling(value) {
+            Some(text) => matches_glob(pattern, text, budget)?,
             None => false,
         },
         _ => false,
     })
 }
 
-/// A string or a number: the only kinds that compare, and only with their own kind.
+// On a list, every value, of which there's at least one.
+fn equals_every(value: &Lookup, items: Option<&[Lookup]>, operand: &Scalar) -> bool {
+    match items {
+        Some(items) => !items.is_empty() && items.iter().all(|item| equals(item, operand)),
+        None => equals(value, operand),
+    }
+}
+
+/// A string, a number or a marker: the only kinds that compare, a marker as its spelling.
 fn is_scalar(value: &Lookup) -> bool {
     matches!(
         value,
@@ -606,43 +553,28 @@ fn is_member(value: &Lookup, operand: &[Scalar]) -> bool {
     operand.iter().any(|item| equals(value, item))
 }
 
-/// A whole-string pattern where `*` is the only metacharacter.
-#[derive(Debug)]
-struct Glob {
-    /// The literals between stars; one segment means no star.
-    segments: Vec<String>,
-    /// Charged with the value, since each literal searched costs its length too.
-    pattern_len: usize,
-}
-
-impl Glob {
-    fn new(pattern: &str) -> Self {
-        Self {
-            segments: pattern.split('*').map(str::to_string).collect(),
-            pattern_len: pattern.len(),
+/// `pattern` against `value`, in one left-to-right scan, never backtracking: each literal between
+/// stars is matched at its earliest place.
+fn matches_glob(pattern: &str, value: &str, budget: &mut Budget) -> Result<bool, Refusal> {
+    // Charged with the pattern, since each literal searched costs its length too.
+    budget.charge(1 + (value.len() + pattern.len()) as u64 / 64)?;
+    let Some((first, rest)) = pattern.split_once('*') else {
+        return Ok(pattern == value);
+    };
+    let (middle, last) = rest.rsplit_once('*').unwrap_or(("", rest));
+    if !value.starts_with(first) || !value.ends_with(last) {
+        return Ok(false);
+    }
+    // The two ends can't share characters: `ab*ab` doesn't match `ab`.
+    if first.len() + last.len() > value.len() {
+        return Ok(false);
+    }
+    let mut rest = &value[first.len()..value.len() - last.len()];
+    for literal in middle.split('*') {
+        match rest.find(literal) {
+            Some(found) => rest = &rest[found + literal.len()..],
+            None => return Ok(false),
         }
     }
-
-    /// One left-to-right scan, never backtracking: each literal is matched at its earliest place.
-    fn matches(&self, value: &str, budget: &mut Budget) -> Result<bool, Refusal> {
-        budget.charge(1 + (value.len() + self.pattern_len) as u64 / 64)?;
-        let [first, middle @ .., last] = self.segments.as_slice() else {
-            return Ok(self.segments[0] == value);
-        };
-        if !value.starts_with(first.as_str()) || !value.ends_with(last.as_str()) {
-            return Ok(false);
-        }
-        // The two ends can't share characters: `ab*ab` doesn't match `ab`.
-        if first.len() + last.len() > value.len() {
-            return Ok(false);
-        }
-        let mut rest = &value[first.len()..value.len() - last.len()];
-        for literal in middle {
-            match rest.find(literal.as_str()) {
-                Some(found) => rest = &rest[found + literal.len()..],
-                None => return Ok(false),
-            }
-        }
-        Ok(true)
-    }
+    Ok(true)
 }

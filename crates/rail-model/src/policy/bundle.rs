@@ -6,6 +6,7 @@ use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 use uuid::Uuid;
 
+use super::MAX_SAFE_INTEGER;
 use crate::condition::Condition;
 use crate::endpoint::ResolvedKey;
 use crate::sanitize::sanitize;
@@ -98,9 +99,6 @@ pub struct Policy {
     pub action: Action,
     pub enabled: bool,
 }
-
-/// The largest whole number a double holds exactly.
-const MAX_SAFE_INTEGER: i64 = (1 << 53) - 1;
 
 // Past the bound, two priorities a double can't tell apart would order differently here.
 fn read_priority<'de, D: Deserializer<'de>>(deserializer: D) -> Result<i64, D::Error> {

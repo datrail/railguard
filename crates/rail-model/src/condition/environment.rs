@@ -80,7 +80,7 @@ impl<'a> Environment<'a> {
 
     pub(crate) fn body(&self) -> &'a BodyRead {
         match self.request {
-            Request::Observed(request) => &request.body,
+            Request::Observed(request) => request.body(),
             Request::Sample { .. } => &BodyRead::Unread(Unread::NotSent),
         }
     }

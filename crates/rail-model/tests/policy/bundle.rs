@@ -1,4 +1,4 @@
-use rail_model::condition::{Condition, Path, Predicate, TicketPath};
+use rail_model::condition::{Condition, Op, Path, Predicate, TicketPath};
 use rail_model::policy::{
     Action, BindingMode, EndpointKey, EnforcementMode, Fallback, TicketClaim, parse_bundle,
 };
@@ -54,7 +54,11 @@ fn test_reads_every_field_rail_center_publishes() {
     let policy = &bundle.policies[0];
     assert_eq!(policy.name, "P1");
     assert_eq!(policy.action, Action::Block);
-    let Condition::Valid(Predicate::Lt { path, value }) = &policy.condition else {
+    let Condition::Valid(Predicate {
+        path,
+        op: Op::Lt { value },
+    }) = &policy.condition
+    else {
         panic!("{:?}", policy.condition);
     };
     let keys = ["posture", "overall", "score"].map(str::to_string).to_vec();
@@ -94,7 +98,11 @@ fn test_reads_an_absent_or_null_ticket_audience_as_unset_and_a_non_string_apart(
 fn test_reads_an_operand_as_the_nearest_double() {
     let bundle = EXAMPLE.replace(r#""value": 40"#, r#""value": 6.934698245112694e276"#);
     let bundle = parse_bundle(&bundle).unwrap();
-    let Condition::Valid(Predicate::Lt { value, .. }) = &bundle.policies[0].condition else {
+    let Condition::Valid(Predicate {
+        op: Op::Lt { value },
+        ..
+    }) = &bundle.policies[0].condition
+    else {
         panic!("{:?}", bundle.policies[0].condition);
     };
     assert_eq!(value.to_bits(), 0x79690975fbde15b0);

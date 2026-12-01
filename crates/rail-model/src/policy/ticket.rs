@@ -6,11 +6,10 @@ use base64::engine::{DecodePaddingMode, GeneralPurpose, GeneralPurposeConfig};
 use ed25519_dalek::{Signature, VerifyingKey};
 use serde_json::{Map, Value};
 
+use super::MAX_SAFE_INTEGER;
+
 /// A reader's clock may lag Rail Center's, so a fresh ticket's `nbf` gets this much. `exp` gets none.
 const NBF_ALLOWANCE_IN_SECONDS: i64 = 60;
-
-/// The largest whole number a double holds exactly, and so the bound on `exp` and `nbf`.
-const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
 
 /// Decodes a body already stripped of its padding and mapped to the url-safe alphabet.
 const BASE64: GeneralPurpose = GeneralPurpose::new(
@@ -30,6 +29,21 @@ pub enum TicketState {
     WrongAudience,
     Expired,
     Valid(Box<Ticket>),
+}
+
+impl TicketState {
+    /// The state's name, as logs, denial reports and the binding write it.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Absent => "absent",
+            Self::Undecodable => "undecodable",
+            Self::BadSignature => "bad_signature",
+            Self::Malformed => "malformed",
+            Self::WrongAudience => "wrong_audience",
+            Self::Expired => "expired",
+            Self::Valid(_) => "valid",
+        }
+    }
 }
 
 #[derive(Debug, PartialEq)]
@@ -79,7 +93,13 @@ pub fn decode_ticket(value: &str) -> DecodedTicket {
     if value.contains('.') {
         return decode_signed(value);
     }
-    decode_unsigned(value).map_or_else(DecodedTicket::Read, DecodedTicket::Unsigned)
+    if value.is_empty() {
+        return DecodedTicket::Read(TicketState::Absent);
+    }
+    decode_base64(value)
+        .ok_or(TicketState::Undecodable)
+        .and_then(|payload| read_claims(&payload))
+        .map_or_else(DecodedTicket::Read, DecodedTicket::Unsigned)
 }
 
 impl DecodedTicket {
@@ -110,30 +130,9 @@ pub fn parse_ticket(
     decode_ticket(value).verify(config, now_epoch_seconds)
 }
 
-/// Reads an unsigned ticket. The caller reads a missing header as `Absent`, and a repeated one
-/// as `Undecodable`.
-pub fn parse_base64_ticket(value: &str, now_epoch_seconds: i64) -> TicketState {
-    match decode_unsigned(value) {
-        Ok(ticket) => check_expiry(ticket, now_epoch_seconds),
-        Err(state) => state,
-    }
-}
-
-/// Reads a signed ticket: first failure wins, and nothing in the payload is read until the
-/// signature holds. The caller handles the header as for `parse_base64_ticket`.
-pub fn parse_jwt_ticket(
-    value: &str,
-    config: &SignedTicketConfig,
-    now_epoch_seconds: i64,
-) -> TicketState {
-    decode_signed(value).verify(config, now_epoch_seconds)
-}
-
-fn decode_unsigned(value: &str) -> Result<Ticket, TicketState> {
-    if value.is_empty() {
-        return Err(TicketState::Absent);
-    }
-    let Some(payload) = decode_base64(value).and_then(|bytes| read_json(&bytes)) else {
+/// Either kind's payload: JSON, an object, with an `exp`.
+fn read_claims(payload: &[u8]) -> Result<Ticket, TicketState> {
+    let Some(payload) = read_json(payload) else {
         return Err(TicketState::Undecodable);
     };
     let Value::Object(claims) = payload else {
@@ -150,9 +149,6 @@ fn decode_unsigned(value: &str) -> Result<Ticket, TicketState> {
 
 fn decode_signed(value: &str) -> DecodedTicket {
     let read = DecodedTicket::Read;
-    if value.is_empty() {
-        return read(TicketState::Absent);
-    }
     let parts: Vec<&str> = value.split('.').collect();
     let [header, payload, signature] = parts[..] else {
         return read(TicketState::Undecodable);
@@ -201,16 +197,12 @@ impl SignedTicket {
             return TicketState::BadSignature;
         }
 
-        let Some(payload) = read_json(&self.payload) else {
-            return TicketState::Undecodable;
+        // The payload unread until the signature holds.
+        let ticket = match read_claims(&self.payload) {
+            Ok(ticket) => ticket,
+            Err(state) => return state,
         };
-        let Value::Object(claims) = payload else {
-            return TicketState::Malformed;
-        };
-        let (Some(exp_epoch_seconds), Some(nbf_epoch_seconds)) = (
-            claims.get("exp").and_then(read_seconds),
-            claims.get("nbf").and_then(read_seconds),
-        ) else {
+        let Some(nbf_epoch_seconds) = ticket.claims.get("nbf").and_then(read_seconds) else {
             return TicketState::Malformed;
         };
 
@@ -222,15 +214,11 @@ impl SignedTicket {
             return TicketState::WrongAudience;
         };
         if now_epoch_seconds < nbf_epoch_seconds - NBF_ALLOWANCE_IN_SECONDS
-            || claims.get("iss").and_then(Value::as_str) != Some(issuer)
-            || claims.get("aud").and_then(Value::as_str) != Some(audience)
+            || ticket.claims.get("iss").and_then(Value::as_str) != Some(issuer)
+            || ticket.claims.get("aud").and_then(Value::as_str) != Some(audience)
         {
             return TicketState::WrongAudience;
         }
-        let ticket = Ticket {
-            exp_epoch_seconds,
-            claims,
-        };
         check_expiry(ticket, now_epoch_seconds)
     }
 }
@@ -356,7 +344,7 @@ fn read_json(bytes: &[u8]) -> Option<Value> {
 /// A whole number of seconds a double holds exactly, written with a fraction or without.
 fn read_seconds(value: &Value) -> Option<i64> {
     let seconds = value.as_f64()?;
-    if seconds.fract() != 0.0 || seconds.abs() > MAX_SAFE_INTEGER {
+    if seconds.fract() != 0.0 || seconds.abs() > MAX_SAFE_INTEGER as f64 {
         return None;
     }
     Some(seconds as i64)

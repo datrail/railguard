@@ -2,8 +2,8 @@ use rail_model::body::{BodyRead, ByteBudget, Unread};
 use rail_model::condition::{Budget, Environment, Evaluation, Refusal, Verdict};
 use rail_model::endpoint::Endpoint;
 use rail_model::policy::{
-    Decision, EnforcementMode, FallbackDenial, JudgingMode, Outcome, Tracer, compile_bundle, judge,
-    judge_traced, parse_bundle,
+    Decision, EnforcementMode, FallbackDenial, JudgingEnd, JudgingMode, Outcome, Tracer,
+    compile_bundle, judge, judge_traced, parse_bundle,
 };
 use rail_model::request::Headers;
 use serde_json::{Value, json};
@@ -34,15 +34,16 @@ fn test_shares_one_budget_across_the_walk() {
         let headers = Headers::from_lines([("x-a", "a")]);
         let environment = Environment::for_judging(None, &Endpoint::Keyless, &headers);
         let judge_bundle = compile_bundle(&parse_bundle(&bundle.to_string()).unwrap());
-        judge(
+        let outcome = judge(
             &judge_bundle,
             &environment,
             JudgingMode::Enforce,
             &mut Budget::new(limit),
-        )
-        .chain
-        .unwrap()
-        .decision
+        );
+        let JudgingEnd::Walked(chain) = outcome.end else {
+            panic!("{:?}", outcome.end);
+        };
+        chain.decision
     };
 
     // One step per condition: three policies take three.
@@ -152,7 +153,7 @@ fn test_traces_each_policy_evaluated_until_one_decides() {
     let (outcome, recorder) = trace_bundle(policies, json!([]), 100);
 
     assert_eq!(
-        outcome.chain.unwrap().decision,
+        outcome.chain().unwrap().decision,
         Decision::Denied("5c8f1e42-0000-4000-8000-000000000003".parse().unwrap())
     );
     assert_eq!(
@@ -206,7 +207,7 @@ fn test_traces_a_refusal_with_nothing_resolved() {
     )]);
     let (outcome, _) = trace_bundle(host, json!([]), 100);
     assert_eq!(
-        outcome.chain.unwrap().decision,
+        outcome.chain().unwrap().decision,
         Decision::Refused {
             policy: "5c8f1e42-0000-4000-8000-000000000001".parse().unwrap(),
             refusal: Refusal::NotForUse
@@ -314,14 +315,15 @@ fn test_reads_a_request_past_the_budget_after_the_ticket_fallback() {
             mode,
             &mut Budget::default(),
         );
-        let got = (
-            &outcome.fallback_denials[..],
-            outcome.past_budget,
-            outcome.chain,
-        );
+        let got = (&outcome.fallback_denials[..], outcome.end);
+        let end = if past {
+            JudgingEnd::PastBudget
+        } else {
+            JudgingEnd::StoppedByFallback
+        };
         assert_eq!(
             got,
-            (denials, past, None),
+            (denials, end),
             "{mode:?} {ticket_fallback} {budget_bytes}"
         );
     }

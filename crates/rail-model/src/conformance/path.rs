@@ -48,12 +48,7 @@ fn run_case(case: &Case, environments: &Named) -> Result<Value, String> {
 
 // The path as its use reads it, or why it doesn't.
 fn read_path(spelled: &Value, use_case: Use) -> Result<Path, &'static str> {
-    let path = match spelled {
-        Value::String(text) => Path::try_from(text.clone()).ok(),
-        Value::Array(steps) => Path::from_steps(steps),
-        _ => None,
-    }
-    .ok_or("invalid")?;
+    let path = Path::read(spelled).ok_or("invalid")?;
     match use_case.condition_use() {
         Some(use_case) if use_case.reads(&path) => Ok(path),
         Some(_) => Err("not_for_use"),

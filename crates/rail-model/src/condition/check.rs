@@ -1,9 +1,9 @@
 use std::collections::BTreeMap;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use super::grammar::{ConditionUse, OPS, Path, RequestPath, TicketPath};
+use super::grammar::{ConditionUse, OPS, Op, Path, RequestPath, TicketPath};
 use crate::sanitize::sanitize;
 
 /// Rail Center nests a condition no deeper than this, so it can render it back out.
@@ -180,7 +180,7 @@ pub fn check_condition(
             )];
         }
     };
-    let Value::Object(fields) = &condition else {
+    if !condition.is_object() {
         let message = "not a JSON object".to_string();
         return vec![build_problem(
             loc![],
@@ -188,9 +188,9 @@ pub fn check_condition(
             ProblemScope::Enforcement,
             message,
         )];
-    };
+    }
     let mut problems = Vec::new();
-    let parsed = check_grammar(fields, use_case, &mut problems);
+    let parsed = check_grammar(&condition, use_case, &mut problems);
     check_authoring(
         &condition,
         parsed,
@@ -211,11 +211,11 @@ struct Parsed<'a> {
 
 /// As a reader parses and compiles a condition: the op, then the path and the operand.
 fn check_grammar<'a>(
-    fields: &'a Map<String, Value>,
+    condition: &'a Value,
     use_case: ConditionUse,
     problems: &mut Vec<ConditionProblem>,
 ) -> Parsed<'a> {
-    let op = fields.get("op").and_then(Value::as_str);
+    let op = condition.get("op").and_then(Value::as_str);
     let known_op = match op {
         None => {
             problems.push(build_problem(
@@ -243,10 +243,11 @@ fn check_grammar<'a>(
     } else {
         ProblemScope::Enforcement
     };
-    let path = check_path(fields.get("path"), use_case, scope, problems);
+    let path = check_path(condition.get("path"), use_case, scope, problems);
+    // As a reader reads it: with the op known, only its `value` can fail.
     if let Some(op) = known_op
         && let Some(expected) = get_operand_shape(op)
-        && !is_shaped(fields.get("value"), expected)
+        && Op::deserialize(condition).is_err()
     {
         problems.push(ConditionProblem {
             expected_shape: Some(expected),
@@ -268,17 +269,11 @@ fn check_path(
     scope: ProblemScope,
     problems: &mut Vec<ConditionProblem>,
 ) -> Option<(String, Path)> {
-    let (text, source, read) = match path {
-        Some(Value::String(text)) => (
-            text.clone(),
-            text.split('.').next(),
-            Path::try_from(text.clone()).ok(),
-        ),
-        Some(steps @ Value::Array(list)) => (
-            steps.to_string(),
-            list.first().and_then(Value::as_str),
-            Path::from_steps(list),
-        ),
+    let (text, source) = match path {
+        Some(Value::String(text)) => (text.clone(), text.split('.').next()),
+        Some(steps @ Value::Array(list)) => {
+            (steps.to_string(), list.first().and_then(Value::as_str))
+        }
         _ => {
             let message = "not a string or a list".to_string();
             problems.push(build_problem(
@@ -290,11 +285,9 @@ fn check_path(
             return None;
         }
     };
-    let sources: &[&str] = match use_case {
-        ConditionUse::GatewayPolicy => &["ticket", "request"],
-        ConditionUse::CapturePlan => &["request"],
-    };
+    let sources = use_case.sources();
     let under_a_source = source.is_some_and(|source| sources.contains(&source));
+    let read = path.and_then(Path::read);
     if under_a_source && let Some(path) = read.filter(|path| use_case.reads(path)) {
         return Some((text, path));
     }
@@ -427,7 +420,7 @@ fn build_problem(
     }
 }
 
-/// As `Predicate` reads `value`.
+/// As `Op` reads `value`.
 fn get_operand_shape(op: &str) -> Option<OperandShape> {
     match op {
         "eq" | "ne" | "contains" | "not_contains" => Some(OperandShape::Scalar),
@@ -436,19 +429,6 @@ fn get_operand_shape(op: &str) -> Option<OperandShape> {
         "matches" => Some(OperandShape::String),
         _ => None,
     }
-}
-
-fn is_shaped(value: Option<&Value>, shape: OperandShape) -> bool {
-    matches!(
-        (shape, value),
-        (OperandShape::Number, Some(Value::Number(_)))
-            | (OperandShape::List, Some(Value::Array(_)))
-            | (OperandShape::String, Some(Value::String(_)))
-            | (
-                OperandShape::Scalar,
-                Some(Value::String(_) | Value::Number(_))
-            )
-    )
 }
 
 /// Any other op on a kind is a rule that can never hold.

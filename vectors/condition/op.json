@@ -881,6 +881,15 @@
       "expect": "does_not_hold"
     },
     {
+      "id": "in-a-bool-item-is-a-member-of-nothing",
+      "value": {
+        "bool": true
+      },
+      "op": "in",
+      "operand": [true, null, {}, "a"],
+      "expect": "does_not_hold"
+    },
+    {
       "id": "in-on-list-holds",
       "value": {
         "list": [

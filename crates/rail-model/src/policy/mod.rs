@@ -4,15 +4,18 @@ mod bundle;
 mod judge;
 mod ticket;
 
+/// The largest whole number a double holds exactly.
+const MAX_SAFE_INTEGER: i64 = (1 << 53) - 1;
+
 pub use bundle::{
     Action, Binding, BindingMode, Bundle, EndpointKey, Enforcement, EnforcementMode, Fallback,
     Policy, TicketClaim, UnusableBundle, parse_bundle,
 };
 pub use judge::{
-    ChainOutcome, CompiledBundle, Decision, FallbackDenial, JudgingMode, Outcome, Tracer,
-    compile_bundle, judge, judge_traced,
+    ChainOutcome, CompiledBundle, Decision, FallbackDenial, JudgingEnd, JudgingMode, Outcome,
+    Tracer, compile_bundle, judge, judge_traced,
 };
 pub use ticket::{
     DecodedTicket, DroppedKey, ParsedKeySet, SignedTicket, SignedTicketConfig, Ticket, TicketState,
-    decode_ticket, parse_base64_ticket, parse_jwt_ticket, parse_key_set, parse_ticket,
+    decode_ticket, parse_key_set, parse_ticket,
 };

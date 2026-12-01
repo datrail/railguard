@@ -43,7 +43,7 @@ fn format_outcome(outcome: &Outcome) -> Value {
             FallbackDenial::Binding => "binding",
         })
         .collect();
-    let chain = outcome.chain.as_ref().map(|chain| {
+    let chain = outcome.chain().map(|chain| {
         let decision = match &chain.decision {
             Decision::Allowed => json!("allowed"),
             Decision::Denied(id) => json!({"denied": id}),

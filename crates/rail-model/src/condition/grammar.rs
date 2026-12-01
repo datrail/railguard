@@ -1,4 +1,3 @@
-use serde::de::Error;
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 use serde_json::value::RawValue;
@@ -42,89 +41,75 @@ impl<'de> Deserialize<'de> for Condition {
 
 // Either spelling of its path; which paths a use reads is checked when compiling.
 fn read_condition(value: Value, raw: &str) -> Condition {
-    // Not only for `op`: `Predicate` alone would accept a positional array.
+    // Not only for `op`: a positional array would otherwise read as an `Op`.
     let Some(op) = value["op"].as_str() else {
         return Condition::Invalid(raw.to_string());
     };
     if !OPS.contains(&op) {
         return Condition::Unknown(value);
     }
-    match Predicate::deserialize(&value) {
-        Ok(predicate) => Condition::Valid(predicate),
-        Err(_) => Condition::Invalid(raw.to_string()),
+    let path = value.get("path").and_then(Path::read);
+    match (path, Op::deserialize(&value)) {
+        (Some(path), Ok(op)) => Condition::Valid(Predicate { path, op }),
+        _ => Condition::Invalid(raw.to_string()),
     }
 }
 
-/// `{path, op, value}`, tagged on `op`.
-#[derive(Debug, PartialEq, Deserialize)]
+/// `{path, op, value}`: what the path resolves to, tested by the op.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Predicate {
+    pub path: Path,
+    pub op: Op,
+}
+
+/// An op and the `value` it takes, tagged on `op`; compiled as read.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
-pub enum Predicate {
-    Existing {
-        path: Path,
-    },
-    NotExisting {
-        path: Path,
-    },
+pub enum Op {
+    Existing,
+    NotExisting,
     Eq {
-        path: Path,
         value: Scalar,
     },
     Ne {
-        path: Path,
         value: Scalar,
     },
     Lt {
-        path: Path,
         value: f64,
     },
     Lte {
-        path: Path,
         value: f64,
     },
     Gt {
-        path: Path,
         value: f64,
     },
     Gte {
-        path: Path,
         value: f64,
     },
     In {
-        path: Path,
-        // Any JSON: an item that isn't a scalar is just a member of nothing.
-        value: Vec<Value>,
+        /// Only the operand's strings and numbers: anything else is a member of nothing.
+        #[serde(deserialize_with = "read_scalars")]
+        value: Vec<Scalar>,
     },
     Contains {
-        path: Path,
         value: Scalar,
     },
     NotContains {
-        path: Path,
         value: Scalar,
     },
+    /// A whole-string pattern where `*` is the only metacharacter.
     Matches {
-        path: Path,
         value: String,
     },
 }
 
-impl Predicate {
-    pub fn path(&self) -> &Path {
-        match self {
-            Self::Existing { path }
-            | Self::NotExisting { path }
-            | Self::Eq { path, .. }
-            | Self::Ne { path, .. }
-            | Self::Lt { path, .. }
-            | Self::Lte { path, .. }
-            | Self::Gt { path, .. }
-            | Self::Gte { path, .. }
-            | Self::In { path, .. }
-            | Self::Contains { path, .. }
-            | Self::NotContains { path, .. }
-            | Self::Matches { path, .. } => path,
-        }
-    }
+// Any JSON list; `In` keeps only its scalars.
+fn read_scalars<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<Scalar>, D::Error> {
+    let items = Vec::<Value>::deserialize(deserializer)?;
+    Ok(items
+        .into_iter()
+        .filter_map(|item| Scalar::deserialize(item).ok())
+        .collect())
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -144,30 +129,20 @@ pub enum Path {
     Request(RequestPath),
 }
 
-impl TryFrom<String> for Path {
-    type Error = String;
-
-    fn try_from(text: String) -> Result<Self, String> {
-        let steps: Vec<Value> = text.split('.').map(Value::from).collect();
-        Self::from_steps(&steps).ok_or_else(|| format!("path {text:?}"))
-    }
-}
-
-impl<'de> Deserialize<'de> for Path {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let spelled = Value::deserialize(deserializer)?;
-        let path = match &spelled {
-            Value::String(text) => Self::try_from(text.clone()).ok(),
+impl Path {
+    /// From either spelling; `None` for any other value, or a path this reader doesn't know.
+    pub(crate) fn read(spelled: &Value) -> Option<Self> {
+        match spelled {
+            Value::String(text) => {
+                Self::from_steps(&text.split('.').map(Value::from).collect::<Vec<_>>())
+            }
             Value::Array(steps) => Self::from_steps(steps),
             _ => None,
-        };
-        path.ok_or_else(|| D::Error::custom(format!("path {spelled}")))
+        }
     }
-}
 
-impl Path {
     /// From a list's steps; `None` for a source, a field or a step this reader doesn't know.
-    pub fn from_steps(steps: &[Value]) -> Option<Self> {
+    pub(crate) fn from_steps(steps: &[Value]) -> Option<Self> {
         let (source, steps) = steps.split_first()?;
         Some(match source.as_str()? {
             "ticket" => Self::Ticket(TicketPath(
@@ -192,6 +167,14 @@ pub enum ConditionUse {
 }
 
 impl ConditionUse {
+    /// The sources its paths are under.
+    pub(crate) fn sources(self) -> &'static [&'static str] {
+        match self {
+            Self::GatewayPolicy => &["ticket", "request"],
+            Self::CapturePlan => &["request"],
+        }
+    }
+
     pub(crate) fn reads(self, path: &Path) -> bool {
         match self {
             Self::GatewayPolicy => matches!(

@@ -6,23 +6,22 @@ use std::sync::OnceLock;
 
 use serde_json::Value;
 
-use crate::body::mcp::read_endpoint;
 use crate::body::{BodyRead, Charge, Unread};
-use crate::endpoint::Resolution;
+use crate::endpoint::{Resolution, resolve_endpoint};
 use crate::request_line::RequestLine;
 
 /// An agent's request as a host received it, before any rewrite.
 pub struct ObservedRequest {
     /// `:authority` as the agent sent it, before the proxy rewrites it.
-    pub(crate) authority: WireText,
-    pub(crate) method: WireText,
+    authority: WireText,
+    method: WireText,
     /// `:path` as received: the path and its query, never decoded.
-    pub(crate) path: WireText,
+    path: WireText,
     /// The header lines the host passes, in order.
-    pub(crate) header_lines: Vec<(WireText, WireText)>,
-    pub(crate) body: BodyRead,
+    header_lines: Vec<(WireText, WireText)>,
+    body: BodyRead,
     /// The body's length: as declared, or the bytes received if more.
-    pub(crate) body_bytes: u64,
+    body_bytes: u64,
     // Each read once, by whichever use asks first, on whichever thread.
     request_line: OnceLock<RequestLine>,
     // `None` past the budget; else the headers and the charge they hold.
@@ -54,11 +53,6 @@ impl ObservedRequest {
             headers: OnceLock::new(),
             endpoint: OnceLock::new(),
         }
-    }
-
-    /// Its method as text, bytes that aren't UTF-8 replaced.
-    pub fn method(&self) -> &str {
-        self.method.as_str()
     }
 
     /// Its header lines as text, in order, bytes that aren't UTF-8 replaced.
@@ -114,7 +108,7 @@ impl ObservedRequest {
             BodyRead::Unread(why) => Err(*why),
             BodyRead::Whole(body) => Ok(self
                 .endpoint
-                .get_or_init(|| read_endpoint(self.request_line().path(), body.mcp()))),
+                .get_or_init(|| resolve_endpoint(self.request_line().path(), body.mcp()))),
         }
     }
 }

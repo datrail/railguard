@@ -1,6 +1,6 @@
 use rail_model::condition::Refusal;
 use rail_model::endpoint::Endpoint;
-use rail_model::policy::{ChainOutcome, Decision, FallbackDenial, Outcome, TicketState};
+use rail_model::policy::{ChainOutcome, Decision, FallbackDenial, JudgingEnd, Outcome};
 use rail_runtime::{Denial, DenialSink, DeniedBy, PostBody, RailCenterDenials};
 use reqwest::StatusCode;
 use serde_json::{Value, json};
@@ -82,29 +82,6 @@ async fn a_call_naming_no_endpoint_reports_a_null_key_and_why() {
 }
 
 #[tokio::test]
-async fn each_ticket_state_is_reported_as_this_reader_read_it() {
-    let states = [
-        (TicketState::Absent, "absent"),
-        (TicketState::Undecodable, "undecodable"),
-        (TicketState::BadSignature, "bad_signature"),
-        (TicketState::Malformed, "malformed"),
-        (TicketState::WrongAudience, "wrong_audience"),
-        (TicketState::Expired, "expired"),
-        (valid(json!({})), "valid"),
-    ];
-    for (ticket, state) in states {
-        let report = report_of(Denial {
-            ticket: &ticket,
-            ..denial(DeniedBy::Policy(POLICY))
-        })
-        .await;
-
-        assert_eq!(report["metadata"]["x-rail-status"], state);
-        assert!(report.get("ticket_id").is_none(), "{state}: {report}");
-    }
-}
-
-#[tokio::test]
 async fn a_ticket_id_is_sent_canonical_and_only_when_it_reads_as_a_uuid() {
     let ids = [
         (json!(TICKET_ID.to_uppercase()), Some(TICKET_ID)),
@@ -143,8 +120,8 @@ async fn a_claimed_status_is_reported_apart_made_safe_to_show() {
     assert_eq!(report["metadata"]["x-rail-status"], "absent");
 }
 
-fn chain(decision: Decision) -> Option<ChainOutcome> {
-    Some(ChainOutcome {
+fn walked(decision: Decision) -> JudgingEnd {
+    JudgingEnd::Walked(ChainOutcome {
         decision,
         alerts: Vec::new(),
     })
@@ -156,27 +133,31 @@ fn what_denied_is_the_first_fallback_else_the_policy_and_never_a_refusal() {
         (
             Outcome {
                 fallback_denials: vec![FallbackDenial::Ticket, FallbackDenial::Binding],
-                chain: chain(Decision::Denied(POLICY)),
-                past_budget: false,
+                end: walked(Decision::Denied(POLICY)),
             },
             Some(DeniedBy::Fallback(FallbackDenial::Ticket)),
         ),
         (
             Outcome {
                 fallback_denials: Vec::new(),
-                chain: chain(Decision::Denied(POLICY)),
-                past_budget: false,
+                end: walked(Decision::Denied(POLICY)),
             },
             Some(DeniedBy::Policy(POLICY)),
         ),
         (
             Outcome {
                 fallback_denials: Vec::new(),
-                chain: chain(Decision::Refused {
+                end: walked(Decision::Refused {
                     policy: POLICY,
                     refusal: Refusal::BudgetExceeded,
                 }),
-                past_budget: false,
+            },
+            None,
+        ),
+        (
+            Outcome {
+                fallback_denials: Vec::new(),
+                end: JudgingEnd::PastBudget,
             },
             None,
         ),

@@ -6,8 +6,8 @@ use serde_json::{Value, json};
 use super::value::{Bytes, encode_unparsed, keep};
 use super::{DEFAULT_BYTE_BUDGET, Outcome, read_cases, run_each};
 use crate::body::Unparsed;
-use crate::body::mcp::{McpReading, read_endpoint};
-use crate::endpoint::{Endpoint, Resolution};
+use crate::body::mcp::McpReading;
+use crate::endpoint::{Endpoint, Resolution, resolve_endpoint};
 use crate::request_line::RequestLine;
 
 #[derive(Deserialize)]
@@ -35,7 +35,7 @@ pub(super) fn run_cases(text: &str) -> Result<Vec<Outcome>, String> {
             let path = RequestLine::read(b"mcp.example.com", b"POST", case.path.as_bytes());
             Ok(json!({
                 "mcp": encode_mcp_reading(&mcp),
-                "endpoint": encode_resolution(&read_endpoint(path.path(), &mcp)),
+                "endpoint": encode_resolution(&resolve_endpoint(path.path(), &mcp)),
             }))
         });
         (case.id, case.expect, got)
