@@ -14,7 +14,7 @@ use tokio::sync::watch;
 use crate::capture_plan::CapturePlanSource;
 use crate::client::{FetchError, Response, Unread, read_ok};
 use crate::holder::{Attempt, Holder, Kind, Step};
-use crate::peek::{peek, schema_version, text};
+use crate::peek::{check_major, peek, text};
 use crate::retry::Jitter;
 
 // The one `schema_version` major read: any minor of it is.
@@ -85,6 +85,16 @@ enum Outcome {
     Failed(Unread),
 }
 
+impl Outcome {
+    fn attempt(&self) -> Attempt {
+        match self {
+            Self::Unchanged(_) | Self::Replaced(_) | Self::NoPlan { .. } => Attempt::Succeeded,
+            Self::Refused { .. } => Attempt::Refused,
+            Self::Failed(unread) => Attempt::of(unread),
+        }
+    }
+}
+
 impl<S: CapturePlanSource> Kind for CapturePlans<S> {
     type Held = Held;
     type Answer = Result<Response, FetchError>;
@@ -107,16 +117,9 @@ impl<S: CapturePlanSource> Kind for CapturePlans<S> {
             Outcome::NoPlan { cleared: true } => Some(None),
             _ => None,
         };
-        let attempt = match &outcome {
-            Outcome::Unchanged(_) | Outcome::Replaced(_) | Outcome::NoPlan { .. } => {
-                Attempt::Succeeded
-            }
-            Outcome::Refused { .. } => Attempt::Refused,
-            Outcome::Failed(unread) => Attempt::of(unread),
-        };
         Step {
             next,
-            attempt,
+            attempt: outcome.attempt(),
             outcome,
         }
     }
@@ -283,14 +286,8 @@ fn read_answer(
         refused_hash: content_hash.to_owned(),
         reason,
     };
-    // Before the shape, so another major is refused for its version, not for what it holds.
-    if let Some((declared, version)) = schema_version(peek.schema_version.as_ref())
-        && version.major != SCHEMA_MAJOR
-    {
-        return refused(format!(
-            "schema_version {declared} is a plan shape this proxy doesn't read; it reads \
-             {SCHEMA_MAJOR}.x"
-        ));
+    if let Some(reason) = check_major(peek.schema_version.as_ref(), SCHEMA_MAJOR, "plan", "proxy") {
+        return refused(reason);
     }
     let plan = match parse_plan(json) {
         Ok(plan) => plan,

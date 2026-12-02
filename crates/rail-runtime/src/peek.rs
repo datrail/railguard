@@ -35,9 +35,21 @@ pub(crate) fn text(field: Option<&Value>) -> Option<&str> {
     field.and_then(Value::as_str)
 }
 
-/// A peeked `schema_version` as written, and read, where it's `MAJOR.MINOR`.
-pub(crate) fn schema_version(field: Option<&Value>) -> Option<(&str, SchemaVersion)> {
+/// Why a peeked `schema_version` of another major than `major` isn't read, naming the `document`
+/// and its `reader`; checked before the shape, so another major is refused for its version, not for
+/// what it holds. None for one not `MAJOR.MINOR`: the shape then tells what's wrong.
+pub(crate) fn check_major(
+    field: Option<&Value>,
+    major: u32,
+    document: &str,
+    reader: &str,
+) -> Option<String> {
     let declared = text(field)?;
     let version = SchemaVersion::try_from(declared.to_owned()).ok()?;
-    Some((declared, version))
+    (version.major != major).then(|| {
+        format!(
+            "schema_version {declared} is a {document} shape this {reader} doesn't read; it reads \
+             {major}.x"
+        )
+    })
 }
