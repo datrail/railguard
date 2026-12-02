@@ -30,6 +30,8 @@ __all__ = [
     "Judgement",
     "NotJudged",
     "PlanCheck",
+    "PlanCheckReport",
+    "PlanProblem",
     "ResolvedValue",
     "SampleRequest",
     "TicketReading",
@@ -38,6 +40,7 @@ __all__ = [
     "UnusableBundle",
     "UnusablePlan",
     "check_condition",
+    "check_plan",
     "compile_bundle",
     "compile_plan",
     "judge_sample",
@@ -183,6 +186,44 @@ class UnusablePlan:
 
 
 @dataclass(frozen=True)
+class PlanProblem:
+    # Where in the plan: keys and list indexes from its root; empty for the whole plan.
+    location: tuple[str | int, ...]
+    # A condition's codes as `ConditionProblem`'s; the plan's own after them.
+    code: Literal[
+        "not_an_object",
+        "unknown_source",
+        "unknown_op",
+        "operand_shape",
+        "unknown_path",
+        "op_not_for_path",
+        "too_deep",
+        "unreadable",
+        "other_major",
+        "invalid_plan",
+        "other_redaction",
+        "no_host_eq",
+        "not_one_endpoint",
+        "duplicate_endpoint",
+        "header_condition",
+        "redactable_path_value",
+        "sensitive_key",
+        "sensitive_field_type",
+    ]
+    # `enforcement`: the proxy refuses it, the plan or the entry. `authoring`: only Rail Center.
+    scope: Literal["enforcement", "authoring"]
+    # The operand shape a condition's op takes; `None` unless `operand_shape`.
+    expected_shape: Literal["number", "list", "scalar", "string"] | None
+    message: str
+
+
+@dataclass(frozen=True)
+class PlanCheckReport:
+    # Empty when the proxy applies the plan whole and Rail Center would publish it.
+    problems: tuple[PlanProblem, ...]
+
+
+@dataclass(frozen=True)
 class EntryRefusal:
     entry: str
     # Where its first condition the proxy can't evaluate is, from its `match`: `(3,)` for its fourth.
@@ -242,6 +283,35 @@ def validate_plan(json: str) -> PlanCheck:
     proxy's ceilings, then its redaction version. Its hash and agent are Rail Center's own."""
     problem = _native.validate_plan(json)
     return PlanCheck(usable=problem is None, problem=problem)
+
+
+def check_plan(plan: Mapping[str, Any]) -> PlanCheckReport:
+    """Every problem with a capture plan, as found: whether the proxy applies it, then entry by entry
+    and the catch-all last, each condition as `check_condition` reads it for a plan's match and the
+    rules only Rail Center keeps (one endpoint per entry, none pinned twice, a host `eq`, no header
+    condition, no path value the redaction rule changes, no context key for a social security or
+    card number). Those are found however much of the plan the proxy refuses.
+
+    The plan is JSON's types below its root; infinity or NaN in it is `unreadable`.
+    """
+    try:
+        text = json.dumps(dict(plan), allow_nan=False)
+    except ValueError as error:
+        problem = PlanProblem(
+            location=(),
+            code="unreadable",
+            scope="enforcement",
+            expected_shape=None,
+            message=f"not JSON this reader can hold: {error}",
+        )
+        return PlanCheckReport(problems=(problem,))
+    problems = json.loads(_native.check_plan(text))
+    return PlanCheckReport(
+        problems=tuple(
+            PlanProblem(**{**problem, "location": tuple(problem["location"])})
+            for problem in problems
+        )
+    )
 
 
 def compile_plan(json: str) -> CompiledPlan | UnusablePlan:

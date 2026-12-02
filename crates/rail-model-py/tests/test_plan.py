@@ -10,8 +10,11 @@ from datrail_model import (
     CompiledPlan,
     EntryRefusal,
     PlanCheck,
+    PlanCheckReport,
+    PlanProblem,
     SampleRequest,
     UnusablePlan,
+    check_plan,
     compile_plan,
     simulate_window,
     validate_plan,
@@ -231,3 +234,83 @@ def test_refuses_a_naive_time():
 
     with pytest.raises(ValueError, match="timezone-aware"):
         simulate_window(compiled, [], start=datetime(2026, 12, 1))
+
+
+# The plan's own codes: whether the proxy applies it, then Rail Center's rules.
+_ACCEPTANCE_CODES = {"other_major", "invalid_plan", "other_redaction"}
+_CONDITION_CODES = {
+    "not_an_object",
+    "unknown_source",
+    "unknown_op",
+    "operand_shape",
+    "unknown_path",
+    "op_not_for_path",
+    "too_deep",
+    "unreadable",
+}
+
+
+@pytest.mark.parametrize("case", _PLAN_FILE["cases"], ids=lambda case: case["id"])
+def test_checks_the_plans_layer_reads(case):
+    plan = copy.deepcopy(_PLAN_FILE["plan"])
+    for operation in case.get("patch", []):
+        _patch(plan, operation)
+
+    problems = check_plan(plan).problems
+
+    want = case["expect"]
+    refused = any(problem.code in _ACCEPTANCE_CODES for problem in problems)
+    assert refused is not want.get("accepted", want["valid"])
+    rail_centers = [
+        {"location": list(problem.location), "code": problem.code}
+        for problem in problems
+        if problem.scope == "authoring" and problem.code not in _CONDITION_CODES | _ACCEPTANCE_CODES
+    ]
+    assert rail_centers == want.get("problems", [])
+    # As read: a condition read is checked when compiled too, so only a refusal of the reading is.
+    for index, reading in enumerate(want.get("conditions") or []):
+        found = [
+            problem
+            for problem in problems
+            if problem.location[:4] == ("entries", 0, "match", index)
+        ]
+        if reading == "invalid":
+            assert any(problem.scope == "enforcement" for problem in found), found
+        elif reading == "unknown":
+            assert any(problem.code == "unknown_op" for problem in found), found
+
+
+def test_reports_a_plans_problem_as_data():
+    plan = copy.deepcopy(_PLAN_FILE["plan"])
+    plan["entries"][0]["match"][0]["op"] = "matches"
+
+    assert check_plan(plan) == PlanCheckReport(
+        problems=(
+            PlanProblem(
+                location=("entries", 0, "match"),
+                code="no_host_eq",
+                scope="authoring",
+                expected_shape=None,
+                message="no eq on request.host",
+            ),
+        )
+    )
+
+
+def test_reports_a_plan_that_is_not_json():
+    plan = copy.deepcopy(_PLAN_FILE["plan"])
+    plan["window_seconds"] = float("nan")
+
+    (problem,) = check_plan(plan).problems
+
+    assert (problem.location, problem.code, problem.scope) == ((), "unreadable", "enforcement")
+
+
+def test_checks_rail_centers_rules_on_a_plan_the_proxy_refuses():
+    plan = copy.deepcopy(_PLAN_FILE["plan"])
+    plan["window_seconds"] = 1
+    plan["entries"][0]["match"][0]["path"] = ["request", "headers", "a"]
+
+    codes = [problem.code for problem in check_plan(plan).problems]
+
+    assert codes == ["invalid_plan", "unknown_path", "header_condition", "no_host_eq"]

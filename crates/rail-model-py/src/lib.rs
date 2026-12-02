@@ -73,6 +73,13 @@ mod _native {
             .map(|unaccepted| unaccepted.to_string())
     }
 
+    /// Every problem with the capture plan, as JSON text: whether the proxy applies it, each
+    /// entry's conditions, and Rail Center's own rules.
+    #[pyfunction]
+    fn check_plan(json: &str) -> String {
+        write_json(&rail_model::capture::check_plan(json))
+    }
+
     /// A capture plan compiled once, to simulate windows against.
     #[pyclass(frozen, module = "datrail_model", name = "_PlanHandle")]
     struct PlanHandle {
