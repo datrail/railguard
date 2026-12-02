@@ -9,12 +9,11 @@ mod plan;
 mod window;
 mod windowing;
 
-pub use call::{
-    CapturedCall, KeptValue, MeasureReading, PathReading, RecordReading, Replacement, Taken,
-    Untaken,
-};
 #[cfg(feature = "conformance")]
-pub(crate) use call::{answer, capture_environment, read_record};
+pub(crate) use call::{
+    KeptValue, MeasureReading, PathReading, RecordReading, Replacement, Taken, Untaken, answer,
+    capture_environment, read_record,
+};
 pub use check::{PlanCode, PlanProblem, PlanProblemCode, check_plan};
 pub use compile::{CompiledEntry, CompiledPlan, EntryRefusal, compile_plan};
 

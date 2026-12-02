@@ -89,15 +89,15 @@ By module:
     - nothing else is checked, Rail Center's own rules for a plan being its own (`check_plan`'s);
     - an entry is tried only for the host an `eq` on `request.host` among its conditions names, as written, or for every
       host if none does;
-  - **`CompiledPlan::capture`** matches an **`ObservedRequest`**, what the callout hands over, as a **`CapturedCall`**:
-    - **`Taken`** by the first entry whose conditions all hold, or by the catch-all and why (**`Untaken`**): no entry
-      took it, its path can't match one, or its walk stopped at an entry refused, one whose conditions read a body value
-      that can't be told or a body unread, or one that spent the step budget;
-    - what that record, the entry's or the catch-all's, reads of the call (**`RecordReading`**): each key and measure
-      the plan lists, each path's finding kept apart (a value, nothing, one that can't be told, a body unread, the step
-      budget spent); a key's string kept, or its SHA-256, as its `function`, `none` or `sha256`, says, a number or a
-      bool as the body writes it, a list or an object not kept, a marker never hashed, the host and the method kept
-      whole;
+  - a call, an **`ObservedRequest`**, what the callout hands over, is matched against a compiled plan:
+    - taken by the first entry whose conditions all hold, or by the catch-all: no entry took it, its path can't match
+      one, or its walk stopped at an entry refused, one whose conditions read a body value that can't be told or a body
+      unread, or one that spent the step budget;
+    - what that record, the entry's or the catch-all's, reads of the call, within the step budget its matching left:
+      each key and measure the plan lists, each path's finding kept apart (a value, nothing, one that can't be told, a
+      body unread, the step budget spent); a key's string kept, or its SHA-256, as its `function`, `none` or `sha256`,
+      says, a number or a bool as the body writes it, a list or an object not kept, a marker never hashed, the host and
+      the method kept whole;
   - a **`Window`** counts the calls captured between two times, each read within the step budget (or one given,
     `record_within`):
     - grouped into call records by their record and its context keys' values, up to the plan's group ceiling (past it,
