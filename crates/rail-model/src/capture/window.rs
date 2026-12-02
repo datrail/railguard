@@ -134,8 +134,8 @@ impl Window {
         self.record_within(call, at, Budget::default())
     }
 
-    // As `record`, the call read within `budget`.
-    pub(crate) fn record_within(
+    /// As `record`, the call read within `budget`, which its matching and its record share.
+    pub fn record_within(
         &mut self,
         call: &ObservedRequest,
         at: SystemTime,
