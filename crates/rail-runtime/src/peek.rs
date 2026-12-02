@@ -7,12 +7,17 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 use serde_json::error::Category;
 
-/// `body` as text, and its peek `T`, or why it isn't of `T`'s shape (not an object, a field it
-/// reads repeated); why neither, if `body` isn't UTF-8 or JSON.
+/// `body` as text, and its peek `T`, or why it isn't of `T`'s shape (a field it reads repeated);
+/// why neither, if `body` isn't UTF-8, a JSON object, or JSON.
 pub(crate) fn peek<T: DeserializeOwned>(body: &[u8]) -> Result<(&str, Result<T, String>), String> {
     let Ok(json) = std::str::from_utf8(body) else {
         return Err("the response isn't UTF-8".to_owned());
     };
+    // A JSON array fills a struct's fields in order: only an object is a document, as Rail Center
+    // writes it, with nothing before it.
+    if !json.starts_with('{') {
+        return Err("the response isn't a JSON object".to_owned());
+    }
     match serde_json::from_str::<T>(json) {
         Ok(peek) => Ok((json, Ok(peek))),
         Err(error) if error.classify() == Category::Data => Ok((json, Err(locate(&error)))),
@@ -35,9 +40,21 @@ pub(crate) fn text(field: Option<&Value>) -> Option<&str> {
     field.and_then(Value::as_str)
 }
 
-/// A peeked `schema_version` as written, and read, where it's `MAJOR.MINOR`.
-pub(crate) fn schema_version(field: Option<&Value>) -> Option<(&str, SchemaVersion)> {
+/// Why a peeked `schema_version` of another major than `major` isn't read, naming the `document`
+/// and its `reader`; checked before the shape, so another major is refused for its version, not for
+/// what it holds. None for one not `MAJOR.MINOR`: the shape then tells what's wrong.
+pub(crate) fn check_major(
+    field: Option<&Value>,
+    major: u32,
+    document: &str,
+    reader: &str,
+) -> Option<String> {
     let declared = text(field)?;
     let version = SchemaVersion::try_from(declared.to_owned()).ok()?;
-    Some((declared, version))
+    (version.major != major).then(|| {
+        format!(
+            "schema_version {declared} is a {document} shape this {reader} doesn't read; it reads \
+             {major}.x"
+        )
+    })
 }

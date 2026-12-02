@@ -14,7 +14,7 @@ use tokio::sync::watch;
 use crate::capture_plan::CapturePlanSource;
 use crate::client::{FetchError, Response, Unread, read_ok};
 use crate::holder::{Attempt, Holder, Kind, Step};
-use crate::peek::{peek, schema_version, text};
+use crate::peek::{check_major, peek, text};
 use crate::retry::Jitter;
 
 // The one `schema_version` major read: any minor of it is.
@@ -102,17 +102,12 @@ impl<S: CapturePlanSource> Kind for CapturePlans<S> {
 
     fn step(&self, held: &Held, answer: Self::Answer) -> Step<Held, Outcome> {
         let outcome = read_answer(held.as_ref(), self.source.agent(), answer);
-        let next = match &outcome {
-            Outcome::Replaced(plan) => Some(Some(Arc::clone(plan))),
-            Outcome::NoPlan { cleared: true } => Some(None),
-            _ => None,
-        };
-        let attempt = match &outcome {
-            Outcome::Unchanged(_) | Outcome::Replaced(_) | Outcome::NoPlan { .. } => {
-                Attempt::Succeeded
-            }
-            Outcome::Refused { .. } => Attempt::Refused,
-            Outcome::Failed(unread) => Attempt::of(unread),
+        let (next, attempt) = match &outcome {
+            Outcome::Replaced(plan) => (Some(Some(Arc::clone(plan))), Attempt::Succeeded),
+            Outcome::NoPlan { cleared } => (cleared.then_some(None), Attempt::Succeeded),
+            Outcome::Unchanged(_) => (None, Attempt::Succeeded),
+            Outcome::Refused { .. } => (None, Attempt::Refused),
+            Outcome::Failed(unread) => (None, Attempt::of(unread)),
         };
         Step {
             next,
@@ -243,14 +238,6 @@ fn read_answer(
         ))
     };
     let (json, peek) = match peek::<Peek>(&body) {
-        // A JSON array fills a struct's fields in order: only an object is a plan's shape.
-        Ok((json, _))
-            if !json
-                .trim_start_matches([' ', '\t', '\n', '\r'])
-                .starts_with('{') =>
-        {
-            return not_a_plan("not an object".to_owned());
-        }
         Ok((json, Ok(peek))) => (json, peek),
         Ok((_, Err(reason))) => return not_a_plan(reason),
         Err(reason) => return failed(reason),
@@ -283,14 +270,8 @@ fn read_answer(
         refused_hash: content_hash.to_owned(),
         reason,
     };
-    // Before the shape, so another major is refused for its version, not for what it holds.
-    if let Some((declared, version)) = schema_version(peek.schema_version.as_ref())
-        && version.major != SCHEMA_MAJOR
-    {
-        return refused(format!(
-            "schema_version {declared} is a plan shape this proxy doesn't read; it reads \
-             {SCHEMA_MAJOR}.x"
-        ));
+    if let Some(reason) = check_major(peek.schema_version.as_ref(), SCHEMA_MAJOR, "plan", "proxy") {
+        return refused(reason);
     }
     let plan = match parse_plan(json) {
         Ok(plan) => plan,

@@ -54,6 +54,11 @@ async fn a_plan_refused_is_warned_of_with_why_and_what_is_kept() {
             "schema_version 2.0 is a plan shape this proxy doesn't read; it reads 1.x",
         ),
         (
+            "an earlier major",
+            ok(&json!({"schema_version": "0.9", "content_hash": b})),
+            "schema_version 0.9 is a plan shape this proxy doesn't read; it reads 1.x",
+        ),
+        (
             "a plan refused",
             ok(&plan(&b, json!({"window_seconds": 10}))),
             "window_seconds",
@@ -151,7 +156,7 @@ async fn the_same_word_again_is_said_at_info_only_after_a_failure() {
 async fn an_answer_that_is_no_plan_is_a_failure_saying_why() {
     // An array would fill the peek's fields in order, a hash and all.
     let array = json!([hash('a'), null, null]);
-    for (answer, said) in [(ok(&array), "isn't an object")] {
+    for (answer, said) in [(ok(&array), "isn't a JSON object")] {
         let logs = log_of(vec![answer]).await;
 
         let line = lines_with(&logs, "capture plan fetch failed; none is held");
@@ -172,4 +177,9 @@ async fn the_plan_held_cleared_or_named_again_is_said_as_such() {
     // The hash covers the agent too: the same one is the plan held, not another agent's.
     let logs = log_of(vec![ok(&plan(&a, json!({}))), ok(&plan(&a, other))]).await;
     assert!(!logs.contains("capture plan fetch failed"), "{logs}");
+
+    // Nor is its version read.
+    let other_major = json!({"schema_version": "2.0", "content_hash": a});
+    let logs = log_of(vec![ok(&plan(&a, json!({}))), ok(&other_major)]).await;
+    assert!(!logs.contains("refusing"), "{logs}");
 }

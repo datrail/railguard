@@ -82,7 +82,6 @@ fn answers() -> Vec<(&'static str, Answering, Option<String>, u64)> {
             kept(),
             PERIOD,
         ),
-        ("a JSON array", || ok(&json!([])), kept(), PERIOD),
         (
             "no content_hash",
             || ok(&plan(&b(), json!({"content_hash": null}))),
@@ -138,7 +137,8 @@ async fn only_a_plan_applied_or_a_204_replaces_the_plan_held() {
 async fn with_none_held_a_refusal_backs_off_as_a_failure_does() {
     let clock = TestClock::new();
     let script = Script::new(&clock, |n| match n {
-        0 | 1 => answer(StatusCode::NOT_FOUND, b""),
+        0 => ok(&plan(&b(), json!({"window_seconds": 10}))),
+        1 => answer(StatusCode::NOT_FOUND, b""),
         _ => ok(&plan(&a(), json!({}))),
     });
 

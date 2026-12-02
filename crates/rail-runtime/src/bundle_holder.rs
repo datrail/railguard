@@ -12,7 +12,7 @@ use tokio::runtime::Handle;
 use crate::bundle::BundleSource;
 use crate::client::{FetchError, Response, Unread, read_ok};
 use crate::holder::{Attempt, Holder, Kind, Step};
-use crate::peek::{peek, schema_version, text};
+use crate::peek::{check_major, peek, text};
 use crate::retry::Jitter;
 
 // The one `schema_version` major read: any minor of it is.
@@ -135,14 +135,13 @@ impl<S: BundleSource> Kind for Bundles<S> {
 
     fn step(&self, held: &Held, answer: Self::Answer) -> Step<Held, Outcome> {
         let outcome = read_answer(held.as_ref(), answer);
-        let next = match &outcome {
-            Outcome::Replaced { bundle, .. } => Some(Some(Arc::clone(bundle))),
-            _ => None,
-        };
-        let attempt = match &outcome {
-            Outcome::Unchanged(_) | Outcome::Replaced { .. } => Attempt::Succeeded,
-            Outcome::Refused(_) => Attempt::Refused,
-            Outcome::Failed(unread) => Attempt::of(unread),
+        let (next, attempt) = match &outcome {
+            Outcome::Replaced { bundle, .. } => {
+                (Some(Some(Arc::clone(bundle))), Attempt::Succeeded)
+            }
+            Outcome::Unchanged(_) => (None, Attempt::Succeeded),
+            Outcome::Refused(_) => (None, Attempt::Refused),
+            Outcome::Failed(unread) => (None, Attempt::of(unread)),
         };
         Step {
             next,
@@ -270,7 +269,7 @@ fn read_answer(held: Option<&Arc<HeldBundle>>, answer: Result<Response, FetchErr
         Err(reason) => return Outcome::Failed(reason),
     };
     let (json, peek) = match peek::<Peek>(&body) {
-        // JSON, but not an object: `parse_bundle` says what it is.
+        // An object whose peek isn't read: `parse_bundle` says what's wrong.
         Ok((json, peek)) => (json, peek.unwrap_or_default()),
         Err(reason) => return Outcome::Failed(Unread::refused(reason)),
     };
@@ -280,14 +279,13 @@ fn read_answer(held: Option<&Arc<HeldBundle>>, answer: Result<Response, FetchErr
     {
         return Outcome::Unchanged(Arc::clone(held));
     }
-    // Before the shape, so another major is refused for its version, not for what it holds.
-    if let Some((declared, version)) = schema_version(peek.schema_version.as_ref())
-        && version.major != SCHEMA_MAJOR
-    {
-        return Outcome::Refused(format!(
-            "schema_version {declared} is a bundle shape this gateway doesn't read; it reads \
-             {SCHEMA_MAJOR}.x"
-        ));
+    if let Some(reason) = check_major(
+        peek.schema_version.as_ref(),
+        SCHEMA_MAJOR,
+        "bundle",
+        "gateway",
+    ) {
+        return Outcome::Refused(reason);
     }
     let bundle = match parse_bundle(json) {
         Ok(bundle) => bundle,
