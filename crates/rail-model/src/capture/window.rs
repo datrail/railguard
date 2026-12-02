@@ -14,7 +14,7 @@ use super::compile::CompiledPlan;
 use super::document::{
     BodyUnreadCounts, CallRecord, Captured, Document, HostTotal, KeyValue, Loss, Step, Truncated,
 };
-use super::plan::{OVERFLOW_ID, Record};
+use super::plan::{OVERFLOW_ID, Plan, Record};
 use crate::body::{Unparsed, Unread};
 use crate::condition::{BodyUnread, Budget};
 use crate::request::ObservedRequest;
@@ -60,8 +60,9 @@ impl BodyUnreadReason {
 pub struct Window {
     plan: Arc<CompiledPlan>,
     start: SystemTime,
-    /// By what tells each apart, in the order opened, the overflow record among them.
-    records: IndexMap<GroupKey, CallRecord>,
+    /// Each group's measure totals, by what tells it apart, in the order opened, the overflow
+    /// record among them: its record is built when the window closes.
+    groups: IndexMap<GroupKey, Vec<u64>>,
     /// Each host's calls, in the order first seen, up to as many hosts as groups and the overflow
     /// marker.
     hosts: IndexMap<String, u64>,
@@ -74,12 +75,32 @@ pub struct Window {
     truncated: Truncated,
 }
 
-// The record's id, an entry's, the catch-all's or the overflow record's, unique in the plan, and its
-// context keys' values: the overflow record has none.
+// The plan's record a group counts in, and its context keys' values: the overflow record has none.
 #[derive(Debug, PartialEq, Eq, Hash)]
 struct GroupKey {
-    record_id: String,
+    record: RecordAt,
     values: Vec<KeyValue>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum RecordAt {
+    /// The entry at this index, in plan order.
+    Entry(usize),
+    CatchAll,
+    /// The one record past the ceiling for the calls that would open a new catch-all group.
+    Overflow,
+}
+
+impl RecordAt {
+    // Its id, and the record whose keys and measures it writes: the overflow record writes no keys
+    // and the catch-all's measures.
+    fn spec(self, plan: &Plan) -> (&str, &Record) {
+        match self {
+            Self::Entry(index) => (&plan.entries[index].id, &plan.entries[index].record),
+            Self::CatchAll => (&plan.catch_all.id, &plan.catch_all.record),
+            Self::Overflow => (OVERFLOW_ID, &plan.catch_all.record),
+        }
+    }
 }
 
 // What a record writes of one call, and what its keys and its measures lost.
@@ -88,15 +109,6 @@ struct Written {
     measures: Vec<u64>,
     keys_lost: Lost,
     measures_lost: Lost,
-}
-
-impl Written {
-    // The catch-all's calls are of any kind, so a path finding nothing there is no sign of a loss;
-    // one the step budget refused still is.
-    fn as_catch_alls(&mut self) {
-        self.keys_lost.found_nothing = false;
-        self.measures_lost.found_nothing = false;
-    }
 }
 
 // What a call's keys, or its measures, lost.
@@ -129,7 +141,7 @@ impl Window {
         Self {
             plan,
             start,
-            records: IndexMap::new(),
+            groups: IndexMap::new(),
             hosts: IndexMap::new(),
             steps: Vec::new(),
             latest: start,
@@ -153,46 +165,48 @@ impl Window {
         let plan = Arc::clone(&self.plan);
         let mut reader = CallReader::new(call, budget);
         let request_line = call.request_line();
-        let taken = reader.take(&plan);
+        let (taken, entry) = reader.take(&plan);
         let reason = body_unread_reason(&taken);
         if let Some(reason) = reason {
             count_body_unread(&mut self.truncated.body_unread, reason);
         }
-        let catch_all = &plan.plan().catch_all;
-        let (record_id, mut spec) = taken.record();
+        let catch_all = &plan.plan().catch_all.record;
+        let spec = taken.record();
         let (values, mut written) = write(spec, &reader.read(spec));
         let mut key = GroupKey {
-            record_id: record_id.to_owned(),
+            record: entry.map_or(RecordAt::CatchAll, RecordAt::Entry),
             values,
         };
-        let at_ceiling = self.records.len() >= plan.plan().budget.max_groups_per_window as usize;
+        let at_ceiling = self.groups.len() >= plan.plan().budget.max_groups_per_window as usize;
         // Past the ceiling, an entry's call is the catch-all's, and a new catch-all group the
         // overflow's.
-        let coarsened = at_ceiling && !self.records.contains_key(&key);
-        if coarsened && matches!(taken, Taken::Entry(_)) {
-            spec = &catch_all.record;
+        let coarsened = at_ceiling && !self.groups.contains_key(&key);
+        if coarsened && entry.is_some() {
             let values;
-            (values, written) = write(spec, &reader.read(spec));
+            (values, written) = write(catch_all, &reader.read(catch_all));
             key = GroupKey {
-                record_id: catch_all.id.clone(),
+                record: RecordAt::CatchAll,
                 values,
             };
         }
-        if coarsened || matches!(taken, Taken::CatchAll(..)) {
-            written.as_catch_alls();
+        if coarsened && !self.groups.contains_key(&key) {
+            // Its keys aren't written, so neither is what they lost.
+            written.keys_lost = Lost::default();
+            key = GroupKey {
+                record: RecordAt::Overflow,
+                values: Vec::new(),
+            };
         }
-        let index = match self.records.get_index_of(&key) {
-            Some(index) => index,
-            None if !coarsened => self.open_record(key, spec),
-            None => {
-                // Its keys aren't written, so neither is what they lost.
-                written.keys_lost = Lost::default();
-                self.overflow(&catch_all.record)
-            }
-        };
+        let at_entry = matches!(key.record, RecordAt::Entry(_));
+        let group = self.groups.entry(key);
+        let index = group.index();
+        let totals = group.or_insert_with(|| vec![0; written.measures.len()]);
+        for (total, bytes) in totals.iter_mut().zip(&written.measures) {
+            *total = total.saturating_add(*bytes);
+        }
+        self.count_lost(written, at_entry);
         self.truncated.calls_coarsened += u64::from(coarsened);
         self.count_host(request_line.host(), at_ceiling);
-        self.add(index, written);
         self.latest = self.latest.max(at);
         if self.steps.len() < plan.plan().budget.max_steps_per_window as usize {
             self.steps.push((self.latest, index));
@@ -247,7 +261,12 @@ impl Window {
                 .into_iter()
                 .map(|(host, count)| HostTotal { host, count })
                 .collect(),
-            records: self.records.into_values().collect(),
+            records: self
+                .groups
+                .into_iter()
+                .enumerate()
+                .map(|(index, (key, totals))| build_record(plan, index, key, totals))
+                .collect(),
             sequence,
         };
         ClosedWindow {
@@ -269,62 +288,11 @@ impl Window {
         *self.hosts.entry(host.to_owned()).or_default() += 1;
     }
 
-    fn open_record(&mut self, key: GroupKey, spec: &Record) -> usize {
-        let context_keys = spec
-            .context_keys
-            .iter()
-            .zip(&key.values)
-            .map(|(spec, value)| (spec.name.clone(), value.clone()))
-            .collect();
-        let field_types = spec
-            .context_keys
-            .iter()
-            .filter_map(|key| Some((key.name.clone(), key.field_type.clone()?)))
-            .collect();
-        self.push_record(key, context_keys, field_types, spec)
-    }
-
-    // The one record past the ceiling for the calls that would open a new catch-all group: no
-    // keys, the catch-all's measures.
-    fn overflow(&mut self, catch_all: &Record) -> usize {
-        let key = GroupKey {
-            record_id: OVERFLOW_ID.to_owned(),
-            values: Vec::new(),
-        };
-        if let Some(index) = self.records.get_index_of(&key) {
-            return index;
-        }
-        self.push_record(key, IndexMap::new(), IndexMap::new(), catch_all)
-    }
-
-    fn push_record(
-        &mut self,
-        key: GroupKey,
-        context_keys: IndexMap<String, KeyValue>,
-        field_types: IndexMap<String, String>,
-        spec: &Record,
-    ) -> usize {
-        let measures = spec
-            .measures
-            .iter()
-            .map(|measure| (measure.name.clone(), 0))
-            .collect();
-        let record = CallRecord {
-            record_id: record_id(self.records.len()),
-            entry_id: key.record_id.clone(),
-            context_keys,
-            field_types,
-            measures,
-        };
-        self.records.insert_full(key, record).0
-    }
-
-    fn add(&mut self, index: usize, written: Written) {
-        let measures = &mut self.records[index].measures;
-        for (total, bytes) in measures.values_mut().zip(written.measures) {
-            *total = total.saturating_add(bytes);
-        }
-        let lost = written.keys_lost.join(written.measures_lost);
+    fn count_lost(&mut self, written: Written, at_entry: bool) {
+        let mut lost = written.keys_lost.join(written.measures_lost);
+        // The catch-all's calls are of any kind, so a path finding nothing there is no sign of a
+        // loss; one the step budget refused still is.
+        lost.found_nothing &= at_entry;
         self.truncated.path_unresolved += u64::from(lost.found_nothing || lost.budget_spent);
         self.truncated.values_replaced += lost.values_replaced;
         self.truncated.values_ambiguous += u64::from(lost.ambiguous);
@@ -374,6 +342,34 @@ impl ClosedWindow {
 
 fn record_id(index: usize) -> String {
     format!("r{}", index + 1)
+}
+
+// The group opened `index`th as its record: each key's name and field type beside its value.
+fn build_record(plan: &Plan, index: usize, key: GroupKey, totals: Vec<u64>) -> CallRecord {
+    let (entry_id, spec) = key.record.spec(plan);
+    let keys = &spec.context_keys[..key.values.len()];
+    let field_types = keys
+        .iter()
+        .filter_map(|key| Some((key.name.clone(), key.field_type.clone()?)))
+        .collect();
+    let context_keys = keys
+        .iter()
+        .zip(key.values)
+        .map(|(key, value)| (key.name.clone(), value))
+        .collect();
+    let measures = spec
+        .measures
+        .iter()
+        .zip(totals)
+        .map(|(measure, total)| (measure.name.clone(), total))
+        .collect();
+    CallRecord {
+        record_id: record_id(index),
+        entry_id: entry_id.to_owned(),
+        context_keys,
+        field_types,
+        measures,
+    }
 }
 
 fn count_body_unread(counts: &mut BodyUnreadCounts, reason: BodyUnreadReason) {

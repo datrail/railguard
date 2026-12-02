@@ -81,11 +81,12 @@ impl CompiledPlan {
         self.entries.get(index)
     }
 
-    /// The entries a call to `host` is tried against, in plan order, the last refused if one is.
+    /// The entries a call to `host` is tried against, with their indexes, in plan order, the last
+    /// refused if one is.
     pub(crate) fn entries_for<'a>(
         &'a self,
         host: &str,
-    ) -> impl Iterator<Item = (&'a Entry, &'a CompiledEntry)> {
+    ) -> impl Iterator<Item = (usize, &'a Entry, &'a CompiledEntry)> {
         let own = self.hosts.get(host).map_or(&[][..], Vec::as_slice);
         let (mut own, mut any) = (own.iter().peekable(), self.any_host.iter().peekable());
         // The two lists merged in plan order, each index in one of them only.
@@ -95,8 +96,10 @@ impl CompiledPlan {
         });
         let mut ended = false;
         merged
-            .map(|&index| (&self.plan.entries[index], &self.entries[index]))
-            .take_while(move |(_, entry)| !std::mem::replace(&mut ended, entry.refusal.is_some()))
+            .map(|&index| (index, &self.plan.entries[index], &self.entries[index]))
+            .take_while(move |(_, _, entry)| {
+                !std::mem::replace(&mut ended, entry.refusal.is_some())
+            })
     }
 }
 

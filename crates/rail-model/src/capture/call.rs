@@ -32,11 +32,11 @@ pub enum Taken<'p> {
 }
 
 impl Taken<'_> {
-    /// The plan's record counting the call, and its id.
-    pub(crate) fn record(&self) -> (&str, &Record) {
+    /// The plan's record counting the call.
+    pub(crate) fn record(&self) -> &Record {
         match self {
-            Self::Entry(entry) => (&entry.id, &entry.record),
-            Self::CatchAll(catch_all, _) => (&catch_all.id, &catch_all.record),
+            Self::Entry(entry) => &entry.record,
+            Self::CatchAll(catch_all, _) => &catch_all.record,
         }
     }
 }
@@ -117,24 +117,28 @@ impl CompiledPlan {
     /// Matches `call`, then reads what the record counting it holds.
     pub fn capture(&self, call: &ObservedRequest) -> CapturedCall<'_> {
         let mut reader = CallReader::new(call, Budget::default());
-        let taken = reader.take(self);
-        let record = reader.read(taken.record().1);
+        let (taken, _) = reader.take(self);
+        let record = reader.read(taken.record());
         CapturedCall { taken, record }
     }
 
-    // The first entry taking the call, unless the walk stops first.
-    fn walk(&self, call: &ObservedRequest, budget: &mut Budget) -> Result<&Entry, Untaken<'_>> {
+    // The first entry taking the call, and its index, unless the walk stops first.
+    fn walk(
+        &self,
+        call: &ObservedRequest,
+        budget: &mut Budget,
+    ) -> Result<(usize, &Entry), Untaken<'_>> {
         let request_line = call.request_line();
         if let Some(why) = request_line.unmatchable() {
             return Err(Untaken::Unmatchable(why));
         }
         let environment = capture_environment(call);
-        for (entry, compiled) in self.entries_for(request_line.host()) {
+        for (index, entry, compiled) in self.entries_for(request_line.host()) {
             if let Some(refused) = compiled.refusal() {
                 return Err(Untaken::Refused(entry, refused));
             }
             match answer(compiled, &environment, budget) {
-                Verdict::Holds => return Ok(entry),
+                Verdict::Holds => return Ok((index, entry)),
                 Verdict::DoesNotHold => {}
                 Verdict::Ambiguous => return Err(Untaken::Ambiguous(entry)),
                 Verdict::BodyUnread(why) => return Err(Untaken::BodyUnread(entry, why)),
@@ -157,11 +161,11 @@ impl<'c> CallReader<'c> {
         Self { call, budget }
     }
 
-    /// Which of `plan`'s records counts the call.
-    pub(crate) fn take<'p>(&mut self, plan: &'p CompiledPlan) -> Taken<'p> {
+    /// Which of `plan`'s records counts the call, and the taking entry's index, if one does.
+    pub(crate) fn take<'p>(&mut self, plan: &'p CompiledPlan) -> (Taken<'p>, Option<usize>) {
         match plan.walk(self.call, &mut self.budget) {
-            Ok(entry) => Taken::Entry(entry),
-            Err(why) => Taken::CatchAll(&plan.plan().catch_all, why),
+            Ok((index, entry)) => (Taken::Entry(entry), Some(index)),
+            Err(why) => (Taken::CatchAll(&plan.plan().catch_all, why), None),
         }
     }
 
