@@ -12,12 +12,14 @@ use super::call::{
 };
 use super::compile::CompiledPlan;
 use super::document::{
-    BodyUnreadCounts, CallRecord, Captured, Document, HostTotal, KeyValue, Loss, Step, Truncated,
+    BodyUnreadCounts, CallRecord, Document, HostTotal, KeyValue, Loss, SCHEMA_VERSION, Span, Step,
+    Truncated,
 };
 use super::plan::{OVERFLOW_ID, Plan, Record};
 use crate::body::{Unparsed, Unread};
 use crate::condition::{BodyUnread, Budget};
 use crate::request::ObservedRequest;
+use crate::redaction::REDACTION_VERSION;
 use crate::request_line::Marker;
 use crate::timestamp::Timestamp;
 
@@ -239,39 +241,9 @@ impl Window {
     /// The window's content, for the sender to make its document; it ends no earlier than its
     /// last call.
     pub fn close(self, end: SystemTime) -> ClosedWindow {
-        let plan = self.plan.plan();
-        let end = end.max(self.latest);
-        let sequence = self
-            .steps
-            .into_iter()
-            .map(|(at, index)| Step {
-                at: Timestamp(at),
-                record_id: record_id(index),
-            })
-            .collect();
-        let captured = Captured {
-            agent: plan.agent.clone(),
-            plan_version: plan.plan_version,
-            plan_hash: plan.content_hash.clone(),
-            start: self.start,
-            end,
-            truncated: self.truncated,
-            hosts: self
-                .hosts
-                .into_iter()
-                .map(|(host, count)| HostTotal { host, count })
-                .collect(),
-            records: self
-                .groups
-                .into_iter()
-                .enumerate()
-                .map(|(index, (key, totals))| build_record(plan, index, key, totals))
-                .collect(),
-            sequence,
-        };
         ClosedWindow {
-            captured,
-            max_unsent_windows: plan.budget.max_unsent_windows,
+            end: end.max(self.latest),
+            window: self,
         }
     }
 
@@ -299,33 +271,34 @@ impl Window {
     }
 }
 
-/// A closed window, waiting for its sender to make it a document.
+/// A closed window, waiting for its sender to make it a document; until then it holds its plan,
+/// up to 4 MiB as read, though the plan has changed.
 #[derive(Debug)]
 pub struct ClosedWindow {
-    captured: Captured,
-    max_unsent_windows: u32,
+    window: Window,
+    end: SystemTime,
 }
 
 impl ClosedWindow {
     /// How many records and steps it holds: what a queue of windows bounds its memory by.
     pub fn records_and_steps(&self) -> usize {
-        self.captured.records.len() + self.captured.sequence.len()
+        self.window.groups.len() + self.window.steps.len()
     }
 
     /// Whether Rail Center loses nothing by missing it: no call recorded or dropped.
     /// `entries_skipped` is its plan's, the same in every window.
     pub fn is_empty(&self) -> bool {
-        self.captured.records.is_empty() && self.captured.truncated.calls_dropped == 0
+        self.window.groups.is_empty() && self.window.truncated.calls_dropped == 0
     }
 
     // No earlier than its last call: the latest time written once it's closed.
     pub(super) fn end(&self) -> SystemTime {
-        self.captured.end
+        self.end
     }
 
     /// Its plan's `max_unsent_windows`.
     pub fn max_unsent_windows(&self) -> u32 {
-        self.max_unsent_windows
+        self.window.plan.plan().budget.max_unsent_windows
     }
 
     /// Given its id, kept when it's sent again; when it was built; and the windows dropped since
@@ -336,7 +309,44 @@ impl ClosedWindow {
         generated_at: SystemTime,
         windows_dropped: u64,
     ) -> Document {
-        Document::new(self.captured, document_id, generated_at, windows_dropped)
+        let window = self.window;
+        let plan = window.plan.plan();
+        Document {
+            schema_version: SCHEMA_VERSION,
+            generated_at: Timestamp(generated_at),
+            document_id,
+            agent: plan.agent.clone(),
+            plan_version: plan.plan_version,
+            plan_hash: plan.content_hash.clone(),
+            redaction_version: REDACTION_VERSION,
+            window: Span {
+                start: Timestamp(window.start),
+                end: Timestamp(self.end),
+            },
+            truncated: Truncated {
+                windows_dropped,
+                ..window.truncated
+            },
+            hosts: window
+                .hosts
+                .into_iter()
+                .map(|(host, count)| HostTotal { host, count })
+                .collect(),
+            records: window
+                .groups
+                .into_iter()
+                .enumerate()
+                .map(|(index, (key, totals))| build_record(plan, index, key, totals))
+                .collect(),
+            sequence: window
+                .steps
+                .into_iter()
+                .map(|(at, index)| Step {
+                    at: Timestamp(at),
+                    record_id: record_id(index),
+                })
+                .collect(),
+        }
     }
 }
 

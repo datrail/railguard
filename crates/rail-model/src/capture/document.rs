@@ -1,91 +1,37 @@
 //! The call record document a window becomes, serialize-only, its fields in the field reference's
 //! order.
 
-use std::time::SystemTime;
-
 use indexmap::IndexMap;
 use serde::Serialize;
 use uuid::Uuid;
 
 use crate::agent::AgentId;
-use crate::redaction::REDACTION_VERSION;
 use crate::timestamp::Timestamp;
 
-const SCHEMA_VERSION: &str = "1.0";
+pub(crate) const SCHEMA_VERSION: &str = "1.0";
 
 /// One window's document, as sent to Rail Center's `POST /v1/call-records`.
 #[derive(Debug, Serialize)]
 pub struct Document {
-    schema_version: &'static str,
-    generated_at: Timestamp,
-    document_id: Uuid,
-    agent: AgentId,
-    plan_version: u64,
-    plan_hash: String,
-    redaction_version: u64,
-    window: Span,
-    truncated: Truncated,
-    hosts: Vec<HostTotal>,
-    records: Vec<CallRecord>,
-    /// Empty under a plan asking for no steps.
-    sequence: Vec<Step>,
-}
-
-impl Document {
-    pub(crate) fn new(
-        captured: Captured,
-        document_id: Uuid,
-        generated_at: SystemTime,
-        windows_dropped: u64,
-    ) -> Self {
-        let truncated = Truncated {
-            windows_dropped,
-            ..captured.truncated
-        };
-        Self {
-            schema_version: SCHEMA_VERSION,
-            generated_at: Timestamp(generated_at),
-            document_id,
-            agent: captured.agent,
-            plan_version: captured.plan_version,
-            plan_hash: captured.plan_hash,
-            redaction_version: REDACTION_VERSION,
-            window: Span::new(captured.start, captured.end),
-            truncated,
-            hosts: captured.hosts,
-            records: captured.records,
-            sequence: captured.sequence,
-        }
-    }
-}
-
-/// What a window's document holds but what its sender gives.
-#[derive(Debug)]
-pub(crate) struct Captured {
+    pub(crate) schema_version: &'static str,
+    pub(crate) generated_at: Timestamp,
+    pub(crate) document_id: Uuid,
     pub(crate) agent: AgentId,
     pub(crate) plan_version: u64,
     pub(crate) plan_hash: String,
-    pub(crate) start: SystemTime,
-    pub(crate) end: SystemTime,
+    pub(crate) redaction_version: u64,
+    pub(crate) window: Span,
     pub(crate) truncated: Truncated,
     pub(crate) hosts: Vec<HostTotal>,
     pub(crate) records: Vec<CallRecord>,
+    /// Empty under a plan asking for no steps.
     pub(crate) sequence: Vec<Step>,
 }
 
 #[derive(Debug, Serialize)]
-struct Span {
-    start: Timestamp,
-    end: Timestamp,
-}
-
-impl Span {
-    fn new(start: SystemTime, end: SystemTime) -> Self {
-        Self {
-            start: Timestamp(start),
-            end: Timestamp(end),
-        }
-    }
+pub(crate) struct Span {
+    pub(crate) start: Timestamp,
+    pub(crate) end: Timestamp,
 }
 
 /// Every count that applies, 0 when nothing was lost.
