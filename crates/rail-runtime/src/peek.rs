@@ -13,10 +13,17 @@ pub(crate) fn peek<T: DeserializeOwned>(body: &[u8]) -> Result<(&str, Result<T, 
     let Ok(json) = std::str::from_utf8(body) else {
         return Err("the response isn't UTF-8".to_owned());
     };
+    let is_object = json
+        .trim_start_matches([' ', '\t', '\n', '\r'])
+        .starts_with('{');
     match serde_json::from_str::<T>(json) {
+        Err(error) if error.classify() != Category::Data => {
+            Err(format!("the response isn't JSON ({})", locate(&error)))
+        }
+        // A JSON array fills a struct's fields in order: only an object is a document's shape.
+        _ if !is_object => Ok((json, Err("not an object".to_owned()))),
         Ok(peek) => Ok((json, Ok(peek))),
-        Err(error) if error.classify() == Category::Data => Ok((json, Err(locate(&error)))),
-        Err(error) => Err(format!("the response isn't JSON ({})", locate(&error))),
+        Err(error) => Ok((json, Err(locate(&error)))),
     }
 }
 

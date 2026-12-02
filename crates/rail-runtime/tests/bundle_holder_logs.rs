@@ -234,12 +234,13 @@ async fn each_failure_is_logged_for_whom_it_blames_and_what_is_held() {
             vec!["unusable policy bundle"],
         ),
         (
-            // JSON, but not an object: refused for what it is, not failed as not JSON.
-            vec![ok(&json!([]))],
-            [refusing, none_held],
+            // JSON, but not an object: refused for what it is, not failed as not JSON, nor read
+            // as unchanged, though an array fills the peek's fields in order, the hash first.
+            vec![held(), ok(&json!(["v-held", null]))],
+            [refusing, keeping],
             "ERROR",
-            5,
-            vec!["unusable policy bundle"],
+            60,
+            vec!["unusable policy bundle", r#"content_hash="v-held""#],
         ),
         (
             vec![held(), refused()],

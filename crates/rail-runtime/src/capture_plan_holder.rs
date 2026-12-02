@@ -246,14 +246,6 @@ fn read_answer(
         ))
     };
     let (json, peek) = match peek::<Peek>(&body) {
-        // A JSON array fills a struct's fields in order: only an object is a plan's shape.
-        Ok((json, _))
-            if !json
-                .trim_start_matches([' ', '\t', '\n', '\r'])
-                .starts_with('{') =>
-        {
-            return not_a_plan("not an object".to_owned());
-        }
         Ok((json, Ok(peek))) => (json, peek),
         Ok((_, Err(reason))) => return not_a_plan(reason),
         Err(reason) => return failed(reason),
