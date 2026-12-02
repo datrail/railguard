@@ -2,9 +2,10 @@
 //! order.
 
 use indexmap::IndexMap;
-use serde::Serialize;
+use serde::{Serialize, Serializer};
 use uuid::Uuid;
 
+use super::window::BodyUnreadReason;
 use crate::agent::AgentId;
 use crate::timestamp::Timestamp;
 
@@ -48,17 +49,21 @@ pub(crate) struct Truncated {
     pub(crate) steps_dropped: u64,
 }
 
-/// The calls an entry could have taken whose body's values weren't told, by why.
-#[derive(Debug, Default, Serialize)]
-pub(crate) struct BodyUnreadCounts {
-    pub(crate) past_cap: u64,
-    pub(crate) past_budget: u64,
-    pub(crate) not_sent: u64,
-    pub(crate) cut_short: u64,
-    pub(crate) not_json: u64,
-    pub(crate) batch: u64,
-    pub(crate) ambiguous: u64,
-    pub(crate) step_budget: u64,
+/// The calls an entry could have taken whose body's values weren't told, by why: every reason
+/// written, in its order.
+#[derive(Debug, Default)]
+pub(crate) struct BodyUnreadCounts([u64; BodyUnreadReason::NAMES.len()]);
+
+impl BodyUnreadCounts {
+    pub(crate) fn count(&mut self, reason: BodyUnreadReason) {
+        self.0[reason as usize] += 1;
+    }
+}
+
+impl Serialize for BodyUnreadCounts {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_map(BodyUnreadReason::NAMES.iter().zip(self.0))
+    }
 }
 
 #[derive(Debug, Serialize)]

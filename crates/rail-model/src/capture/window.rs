@@ -12,14 +12,13 @@ use super::call::{
 };
 use super::compile::CompiledPlan;
 use super::document::{
-    BodyUnreadCounts, CallRecord, Document, HostTotal, KeyValue, Loss, SCHEMA_VERSION, Span, Step,
-    Truncated,
+    CallRecord, Document, HostTotal, KeyValue, Loss, SCHEMA_VERSION, Span, Step, Truncated,
 };
 use super::plan::{OVERFLOW_ID, Plan, Record};
 use crate::body::{Unparsed, Unread};
 use crate::condition::{BodyUnread, Budget};
-use crate::request::ObservedRequest;
 use crate::redaction::REDACTION_VERSION;
+use crate::request::ObservedRequest;
 use crate::request_line::Marker;
 use crate::timestamp::Timestamp;
 
@@ -42,18 +41,21 @@ pub enum BodyUnreadReason {
 }
 
 impl BodyUnreadReason {
+    // Each reason's name in declaration order, so its discriminant indexes it.
+    pub(crate) const NAMES: [&'static str; 8] = [
+        "past_cap",
+        "past_budget",
+        "not_sent",
+        "cut_short",
+        "not_json",
+        "batch",
+        "ambiguous",
+        "step_budget",
+    ];
+
     /// Its name in a document's `truncated.body_unread`.
     pub fn as_str(self) -> &'static str {
-        match self {
-            Self::PastCap => "past_cap",
-            Self::PastBudget => "past_budget",
-            Self::NotSent => "not_sent",
-            Self::CutShort => "cut_short",
-            Self::NotJson => "not_json",
-            Self::Batch => "batch",
-            Self::Ambiguous => "ambiguous",
-            Self::StepBudget => "step_budget",
-        }
+        Self::NAMES[self as usize]
     }
 }
 
@@ -170,7 +172,7 @@ impl Window {
         let (taken, entry) = reader.take(&plan);
         let reason = body_unread_reason(&taken);
         if let Some(reason) = reason {
-            count_body_unread(&mut self.truncated.body_unread, reason);
+            self.truncated.body_unread.count(reason);
         }
         let catch_all = &plan.plan().catch_all.record;
         let spec = taken.record();
@@ -380,20 +382,6 @@ fn build_record(plan: &Plan, index: usize, key: GroupKey, totals: Vec<u64>) -> C
         field_types,
         measures,
     }
-}
-
-fn count_body_unread(counts: &mut BodyUnreadCounts, reason: BodyUnreadReason) {
-    let count = match reason {
-        BodyUnreadReason::PastCap => &mut counts.past_cap,
-        BodyUnreadReason::PastBudget => &mut counts.past_budget,
-        BodyUnreadReason::NotSent => &mut counts.not_sent,
-        BodyUnreadReason::CutShort => &mut counts.cut_short,
-        BodyUnreadReason::NotJson => &mut counts.not_json,
-        BodyUnreadReason::Batch => &mut counts.batch,
-        BodyUnreadReason::Ambiguous => &mut counts.ambiguous,
-        BodyUnreadReason::StepBudget => &mut counts.step_budget,
-    };
-    *count += 1;
 }
 
 fn body_unread_reason(taken: &Taken) -> Option<BodyUnreadReason> {
