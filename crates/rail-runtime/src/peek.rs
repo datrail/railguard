@@ -7,23 +7,21 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 use serde_json::error::Category;
 
-/// `body` as text, and its peek `T`, or why it isn't of `T`'s shape (not an object, a field it
-/// reads repeated); why neither, if `body` isn't UTF-8 or JSON.
+/// `body` as text, and its peek `T`, or why it isn't of `T`'s shape (a field it reads repeated);
+/// why neither, if `body` isn't UTF-8, a JSON object, or JSON.
 pub(crate) fn peek<T: DeserializeOwned>(body: &[u8]) -> Result<(&str, Result<T, String>), String> {
     let Ok(json) = std::str::from_utf8(body) else {
         return Err("the response isn't UTF-8".to_owned());
     };
-    let is_object = json
-        .trim_start_matches([' ', '\t', '\n', '\r'])
-        .starts_with('{');
+    // A JSON array fills a struct's fields in order: only an object is a document, as Rail Center
+    // writes it, with nothing before it.
+    if !json.starts_with('{') {
+        return Err("the response isn't a JSON object".to_owned());
+    }
     match serde_json::from_str::<T>(json) {
-        Err(error) if error.classify() != Category::Data => {
-            Err(format!("the response isn't JSON ({})", locate(&error)))
-        }
-        // A JSON array fills a struct's fields in order: only an object is a document's shape.
-        _ if !is_object => Ok((json, Err("not an object".to_owned()))),
         Ok(peek) => Ok((json, Ok(peek))),
-        Err(error) => Ok((json, Err(locate(&error)))),
+        Err(error) if error.classify() == Category::Data => Ok((json, Err(locate(&error)))),
+        Err(error) => Err(format!("the response isn't JSON ({})", locate(&error))),
     }
 }
 

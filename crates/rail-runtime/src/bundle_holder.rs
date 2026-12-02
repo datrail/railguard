@@ -269,7 +269,7 @@ fn read_answer(held: Option<&Arc<HeldBundle>>, answer: Result<Response, FetchErr
         Err(reason) => return Outcome::Failed(reason),
     };
     let (json, peek) = match peek::<Peek>(&body) {
-        // JSON, but not an object: `parse_bundle` says what it is.
+        // An object whose peek isn't read: `parse_bundle` says what's wrong.
         Ok((json, peek)) => (json, peek.unwrap_or_default()),
         Err(reason) => return Outcome::Failed(Unread::refused(reason)),
     };

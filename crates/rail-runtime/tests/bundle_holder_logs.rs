@@ -210,12 +210,12 @@ async fn each_failure_is_logged_for_whom_it_blames_and_what_is_held() {
             ],
         ),
         (
-            vec![held(), answer(StatusCode::OK, b"<html>")],
+            vec![held(), answer(StatusCode::OK, b"{<html>")],
             [fetch_failed, keeping],
             "WARN",
             60,
             vec![
-                r#"reason="the response isn't JSON (Syntax error at line 1, column 1)""#,
+                r#"reason="the response isn't JSON (Syntax error at line 1, column 2)""#,
                 r#"content_hash="v-held""#,
             ],
         ),
@@ -234,21 +234,15 @@ async fn each_failure_is_logged_for_whom_it_blames_and_what_is_held() {
             vec!["unusable policy bundle"],
         ),
         (
-            // JSON, but not an object: refused for what it is, not failed as not JSON, nor read
-            // as unchanged, though an array fills the peek's fields in order, the hash first.
+            // Not read as unchanged, though an array fills the peek's fields in order, the hash first.
             vec![held(), ok(&json!(["v-held", null]))],
-            [refusing, keeping],
-            "ERROR",
+            [fetch_failed, keeping],
+            "WARN",
             60,
-            vec!["unusable policy bundle", r#"content_hash="v-held""#],
-        ),
-        (
-            // One that fills no peek field is refused as well, not failed as not JSON.
-            vec![ok(&json!([]))],
-            [refusing, none_held],
-            "ERROR",
-            5,
-            vec!["unusable policy bundle"],
+            vec![
+                r#"reason="the response isn't a JSON object""#,
+                r#"content_hash="v-held""#,
+            ],
         ),
         (
             vec![held(), refused()],
