@@ -55,30 +55,13 @@ pub struct Document {
     generated_at: Timestamp,
     document_id: Uuid,
     #[serde(flatten)]
-    content: Content,
+    closed: ClosedWindow,
 }
 
-impl Document {
-    // `content` given its id, when it was made, and the windows dropped since the last one sent.
-    pub(super) fn new(
-        mut content: Content,
-        document_id: Uuid,
-        generated_at: SystemTime,
-        windows_dropped: u64,
-    ) -> Self {
-        content.truncated.windows_dropped = windows_dropped;
-        Self {
-            schema_version: SCHEMA_VERSION,
-            generated_at: Timestamp(generated_at),
-            document_id,
-            content,
-        }
-    }
-}
-
-// A closed window's part of its document: all but its id, when it was made and the windows dropped.
+/// A closed window, waiting for its sender to make it a document: all of it but its id, when it
+/// was made and the windows dropped, so it holds its records and never its plan.
 #[derive(Debug, Serialize)]
-pub(super) struct Content {
+pub struct ClosedWindow {
     agent: AgentId,
     plan_version: u64,
     plan_hash: String,
@@ -89,9 +72,12 @@ pub(super) struct Content {
     records: Vec<CallRecord>,
     // Empty under a plan asking for no steps.
     sequence: Vec<Step>,
+    // The queue's, not the document's.
+    #[serde(skip)]
+    max_unsent_windows: u32,
 }
 
-impl Content {
+impl ClosedWindow {
     // The window from `start` to `end` under `plan`.
     pub(super) fn new(
         plan: &Plan,
@@ -115,20 +101,46 @@ impl Content {
             hosts,
             records,
             sequence,
+            max_unsent_windows: plan.budget.max_unsent_windows,
         }
     }
 
+    /// How many records and steps it holds: what a queue of windows bounds its memory by.
+    pub fn records_and_steps(&self) -> usize {
+        self.records.len() + self.sequence.len()
+    }
+
+    /// Whether Rail Center loses nothing by missing it: no call recorded or dropped.
+    /// `entries_skipped` is its plan's, the same in every window.
+    pub fn is_empty(&self) -> bool {
+        self.records.is_empty() && self.truncated.calls_dropped == 0
+    }
+
+    // No earlier than its last call: the latest time written once it's closed.
     pub(super) fn end(&self) -> SystemTime {
         self.window.end.0
     }
 
-    pub(super) fn records_and_steps(&self) -> usize {
-        self.records.len() + self.sequence.len()
+    /// Its plan's `max_unsent_windows`.
+    pub fn max_unsent_windows(&self) -> u32 {
+        self.max_unsent_windows
     }
 
-    // No call recorded or dropped: `entries_skipped` is its plan's, the same in every window.
-    pub(super) fn is_empty(&self) -> bool {
-        self.records.is_empty() && self.truncated.calls_dropped == 0
+    /// Given its id, kept when it's sent again; when it was built; and the windows dropped since
+    /// the last one sent.
+    pub fn into_document(
+        mut self,
+        document_id: Uuid,
+        generated_at: SystemTime,
+        windows_dropped: u64,
+    ) -> Document {
+        self.truncated.windows_dropped = windows_dropped;
+        Document {
+            schema_version: SCHEMA_VERSION,
+            generated_at: Timestamp(generated_at),
+            document_id,
+            closed: self,
+        }
     }
 }
 

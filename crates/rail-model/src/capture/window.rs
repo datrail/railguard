@@ -5,14 +5,13 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use indexmap::IndexMap;
-use uuid::Uuid;
 
 use super::call::{
     CallReader, KeptValue, MeasureReading, PathReading, RecordReading, Taken, Untaken,
 };
 use super::compile::CompiledPlan;
 use super::document::{
-    BodyUnreadReason, CallRecord, Content, Document, HostTotal, KeyValue, Loss, Step, Truncated,
+    BodyUnreadReason, CallRecord, ClosedWindow, HostTotal, KeyValue, Loss, Step, Truncated,
 };
 use super::plan::{OVERFLOW_ID, Plan, Record};
 use crate::body::{Unparsed, Unread};
@@ -241,7 +240,7 @@ impl Window {
             })
             .collect();
         let end = end.max(self.latest);
-        let content = Content::new(
+        ClosedWindow::new(
             plan,
             self.start,
             end,
@@ -249,11 +248,7 @@ impl Window {
             hosts,
             records,
             sequence,
-        );
-        ClosedWindow {
-            content,
-            max_unsent_windows: plan.budget.max_unsent_windows,
-        }
+        )
     }
 
     // A host first seen at the group ceiling, or past as many hosts as groups, is totalled under
@@ -277,47 +272,6 @@ impl Window {
         self.truncated.path_unresolved += u64::from(lost.found_nothing || lost.budget_spent);
         self.truncated.values_replaced += lost.values_replaced;
         self.truncated.values_ambiguous += u64::from(lost.ambiguous);
-    }
-}
-
-/// A closed window, waiting for its sender to make it a document.
-#[derive(Debug)]
-pub struct ClosedWindow {
-    content: Content,
-    max_unsent_windows: u32,
-}
-
-impl ClosedWindow {
-    /// How many records and steps it holds: what a queue of windows bounds its memory by.
-    pub fn records_and_steps(&self) -> usize {
-        self.content.records_and_steps()
-    }
-
-    /// Whether Rail Center loses nothing by missing it: no call recorded or dropped.
-    /// `entries_skipped` is its plan's, the same in every window.
-    pub fn is_empty(&self) -> bool {
-        self.content.is_empty()
-    }
-
-    // No earlier than its last call: the latest time written once it's closed.
-    pub(super) fn end(&self) -> SystemTime {
-        self.content.end()
-    }
-
-    /// Its plan's `max_unsent_windows`.
-    pub fn max_unsent_windows(&self) -> u32 {
-        self.max_unsent_windows
-    }
-
-    /// Given its id, kept when it's sent again; when it was built; and the windows dropped since
-    /// the last one sent.
-    pub fn into_document(
-        self,
-        document_id: Uuid,
-        generated_at: SystemTime,
-        windows_dropped: u64,
-    ) -> Document {
-        Document::new(self.content, document_id, generated_at, windows_dropped)
     }
 }
 

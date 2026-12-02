@@ -7,8 +7,8 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use super::compile::CompiledPlan;
-use super::document::BodyUnreadReason;
-use super::window::{ClosedWindow, Window};
+use super::document::{BodyUnreadReason, ClosedWindow};
+use super::window::Window;
 use crate::request::ObservedRequest;
 
 // A clock stepped back by up to this behind the latest time written is read as that time, so
