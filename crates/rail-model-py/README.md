@@ -44,6 +44,8 @@ No wheel is published yet. From a checkout, with a Rust toolchain:
 pip install crates/rail-model-py
 ```
 
+The wheel carries its dependencies' licences in its `.dist-info/licenses/THIRD-PARTY-NOTICES`.
+
 ## Usage
 
 ```python

@@ -65,10 +65,10 @@ coverage-vectors:
 proto:
 	cargo run --locked --manifest-path crates/apigee-callout-proto/codegen/Cargo.toml --target-dir target/codegen
 
-# Each image's third-party licences, from its dependencies; needs cargo-about.
+# Each image's and the wheel's third-party licences, from its dependencies; needs cargo-about.
 notices:
-	for host in apigee envoy; do \
-		cargo about generate --frozen --fail -m crates/rail-$$host/Cargo.toml -c .notices/about.toml -o crates/rail-$$host/THIRD-PARTY-NOTICES .notices/about.hbs || exit 1; \
+	for crate in rail-apigee rail-envoy rail-model-py; do \
+		cargo about generate --frozen --fail -m crates/$$crate/Cargo.toml -c .notices/about.toml -o crates/$$crate/THIRD-PARTY-NOTICES .notices/about.hbs || exit 1; \
 	done
 
 # The stack e2e-down removes.
