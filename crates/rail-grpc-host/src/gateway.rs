@@ -4,17 +4,14 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use rail_runtime::{
-    BundleSettings, Gateway, GatewaySettings, RailCenterSettings, Refused, Settings,
-    read_bundle_settings, read_rail_center_with, start_gateway,
+    BundleSettings, GATEWAY_MAX_BODY_MB, Gateway, GatewaySettings, RailCenterSettings, Refused,
+    Settings, read_bundle_settings, read_rail_center_with, start_gateway,
 };
 use tonic::transport::server::Router;
 
 use crate::listener::Listener;
 use crate::server::{BodyBound, Server, read_server};
 use crate::{Role, Serving, serve_role};
-
-// The gateway's default for `RAIL_MAX_BODY_MB`.
-const GATEWAY_MAX_BODY_MB: usize = 15;
 
 /// What the gateway runs with.
 #[derive(Debug)]
