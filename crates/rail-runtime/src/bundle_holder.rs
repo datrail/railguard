@@ -118,16 +118,6 @@ enum Outcome {
     Failed(Unread),
 }
 
-impl Outcome {
-    fn attempt(&self) -> Attempt {
-        match self {
-            Self::Unchanged(_) | Self::Replaced { .. } => Attempt::Succeeded,
-            Self::Refused(_) => Attempt::Refused,
-            Self::Failed(unread) => Attempt::of(unread),
-        }
-    }
-}
-
 impl<S: BundleSource> Kind for Bundles<S> {
     type Held = Held;
     type Answer = Result<Response, FetchError>;
@@ -145,13 +135,17 @@ impl<S: BundleSource> Kind for Bundles<S> {
 
     fn step(&self, held: &Held, answer: Self::Answer) -> Step<Held, Outcome> {
         let outcome = read_answer(held.as_ref(), answer);
-        let next = match &outcome {
-            Outcome::Replaced { bundle, .. } => Some(Some(Arc::clone(bundle))),
-            _ => None,
+        let (next, attempt) = match &outcome {
+            Outcome::Replaced { bundle, .. } => {
+                (Some(Some(Arc::clone(bundle))), Attempt::Succeeded)
+            }
+            Outcome::Unchanged(_) => (None, Attempt::Succeeded),
+            Outcome::Refused(_) => (None, Attempt::Refused),
+            Outcome::Failed(unread) => (None, Attempt::of(unread)),
         };
         Step {
             next,
-            attempt: outcome.attempt(),
+            attempt,
             outcome,
         }
     }

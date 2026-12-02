@@ -85,16 +85,6 @@ enum Outcome {
     Failed(Unread),
 }
 
-impl Outcome {
-    fn attempt(&self) -> Attempt {
-        match self {
-            Self::Unchanged(_) | Self::Replaced(_) | Self::NoPlan { .. } => Attempt::Succeeded,
-            Self::Refused { .. } => Attempt::Refused,
-            Self::Failed(unread) => Attempt::of(unread),
-        }
-    }
-}
-
 impl<S: CapturePlanSource> Kind for CapturePlans<S> {
     type Held = Held;
     type Answer = Result<Response, FetchError>;
@@ -112,14 +102,16 @@ impl<S: CapturePlanSource> Kind for CapturePlans<S> {
 
     fn step(&self, held: &Held, answer: Self::Answer) -> Step<Held, Outcome> {
         let outcome = read_answer(held.as_ref(), self.source.agent(), answer);
-        let next = match &outcome {
-            Outcome::Replaced(plan) => Some(Some(Arc::clone(plan))),
-            Outcome::NoPlan { cleared: true } => Some(None),
-            _ => None,
+        let (next, attempt) = match &outcome {
+            Outcome::Replaced(plan) => (Some(Some(Arc::clone(plan))), Attempt::Succeeded),
+            Outcome::NoPlan { cleared } => (cleared.then_some(None), Attempt::Succeeded),
+            Outcome::Unchanged(_) => (None, Attempt::Succeeded),
+            Outcome::Refused { .. } => (None, Attempt::Refused),
+            Outcome::Failed(unread) => (None, Attempt::of(unread)),
         };
         Step {
             next,
-            attempt: outcome.attempt(),
+            attempt,
             outcome,
         }
     }

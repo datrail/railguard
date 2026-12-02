@@ -49,7 +49,6 @@ fn unusable_answers() -> Vec<(&'static str, u64, Answering)> {
                 bundle("v2", json!({})).to_string().as_bytes(),
             )
         }),
-        ("a JSON array", PERIOD, || ok(&json!([]))),
         ("another major", PERIOD, || {
             ok(&bundle("v2", json!({"schema_version": "3.0"})))
         }),

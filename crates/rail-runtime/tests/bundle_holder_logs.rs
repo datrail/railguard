@@ -243,6 +243,14 @@ async fn each_failure_is_logged_for_whom_it_blames_and_what_is_held() {
             vec!["unusable policy bundle", r#"content_hash="v-held""#],
         ),
         (
+            // One that fills no peek field is refused as well, not failed as not JSON.
+            vec![ok(&json!([]))],
+            [refusing, none_held],
+            "ERROR",
+            5,
+            vec!["unusable policy bundle"],
+        ),
+        (
             vec![held(), refused()],
             [refusing, keeping],
             "ERROR",
@@ -260,7 +268,7 @@ async fn each_failure_is_logged_for_whom_it_blames_and_what_is_held() {
             [refusing, keeping],
             "ERROR",
             60,
-            vec!["schema_version 3.0 ", "it reads 2.x"],
+            vec!["schema_version 3.0 is a bundle shape this gateway doesn't read; it reads 2.x"],
         ),
         (
             vec![answer(StatusCode::UNAUTHORIZED, b"")],
@@ -309,6 +317,11 @@ async fn a_bundle_fetched_again_after_a_failure_says_so_once() {
 
     let logs = log_of(vec![v1(), v1(), v1()]).await;
     assert!(!logs.contains("fetched again"), "{logs}");
+
+    // The hash held tells it unchanged before its version is read.
+    let other_major = ok(&bundle("v1", json!({"schema_version": "3.0"})));
+    let logs = log_of(vec![v1(), other_major]).await;
+    assert!(!logs.contains("refusing"), "{logs}");
 
     // A refusal is no success either.
     let not_found = answer(StatusCode::NOT_FOUND, b"");
