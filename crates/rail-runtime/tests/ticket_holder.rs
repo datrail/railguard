@@ -14,9 +14,11 @@ async fn a_fetched_ticket_is_presented_from_the_first_fetch() {
 
     let holder = start(&clock, &script, HOUR);
     assert_eq!(token(&holder), Err(Unavailable::IssuerUnreachable));
+    assert_eq!(holder.readiness(), (false, "issuer-unreachable"));
     until(&clock, 0).await;
 
     assert_eq!(token(&holder), Ok("a".to_owned()));
+    assert_eq!(holder.readiness(), (true, "valid"));
     assert_eq!(script.fetched_at(), [0]);
 }
 

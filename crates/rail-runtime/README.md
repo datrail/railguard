@@ -7,7 +7,8 @@ behave the same. See the [main README](../../README.md) for the system around it
 ## Entry points
 
 - **Settings:** `Settings` reads typed settings from `Variables`, collecting every refusal so an operator fixes them in
-  one round; each `read_…` function reads one group. The settings themselves are in
+  one round; each `read_…` function reads one group, the settings both gRPC hosts share (the port, the largest message,
+  the body cap) read by [`rail-grpc-host`](../rail-grpc-host/README.md). The settings themselves are in
   [`CONFIGURATION.md`](../../CONFIGURATION.md).
 - **Rail Center:** `RailCenterClient`, the one client every Rail Center call goes through, on the `RailCenterThread`, a
   runtime of its own, so a burst of calls can't delay a refresh and a refresh's work can't stall a call.
@@ -36,7 +37,8 @@ behave the same. See the [main README](../../README.md) for the system around it
     unless its host turns off `checks_declared_length`; a first body adopted past the budget is kept outside it, to send
     on, only its tree refused.
 - **The proxy:**
-  - `XRailHeaders` are the proxy's changes to a request, for a protected host or any other.
+  - `XRailHeaders` are the proxy's changes to a request, for a protected host or any other, by the `:authority`
+    `read_authority` reads from its header lines, as the gatherer does.
   - `CallRecordReporter` sends each closed capture window holding a call or a drop to Rail Center as its call record
     document, gzipped past 10 KiB, oldest first, one at a time, retrying with a backoff as the same bytes:
     - an empty window isn't sent;
@@ -52,8 +54,8 @@ behave the same. See the [main README](../../README.md) for the system around it
       first, as if its stream ended first;
     - stopping `Capture` counts the calls already handed over (at most 4096 waiting, untimed), closes the open window
       and sends the windows waiting, waiting up to 2 s for them. Dropping it does the same, unawaited.
-  - `start_proxy` starts them all, with the ticket, as `start_gateway` starts the gateway's: `ProxyStop` stops capture,
-    then its threads.
+  - `start_proxy` starts them all, with the ticket, as `start_gateway` starts the gateway's: each role's `RoleStop`
+    stops capture, if it runs one, then its threads.
 - **The log:** `logging` writes both hosts' log to stderr as JSON lines, Cloud Logging's on Cloud Run, or as text under
   `RAIL_LOG_FORMAT=text`, each field quoted or a JSON string, with what hides escaped, so a call's text can't forge a
   line.

@@ -23,9 +23,10 @@ use rail_runtime::{Answer, BodyEnding, Gateway, Gathering, RequestGatherer, with
 use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
 
-use crate::check::{check_lines, take_body};
-use crate::headers::process_lines;
-use crate::services::{ProcessStream, continue_unchanged};
+use crate::check::{allow, check_lines, take_body, take_http};
+use crate::process::{
+    ProcessStream, continue_unchanged, ends_body, process_lines, read_body_mode, reply, take_phase,
+};
 use crate::xrail::{raw_value_option, value_option};
 use tokio_stream::StreamExt;
 use tonic::{Status, Streaming};
@@ -48,12 +49,7 @@ impl Authorization for GatewayCallouts {
         &self,
         request: tonic::Request<CheckRequest>,
     ) -> Result<tonic::Response<CheckResponse>, Status> {
-        let mut http = request
-            .into_inner()
-            .attributes
-            .and_then(|attributes| attributes.request)
-            .and_then(|request| request.http)
-            .unwrap_or_default();
+        let mut http = take_http(request).unwrap_or_default();
         let removed = withheld_headers(check_lines(&http).map(|(name, _)| name));
         let answer = match &self.gateway {
             None => Answer::Forward,
@@ -72,14 +68,10 @@ impl Authorization for GatewayCallouts {
             },
         };
         let response = match answer.refusal() {
-            None => {
-                let mut response = CheckResponse::with_status(Status::ok(""));
-                response.set_http_response(OkHttpResponse {
-                    headers_to_remove: removed,
-                    ..Default::default()
-                });
-                response
-            }
+            None => allow(OkHttpResponse {
+                headers_to_remove: removed,
+                ..Default::default()
+            }),
             Some((status, body)) => {
                 let mut response = CheckResponse::with_status(Status::permission_denied(""));
                 response.set_http_response(DeniedHttpResponse {
@@ -131,10 +123,7 @@ impl ExternalProcessor for GatewayCallouts {
             }
             let mut exchange = Exchange {
                 gateway,
-                mode: first
-                    .protocol_config
-                    .as_ref()
-                    .and_then(|config| BodySendMode::try_from(config.request_body_mode).ok()),
+                mode: read_body_mode(&first),
                 stage: Stage::Headers,
             };
             let mut messages = tokio_stream::once(Ok(first)).chain(inbound);
@@ -251,10 +240,7 @@ struct Pending {
 
 impl Exchange {
     async fn on(&mut self, message: ProcessingRequest) -> Result<Answers, Status> {
-        let request = message
-            .request
-            .ok_or_else(|| Status::invalid_argument("the message names no phase"))?;
-        Ok(match request {
+        Ok(match take_phase(message)? {
             Request::RequestHeaders(headers) => self.on_headers(headers).await,
             Request::RequestBody(body) => self.on_body(body).await,
             Request::RequestTrailers(_) => self.on_trailers().await,
@@ -320,9 +306,9 @@ impl Exchange {
             }
             Stage::Gathering(mut pending) => {
                 // Past the cap or the budget, it's refused as soon as it is.
+                let ends = ends_body(&body, self.mode);
                 let kept = pending.gatherer.adopt(body.body);
-                // Buffered, the one message is the whole body, trailers or not.
-                if kept && !body.end_of_stream && self.mode != Some(BodySendMode::Buffered) {
+                if kept && !ends {
                     self.stage = Stage::Gathering(pending);
                     return Answers::Now(Vec::new());
                 }
@@ -378,13 +364,6 @@ enum EndedBy {
     Headers,
     Body,
     Trailers,
-}
-
-fn reply(response: Response) -> ProcessingResponse {
-    ProcessingResponse {
-        response: Some(response),
-        ..Default::default()
-    }
 }
 
 fn streamed(chunk: StreamedBodyResponse) -> Response {

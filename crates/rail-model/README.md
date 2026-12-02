@@ -139,4 +139,5 @@ By module:
 
 - **No I/O:** no network, no files, no clock (the time is passed in), no log. So it behaves the same in a gateway, in
   Rail Center and in a test, and its callers decide what to fetch and when.
-- **No settings:** what a host is configured with is `rail-runtime`'s.
+- **No settings:** what a host is configured with is `rail-runtime`'s, and `rail-grpc-host`'s for those both gRPC hosts
+  share.

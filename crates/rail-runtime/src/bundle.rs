@@ -48,8 +48,7 @@ pub fn read_bundle_settings(
         .parsed(parse_gateway_slug);
     let refresh = settings
         .get(BUNDLE_REFRESH_SECONDS)
-        .parsed(parse_refresh_interval)
-        .map(|refresh| refresh.unwrap_or(DEFAULT_REFRESH_INTERVAL));
+        .parsed_or(parse_refresh_interval, DEFAULT_REFRESH_INTERVAL);
     let (gateway_slug, refresh_interval) = (gateway_slug?, refresh?);
     let bundle = gateway_slug.map(|gateway_slug| BundleSettings {
         gateway_slug,

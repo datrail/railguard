@@ -49,11 +49,11 @@ The proxy (below) acts on them.
 
 It runs as `rail-apigee gateway` (`rail gateway` in its image), its one role. The role has no default: none, or another,
 is a usage error, exit 2. It logs `starting`, with its version, commit and role, then reads every setting, and prints
-every refusal at once and exits 2, so they're all fixed in one round; a port it can't listen on exits 2 too. Then it
-logs a `setting` line for each one it uses, with its value and whether it came from the environment or the default, a
-secret only as `set` or `unset`. A value that weakens something is logged as a warning saying what
-(`RAIL_DISABLED=true`, an `http://` Rail Center), and so is a `RAIL_…` variable nothing reads, as a likely typo. It
-starts fetching the bundle and the signing keys, then logs `serving the ExternalCallout service`. Every line, `starting`
+every refusal at once and exits 2, so they're all fixed in one round. Then it logs a `setting` line for each one it
+uses, with its value and whether it came from the environment or the default, a secret only as `set` or `unset`. A value
+that weakens something is logged as a warning saying what (`RAIL_DISABLED=true`, an `http://` Rail Center), and so is a
+`RAIL_…` variable nothing reads, as a likely typo. Then it listens: a port it can't listen on exits 2 too. It starts
+fetching the bundle and the signing keys, then logs `serving the ExternalCallout service`. Every line, `starting`
 included, is in the format `RAIL_LOG_FORMAT` names: JSON by default, Cloud Logging's on Cloud Run, or text.
 
 ## When Rail Center is down
@@ -96,8 +96,8 @@ SERVING once a bundle is held or with Rail Center disabled. Both are NOT_SERVING
 gives the gateway's state in its metadata, `rail-ready-gateway`: `held`, `none`, `disabled`, or `stopping`.
 
 `rail-apigee probe [--ready]` (`rail probe [--ready]` in its image) asks it, for an exec probe, and exits 0 only on
-SERVING. It names no role, since the server answers for its own, and reads only `RAIL_CALLOUT_PORT`. With `--ready` it
-prints the state after the status, e.g. `serving (gateway: held)`.
+SERVING. It names no role, since the server answers for its own, and reads only `RAIL_CALLOUT_PORT`, asking `127.0.0.1`
+on it. With `--ready` it prints the state after the status, e.g. `serving (gateway: held)`.
 
 ## Shutdown
 

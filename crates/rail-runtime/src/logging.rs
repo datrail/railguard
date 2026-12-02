@@ -153,22 +153,13 @@ fn own_lines_at(level: tracing::Level) -> Targets {
     )
 }
 
-/// `RAIL_LOG_LEVEL`, INFO by default. Refuses the retired names for it, one per host.
+/// `RAIL_LOG_LEVEL`, INFO by default.
 pub fn read_log_level(settings: &mut Settings) -> Result<tracing::Level, Refused> {
-    let instead = format!("{LOG_LEVEL} sets the log level");
-    let retired = [
-        settings.get("RAIL_GATEWAY_LOG_LEVEL").retired(&instead),
-        settings.get("RAIL_PROXY_LOG_LEVEL").retired(&instead),
-    ];
     let level = settings
         .get(LOG_LEVEL)
-        .parsed(parse_log_level)
-        .map(|level| level.unwrap_or(tracing::Level::INFO));
+        .parsed_or(parse_log_level, tracing::Level::INFO);
     if let Ok(level) = &level {
         settings.describe(LOG_LEVEL, level.as_str().to_ascii_lowercase());
-    }
-    for refused in retired {
-        refused?;
     }
     level
 }

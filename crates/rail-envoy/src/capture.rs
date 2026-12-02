@@ -3,11 +3,11 @@
 use envoy_types::pb::envoy::extensions::filters::http::ext_proc::v3::processing_mode::BodySendMode;
 use envoy_types::pb::envoy::service::auth::v3::attribute_context::HttpRequest;
 use envoy_types::pb::envoy::service::ext_proc::v3::processing_request::Request;
-use envoy_types::pb::envoy::service::ext_proc::v3::{HttpBody, HttpHeaders, ProtocolConfiguration};
+use envoy_types::pb::envoy::service::ext_proc::v3::{HttpBody, HttpHeaders};
 use rail_runtime::{BodyEnding, CaptureSender, HeldRequest};
 
 use crate::check::{check_lines, take_body};
-use crate::headers::process_lines;
+use crate::process::{ends_body, process_lines};
 
 /// ext_authz's call, handed over if capturing.
 pub(crate) fn hand_over(sender: &CaptureSender, mut http: HttpRequest) {
@@ -22,25 +22,22 @@ pub(crate) fn hand_over(sender: &CaptureSender, mut http: HttpRequest) {
 /// One ext_proc stream's call for capture, held from its headers until its body ends.
 pub(crate) struct StreamCapture {
     sender: CaptureSender,
-    // Sent in the stream's first message; none is `NONE`, Envoy's default.
-    mode: BodySendMode,
+    // Read from the stream's first message; none sends no body, as `NONE`, Envoy's default.
+    mode: Option<BodySendMode>,
     held: Option<HeldRequest>,
 }
 
 impl StreamCapture {
-    pub(crate) fn new(sender: CaptureSender) -> Self {
+    pub(crate) fn new(sender: CaptureSender, mode: Option<BodySendMode>) -> Self {
         Self {
             sender,
-            mode: BodySendMode::None,
+            mode,
             held: None,
         }
     }
 
     /// Reads `request`, taking a body it holds.
-    pub(crate) fn on(&mut self, config: Option<&ProtocolConfiguration>, request: &mut Request) {
-        if let Some(config) = config {
-            self.mode = config.request_body_mode();
-        }
+    pub(crate) fn on(&mut self, request: &mut Request) {
         match request {
             Request::RequestHeaders(headers) => self.on_headers(headers),
             Request::RequestBody(body) => self.on_body(body),
@@ -62,7 +59,7 @@ impl StreamCapture {
             held.finish(BodyEnding::Whole);
         } else if matches!(
             self.mode,
-            BodySendMode::Buffered | BodySendMode::BufferedPartial
+            Some(BodySendMode::Buffered | BodySendMode::BufferedPartial)
         ) {
             self.held = Some(held);
         } else {
@@ -78,7 +75,7 @@ impl StreamCapture {
             return;
         };
         held.adopt(std::mem::take(&mut body.body));
-        let ending = if body.end_of_stream || self.mode == BodySendMode::Buffered {
+        let ending = if ends_body(body, self.mode) {
             BodyEnding::Whole
         } else {
             BodyEnding::MayBeCut

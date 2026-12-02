@@ -8,12 +8,11 @@ use crate::call_record::{CallRecordReporter, RailCenterCallRecords};
 use crate::capture::{Capture, CaptureSender, CaptureThread};
 use crate::capture_plan::{RailCenterCapturePlans, read_capture_plan_refresh};
 use crate::capture_plan_holder::CapturePlanHolder;
-use crate::client::RailCenterClient;
 use crate::config::{Refused, Settings};
 use crate::gather::new_memory_budget;
 use crate::rail_center::RailCenterSettings;
-use crate::rail_center_thread::RailCenterThread;
 use crate::retry::Jitter;
+use crate::role::{RoleStop, start_rail_center};
 use crate::ticket::{RailCenterTickets, TicketSettings, read_ticket_settings};
 use crate::ticket_holder::TicketHolder;
 
@@ -41,39 +40,27 @@ pub fn read_proxy_settings(
     }))
 }
 
-/// The proxy running: what its callouts read, and what stops it.
+/// The proxy running: what its callouts read.
+#[derive(Clone)]
 pub struct Proxy {
     pub tickets: Arc<TicketHolder>,
     pub capture: CaptureSender,
-    pub stop: ProxyStop,
 }
 
-/// Stops the proxy's capture and threads, once its server has drained.
-pub struct ProxyStop {
-    capture: Capture,
-    capture_thread: CaptureThread,
-    rail_center: RailCenterThread,
-}
-
-impl ProxyStop {
-    /// Closes the open window and sends what's waiting, then stops both threads; it blocks, so it
-    /// runs on a blocking thread.
-    pub fn stop(self) {
-        // The window's upload runs on Rail Center's thread, so that one stops last.
-        self.capture_thread.runtime().block_on(self.capture.stop());
-        self.capture_thread.stop();
-        self.rail_center.stop();
+impl Proxy {
+    /// Whether the proxy is ready, holding a valid ticket, and its state in readiness's words.
+    pub fn readiness(&self) -> (bool, &'static str) {
+        self.tickets.readiness()
     }
 }
 
 /// Starts the proxy's holders, reporter and capture, a body past `max_body_bytes` or the memory
-/// budget captured unread; calls only read what's held and hand calls over.
+/// budget captured unread, and what stops them; calls only read what's held and hand calls over.
 pub fn start_proxy(
     (rail_center, proxy): (RailCenterSettings, ProxySettings),
     max_body_bytes: usize,
-) -> Result<Proxy, String> {
-    let client = RailCenterClient::new(&rail_center)?;
-    let thread = RailCenterThread::start()?;
+) -> Result<(Proxy, RoleStop), String> {
+    let (client, thread) = start_rail_center(&rail_center)?;
     let capture_thread = CaptureThread::start()?;
     let runtime = thread.runtime();
     let agent = proxy.ticket.agent;
@@ -110,13 +97,13 @@ pub fn start_proxy(
         max_body_bytes,
         new_memory_budget(),
     );
-    Ok(Proxy {
+    let proxy = Proxy {
         tickets: Arc::new(tickets),
         capture: sender,
-        stop: ProxyStop {
-            capture,
-            capture_thread,
-            rail_center: thread,
-        },
-    })
+    };
+    let stop = RoleStop {
+        capture: Some((capture, capture_thread)),
+        rail_center: thread,
+    };
+    Ok((proxy, stop))
 }

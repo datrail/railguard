@@ -1,4 +1,4 @@
-use rail_grpc_host::{Address, ask_health};
+use rail_grpc_host::{Listener, ask_health};
 use rail_test_support::stdout;
 
 use crate::common::{TempSocket, probe, probe_ready, start_serving};
@@ -17,13 +17,13 @@ fn it_answers_liveness_and_readiness_until_it_is_dropped() {
     assert_eq!(ready.status.code(), Some(0));
     assert_eq!(stdout(&ready), "serving (proxy: disabled)\n");
     // The names Envoy's config gives each callout's health check.
-    let address = Address::Unix(socket.path.clone());
+    let listener = Listener::Unix(socket.path.clone());
     let runtime = tokio::runtime::Runtime::new().unwrap();
     for service in [
         "envoy.service.auth.v3.Authorization",
         "envoy.service.ext_proc.v3.ExternalProcessor",
     ] {
-        let answer = runtime.block_on(ask_health(&address, service));
+        let answer = runtime.block_on(ask_health(&listener, service));
         assert_eq!(answer, Ok("serving".to_owned()), "{service}");
     }
 

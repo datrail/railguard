@@ -41,7 +41,7 @@ fn with_rail_center_unreachable_it_serves_unready_and_stops_at_once() {
     ]);
     let mut server = serve(command, &socket.path);
 
-    // Live with no ticket, but not ready; the states are tested in readiness.rs.
+    // Live with no ticket, but not ready; the states are tested in rail-runtime's ticket holder.
     let ready = probe_ready(&socket.path);
     assert_eq!(ready.status.code(), Some(1));
     assert_eq!(

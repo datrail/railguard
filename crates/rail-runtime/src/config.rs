@@ -160,8 +160,7 @@ impl<'a> Settings<'a> {
         Ok((value, Startup { entries, unread }))
     }
 
-    // The variables set whose name starts with `prefix`, and which nothing read; a retired one set
-    // is refused, so it never gets here.
+    // The variables set whose name starts with `prefix`, and which nothing read.
     fn find_unread(&self, prefix: &str) -> Vec<String> {
         self.variables
             .0
@@ -222,7 +221,7 @@ impl<'a> Settings<'a> {
 /// One setting: what it must be, then one read (`text`, `parsed`, `boolean` or `secret`), which
 /// is `Ok(None)` when the value is unset or blank, and records any refusal.
 ///
-/// `is_set`, `retired` and `refuse` skip a read's checks: they look at the value, or refuse it, as
+/// `is_set` and `refuse` skip a read's checks: they look at the value, or refuse it, as
 /// is. A read, `is_set`, `describe` or `warn` records the name as read, and `secret` as a secret
 /// too.
 #[must_use = "a setting checks nothing until it's read"]
@@ -259,14 +258,6 @@ impl<'s, 'a> Setting<'s, 'a> {
         self.settings.variables.is_set(self.name)
     }
 
-    /// Refuses it if it's set: nothing reads it any more, and `instead` says what does.
-    pub fn retired(mut self, instead: &str) -> Result<(), Refused> {
-        if self.settings.variables.is_set(self.name) {
-            return Err(self.reject(format_args!("is no longer read; {instead}")));
-        }
-        Ok(())
-    }
-
     /// Refuses it, `reason` following its name.
     /// The reason is printed, so it quotes a value only through `sanitize`, and never a secret's.
     pub fn refuse(mut self, reason: impl fmt::Display) -> Refused {
@@ -288,6 +279,15 @@ impl<'s, 'a> Setting<'s, 'a> {
             return Ok(None);
         };
         parse(text).map(Some).map_err(|reason| self.reject(reason))
+    }
+
+    /// As [`parsed`](Self::parsed), `default` when unset.
+    pub fn parsed_or<T>(
+        self,
+        parse: impl FnOnce(&str) -> Result<T, String>,
+        default: T,
+    ) -> Result<T, Refused> {
+        self.parsed(parse).map(|value| value.unwrap_or(default))
     }
 
     /// `true` or `false`, case folded.

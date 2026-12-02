@@ -1,12 +1,12 @@
-mod command;
+mod gateway;
 mod health;
+mod server;
 
 use std::os::unix::net::UnixListener as StdUnixListener;
 use std::path::PathBuf;
-use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
-use rail_grpc_host::{Address, ask_health, probe};
+use rail_grpc_host::{Listener, ask_health};
 
 // A socket path in a directory of its own, removed after.
 struct TempSocket {
@@ -36,23 +36,22 @@ impl Drop for TempSocket {
 async fn the_probe_fails_with_nothing_listening() {
     let socket = TempSocket::new("nothing");
     let unused = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let port = Address::Tcp(unused.local_addr().unwrap());
+    let unused_port = Listener::Tcp(unused.local_addr().unwrap().port());
     drop(unused);
 
     assert_eq!(
-        ask_health(&Address::Unix(socket.path.clone()), "").await,
+        ask_health(&Listener::Unix(socket.path.clone()), "").await,
         Err(format!(
             "can't check health on {}: can't connect: No such file or directory (os error 2)",
             socket.path.display()
         ))
     );
     assert_eq!(
-        ask_health(&port, "").await,
+        ask_health(&unused_port, "").await,
         Err(format!(
-            "can't check health on {port}: can't connect: Connection refused (os error 111)"
+            "can't check health on {unused_port}: can't connect: Connection refused (os error 111)"
         ))
     );
-    assert_eq!(probe(&port, false).await, ExitCode::FAILURE);
 }
 
 // The kernel completes the connection from the backlog, so only the request can tell.
@@ -62,7 +61,7 @@ async fn the_probe_fails_on_a_socket_nothing_answers() {
     let _listener = StdUnixListener::bind(&socket.path).unwrap();
     let started = Instant::now();
 
-    let answer = ask_health(&Address::Unix(socket.path.clone()), "").await;
+    let answer = ask_health(&Listener::Unix(socket.path.clone()), "").await;
 
     assert_eq!(
         answer,

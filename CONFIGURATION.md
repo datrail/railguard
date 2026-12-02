@@ -242,16 +242,3 @@ How often the proxy's capture plan is fetched again, which says which calls it r
 - The waits are scaled as the bundle's are (`RAIL_GATEWAY_BUNDLE_REFRESH_SECONDS`). The plan held is kept through
   failures and plans refused, until Rail Center sends another the proxy applies, or says there's none (a 204); while
   none is held, a refusal is backed off as a failure is.
-
-## Retired names
-
-Each is refused when set, rather than ignored, so a deployment carrying one over can't quietly take the default instead.
-
-| Name                                   | Instead                                                          | Read by     |
-| -------------------------------------- | ---------------------------------------------------------------- | ----------- |
-| `RAIL_GATEWAY_PORT`                    | `RAIL_CALLOUT_PORT`                                              | rail-apigee |
-| `RAIL_GATEWAY_GRPC_MAX_MESSAGE_MB`     | `RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB`                               | rail-apigee |
-| `RAIL_GATEWAY_LOG_LEVEL`               | `RAIL_LOG_LEVEL`                                                 | both hosts  |
-| `RAIL_PROXY_LOG_LEVEL`                 | `RAIL_LOG_LEVEL`                                                 | both hosts  |
-| `RAIL_PLUGIN_ENABLED`                  | `RAIL_DISABLED`: Rail Center is used unless it's `true`          | both hosts  |
-| `RAIL_PROXY_ALLOW_INSECURE_CREDENTIAL` | `RAIL_CENTER_ALLOW_HTTP`: `true` allows an `http://` Rail Center | both hosts  |

@@ -93,6 +93,20 @@ fn a_boolean_is_true_or_false_case_folded() {
 }
 
 #[test]
+fn a_value_parsed_or_its_default_when_unset() {
+    let variables: Variables = [("N", "7"), ("X", "seven")].into_iter().collect();
+    let mut settings = Settings::new(&variables);
+    let parse = |text: &str| {
+        text.parse::<u8>()
+            .map_err(|_| "must be a number".to_owned())
+    };
+
+    assert_eq!(settings.get("N").parsed_or(parse, 1), Ok(7));
+    assert_eq!(settings.get("UNSET").parsed_or(parse, 1), Ok(1));
+    assert!(settings.get("X").parsed_or(parse, 1).is_err());
+}
+
+#[test]
 fn a_refused_value_is_quoted_safely() {
     let variables: Variables = [("X", "a\u{1b}[31mb")].into_iter().collect();
     let mut settings = Settings::new(&variables);
@@ -227,33 +241,23 @@ fn the_reason_a_setting_is_required_is_said_only_when_it_is() {
 }
 
 #[test]
-fn a_refusal_and_a_retired_name_follow_the_name() {
-    let variables: Variables = [("OLD", "1"), ("BLANK", " \n")].into_iter().collect();
+fn a_refusal_follows_the_name() {
+    let variables = Variables::default();
     let mut settings = Settings::new(&variables);
 
-    assert!(settings.get("OLD").retired("NEW replaces it").is_err());
-    assert_eq!(settings.get("BLANK").retired("blank is unset"), Ok(()));
-    assert_eq!(settings.get("GONE").retired("nothing reads it"), Ok(()));
     let _ = settings.get("X").refuse("is wrong for a reason");
 
-    assert_eq!(
-        errors(settings),
-        [
-            "OLD is no longer read; NEW replaces it",
-            "X is wrong for a reason"
-        ]
-    );
+    assert_eq!(errors(settings), ["X is wrong for a reason"]);
 }
 
 #[test]
-fn every_name_set_and_read_or_checked_has_an_entry_and_a_retired_one_has_none() {
+fn every_name_set_and_read_or_checked_has_an_entry() {
     let variables: Variables = [
         ("A", "a"),
         ("B", "b"),
         ("C", "true"),
         ("D", "d"),
         ("E", "e"),
-        ("OLD", ""),
     ]
     .into_iter()
     .collect();
@@ -265,8 +269,6 @@ fn every_name_set_and_read_or_checked_has_an_entry_and_a_retired_one_has_none() 
     let _ = settings.get("C").boolean();
     let _ = settings.get("D").secret();
     settings.get("E").is_set();
-    let _ = settings.get("OLD").retired("NEW replaces it");
-    let _ = settings.get("GONE").retired("nothing reads it");
 
     let names: Vec<_> = finish(settings)
         .entries
@@ -295,18 +297,6 @@ fn a_variable_set_under_the_prefix_and_never_read_is_found() {
     settings.describe("RAIL_DESCRIBED", 1);
 
     assert_eq!(finish(settings).unread, ["RAIL_HOST_IDS"]);
-}
-
-#[test]
-fn a_retired_name_carrying_no_value_is_not_unread() {
-    let variables: Variables = [("RAIL_OLD", " "), ("RAIL_TYPO", "1")]
-        .into_iter()
-        .collect();
-    let mut settings = Settings::new(&variables);
-
-    let _ = settings.get("RAIL_OLD").retired("nothing reads it");
-
-    assert_eq!(finish(settings).unread, ["RAIL_TYPO"]);
 }
 
 #[test]
@@ -373,7 +363,6 @@ fn a_name_set_and_read_but_not_described_follows_alphabetically_as_read() {
     settings.get("CHECKED").is_set();
     let _ = settings.get("BLANK").text();
     let _ = settings.get("UNSET").secret();
-    let _ = settings.get("OLD").retired("nothing reads it");
     settings.describe("USED", "1 as used");
 
     assert_eq!(

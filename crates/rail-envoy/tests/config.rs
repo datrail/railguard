@@ -1,7 +1,6 @@
-use std::path::PathBuf;
 use std::time::Duration;
 
-use rail_envoy::{GatewayConfig, Listener, ProxyConfig};
+use rail_envoy::{ProxyConfig, read_gateway_config};
 use rail_runtime::{Level, Source, Startup};
 
 const TOKEN: &str = "rc_svc_abcdefghijklmnopqrstuvwxyzABCDEFGHIJK-_0123";
@@ -48,8 +47,20 @@ fn read_startup(pairs: &[(&str, &str)]) -> Result<(ProxyConfig, Startup), Vec<St
     rail_test_support::read(&listening(pairs), ProxyConfig::read)
 }
 
+// The settings every host reads alike, whose entries rail-grpc-host's tests pin.
+const SHARED: [&str; 4] = [
+    "RAIL_LOG_FORMAT",
+    "RAIL_LOG_LEVEL",
+    "RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB",
+    "RAIL_MAX_BODY_MB",
+];
+
+// Each entry but the shared settings'.
 fn describe(pairs: &[(&str, &str)]) -> Vec<(&'static str, String, Level)> {
     rail_test_support::describe(&listening(pairs), ProxyConfig::read)
+        .into_iter()
+        .filter(|(name, ..)| !SHARED.contains(name))
+        .collect()
 }
 
 fn read(pairs: &[(&str, &str)]) -> Result<ProxyConfig, Vec<String>> {
@@ -82,19 +93,11 @@ fn disabled_describes_every_setting_set_though_its_group_is_incomplete() {
     assert_eq!(
         entries,
         [
-            ("RAIL_LOG_FORMAT", "json".to_owned(), Level::Info),
-            ("RAIL_LOG_LEVEL", "info".to_owned(), Level::Info),
             (
                 "RAIL_EXT_SOCKET",
                 "/run/rail/ext.sock".to_owned(),
                 Level::Info
             ),
-            (
-                "RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB",
-                "16".to_owned(),
-                Level::Info
-            ),
-            ("RAIL_MAX_BODY_MB", "1".to_owned(), Level::Info),
             (
                 "RAIL_DISABLED",
                 "true".to_owned(),
@@ -147,11 +150,7 @@ fn the_description_says_each_value_as_used_and_never_the_token() {
     assert_eq!(
         entries,
         [
-            ("RAIL_LOG_FORMAT", "json", Level::Info),
-            ("RAIL_LOG_LEVEL", "info", Level::Info),
             ("RAIL_EXT_SOCKET", "/tmp/rail/ext.sock", Level::Info),
-            ("RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB", "16", Level::Info),
-            ("RAIL_MAX_BODY_MB", "1", Level::Info),
             ("RAIL_DISABLED", "false", Level::Info),
             (
                 "RAIL_CENTER_URL",
@@ -187,26 +186,18 @@ fn the_defaults_are_described_as_used_and_disabled_as_a_warning() {
     let entries: Vec<_> = startup
         .entries
         .iter()
+        .filter(|entry| !SHARED.contains(&entry.name))
         .map(|entry| (entry.name, entry.value.as_str(), entry.level, entry.source))
         .collect();
     assert_eq!(
         entries,
         [
-            ("RAIL_LOG_FORMAT", "json", Level::Info, Source::Default),
-            ("RAIL_LOG_LEVEL", "info", Level::Info, Source::Default),
             (
                 "RAIL_EXT_SOCKET",
                 "/run/rail/ext.sock",
                 Level::Info,
                 Source::Env
             ),
-            (
-                "RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB",
-                "16",
-                Level::Info,
-                Source::Default
-            ),
-            ("RAIL_MAX_BODY_MB", "1", Level::Info, Source::Default),
             (
                 "RAIL_DISABLED",
                 "true",
@@ -264,10 +255,6 @@ fn nothing_set_and_unused_is_unread() {
 fn rail_center_and_the_ticket_are_read_together() {
     let config = read(&ENABLED).unwrap();
 
-    assert_eq!(
-        config.listener,
-        Listener::Unix(PathBuf::from("/run/rail/ext.sock"))
-    );
     let (rail_center, proxy) = config.rail_center.unwrap();
     let ticket = &proxy.ticket;
     assert_eq!(rail_center.url.to_string(), "https://rail-center.example");
@@ -360,14 +347,18 @@ fn an_unreadable_disabled_flag_requires_nothing_but_judges_the_rest() {
 
 #[test]
 fn the_socket_path_is_set_absolute() {
-    let config = read(&[
+    let (_, startup) = read_startup(&[
         ("RAIL_DISABLED", "true"),
         ("RAIL_EXT_SOCKET", "/tmp/x.sock"),
     ])
     .unwrap();
-    assert_eq!(
-        config.listener,
-        Listener::Unix(PathBuf::from("/tmp/x.sock"))
+    assert!(
+        startup
+            .entries
+            .iter()
+            .any(|entry| entry.name == "RAIL_EXT_SOCKET" && entry.value == "/tmp/x.sock"),
+        "{:?}",
+        startup.entries
     );
 
     let errors = read(&[("RAIL_DISABLED", "true"), ("RAIL_EXT_SOCKET", "x.sock")]).unwrap_err();
@@ -376,9 +367,8 @@ fn the_socket_path_is_set_absolute() {
 
 #[test]
 fn it_listens_on_exactly_one_of_the_socket_and_the_port() {
-    let (config, startup) =
+    let (_, startup) =
         read_startup(&[("RAIL_DISABLED", "true"), ("RAIL_CALLOUT_PORT", "8080")]).unwrap();
-    assert_eq!(config.listener, Listener::Tcp(8080));
     let described: Vec<_> = startup.entries.iter().map(|entry| entry.name).collect();
     assert!(described.contains(&"RAIL_CALLOUT_PORT"), "{described:?}");
     assert!(!described.contains(&"RAIL_EXT_SOCKET"), "{described:?}");
@@ -429,41 +419,20 @@ fn every_refusal_is_listed_at_once() {
     assert_eq!(errors.len(), 6, "{errors:#?}");
 }
 
+// Both roles hand the shared reader the message as the body's bound.
 #[test]
-fn the_gateway_reads_its_own_settings_and_refuses_a_cap_past_the_message_limit() {
-    let gateway = |pairs: &[(&str, &str)]| {
-        rail_test_support::read(&listening(pairs), GatewayConfig::read).map(|(config, _)| config)
-    };
-    let config = gateway(&[("RAIL_DISABLED", "true")]).unwrap();
-    assert_eq!(
-        (config.max_message_bytes, config.max_body_bytes),
-        (16 * 1024 * 1024, 15 * 1024 * 1024)
-    );
-    assert!(config.rail_center.is_none());
+fn both_roles_refuse_a_cap_at_the_message_limit() {
+    let pairs = listening(&[
+        ("RAIL_DISABLED", "true"),
+        ("RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB", "2"),
+        ("RAIL_MAX_BODY_MB", "2"),
+    ]);
 
-    let enabled = gateway(&[
-        ("RAIL_CENTER_URL", "https://rail-center.example"),
-        ("RAIL_GATEWAY_SLUG", "gw-1"),
-    ])
-    .unwrap();
-    assert_eq!(enabled.rail_center.unwrap().1.gateway_slug, "gw-1");
+    let proxy = rail_test_support::read(&pairs, ProxyConfig::read).map(|_| ());
+    let gateway = rail_test_support::read(&pairs, read_gateway_config).map(|_| ());
 
-    // At the limit, refused, naming both; the default above is below it.
-    let errors = gateway(&[("RAIL_DISABLED", "true"), ("RAIL_MAX_BODY_MB", "16")]).unwrap_err();
-    assert_eq!(errors.len(), 1, "{errors:?}");
-    assert!(
-        errors[0].starts_with("RAIL_MAX_BODY_MB must be below RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB"),
-        "{errors:?}"
-    );
-}
-
-#[test]
-fn the_proxy_refuses_a_cap_past_the_message_limit_too() {
-    let errors = read(&[("RAIL_DISABLED", "true"), ("RAIL_MAX_BODY_MB", "16")]).unwrap_err();
-
-    assert_eq!(errors.len(), 1, "{errors:?}");
-    assert!(
-        errors[0].starts_with("RAIL_MAX_BODY_MB must be below RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB"),
-        "{errors:?}"
-    );
+    for errors in [proxy.unwrap_err(), gateway.unwrap_err()] {
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert!(errors[0].starts_with("RAIL_MAX_BODY_MB"), "{errors:?}");
+    }
 }

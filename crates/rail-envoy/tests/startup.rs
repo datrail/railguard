@@ -1,4 +1,5 @@
 use std::fs;
+use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::UnixListener;
 use std::path::Path;
 use std::time::Duration;
@@ -81,6 +82,9 @@ fn a_socket_left_by_an_earlier_run_is_replaced() {
     let mut server = start_serving(&socket.path);
 
     assert!(probe(&socket.path).status.success());
+    // Envoy's group may connect; nothing else may.
+    let mode = fs::metadata(&socket.path).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o660);
     server.terminate();
     assert_eq!(server.wait_for_exit(Duration::from_secs(2)), Some(Some(0)));
     let logs = server.read_logs();
@@ -99,6 +103,10 @@ fn with_no_role_or_another_binarys_it_serves_nothing() {
         (
             &["standalone"][..],
             r#"unknown arguments ["standalone"]; usage: rail-envoy proxy | rail-envoy gateway | rail-envoy probe [--ready]"#,
+        ),
+        (
+            &["proxy", "probe"][..],
+            r#"unknown arguments ["proxy", "probe"]; usage: rail-envoy proxy | rail-envoy gateway | rail-envoy probe [--ready]"#,
         ),
     ] {
         let socket = TempSocket::new("no-role");

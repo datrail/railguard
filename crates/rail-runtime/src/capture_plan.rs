@@ -26,8 +26,7 @@ const DEFAULT_REFRESH_INTERVAL: Duration = Duration::from_secs(300);
 pub fn read_capture_plan_refresh(settings: &mut Settings, used: bool) -> Result<Duration, Refused> {
     let refresh_interval = settings
         .get(CAPTURE_PLAN_REFRESH_SECONDS)
-        .parsed(parse_refresh_interval)?
-        .unwrap_or(DEFAULT_REFRESH_INTERVAL);
+        .parsed_or(parse_refresh_interval, DEFAULT_REFRESH_INTERVAL)?;
     if used {
         settings.describe(CAPTURE_PLAN_REFRESH_SECONDS, refresh_interval.as_secs());
     }

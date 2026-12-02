@@ -5,9 +5,8 @@ use std::hash::{BuildHasher, RandomState};
 use std::sync::Arc;
 use std::time::Duration;
 
-// The first step, before the jitter: a lower one would let a fleet hammer Rail Center. Apart from
-// `holder.rs`'s `MIN_REFRESH_INTERVAL`, the same 5 s, which floors a wait after the jitter.
-const FLOOR: Duration = Duration::from_secs(5);
+// The backoff's first step and the holders' floor: lower would let a fleet hammer Rail Center.
+pub(crate) const FLOOR: Duration = Duration::from_secs(5);
 
 // Six doublings of the floor: 320 s.
 const MAX_DOUBLINGS: u32 = 6;
@@ -55,12 +54,8 @@ impl Backoff {
         self.failures = self.failures.saturating_add(1);
     }
 
-    /// The wait after the attempts counted: 5 s doubling to 320 s, jittered.
-    pub(crate) fn wait(&self) -> Duration {
-        self.jittered(self.step())
-    }
-
-    /// As `wait`, the step capped at `at_most` before the jitter.
+    /// The wait after the attempts counted: 5 s doubling to 320 s, capped at `at_most`, then
+    /// jittered.
     pub(crate) fn wait_at_most(&self, at_most: Duration) -> Duration {
         self.jittered(self.step().min(at_most))
     }

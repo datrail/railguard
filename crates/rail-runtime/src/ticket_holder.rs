@@ -72,6 +72,15 @@ impl TicketHolder {
             Held::Unreached => Err(Unavailable::IssuerUnreachable),
         }
     }
+
+    /// Whether it's ready, and its state in readiness's words: `valid` while a ticket is, else why
+    /// there is none, in `x-rail-status`'s.
+    pub fn readiness(&self) -> (bool, &'static str) {
+        match self.current() {
+            Ok(_) => (true, "valid"),
+            Err(unavailable) => (false, unavailable.as_str()),
+        }
+    }
 }
 
 struct Tickets<S> {

@@ -3,7 +3,6 @@
 mod bundle;
 mod bundle_holder;
 mod call_record;
-mod callout;
 mod capture;
 mod capture_plan;
 mod capture_plan_holder;
@@ -24,6 +23,7 @@ mod proxy_start;
 mod rail_center;
 mod rail_center_thread;
 mod retry;
+mod role;
 mod runtime_thread;
 mod ticket;
 mod ticket_holder;
@@ -32,9 +32,6 @@ mod xrail;
 pub use bundle::{BundleSettings, BundleSource, RailCenterBundles, read_bundle_settings};
 pub use bundle_holder::{BundleHolder, HeldBundle, Posture};
 pub use call_record::{CallRecordReporter, CallRecordSink, RailCenterCallRecords};
-pub use callout::{
-    GATEWAY_MAX_BODY_MB, HostLimit, read_callout_port, read_max_body_bytes, read_max_message_bytes,
-};
 pub use capture::{Capture, CaptureSender, CaptureThread, HeldRequest};
 pub use capture_plan::{CapturePlanSource, RailCenterCapturePlans, read_capture_plan_refresh};
 pub use capture_plan_holder::CapturePlanHolder;
@@ -51,16 +48,18 @@ pub use gather::{BodyEnding, RequestGatherer};
 pub use key_set::{KeySet, KeySetHolder, KeySource, RailCenterKeys};
 pub use logging::{read_log_format, read_log_level};
 pub use protected_hosts::{ProtectedHost, ProtectedHosts, read_protected_hosts};
-pub use proxy_start::{Proxy, ProxySettings, ProxyStop, read_proxy_settings, start_proxy};
+pub use proxy_start::{Proxy, ProxySettings, read_proxy_settings, start_proxy};
 pub use rail_center::{
     CenterUrl, RailCenterSettings, read_disabled, read_rail_center, read_rail_center_with,
 };
 pub use rail_center_thread::RailCenterThread;
 pub use retry::Jitter;
+pub use role::RoleStop;
 pub use ticket::{
     OpaqueTicket, RailCenterTickets, TicketSettings, TicketSource, read_ticket_settings,
 };
 pub use ticket_holder::TicketHolder;
 pub use xrail::{
-    Route, Unavailable, XRAIL, XRailHeader, XRailHeaders, is_withheld_header, withheld_headers,
+    Route, Unavailable, XRAIL, XRailHeader, XRailHeaders, is_withheld_header, read_authority,
+    withheld_headers,
 };

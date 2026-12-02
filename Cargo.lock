@@ -1007,7 +1007,6 @@ dependencies = [
  "rail-runtime",
  "rail-test-support",
  "tokio",
- "tokio-stream",
  "tonic",
  "tonic-health",
  "tracing",
@@ -1019,15 +1018,12 @@ version = "0.0.0"
 dependencies = [
  "envoy-types",
  "rail-grpc-host",
- "rail-model",
  "rail-runtime",
  "rail-test-support",
- "reqwest",
  "serde_json",
  "tokio",
  "tokio-stream",
  "tonic",
- "tonic-health",
  "tracing",
 ]
 
@@ -1036,6 +1032,8 @@ name = "rail-grpc-host"
 version = "0.0.0"
 dependencies = [
  "rail-model",
+ "rail-runtime",
+ "rail-test-support",
  "tokio",
  "tokio-stream",
  "tonic",
