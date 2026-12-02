@@ -24,4 +24,4 @@ pub use plan::{
     Plan, PlanBudget, Record, parse_plan,
 };
 pub use window::{BodyUnreadReason, ClosedWindow, Window};
-pub use windowing::{CallOutcome, Recorded, Windowing};
+pub use windowing::{CallOutcome, Windowing};

@@ -131,11 +131,11 @@ Resolving a path refuses only `budget_exceeded`, or `past_budget` for headers pa
 A list's items are written as a body and read as one, so an item that can't be told is a string that doesn't decode, and
 one past a double is written past it.
 
-Layer 10's events: `{"hold": {plan, at}}` and `{"record": {plan, at, call}}`, `plan` `null` for none; and
-`{"count_dropped": n}`. Each one's output: a `hold`'s or a `record`'s the window it closed (`closed`: its plan, `start`,
-`end`, `calls_at`, `calls_dropped`; `null` for none); a `record`'s the call's `outcome` (`"dropped"`, or
-`{"counted": {"body_unread": reason}}`, the reason as a document's `truncated.body_unread` names it, `null` for a body
-read or no entry's); and every event's `open_until`, when the open window ends.
+Layer 10's events: `{"hold": {plan, at}}` and `{"record": {plan, at, call}}` (a `hold` at its time, then the call
+recorded), `plan` `null` for none; and `{"count_dropped": n}`. Each one's output: a `hold`'s or a `record`'s the window
+it closed (`closed`: its plan, `start`, `end`, `calls_at`, `calls_dropped`; `null` for none); a `record`'s the call's
+`outcome` (`"dropped"`, or `{"counted": {"body_unread": reason}}`, the reason as a document's `truncated.body_unread`
+names it, `null` for a body read or no entry's); and every event's `open_until`, when the open window ends.
 
 Layer 9's `sent` is what the sender gives the document: `document_id`, `generated_at`, `windows_dropped`; each of its
 `calls` is `{"at": …, "call": …}`.

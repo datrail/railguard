@@ -4,7 +4,7 @@
 //! only when the clock steps back more than a minute.
 
 use std::sync::Arc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime};
 
 use super::compile::CompiledPlan;
 use super::window::{BodyUnreadReason, ClosedWindow, Window};
@@ -15,22 +15,27 @@ use crate::request::ObservedRequest;
 // until the clock caught up.
 const ABSORBED_STEP_BACK: Duration = Duration::from_secs(60);
 
-/// The open window, if a plan is held; `hold` and `record` are each told the plan held and the
-/// time, so whichever sees the window's time over closes it.
-#[derive(Debug, Default)]
+/// The open window, if a plan is held; `hold` is told the plan held and the time, and closes the
+/// window when its time is over.
+#[derive(Debug)]
 pub struct Windowing {
-    open: Option<Window>,
-    // The last closed window's end: the latest time written while none is open.
-    closed_end: Option<SystemTime>,
+    state: State,
 }
 
-/// What `record` made of a call.
-#[must_use = "a window it closed is lost unless it's sent"]
 #[derive(Debug)]
-pub struct Recorded {
-    /// The window closed before the call was taken, if one was.
-    pub closed: Option<ClosedWindow>,
-    pub outcome: CallOutcome,
+enum State {
+    /// No plan held: the last closed window's end, if one closed, the latest time written.
+    Idle(Option<SystemTime>),
+    // Boxed, as the idle state is far smaller.
+    Open(Box<Window>),
+}
+
+impl Default for Windowing {
+    fn default() -> Self {
+        Self {
+            state: State::Idle(None),
+        }
+    }
 }
 
 /// What became of the call.
@@ -48,13 +53,16 @@ pub enum CallOutcome {
 impl Windowing {
     /// Whether a window is open: a plan was held when last told the time.
     pub fn is_open(&self) -> bool {
-        self.open.is_some()
+        matches!(self.state, State::Open(_))
     }
 
     /// When the open window ends, if one is and its end is a time: when to call `hold` next, if
     /// nothing comes sooner.
     pub fn end(&self) -> Option<SystemTime> {
-        self.open.as_ref().and_then(end_of)
+        match &self.state {
+            State::Open(open) => open.end(),
+            State::Idle(_) => None,
+        }
     }
 
     /// The plan held at `now`, a new `Arc` being a new plan. The open window closes if the plan
@@ -69,39 +77,60 @@ impl Windowing {
         now: SystemTime,
     ) -> Option<ClosedWindow> {
         let at = self.read(now);
-        self.hold_at(plan, at)
+        let keep = match &self.state {
+            State::Open(open) => {
+                plan.as_ref()
+                    .is_some_and(|plan| Arc::ptr_eq(open.plan(), plan))
+                    && open.latest() <= at
+                    && open.end().is_none_or(|end| at < end)
+            }
+            State::Idle(_) => false,
+        };
+        if keep {
+            return None;
+        }
+        let (closed, latest) = match std::mem::replace(&mut self.state, State::Idle(None)) {
+            State::Open(open) => {
+                let end = open.end().map_or(at, |end| at.min(end));
+                let closed = open.close(end);
+                let latest = Some(closed.end());
+                (Some(closed), latest)
+            }
+            State::Idle(latest) => (None, latest),
+        };
+        self.state = match plan {
+            Some(plan) => State::Open(Box::new(Window::open(plan, at))),
+            None => State::Idle(latest),
+        };
+        closed
     }
 
-    /// Holds `plan` at `at` as `hold` does, then counts `call` in the window open, if one is,
-    /// stamped at the time read.
-    pub fn record(
-        &mut self,
-        plan: Option<Arc<CompiledPlan>>,
-        call: &ObservedRequest,
-        at: SystemTime,
-    ) -> Recorded {
+    /// Counts `call` in the open window, if one is, stamped at the time read: `hold`, told the
+    /// same time first, closes a window whose time it's past.
+    pub fn record(&mut self, call: &ObservedRequest, at: SystemTime) -> CallOutcome {
         let at = self.read(at);
-        let closed = self.hold_at(plan, at);
-        let outcome = match &mut self.open {
-            Some(open) => CallOutcome::Counted {
+        match &mut self.state {
+            State::Open(open) => CallOutcome::Counted {
                 body_unread: open.record(call, at),
             },
-            None => CallOutcome::Dropped,
-        };
-        Recorded { closed, outcome }
+            State::Idle(_) => CallOutcome::Dropped,
+        }
     }
 
     /// Counts calls lost before reaching the open window: told before each `hold` or `record`,
     /// they count in the window open until then; with none open, they're no window's.
     pub fn count_dropped(&mut self, calls: u64) {
-        if let Some(open) = &mut self.open {
+        if let State::Open(open) = &mut self.state {
             open.count_dropped(calls);
         }
     }
 
     // The windowing's time for the clock reading `now`.
     fn read(&self, now: SystemTime) -> SystemTime {
-        let latest = self.open.as_ref().map(Window::latest).or(self.closed_end);
+        let latest = match &self.state {
+            State::Open(open) => Some(open.latest()),
+            State::Idle(latest) => *latest,
+        };
         match latest {
             Some(latest)
                 if now
@@ -113,40 +142,4 @@ impl Windowing {
             _ => now,
         }
     }
-
-    // `at` is the windowing's time: before the latest time written only past a reset.
-    fn hold_at(&mut self, plan: Option<Arc<CompiledPlan>>, at: SystemTime) -> Option<ClosedWindow> {
-        let keep = self.open.as_ref().is_some_and(|open| {
-            plan.as_ref()
-                .is_some_and(|plan| Arc::ptr_eq(open.plan(), plan))
-                && open.latest() <= at
-                && end_of(open).is_none_or(|end| at < end)
-        });
-        if keep {
-            return None;
-        }
-        let closed = self.open.take().map(|open| {
-            let end = end_of(&open).map_or(at, |end| at.min(end));
-            open.close(end)
-        });
-        if let Some(closed) = &closed {
-            self.closed_end = Some(closed.end());
-        }
-        self.open = plan.map(|plan| Window::open(plan, at));
-        closed
-    }
-}
-
-// The first multiple of its plan's `window_seconds` since the epoch after its start; none past
-// the latest time, so a clock that far ends a window only by the plan going or stepping back.
-fn end_of(window: &Window) -> Option<SystemTime> {
-    let seconds = u64::from(window.plan().plan().window_seconds);
-    // The proxy never runs before 1970, so such a time reads as the epoch.
-    let since_epoch = window
-        .start()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs();
-    let end = (since_epoch / seconds + 1).checked_mul(seconds)?;
-    UNIX_EPOCH.checked_add(Duration::from_secs(end))
 }

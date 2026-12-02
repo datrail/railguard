@@ -91,14 +91,15 @@ fn run_case(case: &Case, plans: &NamedPlans) -> Result<Value, String> {
                 json!({"closed": summary(windowing.hold(hold(plan)?, to_time(*at)))?})
             }
             Event::Record { plan, at, call } => {
-                let recorded = windowing.record(hold(plan)?, &call.to_call()?, to_time(*at));
-                let outcome = match recorded.outcome {
+                let at = to_time(*at);
+                let closed = windowing.hold(hold(plan)?, at);
+                let outcome = match windowing.record(&call.to_call()?, at) {
                     CallOutcome::Counted { body_unread } => {
                         json!({"counted": {"body_unread": body_unread.map(BodyUnreadReason::as_str)}})
                     }
                     CallOutcome::Dropped => json!("dropped"),
                 };
-                json!({"closed": summary(recorded.closed)?, "outcome": outcome})
+                json!({"closed": summary(closed)?, "outcome": outcome})
             }
             Event::CountDropped(calls) => {
                 windowing.count_dropped(*calls);

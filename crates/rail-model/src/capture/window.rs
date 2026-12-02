@@ -2,7 +2,7 @@
 //! totals and their order, closed into a document.
 
 use std::sync::Arc;
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use indexmap::IndexMap;
 use uuid::Uuid;
@@ -220,14 +220,23 @@ impl Window {
         reason
     }
 
-    // What `Windowing` tells a plan change by, and reads the window's length from.
+    // What `Windowing` tells a plan change by.
     pub(super) fn plan(&self) -> &Arc<CompiledPlan> {
         &self.plan
     }
 
-    // What `Windowing` counts the window's end from.
-    pub(super) fn start(&self) -> SystemTime {
-        self.start
+    // The first multiple of its plan's `window_seconds` since the epoch after its start; none past
+    // the latest time, so a clock that far ends a window only by the plan going or stepping back.
+    pub(super) fn end(&self) -> Option<SystemTime> {
+        let seconds = u64::from(self.plan.plan().window_seconds);
+        // The proxy never runs before 1970, so such a time reads as the epoch.
+        let since_epoch = self
+            .start
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+        let end = (since_epoch / seconds + 1).checked_mul(seconds)?;
+        UNIX_EPOCH.checked_add(Duration::from_secs(end))
     }
 
     // The latest time written: what `Windowing` tells a clock stepped back by.
