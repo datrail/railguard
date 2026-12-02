@@ -26,6 +26,16 @@ pub struct RequestGatherer {
     budget: Arc<ByteBudget>,
 }
 
+// What a request is gathered for, which decides what it keeps.
+#[derive(Clone, Copy)]
+pub(crate) enum Purpose {
+    // No header line, as capture reads none.
+    Capture,
+    // Every header line but the pseudo-headers, and a first body adopted past the budget, which
+    // its host sends back; its declared length read unless its host may decode the body.
+    Judging { checks_declared_length: bool },
+}
+
 /// How a host saw a body end, in its mode's terms.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BodyEnding {
@@ -51,13 +61,13 @@ impl RequestGatherer {
         N: AsRef<[u8]>,
         V: AsRef<[u8]> + Into<Vec<u8>>,
     {
-        Self::read(lines, false, cap_bytes, budget)
+        Self::read(lines, Purpose::Capture, cap_bytes, budget)
     }
 
-    /// As `start`, for the gateway: keeping every header line but the pseudo-headers, and a first
-    /// body adopted past the budget, which its host sends back.
-    pub(crate) fn for_gateway<N, V>(
+    /// As `start`, for `purpose`.
+    pub(crate) fn read<N, V>(
         lines: impl IntoIterator<Item = (N, V)>,
+        purpose: Purpose,
         cap_bytes: usize,
         budget: &Arc<ByteBudget>,
     ) -> Self
@@ -65,19 +75,12 @@ impl RequestGatherer {
         N: AsRef<[u8]>,
         V: AsRef<[u8]> + Into<Vec<u8>>,
     {
-        Self::read(lines, true, cap_bytes, budget)
-    }
-
-    fn read<N, V>(
-        lines: impl IntoIterator<Item = (N, V)>,
-        keep: bool,
-        cap_bytes: usize,
-        budget: &Arc<ByteBudget>,
-    ) -> Self
-    where
-        N: AsRef<[u8]>,
-        V: AsRef<[u8]> + Into<Vec<u8>>,
-    {
+        let (keep, checks_declared_length) = match purpose {
+            Purpose::Capture => (false, true),
+            Purpose::Judging {
+                checks_declared_length,
+            } => (true, checks_declared_length),
+        };
         let (mut authority, mut method, mut path) = (Vec::new(), Vec::new(), Vec::new());
         let (mut header_lines, mut declared, mut length_seen) = (Vec::new(), None, false);
         for (name, value) in lines {
@@ -89,7 +92,10 @@ impl RequestGatherer {
                 // The other pseudo-headers aren't header lines.
                 [b':', ..] => continue,
                 _ => {
-                    if !length_seen && name.eq_ignore_ascii_case(b"content-length") {
+                    if checks_declared_length
+                        && !length_seen
+                        && name.eq_ignore_ascii_case(b"content-length")
+                    {
                         length_seen = true;
                         declared = read_length(value.as_ref());
                     }
@@ -118,10 +124,6 @@ impl RequestGatherer {
             cap_bytes,
             budget: Arc::clone(budget),
         }
-    }
-
-    pub(crate) fn ignore_declared_length(&mut self) {
-        self.declared = None;
     }
 
     pub(crate) fn method(&self) -> &[u8] {

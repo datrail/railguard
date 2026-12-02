@@ -19,7 +19,7 @@ use envoy_types::pb::envoy::service::ext_proc::v3::{
     TrailersResponse,
 };
 use envoy_types::pb::envoy::r#type::v3::HttpStatus;
-use rail_runtime::{Answer, BodyEnding, Gateway, Gathering, RequestGatherer, withheld_headers};
+use rail_runtime::{Answer, BodyEnding, Gateway, Gathering, JudgedCall, withheld_headers};
 use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
 
@@ -235,7 +235,7 @@ enum Stage {
 struct Pending {
     gateway: Arc<Gateway>,
     removed: Vec<String>,
-    gatherer: RequestGatherer,
+    gatherer: JudgedCall,
 }
 
 impl Exchange {

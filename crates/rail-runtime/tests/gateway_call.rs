@@ -10,7 +10,7 @@ use tokio::time::Instant;
 use tokio::time::timeout;
 
 use crate::bundles::{self, Script};
-use crate::calls::{Call, call, handle, judged, judged_post, scanned_call};
+use crate::calls::{Call, call, handle, judged_post, scanned_call};
 use crate::holder::{TestClock, until};
 use crate::keys;
 use crate::scanning::{scanning, scanning_settings};
@@ -63,23 +63,25 @@ fn start_within(
 #[tokio::test(start_paused = true)]
 async fn the_gateways_request_keeps_its_header_lines() {
     let clock = TestClock::new();
+    let bundle = bundles::denying_unticketed(json!({"policies": [{
+        "id": bundles::ONE,
+        "name": "P",
+        "priority": 1,
+        "condition": {"path": "request.headers.x-b", "op": "eq", "value": "2"},
+        "action": "block",
+        "enabled": true,
+    }]}));
     let started = start(
         &clock,
-        Script::new(&clock, |_| bundles::failed()),
+        Script::new(&clock, move |_| bundles::ok(&bundle)),
         GatewaySettings::default(),
     );
-    let lines = [
-        (":method", "POST"),
-        (":scheme", "https"),
-        ("x-a", "1"),
-        ("X-B", "2"),
-    ];
-    let gatherer = judged(&started.gateway, lines);
-    let request = gatherer.finish(BodyEnding::Whole);
-    assert_eq!(
-        request.header_lines().collect::<Vec<_>>(),
-        [("x-a", "1"), ("X-B", "2")]
-    );
+    until(&clock, 0).await;
+    let sent = Call {
+        headers: vec![("X-B".into(), "2".into())],
+        ..call("POST", None)
+    };
+    assert_eq!(handle(&started.gateway, sent).await.0, Answer::Deny);
 }
 
 // The first `:method` sent that isn't empty is the call's, as for its path and authority.
