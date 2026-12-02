@@ -9,9 +9,10 @@ input and what this reader answers. They're for two things:
   to a behaviour shows as the `expect`s it changes.
 
 Run them with `cargo test -p rail-model -- vectors::` (`make coverage-vectors` for what they alone cover).
-`make test-py` runs the `policy/` files, layer 4's conditions and layer 3's judging paths through the wheel's Python
-interface. `gateway_enforcement_conformance_cases.json` is `rail-runtime`'s, of the gateway role, in a format of its
-own.
+`make test-py` runs the `policy/` files, layer 4's conditions, layer 3's judging paths, `capture/plan.json`, layer 8's
+refusals and layer 9's documents (those a simulation takes: no call dropped or past the window's span, no byte budget)
+through the wheel's Python interface. `gateway_enforcement_conformance_cases.json` is `rail-runtime`'s, of the gateway
+role, in a format of its own.
 
 ## The format
 

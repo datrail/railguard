@@ -5,21 +5,25 @@ use pyo3::pymodule;
 #[pymodule]
 mod _native {
     use std::collections::HashMap;
+    use std::sync::Arc;
+    use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
     use ed25519_dalek::VerifyingKey;
     use pyo3::exceptions::PyValueError;
     use pyo3::types::{PyBytes, PyBytesMethods};
-    use pyo3::{Bound, IntoPyObject, PyResult, pyclass, pyfunction};
+    use pyo3::{Bound, FromPyObject, IntoPyObject, PyResult, pyclass, pyfunction};
+    use rail_model::body::{BodyBuffer, BodyRead, ByteBudget, Unread};
+    use rail_model::capture::{Window, accept_plan};
     use rail_model::condition::{
-        Budget, ConditionUse, Environment, Evaluation, Items, Lookup, Refusal, TicketClaimsSchema,
-        Verdict,
+        Budget, ConditionUse, Environment, Evaluation, Items, LocationSegment, Lookup, Refusal,
+        TicketClaimsSchema, Verdict,
     };
     use rail_model::endpoint::Endpoint;
     use rail_model::policy::{
         Decision, EnforcementMode, FallbackDenial, JudgingMode, SignedTicketConfig, TicketState,
         Tracer, judge_traced, parse_bundle, parse_ticket,
     };
-    use rail_model::request::Headers;
+    use rail_model::request::{Headers, ObservedRequest};
     use rail_model::sanitize::sanitize;
     use serde::Serialize;
     use serde_json::{Map, Value};
@@ -59,6 +63,145 @@ mod _native {
             }),
             Err(unusable) => Compiled::Unusable(unusable.to_string()),
         }
+    }
+
+    /// Why the proxy wouldn't apply the capture plan, or `None` when it would.
+    #[pyfunction]
+    fn validate_plan(json: &str) -> Option<String> {
+        accept_plan(json)
+            .err()
+            .map(|unaccepted| unaccepted.to_string())
+    }
+
+    /// A capture plan compiled once, to simulate windows against.
+    #[pyclass(frozen, module = "datrail_model", name = "_PlanHandle")]
+    struct PlanHandle {
+        compiled: Arc<rail_model::capture::CompiledPlan>,
+    }
+
+    #[derive(IntoPyObject)]
+    enum CompiledCapture {
+        /// The plan, and its refused entries and `entries_skipped` as JSON text.
+        Plan(PlanHandle, String),
+        Unusable(String),
+    }
+
+    /// The compiled plan, as the proxy accepts it, or why it wouldn't.
+    #[pyfunction]
+    fn compile_plan(json: &str) -> CompiledCapture {
+        match accept_plan(json) {
+            Ok(plan) => {
+                let compiled = rail_model::capture::compile_plan(plan);
+                let refused = compiled
+                    .refused()
+                    .filter_map(|entry| {
+                        let refusal = entry.refusal()?;
+                        Some(EntryRefusal {
+                            entry: entry.id().to_owned(),
+                            location: refusal.location.clone(),
+                            refusal: refusal.refusal,
+                        })
+                    })
+                    .collect();
+                let description = write_json(&PlanDescription {
+                    refused,
+                    entries_skipped: compiled.entries_skipped(),
+                    window_seconds: compiled.plan().window_seconds,
+                });
+                CompiledCapture::Plan(
+                    PlanHandle {
+                        compiled: Arc::new(compiled),
+                    },
+                    description,
+                )
+            }
+            Err(unaccepted) => CompiledCapture::Unusable(unaccepted.to_string()),
+        }
+    }
+
+    /// A sample call as `simulate_window` takes it: its request line as sent, its body sent whole
+    /// or why it's unread, its declared length, and when it's received, in nanoseconds since the
+    /// epoch.
+    #[derive(FromPyObject)]
+    struct SampleCall<'py>(
+        Bound<'py, PyBytes>,
+        Bound<'py, PyBytes>,
+        Bound<'py, PyBytes>,
+        Option<Bound<'py, PyBytes>>,
+        Option<String>,
+        u64,
+        u64,
+    );
+
+    /// The call record document of a window holding `calls`, as JSON text; every time in
+    /// nanoseconds since the epoch.
+    #[pyfunction]
+    #[pyo3(signature = (plan, *, calls, start, end, step_limit, document_id, generated_at))]
+    fn simulate_window(
+        plan: &PlanHandle,
+        calls: Vec<SampleCall<'_>>,
+        start: u64,
+        end: u64,
+        step_limit: u64,
+        document_id: &str,
+        generated_at: u64,
+    ) -> PyResult<String> {
+        let document_id = document_id
+            .parse()
+            .map_err(|_| PyValueError::new_err("document_id: not a UUID"))?;
+        // Past any sample's body: what the proxy's budget would refuse is the caller's to say.
+        let budget = ByteBudget::new(usize::MAX);
+        let mut window = Window::open(Arc::clone(&plan.compiled), to_time(start));
+        for SampleCall(authority, method, path, body, unread, body_bytes, at) in calls {
+            let body = match (body, unread.as_deref()) {
+                (Some(body), None) => {
+                    let mut buffer = BodyBuffer::new(usize::MAX, &budget);
+                    buffer.append(body.as_bytes());
+                    match buffer.finish() {
+                        Ok(kept) => BodyRead::Whole(Arc::new(kept)),
+                        Err(unkept) => BodyRead::Unread(unkept.into()),
+                    }
+                }
+                (None, Some(why)) => BodyRead::Unread(read_unread(why)?),
+                _ => {
+                    return Err(PyValueError::new_err(
+                        "a body, or why it's unread, not both",
+                    ));
+                }
+            };
+            let call = ObservedRequest::new(
+                authority.as_bytes().to_vec(),
+                method.as_bytes().to_vec(),
+                path.as_bytes().to_vec(),
+                Vec::new(),
+                body,
+                body_bytes,
+                &budget,
+            );
+            window.record_within(&call, to_time(at), Budget::new(step_limit));
+        }
+        let document =
+            window
+                .close(to_time(end))
+                .into_document(document_id, to_time(generated_at), 0);
+        Ok(write_json(&document))
+    }
+
+    fn read_unread(why: &str) -> PyResult<Unread> {
+        match why {
+            "past_cap" => Ok(Unread::PastCap),
+            "past_budget" => Ok(Unread::PastBudget),
+            "not_sent" => Ok(Unread::NotSent),
+            "cut_short" => Ok(Unread::CutShort),
+            other => Err(PyValueError::new_err(format!(
+                "body_unread \"{}\": not past_cap, past_budget, not_sent or cut_short",
+                sanitize(other)
+            ))),
+        }
+    }
+
+    fn to_time(nanos: u64) -> SystemTime {
+        UNIX_EPOCH + Duration::from_nanos(nanos)
     }
 
     /// The result as JSON text, in the shape the Python dataclasses read.
@@ -293,6 +436,20 @@ mod _native {
                 Lookup::Marker(marker) => Self::String(marker.as_str().to_owned()),
             }
         }
+    }
+
+    #[derive(Serialize)]
+    struct PlanDescription {
+        refused: Vec<EntryRefusal>,
+        entries_skipped: usize,
+        window_seconds: u32,
+    }
+
+    #[derive(Serialize)]
+    struct EntryRefusal {
+        entry: String,
+        location: Vec<LocationSegment>,
+        refusal: Refusal,
     }
 
     #[derive(Serialize)]

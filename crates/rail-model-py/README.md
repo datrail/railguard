@@ -1,9 +1,9 @@
 # rail-model-py
 
-The rules language as a Python package, `datrail-model`, for Rail Center, to check each rule, and each capture plan
-entry's match, before publishing it, and for RailDash, to try a rule on a sample call. Both then run the very code the
-gateways enforce rules with, instead of a Python copy that could drift from it. See the [main README](../../README.md)
-for the system around it.
+The rules language as a Python package, `datrail-model`, for Rail Center, to check each rule and each capture plan
+before publishing it, and to try a capture plan on sample calls, and for RailDash, to try a rule on a sample call. Both
+then run the very code the gateways enforce rules with, instead of a Python copy that could drift from it. See the
+[main README](../../README.md) for the system around it.
 
 It's the Python binding of [`rail-model`](../rail-model/README.md), built with maturin into the `datrail-model` wheel,
 for CPython 3.12 or later.
@@ -20,10 +20,17 @@ for CPython 3.12 or later.
   - `not_for_use` (a path a policy doesn't read);
   - `budget_exceeded`;
   - `past_budget` (the gateway's memory budget, never a sample call's);
-- **`read_ticket`** reads an `x-rail` value into the claims `judge_sample` takes.
+- **`read_ticket`** reads an `x-rail` value into the claims `judge_sample` takes;
+- **`validate_plan`** says whether the proxy would apply a capture plan: its schema version's major, its shape and the
+  proxy's ceilings, then its redaction version;
+- **`compile_plan`** compiles a plan the proxy would apply, with the entries it refuses (a condition it can't evaluate,
+  and where) and the entries no call can reach (`entries_skipped`);
+- **`simulate_window`** writes the call record document the proxy would send for one window of sample requests, each its
+  request line, its body or why the proxy wouldn't have it, and when it's received; the document as Rail Center reads it
+  from `POST /v1/call-records`.
 
-Each result but the compiled bundle is a frozen dataclass with a tag field (`kind`, `decision`, `verdict`), and fields
-that don't apply are `None`.
+Each result but the compiled bundle and the document is a frozen dataclass with a tag field (`kind`, `decision`,
+`verdict`), and fields that don't apply are `None`.
 
 ## Install
 
@@ -76,7 +83,10 @@ print(judgement.chain.decision)  # denied
 ## What it doesn't do
 
 - **No fetching:** it reads what it's given, a bundle or a ticket as text; Rail Center has them already.
-- **No call body:** `judge_sample` takes the endpoint key, not the request, for now.
+- **No call body for a rule:** `judge_sample` takes the endpoint key, not the request, for now.
+- **No header lines in a simulated window:** the proxy reads none yet.
+- **No limit of the proxy's on a simulated body:** its cap and its memory budget are the caller's to apply, by giving
+  `body_unread`.
 
 ## Development
 

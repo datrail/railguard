@@ -1,7 +1,7 @@
 import json
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 from uuid import UUID
@@ -12,6 +12,8 @@ from datrail_model._native import DEFAULT_STEP_LIMIT, CompiledBundle
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 # Why a condition was refused, each cause its own.
 _Refusal = Literal["unknown_op", "invalid", "not_for_use", "budget_exceeded", "past_budget"]
+# Why the proxy wouldn't have read a call's body.
+_BodyUnread = Literal["past_cap", "past_budget", "not_sent", "cut_short"]
 # Past what `rail-model` reads (128), and short of `json.dumps`'s recursion limit.
 _MAX_WALK_DEPTH = 200
 
@@ -21,20 +23,28 @@ __all__ = [
     "BundleCheck",
     "ChainOutcome",
     "CompiledBundle",
+    "CompiledPlan",
     "ConditionCheck",
     "ConditionProblem",
+    "EntryRefusal",
     "Judgement",
     "NotJudged",
+    "PlanCheck",
     "ResolvedValue",
+    "SampleRequest",
     "TicketReading",
     "TraceStep",
     "UnreadableSample",
     "UnusableBundle",
+    "UnusablePlan",
     "check_condition",
     "compile_bundle",
+    "compile_plan",
     "judge_sample",
     "read_ticket",
+    "simulate_window",
     "validate_bundle",
+    "validate_plan",
 ]
 
 
@@ -161,6 +171,52 @@ class ConditionCheck:
 
 
 @dataclass(frozen=True)
+class PlanCheck:
+    usable: bool
+    problem: str | None
+
+
+@dataclass(frozen=True)
+class UnusablePlan:
+    problem: str
+    kind: Literal["unusable_plan"] = "unusable_plan"
+
+
+@dataclass(frozen=True)
+class EntryRefusal:
+    entry: str
+    # Where its first condition the proxy can't evaluate is, from its `match`: `(3,)` for its fourth.
+    location: tuple[str | int, ...]
+    refusal: _Refusal
+
+
+@dataclass(frozen=True)
+class CompiledPlan:
+    # The entries the proxy refuses, in plan order: a call whose walk reaches one is the catch-all's.
+    refused: tuple[EntryRefusal, ...]
+    # The entries no call can reach: the refused ones, and those a refused one before them hides.
+    entries_skipped: int
+    _window_seconds: int = field(repr=False, compare=False)
+    _handle: Any = field(repr=False, compare=False)
+
+
+@dataclass(frozen=True)
+class SampleRequest:
+    # As the call sends them: the authority with any port, the path with any query.
+    authority: str | bytes
+    method: str | bytes
+    path: str | bytes
+    # As sent, whole; `None` for an empty body, or with `body_unread`.
+    body: str | bytes | None = None
+    # Why the proxy wouldn't have the body; `None` for a body it reads.
+    body_unread: _BodyUnread | None = None
+    # Its length as the call declares it; `None` for the body's own.
+    body_bytes: int | None = None
+    # When the proxy receives it; `None` for the window's start.
+    at: datetime | None = None
+
+
+@dataclass(frozen=True)
 class TicketReading:
     state: Literal[
         "absent", "undecodable", "bad_signature", "malformed", "wrong_audience", "expired", "valid"
@@ -179,6 +235,119 @@ def compile_bundle(json: str) -> CompiledBundle | UnusableBundle:
     if isinstance(compiled, str):
         return UnusableBundle(problem=compiled)
     return compiled
+
+
+def validate_plan(json: str) -> PlanCheck:
+    """Whether the proxy would apply a capture plan: its schema version's major, its shape and the
+    proxy's ceilings, then its redaction version. Its hash and agent are Rail Center's own."""
+    problem = _native.validate_plan(json)
+    return PlanCheck(usable=problem is None, problem=problem)
+
+
+def compile_plan(json: str) -> CompiledPlan | UnusablePlan:
+    compiled = _native.compile_plan(json)
+    if isinstance(compiled, str):
+        return UnusablePlan(problem=compiled)
+    handle, description = compiled
+    return _build_compiled_plan(handle, description)
+
+
+def _build_compiled_plan(handle: Any, description: str) -> CompiledPlan:
+    read = json.loads(description)
+    return CompiledPlan(
+        refused=tuple(
+            EntryRefusal(**{**refused, "location": tuple(refused["location"])})
+            for refused in read["refused"]
+        ),
+        entries_skipped=read["entries_skipped"],
+        _window_seconds=read["window_seconds"],
+        _handle=handle,
+    )
+
+
+def simulate_window(
+    plan: CompiledPlan,
+    requests: Sequence[SampleRequest],
+    *,
+    start: datetime | None = None,
+    end: datetime | None = None,
+    step_limit: int = DEFAULT_STEP_LIMIT,
+    document_id: UUID | None = None,
+    generated_at: datetime | None = None,
+) -> dict[str, Any]:
+    """The call record document the proxy would send for one window holding `requests`, as Rail
+    Center reads it from `POST /v1/call-records`.
+
+    The window runs from `start` (now, aligned to the plan's `window_seconds` as the proxy aligns
+    it, where `None`) to `end` (one `window_seconds` later where `None`), and every request is
+    received within it. A body is read past any memory budget and the proxy's cap, unless
+    `body_unread` says otherwise. What a sender fills: `document_id` (the nil UUID where `None`),
+    `generated_at` (the window's end where `None`), `windows_dropped`, always 0.
+    """
+    if start is None:
+        now = _to_nanos(datetime.now(UTC), "now")
+        window = plan._window_seconds * 1_000_000_000
+        start_nanos = now - now % window
+    else:
+        start_nanos = _to_nanos(start, "start")
+    if end is None:
+        end_nanos = start_nanos + plan._window_seconds * 1_000_000_000
+    else:
+        end_nanos = _to_nanos(end, "end")
+    if end_nanos <= start_nanos:
+        raise ValueError("end must be after start")
+    calls = [_build_call(request, start_nanos, end_nanos) for request in requests]
+    generated = end_nanos if generated_at is None else _to_nanos(generated_at, "generated_at")
+    document = _native.simulate_window(
+        plan._handle,
+        calls=calls,
+        start=start_nanos,
+        end=end_nanos,
+        step_limit=step_limit,
+        document_id=str(document_id or UUID(int=0)),
+        generated_at=generated,
+    )
+    return json.loads(document)
+
+
+def _build_call(
+    request: SampleRequest, start: int, end: int
+) -> tuple[bytes, bytes, bytes, bytes | None, str | None, int, int]:
+    if request.body is not None and request.body_unread is not None:
+        raise ValueError("a request has a body or a body_unread, not both")
+    if request.body_unread not in (None, "past_cap", "past_budget", "not_sent", "cut_short"):
+        raise ValueError(f"body_unread {request.body_unread!r}: not a reason a body is unread")
+    body = None if request.body_unread is not None else _to_bytes(request.body or b"")
+    body_bytes = request.body_bytes
+    if body_bytes is None:
+        body_bytes = 0 if body is None else len(body)
+    at = start if request.at is None else _to_nanos(request.at, "at")
+    if not start <= at < end:
+        raise ValueError("a request's at must be within the window")
+    return (
+        _to_bytes(request.authority),
+        _to_bytes(request.method),
+        _to_bytes(request.path),
+        body,
+        request.body_unread,
+        body_bytes,
+        at,
+    )
+
+
+def _to_bytes(text: str | bytes) -> bytes:
+    return text.encode() if isinstance(text, str) else bytes(text)
+
+
+def _to_nanos(moment: datetime, name: str) -> int:
+    if not isinstance(moment, datetime):
+        raise TypeError(f"{name} must be a datetime, not {type(moment).__name__}")
+    if moment.utcoffset() is None:
+        raise ValueError(f"{name} must be timezone-aware")
+    nanos = (moment - _EPOCH) // timedelta(microseconds=1) * 1_000
+    if nanos < 0:
+        raise ValueError(f"{name} must be after the Unix epoch")
+    return nanos
 
 
 def check_condition(
