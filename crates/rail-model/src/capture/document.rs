@@ -58,7 +58,8 @@ impl BodyUnreadReason {
     }
 }
 
-// `ALL` in declaration order, each reason once, or the build fails: a reordering can't mislabel a count.
+// `ALL` in declaration order, each reason once, or the build fails: a reordering can't mislabel
+// a count.
 const _: () = {
     let mut index = 0;
     while index < BodyUnreadReason::ALL.len() {
@@ -171,22 +172,22 @@ struct Span {
 
 /// Every count that applies, 0 when nothing was lost.
 #[derive(Debug, Default, Serialize)]
-pub(crate) struct Truncated {
-    pub(crate) calls_coarsened: u64,
-    pub(crate) calls_dropped: u64,
-    pub(crate) entries_skipped: u64,
-    pub(crate) body_unread: BodyUnreadCounts,
-    pub(crate) windows_dropped: u64,
-    pub(crate) path_unresolved: u64,
-    pub(crate) values_replaced: u64,
-    pub(crate) values_ambiguous: u64,
-    pub(crate) steps_dropped: u64,
+pub(super) struct Truncated {
+    pub(super) calls_coarsened: u64,
+    pub(super) calls_dropped: u64,
+    pub(super) entries_skipped: u64,
+    pub(super) body_unread: BodyUnreadCounts,
+    pub(super) windows_dropped: u64,
+    pub(super) path_unresolved: u64,
+    pub(super) values_replaced: u64,
+    pub(super) values_ambiguous: u64,
+    pub(super) steps_dropped: u64,
 }
 
 /// The calls an entry could have taken whose body's values weren't told, by why: every reason
 /// written, in its order.
 #[derive(Debug, Default)]
-pub(crate) struct BodyUnreadCounts([u64; BodyUnreadReason::ALL.len()]);
+pub(super) struct BodyUnreadCounts([u64; BodyUnreadReason::ALL.len()]);
 
 impl BodyUnreadCounts {
     pub(super) fn count(&mut self, reason: BodyUnreadReason) {
@@ -202,26 +203,26 @@ impl Serialize for BodyUnreadCounts {
 }
 
 #[derive(Debug, Serialize)]
-pub(crate) struct HostTotal {
-    pub(crate) host: String,
-    pub(crate) count: u64,
+pub(super) struct HostTotal {
+    pub(super) host: String,
+    pub(super) count: u64,
 }
 
 #[derive(Debug, Serialize)]
-pub(crate) struct CallRecord {
-    pub(crate) record_id: String,
-    pub(crate) entry_id: String,
+pub(super) struct CallRecord {
+    pub(super) record_id: String,
+    pub(super) entry_id: String,
     /// Each in the plan's order.
-    pub(crate) context_keys: IndexMap<String, KeyValue>,
+    pub(super) context_keys: IndexMap<String, KeyValue>,
     #[serde(skip_serializing_if = "IndexMap::is_empty")]
-    pub(crate) field_types: IndexMap<String, String>,
-    pub(crate) measures: IndexMap<String, u64>,
+    pub(super) field_types: IndexMap<String, String>,
+    pub(super) measures: IndexMap<String, u64>,
 }
 
 /// A context key's value: the string found, `null` for nothing there, or `{"lost": reason}`.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize)]
 #[serde(untagged)]
-pub(crate) enum KeyValue {
+pub(super) enum KeyValue {
     Text(String),
     Nothing,
     Lost { lost: Loss },
@@ -230,7 +231,7 @@ pub(crate) enum KeyValue {
 /// Why a context key's value isn't written, coarse so no detail of a value splits groups.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
 #[serde(rename_all = "snake_case")]
-pub(crate) enum Loss {
+pub(super) enum Loss {
     /// A path segment RailMon's rule redacted.
     Redacted,
     /// Past 256 characters, or a vendor key's shape.
@@ -248,7 +249,7 @@ pub(crate) enum Loss {
 }
 
 #[derive(Debug, Serialize)]
-pub(crate) struct Step {
-    pub(crate) at: Timestamp,
-    pub(crate) record_id: String,
+pub(super) struct Step {
+    pub(super) at: Timestamp,
+    pub(super) record_id: String,
 }

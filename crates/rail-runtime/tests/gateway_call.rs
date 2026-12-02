@@ -197,9 +197,9 @@ async fn a_body_kept_past_the_budget_is_unjudged_and_sent_back() {
         ByteBudget::new(1 << 10),
     );
     until(&clock, 0).await;
-    let mut gatherer = judged_post(&started.gateway);
-    assert!(gatherer.adopt(vec![0; 2 << 10]));
-    let (answer, back) = started.gateway.handle(gatherer, BodyEnding::Whole).await;
+    let mut judged = judged_post(&started.gateway);
+    assert!(judged.adopt(vec![0; 2 << 10]));
+    let (answer, back) = started.gateway.handle(judged, BodyEnding::Whole).await;
     assert_eq!(answer, Answer::CannotApply);
     assert_eq!(back.len(), 2 << 10);
 }

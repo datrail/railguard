@@ -152,13 +152,13 @@ impl CompiledPlan {
 
 /// One call as it's read: the call, and its step budget, spent by matching it and reading its
 /// record alike.
-pub(crate) struct CallReader<'c> {
+pub(super) struct CallReader<'c> {
     call: &'c ObservedRequest,
     budget: Budget,
 }
 
 impl<'c> CallReader<'c> {
-    pub(crate) fn new(call: &'c ObservedRequest, budget: Budget) -> Self {
+    pub(super) fn new(call: &'c ObservedRequest, budget: Budget) -> Self {
         Self { call, budget }
     }
 
@@ -171,7 +171,7 @@ impl<'c> CallReader<'c> {
     }
 
     /// What `record` reads of the call.
-    pub(crate) fn read(&mut self, record: &Record) -> RecordReading {
+    pub(super) fn read(&mut self, record: &Record) -> RecordReading {
         read_record(record, self.call, &mut self.budget)
     }
 }

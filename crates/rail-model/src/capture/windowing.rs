@@ -1,7 +1,7 @@
 //! Capture's windows over time: one open at a time, under the plan held, closed when its time ends,
 //! the plan changes or goes, the clock steps back more than a minute, or capture stops; the next
-//! opened when it's next told the time, while a plan is held. Its time, and so its windows, go back
-//! only when the clock steps back more than a minute.
+//! opened by the next `hold` told a plan held. Its time, and so its windows, go back only when the
+//! clock steps back more than a minute.
 
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
@@ -50,7 +50,7 @@ impl Default for State {
 }
 
 impl Windowing {
-    /// Whether a window is open: a plan was held when last told the time.
+    /// Whether a window is open: a plan was held at the last `hold`.
     pub fn is_open(&self) -> bool {
         matches!(self.state, State::Open(_))
     }
@@ -102,7 +102,7 @@ impl Windowing {
         let at = self.read(now);
         match &mut self.state {
             State::Open(open) => {
-                debug_assert!(open.end().is_none_or(|end| at < end), "not held first");
+                debug_assert!(open.is_before_end(at), "not held first");
                 CallOutcome::Counted {
                     body_unread: open.record(call, at),
                 }
@@ -126,7 +126,7 @@ impl Windowing {
             State::Open(open) => {
                 plan.is_some_and(|plan| Arc::ptr_eq(open.plan(), plan))
                     && open.latest() <= at
-                    && open.end().is_none_or(|end| at < end)
+                    && open.is_before_end(at)
             }
             State::Idle(_) => false,
         }

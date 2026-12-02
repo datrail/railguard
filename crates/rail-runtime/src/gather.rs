@@ -26,7 +26,8 @@ pub struct RequestGatherer {
     budget: Arc<ByteBudget>,
 }
 
-// What a request is gathered for, which decides what it keeps.
+// What a request is gathered for, which decides what it keeps and whether its declared length
+// is read.
 #[derive(Clone, Copy)]
 pub(crate) enum Purpose {
     // No header line, as capture reads none.
@@ -89,7 +90,8 @@ impl RequestGatherer {
         Self::read(lines, Purpose::Capture, cap_bytes, budget)
     }
 
-    /// From the header lines as `start` reads them, keeping what `purpose` asks.
+    /// From the header lines as `start` reads them, keeping what `purpose` asks and reading the
+    /// declared length if it does.
     pub(crate) fn read<N, V>(
         lines: impl IntoIterator<Item = (N, V)>,
         purpose: Purpose,

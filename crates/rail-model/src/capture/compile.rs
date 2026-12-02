@@ -54,7 +54,7 @@ impl CompiledEntry {
         self.refusal.as_ref()
     }
 
-    pub(crate) fn conditions(&self) -> &[CompiledCondition] {
+    pub(super) fn conditions(&self) -> &[CompiledCondition] {
         &self.conditions
     }
 }

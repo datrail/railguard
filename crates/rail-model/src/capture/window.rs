@@ -6,9 +6,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use indexmap::IndexMap;
 
-use super::call::{
-    CallReader, KeptValue, MeasureReading, PathReading, RecordReading, Taken, Untaken,
-};
+use super::call::{CallReader, KeptValue, MeasureReading, PathReading, Taken, Untaken};
 use super::compile::CompiledPlan;
 use super::document::{
     BodyUnreadReason, CallRecord, ClosedWindow, HostTotal, KeyValue, Loss, Step, Truncated,
@@ -60,19 +58,27 @@ enum RecordAt {
 }
 
 impl RecordAt {
-    // Its id, and the keys and measures it writes: the overflow record writes no keys and the
-    // catch-all's measures.
+    // The plan's record a call counting here is read by: the overflow record's calls are the
+    // catch-all's.
+    fn record(self, plan: &Plan) -> &Record {
+        match self {
+            Self::Entry(index) => &plan.entries[index].record,
+            Self::CatchAll | Self::Overflow => &plan.catch_all.record,
+        }
+    }
+
+    // Its id, and the keys and measures it writes: the overflow record writes no keys.
     fn spec(self, plan: &Plan) -> (&str, &[ContextKey], &[Measure]) {
-        let (id, record) = match self {
-            Self::Entry(index) => (plan.entries[index].id.as_str(), &plan.entries[index].record),
-            Self::CatchAll => (plan.catch_all.id.as_str(), &plan.catch_all.record),
-            Self::Overflow => (OVERFLOW_ID, &plan.catch_all.record),
-        };
-        let keys = match self {
-            Self::Overflow => &[][..],
-            Self::Entry(_) | Self::CatchAll => &record.context_keys,
-        };
-        (id, keys, &record.measures)
+        let record = self.record(plan);
+        match self {
+            Self::Entry(index) => (
+                &plan.entries[index].id,
+                &record.context_keys,
+                &record.measures,
+            ),
+            Self::CatchAll => (&plan.catch_all.id, &record.context_keys, &record.measures),
+            Self::Overflow => (OVERFLOW_ID, &[], &record.measures),
+        }
     }
 }
 
@@ -142,53 +148,46 @@ impl Window {
         if let Some(reason) = reason {
             self.truncated.body_unread.count(reason);
         }
+        let taken = match taken {
+            Taken::Entry(index, _) => RecordAt::Entry(index),
+            Taken::CatchAll(..) => RecordAt::CatchAll,
+        };
         let at_ceiling = self.groups.len() >= plan.plan().budget.max_groups_per_window as usize;
-        let (key, written, coarsened) = self.group_of(&plan, &taken, &mut reader, at_ceiling);
-        let at_entry = matches!(key.record, RecordAt::Entry(_));
+        let (key, written) = self.group_of(plan.plan(), taken, &mut reader, at_ceiling);
+        let record = key.record;
         let index = self.add_to_group(key, &written.measures);
-        self.count_lost(written, at_entry);
-        self.truncated.calls_coarsened += u64::from(coarsened);
+        self.count_lost(written, record);
+        self.truncated.calls_coarsened += u64::from(record != taken);
         self.count_host(call.request_line().host(), at_ceiling);
         self.count_step(at, index);
         reason
     }
 
-    // The group the call counts in, what its record writes of it, and whether it was coarsened:
-    // past the ceiling, an entry's call is the catch-all's, and a new catch-all group the overflow's.
+    // The group a call `taken` by that record counts in, and what its record writes of it: past
+    // the ceiling, an entry's call is the catch-all's, and a new catch-all group the overflow's.
     fn group_of(
         &self,
-        plan: &CompiledPlan,
-        taken: &Taken,
+        plan: &Plan,
+        taken: RecordAt,
         reader: &mut CallReader,
         at_ceiling: bool,
-    ) -> (GroupKey, Written, bool) {
-        let record = match taken {
-            Taken::Entry(index, _) => RecordAt::Entry(*index),
-            Taken::CatchAll(..) => RecordAt::CatchAll,
-        };
-        let (key, written) = written_at(record, taken.record(), reader);
+    ) -> (GroupKey, Written) {
+        let (key, written) = written_at(taken, plan, reader);
         if !at_ceiling || self.groups.contains_key(&key) {
-            return (key, written, false);
+            return (key, written);
         }
-        let (key, written) = match record {
-            RecordAt::Entry(_) => {
-                written_at(RecordAt::CatchAll, &plan.plan().catch_all.record, reader)
-            }
+        let (key, written) = match taken {
+            RecordAt::Entry(_) => written_at(RecordAt::CatchAll, plan, reader),
             RecordAt::CatchAll | RecordAt::Overflow => (key, written),
         };
         if self.groups.contains_key(&key) {
-            return (key, written, true);
+            return (key, written);
         }
         let overflow = GroupKey {
             record: RecordAt::Overflow,
             values: Vec::new(),
         };
-        // Its keys aren't written, so neither is what they lost.
-        let written = Written {
-            keys_lost: Lost::default(),
-            ..written
-        };
-        (overflow, written, true)
+        (overflow, written)
     }
 
     // Adds `measures` to `key`'s group, opened if new; its index, in the order opened.
@@ -230,6 +229,11 @@ impl Window {
             .as_secs();
         let end = (since_epoch / seconds + 1).checked_mul(seconds)?;
         UNIX_EPOCH.checked_add(Duration::from_secs(end))
+    }
+
+    // Whether `at` is before its end, if it has one.
+    pub(super) fn is_before_end(&self, at: SystemTime) -> bool {
+        self.end().is_none_or(|end| at < end)
     }
 
     // The latest time written: what `Windowing` tells a clock stepped back by.
@@ -290,11 +294,17 @@ impl Window {
         *self.hosts.entry(host.to_owned()).or_default() += 1;
     }
 
-    fn count_lost(&mut self, written: Written, at_entry: bool) {
-        let mut lost = written.keys_lost.join(written.measures_lost);
-        // The catch-all's calls are of any kind, so a path finding nothing there is no sign of a
-        // loss; one the step budget refused still is.
-        lost.found_nothing &= at_entry;
+    // What a call counted in `record` lost.
+    fn count_lost(&mut self, written: Written, record: RecordAt) {
+        let keys_lost = match record {
+            // Its keys aren't written, so neither is what they lost.
+            RecordAt::Overflow => Lost::default(),
+            RecordAt::Entry(_) | RecordAt::CatchAll => written.keys_lost,
+        };
+        let mut lost = keys_lost.join(written.measures_lost);
+        // Only an entry's calls are of one kind, so a path finding nothing elsewhere is no sign of
+        // a loss; one the step budget refused still is.
+        lost.found_nothing &= matches!(record, RecordAt::Entry(_));
         self.truncated.path_unresolved += u64::from(lost.found_nothing || lost.budget_spent);
         self.truncated.values_replaced += lost.values_replaced;
         self.truncated.values_ambiguous += u64::from(lost.ambiguous);
@@ -352,24 +362,21 @@ fn body_unread_reason(taken: &Taken) -> Option<BodyUnreadReason> {
     })
 }
 
-// The group `record` reads `call` as, and what `spec` writes of it.
-fn written_at(record: RecordAt, spec: &Record, reader: &mut CallReader) -> (GroupKey, Written) {
-    let (values, written) = write(spec, &reader.read(spec));
-    (GroupKey { record, values }, written)
-}
-
-// Its context keys' values, and its measures with what they lost.
-fn write(spec: &Record, record: &RecordReading) -> (Vec<KeyValue>, Written) {
-    debug_assert_eq!(spec.context_keys.len(), record.context_keys.len());
+// The group `record` reads the call as: its context keys' values, and its measures with what
+// they and the keys lost.
+fn written_at(record: RecordAt, plan: &Plan, reader: &mut CallReader) -> (GroupKey, Written) {
+    let spec = record.record(plan);
+    let reading = reader.read(spec);
+    debug_assert_eq!(spec.context_keys.len(), reading.context_keys.len());
     let mut written = Written::default();
     let lost = &mut written.keys_lost;
-    let values = record
+    let values = reading
         .context_keys
         .iter()
         .map(|reading| write_value(reading, lost))
         .collect();
     let lost = &mut written.measures_lost;
-    written.measures = record
+    written.measures = reading
         .measures
         .iter()
         .map(|reading| match reading {
@@ -377,7 +384,7 @@ fn write(spec: &Record, record: &RecordReading) -> (Vec<KeyValue>, Written) {
             MeasureReading::IsSet(paths) => add_up(paths, |set| u64::from(*set), lost),
         })
         .collect();
-    (values, written)
+    (GroupKey { record, values }, written)
 }
 
 // What a measure's paths add, a path unresolved a loss.
