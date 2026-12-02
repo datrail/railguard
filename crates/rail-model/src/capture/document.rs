@@ -30,23 +30,42 @@ pub enum BodyUnreadReason {
 }
 
 impl BodyUnreadReason {
-    // Each reason's name in declaration order, so its discriminant indexes it.
-    const NAMES: [&'static str; 8] = [
-        "past_cap",
-        "past_budget",
-        "not_sent",
-        "cut_short",
-        "not_json",
-        "batch",
-        "ambiguous",
-        "step_budget",
+    // Every reason, in declaration order (checked below), so its discriminant is its count's place:
+    // a reason added goes here too.
+    const ALL: [Self; 8] = [
+        Self::PastCap,
+        Self::PastBudget,
+        Self::NotSent,
+        Self::CutShort,
+        Self::NotJson,
+        Self::Batch,
+        Self::Ambiguous,
+        Self::StepBudget,
     ];
 
     /// Its name in a document's `truncated.body_unread`.
     pub fn as_str(self) -> &'static str {
-        Self::NAMES[self as usize]
+        match self {
+            Self::PastCap => "past_cap",
+            Self::PastBudget => "past_budget",
+            Self::NotSent => "not_sent",
+            Self::CutShort => "cut_short",
+            Self::NotJson => "not_json",
+            Self::Batch => "batch",
+            Self::Ambiguous => "ambiguous",
+            Self::StepBudget => "step_budget",
+        }
     }
 }
+
+// `ALL` in declaration order, each reason once, or the build fails: a reordering can't mislabel a count.
+const _: () = {
+    let mut index = 0;
+    while index < BodyUnreadReason::ALL.len() {
+        assert!(BodyUnreadReason::ALL[index] as usize == index);
+        index += 1;
+    }
+};
 
 /// One window's document, as sent to Rail Center's `POST /v1/call-records`.
 #[derive(Debug, Serialize)]
@@ -167,7 +186,7 @@ pub(crate) struct Truncated {
 /// The calls an entry could have taken whose body's values weren't told, by why: every reason
 /// written, in its order.
 #[derive(Debug, Default)]
-pub(crate) struct BodyUnreadCounts([u64; BodyUnreadReason::NAMES.len()]);
+pub(crate) struct BodyUnreadCounts([u64; BodyUnreadReason::ALL.len()]);
 
 impl BodyUnreadCounts {
     pub(super) fn count(&mut self, reason: BodyUnreadReason) {
@@ -177,7 +196,8 @@ impl BodyUnreadCounts {
 
 impl Serialize for BodyUnreadCounts {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.collect_map(BodyUnreadReason::NAMES.iter().zip(self.0))
+        let names = BodyUnreadReason::ALL.map(BodyUnreadReason::as_str);
+        serializer.collect_map(names.into_iter().zip(self.0))
     }
 }
 

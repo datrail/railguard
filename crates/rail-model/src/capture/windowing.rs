@@ -18,7 +18,7 @@ const ABSORBED_STEP_BACK: Duration = Duration::from_secs(60);
 
 /// The open window, if a plan is held; `hold` is told the plan held and the time, and closes the
 /// window when its time is over.
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct Windowing {
     state: State,
 }
@@ -31,14 +31,6 @@ enum State {
     Open(Box<Window>),
 }
 
-impl Default for Windowing {
-    fn default() -> Self {
-        Self {
-            state: State::Idle(None),
-        }
-    }
-}
-
 /// What became of the call.
 #[derive(Debug)]
 pub enum CallOutcome {
@@ -49,6 +41,12 @@ pub enum CallOutcome {
     },
     /// No plan is held.
     Dropped,
+}
+
+impl Default for State {
+    fn default() -> Self {
+        Self::Idle(None)
+    }
 }
 
 impl Windowing {
@@ -78,17 +76,10 @@ impl Windowing {
         now: SystemTime,
     ) -> Option<ClosedWindow> {
         let at = self.read(now);
-        let (closed, latest) = match std::mem::replace(&mut self.state, State::Idle(None)) {
-            State::Open(open)
-                if plan
-                    .as_ref()
-                    .is_some_and(|plan| Arc::ptr_eq(open.plan(), plan))
-                    && open.latest() <= at
-                    && open.end().is_none_or(|end| at < end) =>
-            {
-                self.state = State::Open(open);
-                return None;
-            }
+        if self.keeps(plan.as_ref(), at) {
+            return None;
+        }
+        let (closed, latest) = match std::mem::take(&mut self.state) {
             State::Open(open) => {
                 let end = open.end().map_or(at, |end| at.min(end));
                 let closed = open.close(end);
@@ -104,13 +95,18 @@ impl Windowing {
         closed
     }
 
-    /// Counts `call` in the open window, if one is, stamped no earlier than the latest time
-    /// written: `hold`, told the same time first, closes a window whose time it's past.
-    pub fn record(&mut self, call: &ObservedRequest, at: SystemTime) -> CallOutcome {
+    /// Counts `call`, received at `now`, in the open window, if one is; `hold`, told the plan and
+    /// the same time first, closes a window the call's time or plan is past.
+    pub fn record(&mut self, call: &ObservedRequest, now: SystemTime) -> CallOutcome {
+        // Read as `hold` reads it, so the time stamped is the one `hold` kept the window open for.
+        let at = self.read(now);
         match &mut self.state {
-            State::Open(open) => CallOutcome::Counted {
-                body_unread: open.record(call, at),
-            },
+            State::Open(open) => {
+                debug_assert!(open.end().is_none_or(|end| at < end), "not held first");
+                CallOutcome::Counted {
+                    body_unread: open.record(call, at),
+                }
+            }
             State::Idle(_) => CallOutcome::Dropped,
         }
     }
@@ -120,6 +116,19 @@ impl Windowing {
     pub fn count_dropped(&mut self, calls: u64) {
         if let State::Open(open) = &mut self.state {
             open.count_dropped(calls);
+        }
+    }
+
+    // Whether the open window stays open under `plan` at `at`: the same plan, and `at` within its
+    // span, no earlier than its latest time written.
+    fn keeps(&self, plan: Option<&Arc<CompiledPlan>>, at: SystemTime) -> bool {
+        match &self.state {
+            State::Open(open) => {
+                plan.is_some_and(|plan| Arc::ptr_eq(open.plan(), plan))
+                    && open.latest() <= at
+                    && open.end().is_none_or(|end| at < end)
+            }
+            State::Idle(_) => false,
         }
     }
 

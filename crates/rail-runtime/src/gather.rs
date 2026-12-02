@@ -36,6 +36,31 @@ pub(crate) enum Purpose {
     Judging { checks_declared_length: bool },
 }
 
+impl Purpose {
+    fn keeps_header_lines(self) -> bool {
+        match self {
+            Self::Capture => false,
+            Self::Judging { .. } => true,
+        }
+    }
+
+    fn keeps_body_past_budget(self) -> bool {
+        match self {
+            Self::Capture => false,
+            Self::Judging { .. } => true,
+        }
+    }
+
+    fn reads_declared_length(self) -> bool {
+        match self {
+            Self::Capture => true,
+            Self::Judging {
+                checks_declared_length,
+            } => checks_declared_length,
+        }
+    }
+}
+
 /// How a host saw a body end, in its mode's terms.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BodyEnding {
@@ -75,12 +100,6 @@ impl RequestGatherer {
         N: AsRef<[u8]>,
         V: AsRef<[u8]> + Into<Vec<u8>>,
     {
-        let (keep, checks_declared_length) = match purpose {
-            Purpose::Capture => (false, true),
-            Purpose::Judging {
-                checks_declared_length,
-            } => (true, checks_declared_length),
-        };
         let (mut authority, mut method, mut path) = (Vec::new(), Vec::new(), Vec::new());
         let (mut header_lines, mut declared, mut length_seen) = (Vec::new(), None, false);
         for (name, value) in lines {
@@ -96,7 +115,7 @@ impl RequestGatherer {
                         length_seen = true;
                         declared = read_length(value.as_ref());
                     }
-                    if keep {
+                    if purpose.keeps_header_lines() {
                         header_lines.push((name.to_vec(), value.into()));
                     }
                     continue;
@@ -106,7 +125,7 @@ impl RequestGatherer {
                 *part = value.into();
             }
         }
-        let body = if keep {
+        let body = if purpose.keeps_body_past_budget() {
             BodyBuffer::keeping_past_budget(cap_bytes, budget)
         } else {
             BodyBuffer::new(cap_bytes, budget)
@@ -116,7 +135,7 @@ impl RequestGatherer {
             method,
             path,
             header_lines,
-            declared: declared.filter(|_| checks_declared_length),
+            declared: declared.filter(|_| purpose.reads_declared_length()),
             body,
             cap_bytes,
             budget: Arc::clone(budget),

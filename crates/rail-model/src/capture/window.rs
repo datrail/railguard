@@ -13,7 +13,7 @@ use super::compile::CompiledPlan;
 use super::document::{
     BodyUnreadReason, CallRecord, ClosedWindow, HostTotal, KeyValue, Loss, Step, Truncated,
 };
-use super::plan::{OVERFLOW_ID, Plan, Record};
+use super::plan::{ContextKey, Measure, OVERFLOW_ID, Plan, Record};
 use crate::body::{Unparsed, Unread};
 use crate::condition::{BodyUnread, Budget};
 use crate::request::ObservedRequest;
@@ -60,14 +60,19 @@ enum RecordAt {
 }
 
 impl RecordAt {
-    // Its id, and the record whose keys and measures it writes: the overflow record writes no keys
-    // and the catch-all's measures.
-    fn spec(self, plan: &Plan) -> (&str, &Record) {
-        match self {
-            Self::Entry(index) => (&plan.entries[index].id, &plan.entries[index].record),
-            Self::CatchAll => (&plan.catch_all.id, &plan.catch_all.record),
+    // Its id, and the keys and measures it writes: the overflow record writes no keys and the
+    // catch-all's measures.
+    fn spec(self, plan: &Plan) -> (&str, &[ContextKey], &[Measure]) {
+        let (id, record) = match self {
+            Self::Entry(index) => (plan.entries[index].id.as_str(), &plan.entries[index].record),
+            Self::CatchAll => (plan.catch_all.id.as_str(), &plan.catch_all.record),
             Self::Overflow => (OVERFLOW_ID, &plan.catch_all.record),
-        }
+        };
+        let keys = match self {
+            Self::Overflow => &[][..],
+            Self::Entry(_) | Self::CatchAll => &record.context_keys,
+        };
+        (id, keys, &record.measures)
     }
 }
 
@@ -132,59 +137,80 @@ impl Window {
     ) -> Option<BodyUnreadReason> {
         let plan = Arc::clone(&self.plan);
         let mut reader = CallReader::new(call, budget);
-        let request_line = call.request_line();
         let taken = reader.take(&plan);
         let reason = body_unread_reason(&taken);
         if let Some(reason) = reason {
             self.truncated.body_unread.count(reason);
         }
-        let catch_all = &plan.plan().catch_all.record;
-        let spec = taken.record();
-        let (values, mut written) = write(spec, &reader.read(spec));
-        let mut key = GroupKey {
-            record: match taken {
-                Taken::Entry(index, _) => RecordAt::Entry(index),
-                Taken::CatchAll(..) => RecordAt::CatchAll,
-            },
-            values,
-        };
         let at_ceiling = self.groups.len() >= plan.plan().budget.max_groups_per_window as usize;
-        // Past the ceiling, an entry's call is the catch-all's, and a new catch-all group the
-        // overflow's.
-        let coarsened = at_ceiling && !self.groups.contains_key(&key);
-        if coarsened && matches!(taken, Taken::Entry(..)) {
-            let values;
-            (values, written) = write(catch_all, &reader.read(catch_all));
-            key = GroupKey {
-                record: RecordAt::CatchAll,
-                values,
-            };
-        }
-        if coarsened && !self.groups.contains_key(&key) {
-            // Its keys aren't written, so neither is what they lost.
-            written.keys_lost = Lost::default();
-            key = GroupKey {
-                record: RecordAt::Overflow,
-                values: Vec::new(),
-            };
-        }
+        let (key, written, coarsened) = self.group_of(&plan, &taken, &mut reader, at_ceiling);
         let at_entry = matches!(key.record, RecordAt::Entry(_));
-        let group = self.groups.entry(key);
-        let index = group.index();
-        let totals = group.or_insert_with(|| vec![0; written.measures.len()]);
-        for (total, bytes) in totals.iter_mut().zip(&written.measures) {
-            *total = total.saturating_add(*bytes);
-        }
+        let index = self.add_to_group(key, &written.measures);
         self.count_lost(written, at_entry);
         self.truncated.calls_coarsened += u64::from(coarsened);
-        self.count_host(request_line.host(), at_ceiling);
+        self.count_host(call.request_line().host(), at_ceiling);
+        self.count_step(at, index);
+        reason
+    }
+
+    // The group the call counts in, what its record writes of it, and whether it was coarsened:
+    // past the ceiling, an entry's call is the catch-all's, and a new catch-all group the overflow's.
+    fn group_of(
+        &self,
+        plan: &CompiledPlan,
+        taken: &Taken,
+        reader: &mut CallReader,
+        at_ceiling: bool,
+    ) -> (GroupKey, Written, bool) {
+        let record = match taken {
+            Taken::Entry(index, _) => RecordAt::Entry(*index),
+            Taken::CatchAll(..) => RecordAt::CatchAll,
+        };
+        let (key, written) = written_at(record, taken.record(), reader);
+        if !at_ceiling || self.groups.contains_key(&key) {
+            return (key, written, false);
+        }
+        let (key, written) = match record {
+            RecordAt::Entry(_) => {
+                written_at(RecordAt::CatchAll, &plan.plan().catch_all.record, reader)
+            }
+            RecordAt::CatchAll | RecordAt::Overflow => (key, written),
+        };
+        if self.groups.contains_key(&key) {
+            return (key, written, true);
+        }
+        let overflow = GroupKey {
+            record: RecordAt::Overflow,
+            values: Vec::new(),
+        };
+        // Its keys aren't written, so neither is what they lost.
+        let written = Written {
+            keys_lost: Lost::default(),
+            ..written
+        };
+        (overflow, written, true)
+    }
+
+    // Adds `measures` to `key`'s group, opened if new; its index, in the order opened.
+    fn add_to_group(&mut self, key: GroupKey, measures: &[u64]) -> usize {
+        let group = self.groups.entry(key);
+        let index = group.index();
+        let totals = group.or_insert_with(|| vec![0; measures.len()]);
+        for (total, bytes) in totals.iter_mut().zip(measures) {
+            *total = total.saturating_add(*bytes);
+        }
+        index
+    }
+
+    // A step for the group at `index`, stamped no earlier than the latest time written, up to the
+    // plan's `max_steps_per_window`.
+    fn count_step(&mut self, at: SystemTime, index: usize) {
         self.latest = self.latest.max(at);
-        if self.steps.len() < plan.plan().budget.max_steps_per_window as usize {
+        if self.steps.len() < self.plan.plan().budget.max_steps_per_window as usize {
             self.steps.push((self.latest, index));
         } else {
             self.truncated.steps_dropped += 1;
         }
-        reason
     }
 
     // What `Windowing` tells a plan change by.
@@ -281,8 +307,8 @@ fn record_id(index: usize) -> String {
 
 // The group opened `index`th as its record: each key's name and field type beside its value.
 fn build_record(plan: &Plan, index: usize, key: GroupKey, totals: Vec<u64>) -> CallRecord {
-    let (entry_id, spec) = key.record.spec(plan);
-    let keys = &spec.context_keys[..key.values.len()];
+    let (entry_id, keys, measures) = key.record.spec(plan);
+    debug_assert_eq!(keys.len(), key.values.len());
     let field_types = keys
         .iter()
         .filter_map(|key| Some((key.name.clone(), key.field_type.clone()?)))
@@ -292,8 +318,7 @@ fn build_record(plan: &Plan, index: usize, key: GroupKey, totals: Vec<u64>) -> C
         .zip(key.values)
         .map(|(key, value)| (key.name.clone(), value))
         .collect();
-    let measures = spec
-        .measures
+    let measures = measures
         .iter()
         .zip(totals)
         .map(|(measure, total)| (measure.name.clone(), total))
@@ -325,6 +350,12 @@ fn body_unread_reason(taken: &Taken) -> Option<BodyUnreadReason> {
         Untaken::Stopped(..) => BodyUnreadReason::StepBudget,
         Untaken::NoEntry | Untaken::Unmatchable(_) | Untaken::Refused(..) => return None,
     })
+}
+
+// The group `record` reads `call` as, and what `spec` writes of it.
+fn written_at(record: RecordAt, spec: &Record, reader: &mut CallReader) -> (GroupKey, Written) {
+    let (values, written) = write(spec, &reader.read(spec));
+    (GroupKey { record, values }, written)
 }
 
 // Its context keys' values, and its measures with what they lost.
