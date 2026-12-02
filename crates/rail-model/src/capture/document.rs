@@ -1,38 +1,141 @@
 //! The call record document a window becomes, serialize-only, its fields in the field reference's
 //! order.
 
+use std::time::SystemTime;
+
 use indexmap::IndexMap;
 use serde::{Serialize, Serializer};
 use uuid::Uuid;
 
-use super::window::BodyUnreadReason;
+use super::plan::Plan;
 use crate::agent::AgentId;
+use crate::redaction::REDACTION_VERSION;
 use crate::timestamp::Timestamp;
 
-pub(crate) const SCHEMA_VERSION: &str = "1.0";
+const SCHEMA_VERSION: &str = "1.0";
+
+/// Why a call an entry could have taken went to the catch-all with its body's values not told.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BodyUnreadReason {
+    PastCap,
+    /// The body, or its tree, past the byte budget.
+    PastBudget,
+    NotSent,
+    CutShort,
+    NotJson,
+    Batch,
+    Ambiguous,
+    /// The walk spent the step budget on it.
+    StepBudget,
+}
+
+impl BodyUnreadReason {
+    // Each reason's name in declaration order, so its discriminant indexes it.
+    const NAMES: [&'static str; 8] = [
+        "past_cap",
+        "past_budget",
+        "not_sent",
+        "cut_short",
+        "not_json",
+        "batch",
+        "ambiguous",
+        "step_budget",
+    ];
+
+    /// Its name in a document's `truncated.body_unread`.
+    pub fn as_str(self) -> &'static str {
+        Self::NAMES[self as usize]
+    }
+}
 
 /// One window's document, as sent to Rail Center's `POST /v1/call-records`.
 #[derive(Debug, Serialize)]
 pub struct Document {
-    pub(crate) schema_version: &'static str,
-    pub(crate) generated_at: Timestamp,
-    pub(crate) document_id: Uuid,
-    pub(crate) agent: AgentId,
-    pub(crate) plan_version: u64,
-    pub(crate) plan_hash: String,
-    pub(crate) redaction_version: u64,
-    pub(crate) window: Span,
-    pub(crate) truncated: Truncated,
-    pub(crate) hosts: Vec<HostTotal>,
-    pub(crate) records: Vec<CallRecord>,
-    /// Empty under a plan asking for no steps.
-    pub(crate) sequence: Vec<Step>,
+    schema_version: &'static str,
+    generated_at: Timestamp,
+    document_id: Uuid,
+    #[serde(flatten)]
+    content: Content,
+}
+
+impl Document {
+    // `content` given its id, when it was made, and the windows dropped since the last one sent.
+    pub(super) fn new(
+        mut content: Content,
+        document_id: Uuid,
+        generated_at: SystemTime,
+        windows_dropped: u64,
+    ) -> Self {
+        content.truncated.windows_dropped = windows_dropped;
+        Self {
+            schema_version: SCHEMA_VERSION,
+            generated_at: Timestamp(generated_at),
+            document_id,
+            content,
+        }
+    }
+}
+
+// A closed window's part of its document: all but its id, when it was made and the windows dropped.
+#[derive(Debug, Serialize)]
+pub(super) struct Content {
+    agent: AgentId,
+    plan_version: u64,
+    plan_hash: String,
+    redaction_version: u64,
+    window: Span,
+    truncated: Truncated,
+    hosts: Vec<HostTotal>,
+    records: Vec<CallRecord>,
+    // Empty under a plan asking for no steps.
+    sequence: Vec<Step>,
+}
+
+impl Content {
+    // The window from `start` to `end` under `plan`.
+    pub(super) fn new(
+        plan: &Plan,
+        start: SystemTime,
+        end: SystemTime,
+        truncated: Truncated,
+        hosts: Vec<HostTotal>,
+        records: Vec<CallRecord>,
+        sequence: Vec<Step>,
+    ) -> Self {
+        Self {
+            agent: plan.agent.clone(),
+            plan_version: plan.plan_version,
+            plan_hash: plan.content_hash.clone(),
+            redaction_version: REDACTION_VERSION,
+            window: Span {
+                start: Timestamp(start),
+                end: Timestamp(end),
+            },
+            truncated,
+            hosts,
+            records,
+            sequence,
+        }
+    }
+
+    pub(super) fn end(&self) -> SystemTime {
+        self.window.end.0
+    }
+
+    pub(super) fn records_and_steps(&self) -> usize {
+        self.records.len() + self.sequence.len()
+    }
+
+    // No call recorded or dropped: `entries_skipped` is its plan's, the same in every window.
+    pub(super) fn is_empty(&self) -> bool {
+        self.records.is_empty() && self.truncated.calls_dropped == 0
+    }
 }
 
 #[derive(Debug, Serialize)]
-pub(crate) struct Span {
-    pub(crate) start: Timestamp,
-    pub(crate) end: Timestamp,
+struct Span {
+    start: Timestamp,
+    end: Timestamp,
 }
 
 /// Every count that applies, 0 when nothing was lost.
@@ -55,7 +158,7 @@ pub(crate) struct Truncated {
 pub(crate) struct BodyUnreadCounts([u64; BodyUnreadReason::NAMES.len()]);
 
 impl BodyUnreadCounts {
-    pub(crate) fn count(&mut self, reason: BodyUnreadReason) {
+    pub(super) fn count(&mut self, reason: BodyUnreadReason) {
         self.0[reason as usize] += 1;
     }
 }

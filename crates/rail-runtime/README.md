@@ -44,8 +44,7 @@ behave the same. See the [main README](../../README.md) for the system around it
     - an empty window isn't sent;
     - a document Rail Center refuses (a 4xx other than 401, 403, 408 or 429) is dropped;
     - besides the oldest, it keeps up to the newest window's plan's `max_unsent_windows` and up to two million records
-      and steps, dropping the oldest past either; each drop is counted in the next document; a window holds its plan (up
-      to 4 MiB as read) until its first attempt makes it a document.
+      and steps, dropping the oldest past either; each drop is counted in the next document.
   - `Capture`, a task on the `CaptureThread`'s runtime, counts the calls the callouts hand over through a
     `CaptureSender` in windows under the capture plan held, each closed window to the reporter, sent at once when the
     plan goes:

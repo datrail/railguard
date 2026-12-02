@@ -246,7 +246,7 @@ impl Task {
     fn record(&mut self, call: &ObservedRequest) {
         let (plan, now) = self.read();
         let gone = plan.is_none();
-        // The window the call's time closes handed over first, so a panic below can't lose it.
+        // What closes a window the call's time is past, handed over first: a panic can't lose it.
         let closed = self.windowing.hold(plan, now);
         self.hand_over(closed, gone);
         // A call whose recording panics is dropped, so one odd call can't stop capture for good.

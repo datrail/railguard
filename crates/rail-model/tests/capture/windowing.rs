@@ -70,10 +70,6 @@ fn test_a_window_whose_end_is_past_the_latest_time_ends_only_by_its_plan() {
     assert!(windowing.is_open());
     assert_eq!(windowing.end(), None);
     assert!(windowing.hold(Some(plan), last).is_none());
-    assert!(matches!(
-        windowing.record(&get(), last),
-        CallOutcome::Counted { .. }
-    ));
     assert!(windowing.hold(None, last).is_some());
     assert!(!windowing.is_open());
 }

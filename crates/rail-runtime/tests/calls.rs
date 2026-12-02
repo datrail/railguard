@@ -43,11 +43,11 @@ pub async fn handle(gateway: &Gateway, call: Call) -> (Answer, Vec<u8>) {
             .map(|(name, value)| (name.as_str(), value)),
     );
     let gathered = gateway.gather(lines.map(|(name, value)| (name, value.as_bytes())));
-    let Some(mut gatherer) = gathered.judged() else {
+    let Some(mut judged) = gathered.judged() else {
         return (Answer::Forward, call.body.into_bytes());
     };
-    gatherer.adopt(call.body.into_bytes());
-    gateway.handle(gatherer, BodyEnding::Whole).await
+    judged.adopt(call.body.into_bytes());
+    gateway.handle(judged, BodyEnding::Whole).await
 }
 
 // A `POST` to `/mcp`, which `gateway` judges.

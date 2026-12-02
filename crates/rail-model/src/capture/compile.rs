@@ -83,7 +83,7 @@ impl CompiledPlan {
 
     /// The entries a call to `host` is tried against, with their indexes, in plan order, the last
     /// refused if one is.
-    pub(crate) fn entries_for<'a>(
+    pub(super) fn entries_for<'a>(
         &'a self,
         host: &str,
     ) -> impl Iterator<Item = (usize, &'a Entry, &'a CompiledEntry)> {

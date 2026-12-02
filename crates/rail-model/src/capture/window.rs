@@ -12,52 +12,17 @@ use super::call::{
 };
 use super::compile::CompiledPlan;
 use super::document::{
-    CallRecord, Document, HostTotal, KeyValue, Loss, SCHEMA_VERSION, Span, Step, Truncated,
+    BodyUnreadReason, CallRecord, Content, Document, HostTotal, KeyValue, Loss, Step, Truncated,
 };
 use super::plan::{OVERFLOW_ID, Plan, Record};
 use crate::body::{Unparsed, Unread};
 use crate::condition::{BodyUnread, Budget};
-use crate::redaction::REDACTION_VERSION;
 use crate::request::ObservedRequest;
 use crate::request_line::Marker;
 use crate::timestamp::Timestamp;
 
 // The host totalled for a host first seen past the group ceiling, or past as many hosts as groups.
 const OVERFLOW: &str = "[overflow]";
-
-/// Why a call an entry could have taken went to the catch-all with its body's values not told.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum BodyUnreadReason {
-    PastCap,
-    /// The body, or its tree, past the byte budget.
-    PastBudget,
-    NotSent,
-    CutShort,
-    NotJson,
-    Batch,
-    Ambiguous,
-    /// The walk spent the step budget on it.
-    StepBudget,
-}
-
-impl BodyUnreadReason {
-    // Each reason's name in declaration order, so its discriminant indexes it.
-    pub(crate) const NAMES: [&'static str; 8] = [
-        "past_cap",
-        "past_budget",
-        "not_sent",
-        "cut_short",
-        "not_json",
-        "batch",
-        "ambiguous",
-        "step_budget",
-    ];
-
-    /// Its name in a document's `truncated.body_unread`.
-    pub fn as_str(self) -> &'static str {
-        Self::NAMES[self as usize]
-    }
-}
 
 /// The calls captured since a window opened, under one plan.
 #[derive(Debug)]
@@ -88,10 +53,10 @@ struct GroupKey {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum RecordAt {
-    /// The entry at this index, in plan order.
+    // The entry at this index, in plan order.
     Entry(usize),
     CatchAll,
-    /// The one record past the ceiling for the calls that would open a new catch-all group.
+    // The one record past the ceiling for the calls that would open a new catch-all group.
     Overflow,
 }
 
@@ -169,7 +134,7 @@ impl Window {
         let plan = Arc::clone(&self.plan);
         let mut reader = CallReader::new(call, budget);
         let request_line = call.request_line();
-        let (taken, entry) = reader.take(&plan);
+        let taken = reader.take(&plan);
         let reason = body_unread_reason(&taken);
         if let Some(reason) = reason {
             self.truncated.body_unread.count(reason);
@@ -178,14 +143,17 @@ impl Window {
         let spec = taken.record();
         let (values, mut written) = write(spec, &reader.read(spec));
         let mut key = GroupKey {
-            record: entry.map_or(RecordAt::CatchAll, RecordAt::Entry),
+            record: match taken {
+                Taken::Entry(index, _) => RecordAt::Entry(index),
+                Taken::CatchAll(..) => RecordAt::CatchAll,
+            },
             values,
         };
         let at_ceiling = self.groups.len() >= plan.plan().budget.max_groups_per_window as usize;
         // Past the ceiling, an entry's call is the catch-all's, and a new catch-all group the
         // overflow's.
         let coarsened = at_ceiling && !self.groups.contains_key(&key);
-        if coarsened && entry.is_some() {
+        if coarsened && matches!(taken, Taken::Entry(..)) {
             let values;
             (values, written) = write(catch_all, &reader.read(catch_all));
             key = GroupKey {
@@ -252,9 +220,39 @@ impl Window {
     /// The window's content, for the sender to make its document; it ends no earlier than its
     /// last call.
     pub fn close(self, end: SystemTime) -> ClosedWindow {
+        let plan = self.plan.plan();
+        let hosts = self
+            .hosts
+            .into_iter()
+            .map(|(host, count)| HostTotal { host, count })
+            .collect();
+        let records = self
+            .groups
+            .into_iter()
+            .enumerate()
+            .map(|(index, (key, totals))| build_record(plan, index, key, totals))
+            .collect();
+        let sequence = self
+            .steps
+            .into_iter()
+            .map(|(at, index)| Step {
+                at: Timestamp(at),
+                record_id: record_id(index),
+            })
+            .collect();
+        let end = end.max(self.latest);
+        let content = Content::new(
+            plan,
+            self.start,
+            end,
+            self.truncated,
+            hosts,
+            records,
+            sequence,
+        );
         ClosedWindow {
-            end: end.max(self.latest),
-            window: self,
+            content,
+            max_unsent_windows: plan.budget.max_unsent_windows,
         }
     }
 
@@ -282,34 +280,33 @@ impl Window {
     }
 }
 
-/// A closed window, waiting for its sender to make it a document; until then it holds its plan,
-/// up to 4 MiB as read, though the plan has changed.
+/// A closed window, waiting for its sender to make it a document.
 #[derive(Debug)]
 pub struct ClosedWindow {
-    window: Window,
-    end: SystemTime,
+    content: Content,
+    max_unsent_windows: u32,
 }
 
 impl ClosedWindow {
     /// How many records and steps it holds: what a queue of windows bounds its memory by.
     pub fn records_and_steps(&self) -> usize {
-        self.window.groups.len() + self.window.steps.len()
+        self.content.records_and_steps()
     }
 
     /// Whether Rail Center loses nothing by missing it: no call recorded or dropped.
     /// `entries_skipped` is its plan's, the same in every window.
     pub fn is_empty(&self) -> bool {
-        self.window.groups.is_empty() && self.window.truncated.calls_dropped == 0
+        self.content.is_empty()
     }
 
     // No earlier than its last call: the latest time written once it's closed.
     pub(super) fn end(&self) -> SystemTime {
-        self.end
+        self.content.end()
     }
 
     /// Its plan's `max_unsent_windows`.
     pub fn max_unsent_windows(&self) -> u32 {
-        self.window.plan.plan().budget.max_unsent_windows
+        self.max_unsent_windows
     }
 
     /// Given its id, kept when it's sent again; when it was built; and the windows dropped since
@@ -320,44 +317,7 @@ impl ClosedWindow {
         generated_at: SystemTime,
         windows_dropped: u64,
     ) -> Document {
-        let window = self.window;
-        let plan = window.plan.plan();
-        Document {
-            schema_version: SCHEMA_VERSION,
-            generated_at: Timestamp(generated_at),
-            document_id,
-            agent: plan.agent.clone(),
-            plan_version: plan.plan_version,
-            plan_hash: plan.content_hash.clone(),
-            redaction_version: REDACTION_VERSION,
-            window: Span {
-                start: Timestamp(window.start),
-                end: Timestamp(self.end),
-            },
-            truncated: Truncated {
-                windows_dropped,
-                ..window.truncated
-            },
-            hosts: window
-                .hosts
-                .into_iter()
-                .map(|(host, count)| HostTotal { host, count })
-                .collect(),
-            records: window
-                .groups
-                .into_iter()
-                .enumerate()
-                .map(|(index, (key, totals))| build_record(plan, index, key, totals))
-                .collect(),
-            sequence: window
-                .steps
-                .into_iter()
-                .map(|(at, index)| Step {
-                    at: Timestamp(at),
-                    record_id: record_id(index),
-                })
-                .collect(),
-        }
+        Document::new(self.content, document_id, generated_at, windows_dropped)
     }
 }
 

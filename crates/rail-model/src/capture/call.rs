@@ -27,15 +27,16 @@ pub struct CapturedCall<'p> {
 /// Which of the plan's records counts a call.
 #[derive(Debug)]
 pub enum Taken<'p> {
-    Entry(&'p Entry),
+    /// The entry, and its index in plan order.
+    Entry(usize, &'p Entry),
     CatchAll(&'p CatchAll, Untaken<'p>),
 }
 
 impl Taken<'_> {
     /// The plan's record counting the call.
-    pub(crate) fn record(&self) -> &Record {
+    pub(super) fn record(&self) -> &Record {
         match self {
-            Self::Entry(entry) => &entry.record,
+            Self::Entry(_, entry) => &entry.record,
             Self::CatchAll(catch_all, _) => &catch_all.record,
         }
     }
@@ -117,7 +118,7 @@ impl CompiledPlan {
     /// Matches `call`, then reads what the record counting it holds.
     pub fn capture(&self, call: &ObservedRequest) -> CapturedCall<'_> {
         let mut reader = CallReader::new(call, Budget::default());
-        let (taken, _) = reader.take(self);
+        let taken = reader.take(self);
         let record = reader.read(taken.record());
         CapturedCall { taken, record }
     }
@@ -161,11 +162,11 @@ impl<'c> CallReader<'c> {
         Self { call, budget }
     }
 
-    /// Which of `plan`'s records counts the call, and the taking entry's index, if one does.
-    pub(crate) fn take<'p>(&mut self, plan: &'p CompiledPlan) -> (Taken<'p>, Option<usize>) {
+    /// Which of `plan`'s records counts the call.
+    pub(super) fn take<'p>(&mut self, plan: &'p CompiledPlan) -> Taken<'p> {
         match plan.walk(self.call, &mut self.budget) {
-            Ok((index, entry)) => (Taken::Entry(entry), Some(index)),
-            Err(why) => (Taken::CatchAll(&plan.plan().catch_all, why), None),
+            Ok((index, entry)) => Taken::Entry(index, entry),
+            Err(why) => Taken::CatchAll(&plan.plan().catch_all, why),
         }
     }
 

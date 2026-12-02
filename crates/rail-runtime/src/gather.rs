@@ -64,7 +64,7 @@ impl RequestGatherer {
         Self::read(lines, Purpose::Capture, cap_bytes, budget)
     }
 
-    /// As `start`, for `purpose`.
+    /// From the header lines as `start` reads them, keeping what `purpose` asks.
     pub(crate) fn read<N, V>(
         lines: impl IntoIterator<Item = (N, V)>,
         purpose: Purpose,
@@ -92,10 +92,7 @@ impl RequestGatherer {
                 // The other pseudo-headers aren't header lines.
                 [b':', ..] => continue,
                 _ => {
-                    if checks_declared_length
-                        && !length_seen
-                        && name.eq_ignore_ascii_case(b"content-length")
-                    {
+                    if !length_seen && name.eq_ignore_ascii_case(b"content-length") {
                         length_seen = true;
                         declared = read_length(value.as_ref());
                     }
@@ -119,7 +116,7 @@ impl RequestGatherer {
             method,
             path,
             header_lines,
-            declared,
+            declared: declared.filter(|_| checks_declared_length),
             body,
             cap_bytes,
             budget: Arc::clone(budget),

@@ -59,29 +59,34 @@ fn start_within(
     }
 }
 
-// Every header line but the pseudo-headers, for the policies; capture's request keeps none.
+// Every header line but the pseudo-headers, for the policies: `:scheme` is no header.
 #[tokio::test(start_paused = true)]
-async fn the_gateways_request_keeps_its_header_lines() {
+async fn the_gateways_request_keeps_no_pseudo_header() {
     let clock = TestClock::new();
-    let bundle = bundles::denying_unticketed(json!({"policies": [{
-        "id": bundles::ONE,
-        "name": "P",
-        "priority": 1,
-        "condition": {"path": "request.headers.x-b", "op": "eq", "value": "2"},
-        "action": "block",
-        "enabled": true,
-    }]}));
-    let started = start(
-        &clock,
-        Script::new(&clock, move |_| bundles::ok(&bundle)),
-        GatewaySettings::default(),
-    );
-    until(&clock, 0).await;
-    let sent = Call {
-        headers: vec![("X-B".into(), "2".into())],
-        ..call("POST", None)
-    };
-    assert_eq!(handle(&started.gateway, sent).await.0, Answer::Deny);
+    for (op, answer) in [
+        ("existing", Answer::Forward),
+        ("not_existing", Answer::Deny),
+    ] {
+        let bundle = bundles::denying_unticketed(json!({"policies": [{
+            "id": bundles::ONE,
+            "name": "P",
+            "priority": 1,
+            "condition": {"path": "request.headers.:scheme", "op": op},
+            "action": "block",
+            "enabled": true,
+        }]}));
+        let started = start(
+            &clock,
+            Script::new(&clock, move |_| bundles::ok(&bundle)),
+            GatewaySettings::default(),
+        );
+        until(&clock, 0).await;
+        let sent = Call {
+            headers: vec![(":scheme".into(), "https".into())],
+            ..call("POST", None)
+        };
+        assert_eq!(handle(&started.gateway, sent).await.0, answer, "{op}");
+    }
 }
 
 // The first `:method` sent that isn't empty is the call's, as for its path and authority.

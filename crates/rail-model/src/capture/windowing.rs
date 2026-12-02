@@ -7,7 +7,8 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use super::compile::CompiledPlan;
-use super::window::{BodyUnreadReason, ClosedWindow, Window};
+use super::document::BodyUnreadReason;
+use super::window::{ClosedWindow, Window};
 use crate::request::ObservedRequest;
 
 // A clock stepped back by up to this behind the latest time written is read as that time, so
@@ -24,7 +25,7 @@ pub struct Windowing {
 
 #[derive(Debug)]
 enum State {
-    /// No plan held: the last closed window's end, if one closed, the latest time written.
+    // No plan held: the last closed window's end, if one closed, the latest time written.
     Idle(Option<SystemTime>),
     // Boxed, as the idle state is far smaller.
     Open(Box<Window>),
@@ -77,19 +78,17 @@ impl Windowing {
         now: SystemTime,
     ) -> Option<ClosedWindow> {
         let at = self.read(now);
-        let keep = match &self.state {
-            State::Open(open) => {
-                plan.as_ref()
+        let (closed, latest) = match std::mem::replace(&mut self.state, State::Idle(None)) {
+            State::Open(open)
+                if plan
+                    .as_ref()
                     .is_some_and(|plan| Arc::ptr_eq(open.plan(), plan))
                     && open.latest() <= at
-                    && open.end().is_none_or(|end| at < end)
+                    && open.end().is_none_or(|end| at < end) =>
+            {
+                self.state = State::Open(open);
+                return None;
             }
-            State::Idle(_) => false,
-        };
-        if keep {
-            return None;
-        }
-        let (closed, latest) = match std::mem::replace(&mut self.state, State::Idle(None)) {
             State::Open(open) => {
                 let end = open.end().map_or(at, |end| at.min(end));
                 let closed = open.close(end);
@@ -105,10 +104,9 @@ impl Windowing {
         closed
     }
 
-    /// Counts `call` in the open window, if one is, stamped at the time read: `hold`, told the
-    /// same time first, closes a window whose time it's past.
+    /// Counts `call` in the open window, if one is, stamped no earlier than the latest time
+    /// written: `hold`, told the same time first, closes a window whose time it's past.
     pub fn record(&mut self, call: &ObservedRequest, at: SystemTime) -> CallOutcome {
-        let at = self.read(at);
         match &mut self.state {
             State::Open(open) => CallOutcome::Counted {
                 body_unread: open.record(call, at),

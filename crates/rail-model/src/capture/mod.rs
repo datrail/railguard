@@ -16,12 +16,12 @@ pub use call::{
 pub(crate) use call::{answer, capture_environment, read_record};
 pub use compile::{CompiledEntry, CompiledPlan, EntryRefusal, compile_plan};
 
-pub use document::Document;
+pub use document::{BodyUnreadReason, Document};
 #[cfg(feature = "conformance")]
 pub(crate) use plan::read_record_path;
 pub use plan::{
     CatchAll, ContextKey, Entry, InvalidPlan, KeyFunction, Measure, MeasureFunction, OnMaxGroups,
     Plan, PlanBudget, Record, parse_plan,
 };
-pub use window::{BodyUnreadReason, ClosedWindow, Window};
+pub use window::{ClosedWindow, Window};
 pub use windowing::{CallOutcome, Windowing};
