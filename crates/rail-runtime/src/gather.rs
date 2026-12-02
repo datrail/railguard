@@ -26,8 +26,8 @@ pub struct RequestGatherer {
     budget: Arc<ByteBudget>,
 }
 
-// What a request is gathered for, which decides what it keeps and whether its declared length
-// is read.
+// What a gatherer keeps of a request, and whether it reads its declared length, as its use needs;
+// a request serving several uses (a proxy judging what it captures) needs the union of theirs.
 #[derive(Clone, Copy)]
 pub(crate) enum Purpose {
     // No header line, as capture reads none.
