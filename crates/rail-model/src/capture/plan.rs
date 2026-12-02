@@ -11,8 +11,12 @@ use serde_json::Value;
 
 use crate::agent::AgentId;
 use crate::condition::{BodyStep, Condition, Path, RequestPath};
+use crate::redaction::REDACTION_VERSION;
 use crate::sanitize::sanitize;
 use crate::schema_version::SchemaVersion;
+
+// The one `schema_version` major read: any minor of it is.
+const SCHEMA_MAJOR: u32 = 1;
 
 // The proxy's ceilings on what Rail Center may ask it to hold; the schema has only minimums.
 const WINDOW_SECONDS: RangeInclusive<u32> = 60..=86_400;
@@ -145,17 +149,82 @@ impl fmt::Display for InvalidPlan {
 
 impl std::error::Error for InvalidPlan {}
 
-/// Reads a plan and checks it against the field reference and the proxy's ceilings. Its
-/// `content_hash`'s form, its `schema_version`'s major, its agent and its `redaction_version` are
-/// the caller's to check.
-pub fn parse_plan(json: &str) -> Result<Plan, InvalidPlan> {
-    let refuse = |why: &str| InvalidPlan(sanitize(why).to_string());
-    let plan: Plan = serde_json::from_str(json).map_err(|error| refuse(&error.to_string()))?;
-    check_plan(&plan).map_err(|why| refuse(&why))?;
+/// Why the proxy doesn't apply a plan, in the order it's checked.
+#[derive(Debug)]
+pub enum UnacceptedPlan {
+    /// Its `schema_version` as written, of another major: refused for its version, before what it
+    /// holds.
+    OtherMajor(String),
+    Invalid(InvalidPlan),
+    /// Its `redaction_version`: its paths were redacted by another rule than this reader's.
+    OtherRedaction(u64),
+}
+
+impl fmt::Display for UnacceptedPlan {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::OtherMajor(declared) => write!(
+                f,
+                "schema_version {declared} is a plan shape this proxy doesn't read; it reads \
+                 {SCHEMA_MAJOR}.x"
+            ),
+            Self::Invalid(invalid) => invalid.fmt(f),
+            Self::OtherRedaction(version) => write!(
+                f,
+                "redaction_version {version}: its paths were redacted by another version of the \
+                 redaction rule than this proxy's {REDACTION_VERSION}"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for UnacceptedPlan {}
+
+/// Reads a plan as the proxy applies it: its `schema_version`'s major, then what `parse_plan`
+/// checks, then its `redaction_version`. Its `content_hash`'s form and its agent are the caller's
+/// to check.
+pub fn accept_plan(json: &str) -> Result<Plan, UnacceptedPlan> {
+    if let Some(declared) = read_other_major(json) {
+        return Err(UnacceptedPlan::OtherMajor(declared));
+    }
+    let plan = parse_plan(json).map_err(UnacceptedPlan::Invalid)?;
+    // Last, so a mismatch describes only a plan the proxy would otherwise apply.
+    if plan.redaction_version != REDACTION_VERSION {
+        return Err(UnacceptedPlan::OtherRedaction(plan.redaction_version));
+    }
     Ok(plan)
 }
 
-fn check_plan(plan: &Plan) -> Result<(), String> {
+// The `schema_version` as written, where it's `MAJOR.MINOR` of another major; one not
+// `MAJOR.MINOR` is `parse_plan`'s to refuse.
+fn read_other_major(json: &str) -> Option<String> {
+    #[derive(Deserialize)]
+    struct Declared {
+        schema_version: Option<Value>,
+    }
+    // An array would fill the field by position: only an object, as Rail Center writes it, is read.
+    if !json.starts_with('{') {
+        return None;
+    }
+    let declared = serde_json::from_str::<Declared>(json)
+        .ok()?
+        .schema_version?;
+    let declared = declared.as_str()?;
+    let version = SchemaVersion::try_from(declared.to_owned()).ok()?;
+    (version.major != SCHEMA_MAJOR).then(|| sanitize(declared).to_string())
+}
+
+/// Reads a plan and checks it against the field reference and the proxy's ceilings. Its
+/// `content_hash`'s form, its `schema_version`'s major, its agent and its `redaction_version` are
+/// the caller's to check: `accept_plan` checks all but the first and the agent.
+pub fn parse_plan(json: &str) -> Result<Plan, InvalidPlan> {
+    let refuse = |why: &str| InvalidPlan(sanitize(why).to_string());
+    let plan: Plan = serde_json::from_str(json).map_err(|error| refuse(&error.to_string()))?;
+    check_against_reference(&plan).map_err(|why| refuse(&why))?;
+    Ok(plan)
+}
+
+fn check_against_reference(plan: &Plan) -> Result<(), String> {
     if plan.plan_version == 0 || plan.redaction_version == 0 {
         return Err("plan_version and redaction_version are from 1".to_owned());
     }

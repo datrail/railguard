@@ -141,14 +141,14 @@
       "expect": {"valid": false}
     },
     {
-      "id": "another-redaction-version-which-the-caller-compares",
+      "id": "another-redaction-version-read-but-not-accepted",
       "patch": [{"op": "replace", "path": "/redaction_version", "value": 2}],
-      "expect": {"valid": true}
+      "expect": {"valid": true, "accepted": false}
     },
     {
-      "id": "another-schema-version-whose-major-the-caller-checks",
+      "id": "another-schema-version-major-read-but-not-accepted",
       "patch": [{"op": "replace", "path": "/schema_version", "value": "2.0"}],
-      "expect": {"valid": true}
+      "expect": {"valid": true, "accepted": false}
     },
     {
       "id": "a-schema-version-of-one-number",

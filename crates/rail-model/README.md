@@ -72,6 +72,9 @@ By module:
     - checking the proxy's ceilings too;
     - leaving to the caller its `content_hash`'s form, its `schema_version`'s major, its agent and its
       `redaction_version`;
+  - **`accept_plan`** reads a plan as the proxy applies it: its `schema_version`'s major (another refused for its
+    version, before what it holds), then what `parse_plan` checks, then its `redaction_version`, each refusal its own
+    case (**`UnacceptedPlan`**); its `content_hash`'s form and its agent stay the caller's;
   - a **`Plan`**'s entries keep their conditions as written, checked when compiled; its values are as Rail Center writes
     them;
   - **`compile_plan`** compiles a read plan's entries for matching calls (**`CompiledPlan`**):

@@ -21,7 +21,7 @@ pub use document::{BodyUnreadReason, ClosedWindow, Document};
 pub(crate) use plan::read_record_path;
 pub use plan::{
     CatchAll, ContextKey, Entry, InvalidPlan, KeyFunction, Measure, MeasureFunction, OnMaxGroups,
-    Plan, PlanBudget, Record, parse_plan,
+    Plan, PlanBudget, Record, UnacceptedPlan, accept_plan, parse_plan,
 };
 pub use window::Window;
 pub use windowing::{CallOutcome, Windowing};

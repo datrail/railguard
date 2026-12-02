@@ -1,4 +1,4 @@
-use rail_model::capture::parse_plan;
+use rail_model::capture::{accept_plan, parse_plan};
 use rail_model::condition::Condition;
 use serde::Deserialize;
 use serde_json::Value;
@@ -30,6 +30,8 @@ struct Case {
 #[derive(Deserialize)]
 struct Expect {
     valid: bool,
+    /// Where it differs from `valid`.
+    accepted: Option<bool>,
     /// The first entry's, as read.
     conditions: Option<Vec<String>>,
 }
@@ -53,8 +55,12 @@ fn test_vectors() {
             .for_each(|operation| patch(&mut plan, operation));
 
         let read = parse_plan(&plan.to_string());
+        let accepted = accept_plan(&plan.to_string());
 
         let name = &case.id;
+        if accepted.is_ok() != case.expect.accepted.unwrap_or(case.expect.valid) {
+            failures.push(format!("{name}: accepted {accepted:?}"));
+        }
         match (read, case.expect.valid) {
             (Ok(plan), true) => {
                 let Some(conditions) = &case.expect.conditions else {

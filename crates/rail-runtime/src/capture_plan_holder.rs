@@ -3,8 +3,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use rail_model::agent::AgentId;
-use rail_model::capture::{CompiledEntry, CompiledPlan, compile_plan, parse_plan};
-use rail_model::redaction::REDACTION_VERSION;
+use rail_model::capture::{CompiledEntry, CompiledPlan, accept_plan, compile_plan};
 use reqwest::StatusCode;
 use serde::Deserialize;
 use serde_json::Value;
@@ -14,11 +13,8 @@ use tokio::sync::watch;
 use crate::capture_plan::CapturePlanSource;
 use crate::client::{FetchError, Response, Unread, read_ok};
 use crate::holder::{Attempt, Holder, Kind, Step};
-use crate::peek::{check_major, peek, text};
+use crate::peek::{peek, text};
 use crate::retry::Jitter;
-
-// The one `schema_version` major read: any minor of it is.
-const SCHEMA_MAJOR: u32 = 1;
 
 const HASH_PREFIX: &str = "sha256:";
 const HASH_HEX_DIGITS: usize = 64;
@@ -209,7 +205,6 @@ fn log_fetch_failed(current: Option<&Arc<CompiledPlan>>, reason: &str, retry: u6
 #[derive(Deserialize)]
 struct Peek {
     content_hash: Option<Value>,
-    schema_version: Option<Value>,
     agent: Option<Value>,
 }
 
@@ -266,26 +261,13 @@ fn read_answer(
             agent.host_id, agent.sandbox_name
         ));
     }
-    let refused = |reason| Outcome::Refused {
-        refused_hash: content_hash.to_owned(),
-        reason,
-    };
-    if let Some(reason) = check_major(peek.schema_version.as_ref(), SCHEMA_MAJOR, "plan", "proxy") {
-        return refused(reason);
+    match accept_plan(json) {
+        Ok(plan) => Outcome::Replaced(Arc::new(compile_plan(plan))),
+        Err(unaccepted) => Outcome::Refused {
+            refused_hash: content_hash.to_owned(),
+            reason: unaccepted.to_string(),
+        },
     }
-    let plan = match parse_plan(json) {
-        Ok(plan) => plan,
-        Err(error) => return refused(error.to_string()),
-    };
-    // Last, so a mismatch describes only a plan the proxy would otherwise apply.
-    if plan.redaction_version != REDACTION_VERSION {
-        return refused(format!(
-            "redaction_version {}: its paths were redacted by another version of the redaction \
-             rule than this proxy's {REDACTION_VERSION}",
-            plan.redaction_version
-        ));
-    }
-    Outcome::Replaced(Arc::new(compile_plan(plan)))
 }
 
 fn is_content_hash(text: &str) -> bool {
