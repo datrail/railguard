@@ -13,7 +13,7 @@ use crate::agent::AgentId;
 use crate::condition::{BodyStep, Condition, Path, RequestPath};
 use crate::redaction::REDACTION_VERSION;
 use crate::sanitize::sanitize;
-use crate::schema_version::SchemaVersion;
+use crate::schema_version::{SchemaVersion, read_other_major};
 
 // The one `schema_version` major read: any minor of it is.
 const SCHEMA_MAJOR: u32 = 1;
@@ -184,7 +184,7 @@ impl std::error::Error for UnacceptedPlan {}
 /// checks, then its `redaction_version`. Its `content_hash`'s form and its agent are the caller's
 /// to check.
 pub fn accept_plan(json: &str) -> Result<Plan, UnacceptedPlan> {
-    if let Some(declared) = read_other_major(json) {
+    if let Some(declared) = read_declared_major(json) {
         return Err(UnacceptedPlan::OtherMajor(declared));
     }
     let plan = parse_plan(json).map_err(UnacceptedPlan::Invalid)?;
@@ -197,7 +197,7 @@ pub fn accept_plan(json: &str) -> Result<Plan, UnacceptedPlan> {
 
 // The `schema_version` as written, where it's `MAJOR.MINOR` of another major; one not
 // `MAJOR.MINOR` is `parse_plan`'s to refuse.
-fn read_other_major(json: &str) -> Option<String> {
+fn read_declared_major(json: &str) -> Option<String> {
     #[derive(Deserialize)]
     struct Declared {
         schema_version: Option<Value>,
@@ -206,12 +206,8 @@ fn read_other_major(json: &str) -> Option<String> {
     if !json.starts_with('{') {
         return None;
     }
-    let declared = serde_json::from_str::<Declared>(json)
-        .ok()?
-        .schema_version?;
-    let declared = declared.as_str()?;
-    let version = SchemaVersion::try_from(declared.to_owned()).ok()?;
-    (version.major != SCHEMA_MAJOR).then(|| sanitize(declared).to_string())
+    let declared = serde_json::from_str::<Declared>(json).ok()?;
+    read_other_major(declared.schema_version.as_ref(), SCHEMA_MAJOR).map(str::to_owned)
 }
 
 /// Reads a plan and checks it against the field reference and the proxy's ceilings. Its

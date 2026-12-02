@@ -12,7 +12,7 @@ mod _native {
     use pyo3::exceptions::PyValueError;
     use pyo3::types::{PyBytes, PyBytesMethods};
     use pyo3::{Bound, FromPyObject, IntoPyObject, PyResult, pyclass, pyfunction};
-    use rail_model::body::{BodyBuffer, BodyRead, ByteBudget, Unread};
+    use rail_model::body::{BodyRead, ByteBudget, Unread, keep_whole};
     use rail_model::capture::{Window, accept_plan};
     use rail_model::condition::{
         Budget, ConditionUse, Environment, Evaluation, Items, LocationSegment, Lookup, Refusal,
@@ -101,13 +101,10 @@ mod _native {
                 let compiled = rail_model::capture::compile_plan(plan);
                 let refused = compiled
                     .refused()
-                    .filter_map(|entry| {
-                        let refusal = entry.refusal()?;
-                        Some(EntryRefusal {
-                            entry: entry.id().to_owned(),
-                            location: refusal.location.clone(),
-                            refusal: refusal.refusal,
-                        })
+                    .map(|(entry, refusal)| EntryRefusal {
+                        entry: entry.id().to_owned(),
+                        location: refusal.location.clone(),
+                        refusal: refusal.refusal,
                     })
                     .collect();
                 let description = write_json(&PlanDescription {
@@ -134,11 +131,17 @@ mod _native {
         Bound<'py, PyBytes>,
         Bound<'py, PyBytes>,
         Bound<'py, PyBytes>,
-        Option<Bound<'py, PyBytes>>,
-        Option<String>,
+        SampleBody<'py>,
         u64,
         u64,
     );
+
+    /// A body sent whole, as bytes, or the name of why it's unread.
+    #[derive(FromPyObject)]
+    enum SampleBody<'py> {
+        Sent(Bound<'py, PyBytes>),
+        Unread(String),
+    }
 
     /// The call record document of a window holding `calls`, as JSON text; every time in
     /// nanoseconds since the epoch.
@@ -159,22 +162,16 @@ mod _native {
         // Past any sample's body: what the proxy's budget would refuse is the caller's to say.
         let budget = ByteBudget::new(usize::MAX);
         let mut window = Window::open(Arc::clone(&plan.compiled), to_time(start));
-        for SampleCall(authority, method, path, body, unread, body_bytes, at) in calls {
-            let body = match (body, unread.as_deref()) {
-                (Some(body), None) => {
-                    let mut buffer = BodyBuffer::new(usize::MAX, &budget);
-                    buffer.append(body.as_bytes());
-                    match buffer.finish() {
-                        Ok(kept) => BodyRead::Whole(Arc::new(kept)),
-                        Err(unkept) => BodyRead::Unread(unkept.into()),
-                    }
-                }
-                (None, Some(why)) => BodyRead::Unread(read_unread(why)?),
-                _ => {
-                    return Err(PyValueError::new_err(
-                        "a body, or why it's unread, not both",
-                    ));
-                }
+        for SampleCall(authority, method, path, body, body_bytes, at) in calls {
+            let body = match body {
+                SampleBody::Sent(body) => match keep_whole(body.as_bytes(), &budget) {
+                    Ok(kept) => BodyRead::Whole(Arc::new(kept)),
+                    Err(why) => BodyRead::Unread(why),
+                },
+                SampleBody::Unread(why) => BodyRead::Unread(
+                    Unread::from_name(&why)
+                        .ok_or_else(|| PyValueError::new_err("body_unread: not a reason"))?,
+                ),
             };
             let call = ObservedRequest::new(
                 authority.as_bytes().to_vec(),
@@ -192,19 +189,6 @@ mod _native {
                 .close(to_time(end))
                 .into_document(document_id, to_time(generated_at), 0);
         Ok(write_json(&document))
-    }
-
-    fn read_unread(why: &str) -> PyResult<Unread> {
-        match why {
-            "past_cap" => Ok(Unread::PastCap),
-            "past_budget" => Ok(Unread::PastBudget),
-            "not_sent" => Ok(Unread::NotSent),
-            "cut_short" => Ok(Unread::CutShort),
-            other => Err(PyValueError::new_err(format!(
-                "body_unread \"{}\": not past_cap, past_budget, not_sent or cut_short",
-                sanitize(other)
-            ))),
-        }
     }
 
     fn to_time(nanos: u64) -> SystemTime {

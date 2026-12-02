@@ -4,13 +4,13 @@
 
 use std::collections::HashMap;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use super::plan::{UnacceptedPlan, accept_plan};
 use crate::condition::{
-    ConditionUse, LocationSegment, OperandShape, ProblemCode, ProblemScope, TicketClaimsSchema,
-    check_condition,
+    ConditionUse, LocationSegment, Op, OperandShape, Path, ProblemCode, ProblemScope, RequestPath,
+    Scalar, TicketClaimsSchema, check_condition,
 };
 use crate::loc;
 use crate::redaction::redact_path;
@@ -49,7 +49,8 @@ pub struct PlanProblem {
 #[serde(untagged)]
 pub enum PlanProblemCode {
     Plan(PlanCode),
-    /// As `check_condition` finds it.
+    /// As `check_condition` finds it; `Unreadable` also for a plan that isn't JSON this reader
+    /// holds.
     Condition(ProblemCode),
 }
 
@@ -98,8 +99,22 @@ pub fn check_plan(json: &str) -> Vec<PlanProblem> {
             unaccepted.to_string(),
         ));
     }
-    let Ok(plan) = serde_json::from_str::<Value>(json) else {
-        return problems;
+    let plan = match serde_json::from_str::<Value>(json) {
+        Ok(plan) => plan,
+        // Such as nesting past serde's limit, which a plan the proxy refuses can still hold.
+        Err(error) => {
+            problems.push(PlanProblem {
+                location: loc![],
+                code: PlanProblemCode::Condition(ProblemCode::Unreadable),
+                scope: ProblemScope::Enforcement,
+                expected_shape: None,
+                message: format!(
+                    "not JSON this reader can hold: {}",
+                    sanitize(&error.to_string())
+                ),
+            });
+            return problems;
+        }
     };
     let schema = TicketClaimsSchema::from_value(&Value::Object(Map::new()))
         .expect("an empty schema reads, and a plan's match reads no ticket");
@@ -119,51 +134,65 @@ pub fn check_plan(json: &str) -> Vec<PlanProblem> {
 }
 
 // An entry's conditions, and the endpoint they pin, which no entry before it may pin.
-fn check_entry<'p>(
-    entry: &'p Value,
+fn check_entry(
+    entry: &Value,
     at: &[LocationSegment],
     schema: &TicketClaimsSchema,
-    endpoints: &mut HashMap<[&'p str; 3], String>,
+    endpoints: &mut HashMap<[String; 3], String>,
     problems: &mut Vec<PlanProblem>,
 ) {
     let conditions = list(entry.get("match"));
-    for (index, condition) in conditions.iter().enumerate() {
+    // Each as a reader reads it: `None` for a path or an op it doesn't read.
+    let read: Vec<(Option<Path>, Option<Op>)> = conditions
+        .iter()
+        .map(|condition| {
+            let path = condition.get("path").and_then(Path::read);
+            (path, Op::deserialize(condition).ok())
+        })
+        .collect();
+    for (index, (condition, (path, op))) in conditions.iter().zip(&read).enumerate() {
         let condition_at = join(at, loc!["match", index]);
         for found in check_condition(&condition.to_string(), ConditionUse::CapturePlan, schema) {
             problems.push(PlanProblem {
-                location: [condition_at.as_slice(), &found.location].concat(),
+                location: join(&condition_at, found.location),
                 code: PlanProblemCode::Condition(found.code),
                 scope: found.scope,
                 expected_shape: found.expected_shape,
                 message: found.message,
             });
         }
-        let path = read_path(condition);
-        if path.starts_with(&["request", "headers"]) {
+        if let Some(Path::Request(RequestPath::Header(_) | RequestPath::Headers)) = path {
             problems.push(build_problem(
-                join(at, loc!["match", index, "path"]),
+                join(&condition_at, loc!["path"]),
                 PlanCode::HeaderCondition,
                 ProblemScope::Authoring,
                 "a header leaves the proxy only hashed, so no condition compares one".to_owned(),
             ));
         }
-        if path == ["request", "path"] && read_strings(condition).any(is_redactable) {
+        let is_path = *path == Some(Path::Request(RequestPath::Path(None)));
+        if is_path
+            && op
+                .as_ref()
+                .is_some_and(|op| read_strings(op).into_iter().any(is_redactable))
+        {
             problems.push(build_problem(
-                join(at, loc!["match", index, "value"]),
+                join(&condition_at, loc!["value"]),
                 PlanCode::RedactablePathValue,
                 ProblemScope::Authoring,
                 "a segment the redaction rule would change, so no call's path holds it".to_owned(),
             ));
         }
     }
-    let read_eq = |steps: &[&str]| {
-        conditions.iter().find_map(|condition| {
-            (read_path(condition) == steps && condition.get("op") == Some(&"eq".into()))
-                .then(|| condition.get("value").and_then(Value::as_str))
-                .flatten()
+    let read_eq = |field: RequestPath| {
+        let field = Some(Path::Request(field));
+        read.iter().find_map(|(path, op)| match op {
+            Some(Op::Eq {
+                value: Scalar::String(value),
+            }) if *path == field => Some(value.as_str()),
+            _ => None,
         })
     };
-    let host = read_eq(&["request", "host"]);
+    let host = read_eq(RequestPath::Host);
     if host.is_none() {
         problems.push(build_problem(
             join(at, loc!["match"]),
@@ -172,19 +201,14 @@ fn check_entry<'p>(
             "no eq on request.host".to_owned(),
         ));
     }
-    let (redacted_path, tool) = (
-        read_eq(&["request", "redacted_path"]),
-        read_eq(&["request", "mcp", "tool"]),
-    );
-    let pins_path = conditions.iter().any(|condition| {
-        read_path(condition) == ["request", "path"]
-            && matches!(
-                condition.get("op").and_then(Value::as_str),
-                Some("eq" | "matches")
-            )
+    let redacted_path = read_eq(RequestPath::RedactedPath(None));
+    let tool = read_eq(RequestPath::McpTool);
+    let pins_path = read.iter().any(|(path, op)| {
+        *path == Some(Path::Request(RequestPath::Path(None)))
+            && matches!(op, Some(Op::Eq { .. } | Op::Matches { .. }))
     });
     let is_mcp = redacted_path.is_some() && tool.is_some();
-    if !is_mcp && !(read_eq(&["request", "method"]).is_some() && pins_path) {
+    if !is_mcp && !(read_eq(RequestPath::Method).is_some() && pins_path) {
         problems.push(build_problem(
             join(at, loc!["match"]),
             PlanCode::NotOneEndpoint,
@@ -195,8 +219,8 @@ fn check_entry<'p>(
         ));
     }
     if let (Some(host), Some(redacted_path), Some(tool)) = (host, redacted_path, tool) {
-        let id = entry.get("id").and_then(Value::as_str).unwrap_or_default();
-        if let Some(first) = endpoints.get(&[host, redacted_path, tool]) {
+        let endpoint = [host, redacted_path, tool].map(str::to_owned);
+        if let Some(first) = endpoints.get(&endpoint) {
             problems.push(build_problem(
                 at.to_vec(),
                 PlanCode::DuplicateEndpoint,
@@ -207,7 +231,8 @@ fn check_entry<'p>(
                 ),
             ));
         } else {
-            endpoints.insert([host, redacted_path, tool], id.to_owned());
+            let id = entry.get("id").and_then(Value::as_str).unwrap_or_default();
+            endpoints.insert(endpoint, id.to_owned());
         }
     }
 }
@@ -263,30 +288,24 @@ fn list(field: Option<&Value>) -> &[Value] {
     field.and_then(Value::as_array).map_or(&[], Vec::as_slice)
 }
 
-// A condition's path in either spelling, as steps; empty for one with a step not a string.
-fn read_path(condition: &Value) -> Vec<&str> {
-    if let Some(dotted) = condition.get("path").and_then(Value::as_str) {
-        return dotted.split('.').collect();
-    }
-    let steps = list(condition.get("path"));
-    let read: Vec<&str> = steps.iter().filter_map(Value::as_str).collect();
-    if read.len() == steps.len() {
-        read
-    } else {
-        Vec::new()
+// An op's strings: its operand, or a list's.
+fn read_strings(op: &Op) -> Vec<&str> {
+    match op {
+        Op::Eq { value }
+        | Op::Ne { value }
+        | Op::Contains { value }
+        | Op::NotContains { value } => read_text(value).into_iter().collect(),
+        Op::In { value } => value.iter().filter_map(read_text).collect(),
+        Op::Matches { value } => vec![value.as_str()],
+        _ => Vec::new(),
     }
 }
 
-// A condition's operand's strings: itself, or a list's.
-fn read_strings(condition: &Value) -> impl Iterator<Item = &str> {
-    let value = condition.get("value");
-    let items = value
-        .and_then(Value::as_array)
-        .map_or(&[][..], Vec::as_slice);
-    value
-        .and_then(Value::as_str)
-        .into_iter()
-        .chain(items.iter().filter_map(Value::as_str))
+fn read_text(value: &Scalar) -> Option<&str> {
+    match value {
+        Scalar::String(text) => Some(text),
+        Scalar::Number(_) => None,
+    }
 }
 
 // A path, or a glob of one, with a segment the redaction rule changes; a segment holding the glob's

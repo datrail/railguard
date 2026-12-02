@@ -66,9 +66,8 @@ fn test_refuses_the_conditions_check_condition_says_every_reader_refuses() {
         for (entry, written) in compiled.plan().entries.iter().zip(written) {
             let refused = compiled
                 .refused()
-                .find(|refused| refused.id() == entry.id)
-                .and_then(|refused| refused.refusal())
-                .map(|refusal| refusal.location.clone());
+                .find(|(refused, _)| refused.id() == entry.id)
+                .map(|(_, refusal)| refusal.location.clone());
             let first = written["match"]
                 .as_array()
                 .unwrap()

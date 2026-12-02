@@ -64,9 +64,11 @@ impl CompiledPlan {
         &self.plan
     }
 
-    /// The refused entries, in plan order, each once per plan.
-    pub fn refused(&self) -> impl Iterator<Item = &CompiledEntry> {
-        self.entries.iter().filter(|entry| entry.refusal.is_some())
+    /// The refused entries, each with why, in plan order, each once per plan.
+    pub fn refused(&self) -> impl Iterator<Item = (&CompiledEntry, &EntryRefusal)> {
+        self.entries
+            .iter()
+            .filter_map(|entry| Some((entry, entry.refusal.as_ref()?)))
     }
 
     /// The entries no call can reach: the refused ones, and those a refused entry before them in

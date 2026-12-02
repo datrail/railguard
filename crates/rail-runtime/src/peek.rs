@@ -1,8 +1,6 @@
 //! Reading a Rail Center JSON body safely: what a holder peeks before reading it whole, so one of
-//! a shape it doesn't read is still told by its hash and version, and a parse error told by where,
-//! never what.
+//! a shape it doesn't read is still told by its hash, and a parse error told by where, never what.
 
-use rail_model::schema_version::SchemaVersion;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use serde_json::error::Category;
@@ -38,23 +36,4 @@ pub(crate) fn locate(error: &serde_json::Error) -> String {
 /// A peeked field, where it's a string.
 pub(crate) fn text(field: Option<&Value>) -> Option<&str> {
     field.and_then(Value::as_str)
-}
-
-/// Why a peeked `schema_version` of another major than `major` isn't read, naming the `document`
-/// and its `reader`; checked before the shape, so another major is refused for its version, not for
-/// what it holds. None for one not `MAJOR.MINOR`: the shape then tells what's wrong.
-pub(crate) fn check_major(
-    field: Option<&Value>,
-    major: u32,
-    document: &str,
-    reader: &str,
-) -> Option<String> {
-    let declared = text(field)?;
-    let version = SchemaVersion::try_from(declared.to_owned()).ok()?;
-    (version.major != major).then(|| {
-        format!(
-            "schema_version {declared} is a {document} shape this {reader} doesn't read; it reads \
-             {major}.x"
-        )
-    })
 }

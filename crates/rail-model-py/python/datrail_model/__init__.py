@@ -3,7 +3,7 @@ import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 from uuid import UUID
 
 from datrail_model import _native
@@ -14,6 +14,20 @@ _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 _Refusal = Literal["unknown_op", "invalid", "not_for_use", "budget_exceeded", "past_budget"]
 # Why the proxy wouldn't have read a call's body.
 _BodyUnread = Literal["past_cap", "past_budget", "not_sent", "cut_short"]
+# What a condition is refused or questioned for, as `check_condition` and `check_plan` find it.
+_ConditionCode = Literal[
+    "not_an_object",
+    "unknown_source",
+    "unknown_op",
+    "operand_shape",
+    "unknown_path",
+    "op_not_for_path",
+    "unwritable_number",
+    "too_deep",
+    "unreadable",
+]
+# Past it, a time is no u64 of nanoseconds.
+_MAX_NANOS = 2**64
 # Past what `rail-model` reads (128), and short of `json.dumps`'s recursion limit.
 _MAX_WALK_DEPTH = 200
 
@@ -148,17 +162,7 @@ class UnreadableSample:
 class ConditionProblem:
     # Where in the condition: keys and list indexes from its root; empty for the whole condition.
     location: tuple[str | int, ...]
-    code: Literal[
-        "not_an_object",
-        "unknown_source",
-        "unknown_op",
-        "operand_shape",
-        "unknown_path",
-        "op_not_for_path",
-        "unwritable_number",
-        "too_deep",
-        "unreadable",
-    ]
+    code: _ConditionCode
     # `enforcement`: every reader refuses it. `authoring`: only the writer, since a reader may be
     # on another version.
     scope: Literal["enforcement", "authoring"]
@@ -190,26 +194,21 @@ class PlanProblem:
     # Where in the plan: keys and list indexes from its root; empty for the whole plan.
     location: tuple[str | int, ...]
     # A condition's codes as `ConditionProblem`'s; the plan's own after them.
-    code: Literal[
-        "not_an_object",
-        "unknown_source",
-        "unknown_op",
-        "operand_shape",
-        "unknown_path",
-        "op_not_for_path",
-        "too_deep",
-        "unreadable",
-        "other_major",
-        "invalid_plan",
-        "other_redaction",
-        "no_host_eq",
-        "not_one_endpoint",
-        "duplicate_endpoint",
-        "header_condition",
-        "redactable_path_value",
-        "sensitive_key",
-        "sensitive_field_type",
-    ]
+    code: (
+        _ConditionCode
+        | Literal[
+            "other_major",
+            "invalid_plan",
+            "other_redaction",
+            "no_host_eq",
+            "not_one_endpoint",
+            "duplicate_endpoint",
+            "header_condition",
+            "redactable_path_value",
+            "sensitive_key",
+            "sensitive_field_type",
+        ]
+    )
     # `enforcement`: the proxy refuses it, the plan or the entry. `authoring`: only Rail Center.
     scope: Literal["enforcement", "authoring"]
     # The operand shape a condition's op takes; `None` unless `operand_shape`.
@@ -239,6 +238,7 @@ class CompiledPlan:
     entries_skipped: int
     _window_seconds: int = field(repr=False, compare=False)
     _handle: Any = field(repr=False, compare=False)
+    kind: Literal["compiled_plan"] = "compiled_plan"
 
 
 @dataclass(frozen=True)
@@ -247,11 +247,11 @@ class SampleRequest:
     authority: str | bytes
     method: str | bytes
     path: str | bytes
-    # As sent, whole; `None` for an empty body, or with `body_unread`.
+    # As sent, whole, its length the one declared; `None` for an empty body, or with `body_unread`.
     body: str | bytes | None = None
     # Why the proxy wouldn't have the body; `None` for a body it reads.
     body_unread: _BodyUnread | None = None
-    # Its length as the call declares it; `None` for the body's own.
+    # The length the call declares, given only with `body_unread`: more than 0 but for `not_sent`.
     body_bytes: int | None = None
     # When the proxy receives it; `None` for the window's start.
     at: datetime | None = None
@@ -292,26 +292,23 @@ def check_plan(plan: Mapping[str, Any]) -> PlanCheckReport:
     condition, no path value the redaction rule changes, no context key for a social security or
     card number). Those are found however much of the plan the proxy refuses.
 
-    The plan is JSON's types below its root; infinity or NaN in it is `unreadable`.
+    Odd input is reported as `check_condition` reports it: infinity or NaN as `unwritable_number`
+    where it is, the rest still checked; nesting too deep, or a number JSON can't write, as
+    `unreadable`.
     """
+    non_finite: list[tuple[str | int, ...]] = []
     try:
-        text = json.dumps(dict(plan), allow_nan=False)
+        text = json.dumps(_review_condition(plan, non_finite))
+    except _TooDeepError:
+        return PlanCheckReport(problems=(_build_unreadable("nested too deep", PlanProblem),))
     except ValueError as error:
-        problem = PlanProblem(
-            location=(),
-            code="unreadable",
-            scope="enforcement",
-            expected_shape=None,
-            message=f"not JSON this reader can hold: {error}",
-        )
-        return PlanCheckReport(problems=(problem,))
-    problems = json.loads(_native.check_plan(text))
-    return PlanCheckReport(
-        problems=tuple(
-            PlanProblem(**{**problem, "location": tuple(problem["location"])})
-            for problem in problems
-        )
-    )
+        return PlanCheckReport(problems=(_build_unreadable(str(error), PlanProblem),))
+    problems = [
+        PlanProblem(**{**problem, "location": tuple(problem["location"])})
+        for problem in json.loads(_native.check_plan(text))
+    ]
+    problems += [_build_unwritable(location, PlanProblem) for location in non_finite]
+    return PlanCheckReport(problems=tuple(problems))
 
 
 def compile_plan(json: str) -> CompiledPlan | UnusablePlan:
@@ -348,24 +345,26 @@ def simulate_window(
     """The call record document the proxy would send for one window holding `requests`, as Rail
     Center reads it from `POST /v1/call-records`.
 
-    The window runs from `start` (now, aligned to the plan's `window_seconds` as the proxy aligns
-    it, where `None`) to `end` (one `window_seconds` later where `None`), and every request is
-    received within it. A body is read past any memory budget and the proxy's cap, unless
-    `body_unread` says otherwise. What a sender fills: `document_id` (the nil UUID where `None`),
-    `generated_at` (the window's end where `None`), `windows_dropped`, always 0.
+    The window runs from `start` (where `None`, now, aligned to the plan's `window_seconds` as the
+    proxy aligns it) to `end` (where `None`, the next multiple of `window_seconds` since the Unix
+    epoch, as the proxy ends a window), and every request is received within it. A body is read past any memory budget and the proxy's cap; one the proxy
+    wouldn't have is given as `body_unread`, with the length the call declares as `body_bytes`. What
+    a sender fills: `document_id` (the nil UUID where `None`), `generated_at` (the window's end where
+    `None`), `windows_dropped`, always 0. A value out of range raises `ValueError`.
     """
+    window = plan._window_seconds * 1_000_000_000
     if start is None:
         now = _to_nanos(datetime.now(UTC), "now")
-        window = plan._window_seconds * 1_000_000_000
         start_nanos = now - now % window
     else:
         start_nanos = _to_nanos(start, "start")
-    if end is None:
-        end_nanos = start_nanos + plan._window_seconds * 1_000_000_000
-    else:
-        end_nanos = _to_nanos(end, "end")
+    end_nanos = (start_nanos // window + 1) * window if end is None else _to_nanos(end, "end")
     if end_nanos <= start_nanos:
         raise ValueError("end must be after start")
+    if end_nanos >= _MAX_NANOS:
+        raise ValueError("end is past the latest time a window holds")
+    if not 0 <= step_limit < _MAX_NANOS:
+        raise ValueError(f"step_limit {step_limit}: not from 0 to 2**64 - 1")
     calls = [_build_call(request, start_nanos, end_nanos) for request in requests]
     generated = end_nanos if generated_at is None else _to_nanos(generated_at, "generated_at")
     document = _native.simulate_window(
@@ -382,15 +381,26 @@ def simulate_window(
 
 def _build_call(
     request: SampleRequest, start: int, end: int
-) -> tuple[bytes, bytes, bytes, bytes | None, str | None, int, int]:
-    if request.body is not None and request.body_unread is not None:
+) -> tuple[bytes, bytes, bytes, bytes | str, int, int]:
+    """A request as the native call takes it: its body as bytes, or the name of why it's unread."""
+    unread, body_bytes = request.body_unread, request.body_bytes
+    if unread is None:
+        if body_bytes is not None:
+            raise ValueError("body_bytes is given only with body_unread: a body's is its length")
+        body: bytes | str = _to_bytes(request.body or b"")
+        body_bytes = len(body)
+    elif request.body is not None:
         raise ValueError("a request has a body or a body_unread, not both")
-    if request.body_unread not in (None, "past_cap", "past_budget", "not_sent", "cut_short"):
-        raise ValueError(f"body_unread {request.body_unread!r}: not a reason a body is unread")
-    body = None if request.body_unread is not None else _to_bytes(request.body or b"")
-    body_bytes = request.body_bytes
-    if body_bytes is None:
-        body_bytes = 0 if body is None else len(body)
+    elif unread not in get_args(_BodyUnread):
+        raise ValueError(f"body_unread {unread!r}: not a reason a body is unread")
+    elif body_bytes is None:
+        raise ValueError("body_unread needs body_bytes, the length the call declares")
+    elif not 0 <= body_bytes < _MAX_NANOS:
+        raise ValueError(f"body_bytes {body_bytes}: not from 0 to 2**64 - 1")
+    elif body_bytes == 0 and unread != "not_sent":
+        raise ValueError(f"a body of 0 bytes is never {unread}")
+    else:
+        body = unread
     at = start if request.at is None else _to_nanos(request.at, "at")
     if not start <= at < end:
         raise ValueError("a request's at must be within the window")
@@ -399,7 +409,6 @@ def _build_call(
         _to_bytes(request.method),
         _to_bytes(request.path),
         body,
-        request.body_unread,
         body_bytes,
         at,
     )
@@ -415,8 +424,8 @@ def _to_nanos(moment: datetime, name: str) -> int:
     if moment.utcoffset() is None:
         raise ValueError(f"{name} must be timezone-aware")
     nanos = (moment - _EPOCH) // timedelta(microseconds=1) * 1_000
-    if nanos < 0:
-        raise ValueError(f"{name} must be after the Unix epoch")
+    if not 0 <= nanos < _MAX_NANOS:
+        raise ValueError(f"{name} must be from the Unix epoch to 2554")
     return nanos
 
 
@@ -440,25 +449,16 @@ def check_condition(
     try:
         text = json.dumps(_review_condition(condition, non_finite))
     except _TooDeepError:
-        return ConditionCheck(problems=(_build_unreadable("nested too deep"),))
+        return ConditionCheck(problems=(_build_unreadable("nested too deep", ConditionProblem),))
     except ValueError as error:
         # Such as an int past Python's digit limit.
-        return ConditionCheck(problems=(_build_unreadable(str(error)),))
+        return ConditionCheck(problems=(_build_unreadable(str(error), ConditionProblem),))
     native = _native.check_condition(text, use_case=use_case, ticket_claims_schema=schema_text)
     problems = [
         ConditionProblem(**{**problem, "location": tuple(problem["location"])})
         for problem in json.loads(native)
     ]
-    problems += [
-        ConditionProblem(
-            location=location,
-            code="unwritable_number",
-            scope="authoring",
-            expected_shape=None,
-            message="infinity or NaN can't be written back as the JSON it came from",
-        )
-        for location in non_finite
-    ]
+    problems += [_build_unwritable(location, ConditionProblem) for location in non_finite]
     return ConditionCheck(problems=tuple(problems))
 
 
@@ -484,7 +484,7 @@ def _review_condition(condition: Any, found: list[tuple[str | int, ...]]) -> Any
             copy = {}
             for item_key, item in value.items():
                 if not isinstance(item_key, str):
-                    raise TypeError(f"condition keys must be str, not {type(item_key).__name__}")
+                    raise TypeError(f"keys must be str, not {type(item_key).__name__}")
                 copy[item_key] = item
             parent[key] = copy
             stack.extend((copy, k, (*location, k)) for k in reversed(list(copy)))
@@ -495,13 +495,25 @@ def _review_condition(condition: Any, found: list[tuple[str | int, ...]]) -> Any
     return root[0]
 
 
-def _build_unreadable(reason: str) -> ConditionProblem:
-    return ConditionProblem(
+def _build_unreadable[P: (ConditionProblem, PlanProblem)](reason: str, problem: type[P]) -> P:
+    return problem(
         location=(),
         code="unreadable",
         scope="enforcement",
         expected_shape=None,
         message=f"not JSON this reader can hold: {reason}",
+    )
+
+
+def _build_unwritable[P: (ConditionProblem, PlanProblem)](
+    location: tuple[str | int, ...], problem: type[P]
+) -> P:
+    return problem(
+        location=location,
+        code="unwritable_number",
+        scope="authoring",
+        expected_shape=None,
+        message="infinity or NaN can't be written back as the JSON it came from",
     )
 
 

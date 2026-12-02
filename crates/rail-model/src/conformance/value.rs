@@ -2,13 +2,12 @@
 //! name, one holding something as a one-key object of it.
 
 use std::borrow::Cow;
-use std::sync::Arc;
 
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::DEFAULT_BYTE_BUDGET;
-use crate::body::{BodyBuffer, ByteBudget, RequestBody, Unparsed, Unread};
+use crate::body::{ByteBudget, RequestBody, Unparsed, Unread, keep_whole};
 use crate::condition::{BodyUnread, Items, Lookup, Refusal, Verdict};
 use crate::request_line::{Marker, Unmatchable};
 
@@ -157,23 +156,6 @@ fn decode_unparsed(name: &str) -> Option<Unparsed> {
     }
 }
 
-pub(super) fn decode_unread(name: &str) -> Option<Unread> {
-    match name {
-        "past_cap" => Some(Unread::PastCap),
-        "past_budget" => Some(Unread::PastBudget),
-        "not_sent" => Some(Unread::NotSent),
-        "cut_short" => Some(Unread::CutShort),
-        _ => None,
-    }
-}
-
-/// `bytes` kept whole, within a budget shared with its tree.
-pub(super) fn keep(bytes: &[u8], budget: &Arc<ByteBudget>) -> Result<RequestBody, Unread> {
-    let mut buffer = BodyBuffer::new(usize::MAX, budget);
-    buffer.append(bytes);
-    buffer.finish().map_err(Unread::from)
-}
-
 /// A value as a vector writes it, decoded and held, for a `Lookup` to borrow.
 pub(super) enum HeldValue {
     Absent,
@@ -203,8 +185,9 @@ impl HeldValue {
                     ("list", Value::Array(_)) => {
                         let mut text = String::new();
                         write_body_text(value, &mut text)?;
-                        let body = keep(text.as_bytes(), &ByteBudget::new(DEFAULT_BYTE_BUDGET))
-                            .map_err(|why| format!("{why:?}"))?;
+                        let body =
+                            keep_whole(text.as_bytes(), &ByteBudget::new(DEFAULT_BYTE_BUDGET))
+                                .map_err(|why| format!("{why:?}"))?;
                         // `lookup` reads it back as JSON.
                         if body.json().is_err() {
                             return Err(format!("not a list: {value}"));
@@ -265,7 +248,7 @@ fn decode_body_unread(why: &Value) -> Result<BodyUnread, String> {
         Value::String(name) if name == "batch" => Some(BodyUnread::Batch),
         Value::Object(fields) if fields.len() == 1 => match fields.iter().next() {
             Some((kind, Value::String(name))) if kind == "unread" => {
-                decode_unread(name).map(BodyUnread::Unread)
+                Unread::from_name(name).map(BodyUnread::Unread)
             }
             Some((kind, Value::String(name))) if kind == "unparsed" => {
                 decode_unparsed(name).map(BodyUnread::Unparsed)

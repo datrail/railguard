@@ -1,8 +1,9 @@
-use rail_model::capture::{PlanProblemCode, accept_plan, check_plan, parse_plan};
+use rail_model::capture::{
+    PlanCode, PlanProblemCode, UnacceptedPlan, accept_plan, check_plan, parse_plan,
+};
 use rail_model::condition::Condition;
-use rail_model::condition::ProblemScope;
 use serde::Deserialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::capture::patch;
 
@@ -31,11 +32,11 @@ struct Case {
 #[derive(Deserialize)]
 struct Expect {
     valid: bool,
-    /// Where it differs from `valid`.
-    accepted: Option<bool>,
+    /// Why the proxy doesn't apply it, by `accept_plan`; none where it does.
+    refusal: Option<String>,
     /// The first entry's, as read.
     conditions: Option<Vec<String>>,
-    /// Rail Center's own, by `check_plan`: each its location and code.
+    /// `check_plan`'s, but the refusal: each its location and code.
     #[serde(default)]
     problems: Vec<Value>,
 }
@@ -48,6 +49,15 @@ fn condition_kind(condition: &Condition) -> &'static str {
     }
 }
 
+fn is_refusal(code: PlanProblemCode) -> bool {
+    matches!(
+        code,
+        PlanProblemCode::Plan(
+            PlanCode::OtherMajor | PlanCode::InvalidPlan | PlanCode::OtherRedaction
+        )
+    )
+}
+
 #[test]
 fn test_vectors() {
     let vectors = vectors();
@@ -58,23 +68,25 @@ fn test_vectors() {
             .iter()
             .for_each(|operation| patch(&mut plan, operation));
 
-        let read = parse_plan(&plan.to_string());
-        let accepted = accept_plan(&plan.to_string());
-        let problems: Vec<Value> = check_plan(&plan.to_string())
+        let json = plan.to_string();
+        let read = parse_plan(&json);
+        let refusal = accept_plan(&json).err().map(|unaccepted| match unaccepted {
+            UnacceptedPlan::OtherMajor(_) => "other_major",
+            UnacceptedPlan::Invalid(_) => "invalid_plan",
+            UnacceptedPlan::OtherRedaction(_) => "other_redaction",
+        });
+        let problems: Vec<Value> = check_plan(&json)
             .into_iter()
-            .filter(|problem| {
-                problem.scope == ProblemScope::Authoring
-                    && matches!(problem.code, PlanProblemCode::Plan(_))
-            })
-            .map(|problem| serde_json::json!({"location": problem.location, "code": problem.code}))
+            .filter(|problem| !is_refusal(problem.code))
+            .map(|problem| json!({"location": problem.location, "code": problem.code}))
             .collect();
 
         let name = &case.id;
         if problems != case.expect.problems {
             failures.push(format!("{name}: problems {}", Value::from(problems)));
         }
-        if accepted.is_ok() != case.expect.accepted.unwrap_or(case.expect.valid) {
-            failures.push(format!("{name}: accepted {accepted:?}"));
+        if refusal != case.expect.refusal.as_deref() {
+            failures.push(format!("{name}: refusal {}", json!(refusal)));
         }
         match (read, case.expect.valid) {
             (Ok(plan), true) => {

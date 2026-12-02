@@ -4,7 +4,7 @@ use std::time::Duration;
 use rail_model::policy::{
     CompiledBundle, EnforcementMode, Fallback, TicketClaim, compile_bundle, parse_bundle,
 };
-use rail_model::schema_version::SchemaVersion;
+use rail_model::schema_version::{SchemaVersion, read_other_major};
 use serde::Deserialize;
 use serde_json::Value;
 use tokio::runtime::Handle;
@@ -12,7 +12,7 @@ use tokio::runtime::Handle;
 use crate::bundle::BundleSource;
 use crate::client::{FetchError, Response, Unread, read_ok};
 use crate::holder::{Attempt, Holder, Kind, Step};
-use crate::peek::{check_major, peek, text};
+use crate::peek::{peek, text};
 use crate::retry::Jitter;
 
 // The one `schema_version` major read: any minor of it is.
@@ -279,13 +279,11 @@ fn read_answer(held: Option<&Arc<HeldBundle>>, answer: Result<Response, FetchErr
     {
         return Outcome::Unchanged(Arc::clone(held));
     }
-    if let Some(reason) = check_major(
-        peek.schema_version.as_ref(),
-        SCHEMA_MAJOR,
-        "bundle",
-        "gateway",
-    ) {
-        return Outcome::Refused(reason);
+    if let Some(declared) = read_other_major(peek.schema_version.as_ref(), SCHEMA_MAJOR) {
+        return Outcome::Refused(format!(
+            "schema_version {declared} is a bundle shape this gateway doesn't read; it reads \
+             {SCHEMA_MAJOR}.x"
+        ));
     }
     let bundle = match parse_bundle(json) {
         Ok(bundle) => bundle,

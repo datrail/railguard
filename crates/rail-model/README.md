@@ -64,7 +64,9 @@ By module:
     - a JSON tree (**`json`**, walked with `tree::Node`, a walk finding a value, nothing, or one that can't be told;
       charged to the budget, refused past it);
     - an MCP reading (**`mcp`**, or why it names nothing);
-  - **`BodyRead`** is a call's body as a reader has it: kept whole, or unread and why.
+  - **`BodyRead`** is a call's body as a reader has it: kept whole, or unread and why (**`Unread`**, also read from its
+    name);
+  - **`keep_whole`** keeps a sample's body as a reader with no cap would.
 - **`capture`:**
   - **`parse_plan`** reads a capture plan as `parse_bundle` reads a bundle:
     - passing over fields it doesn't know;
@@ -82,10 +84,11 @@ By module:
     (`accept_plan`), then entry by entry and the catch-all last, each condition as `check_condition` reads it for a
     plan's match and Rail Center's own rules, which the proxy doesn't check (one endpoint per entry, none pinned twice,
     a host `eq`, no header condition, no path value the redaction rule changes, no context key for a social security or
-    card number); those two read the plan as far as it's JSON, so they're found however much of it the proxy refuses;
+    card number); those two read the plan as far as it's JSON, so they're found however much of it the proxy refuses,
+    and a plan that isn't JSON this reader holds is `unreadable`;
   - **`compile_plan`** compiles a read plan's entries for matching calls (**`CompiledPlan`**):
-    - an entry with a condition it can't evaluate for a plan is refused with why (**`EntryRefusal`**), and a call
-      reaching it goes to the catch-all;
+    - an entry with a condition it can't evaluate for a plan is refused with why (**`EntryRefusal`**, each with its
+      entry from `refused`), and a call reaching it goes to the catch-all;
     - nothing else is checked, Rail Center's own rules for a plan being its own (`check_plan`'s);
     - an entry is tried only for the host an `eq` on `request.host` among its conditions names, as written, or for every
       host if none does;
@@ -126,7 +129,8 @@ By module:
       overlapping it;
     - **`record`**, after a `hold` told the same time, counts a call in the open window, or, with no plan held, drops
       it, and tells which (**`CallOutcome`**).
-- **`schema_version`:** **`SchemaVersion`**, a document's `MAJOR.MINOR`, a bundle's or a plan's.
+- **`schema_version`:** **`SchemaVersion`**, a document's `MAJOR.MINOR`, a bundle's or a plan's, and
+  **`read_other_major`**, a version a reader refuses before what the document holds.
 - **`timestamp`:** **`Timestamp`**, a moment as Rail Center's documents write one: RFC 3339 in UTC, `Z`, to the
   nanosecond the clock gives.
 - **`request_line`:** a call's `:authority`, `:method` and `:path`, read once, inside the crate:

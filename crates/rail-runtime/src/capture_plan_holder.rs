@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use rail_model::agent::AgentId;
-use rail_model::capture::{CompiledEntry, CompiledPlan, accept_plan, compile_plan};
+use rail_model::capture::{CompiledEntry, CompiledPlan, EntryRefusal, accept_plan, compile_plan};
 use reqwest::StatusCode;
 use serde::Deserialize;
 use serde_json::Value;
@@ -137,8 +137,8 @@ impl<S: CapturePlanSource> Kind for CapturePlans<S> {
                     "holding a capture plan"
                 );
                 // Once per plan: each calls for its own fix in the plan.
-                for entry in plan.refused() {
-                    log_refused_entry(entry);
+                for (entry, refused) in plan.refused() {
+                    log_refused_entry(entry, refused);
                 }
             }
             Outcome::NoPlan { cleared } if cleared || first || after_failure => tracing::info!(
@@ -155,10 +155,7 @@ impl<S: CapturePlanSource> Kind for CapturePlans<S> {
 }
 
 // Where in its `match` and why, as a plan writes them: the location a list, the refusal its name.
-fn log_refused_entry(entry: &CompiledEntry) {
-    let Some(refused) = entry.refusal() else {
-        return;
-    };
+fn log_refused_entry(entry: &CompiledEntry, refused: &EntryRefusal) {
     let location = serde_json::to_string(&refused.location).unwrap_or_default();
     let refusal = serde_json::to_value(refused.refusal).unwrap_or_default();
     tracing::warn!(

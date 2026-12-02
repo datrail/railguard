@@ -1,8 +1,9 @@
 use rail_model::agent::AgentId;
 use rail_model::capture::{
-    ContextKey, KeyFunction, Measure, MeasureFunction, OnMaxGroups, Plan, parse_plan,
+    ContextKey, KeyFunction, Measure, MeasureFunction, OnMaxGroups, Plan, PlanCode,
+    PlanProblemCode, UnacceptedPlan, accept_plan, check_plan, parse_plan,
 };
-use rail_model::condition::{BodyPath, BodyStep, Condition, Path, RequestPath};
+use rail_model::condition::{BodyPath, BodyStep, Condition, Path, ProblemCode, RequestPath};
 use rail_model::schema_version::SchemaVersion;
 use serde::Deserialize;
 use serde_json::Value;
@@ -161,4 +162,38 @@ fn test_passes_over_a_key_or_measures_unknown_field_unread() {
 
     assert!(plan.contains(to), "{from} not in the plan");
     assert!(parse_plan(&plan).is_ok(), "{to}");
+}
+
+// A list fills a struct's fields by position: a plan is an object, whatever its first item reads.
+#[test]
+fn test_refuses_a_list_as_an_invalid_plan() {
+    assert!(matches!(
+        accept_plan(r#"["2.0"]"#),
+        Err(UnacceptedPlan::Invalid(_))
+    ));
+    let codes: Vec<_> = check_plan(r#"["2.0"]"#)
+        .into_iter()
+        .map(|problem| problem.code)
+        .collect();
+    assert_eq!(codes, [PlanProblemCode::Plan(PlanCode::InvalidPlan)]);
+}
+
+// Nesting past serde's limit: the plan is refused, and reported unreadable, never passed.
+#[test]
+fn test_reports_a_plan_too_deep_to_read() {
+    let deep = format!("{}{}", "[".repeat(200), "]".repeat(200));
+    let plan = format!(r#"{{"schema_version": "1.0", "deep": {deep}}}"#);
+
+    let codes: Vec<_> = check_plan(&plan)
+        .into_iter()
+        .map(|problem| problem.code)
+        .collect();
+
+    assert_eq!(
+        codes,
+        [
+            PlanProblemCode::Plan(PlanCode::InvalidPlan),
+            PlanProblemCode::Condition(ProblemCode::Unreadable),
+        ]
+    );
 }

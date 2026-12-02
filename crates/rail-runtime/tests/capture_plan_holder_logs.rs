@@ -64,6 +64,17 @@ async fn a_plan_refused_is_warned_of_with_why_and_what_is_kept() {
             "window_seconds",
         ),
         (
+            // Refused as a plan of the wrong shape, past the peek, which no longer reads it.
+            "schema_version written twice",
+            answer(
+                StatusCode::OK,
+                plan(&b, json!({}))
+                    .to_string()
+                    .replacen('{', r#"{"schema_version": "1.0", "#, 1),
+            ),
+            "duplicate field `schema_version`",
+        ),
+        (
             "another redaction_version",
             ok(&plan(&b, json!({"redaction_version": 2}))),
             "redaction_version 2: ",

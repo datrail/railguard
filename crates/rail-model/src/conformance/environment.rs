@@ -6,9 +6,9 @@ use std::sync::Arc;
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
-use super::value::{Bytes, decode_unread, keep};
+use super::value::Bytes;
 use super::{DEFAULT_BYTE_BUDGET, read_written};
-use crate::body::{BodyRead, ByteBudget};
+use crate::body::{BodyRead, ByteBudget, Unread, keep_whole};
 use crate::capture::capture_environment;
 use crate::condition::Environment;
 use crate::endpoint::Endpoint;
@@ -76,7 +76,7 @@ enum BodySpec {
 impl CallSpec {
     pub(super) fn to_call(&self) -> Result<ObservedRequest, String> {
         let budget = ByteBudget::new(self.byte_budget.unwrap_or(DEFAULT_BYTE_BUDGET));
-        let sent = |bytes: &[u8]| match keep(bytes, &budget) {
+        let sent = |bytes: &[u8]| match keep_whole(bytes, &budget) {
             Ok(body) => BodyRead::Whole(Arc::new(body)),
             Err(why) => BodyRead::Unread(why),
         };
@@ -85,7 +85,7 @@ impl CallSpec {
                 return Err("a byte_budget beside a body not read".into());
             }
             BodySpec::Unread { unread } => BodyRead::Unread(
-                decode_unread(unread)
+                Unread::from_name(unread)
                     .ok_or_else(|| format!("not a reason a body is unread: {unread}"))?,
             ),
             BodySpec::Shorthand { text, bytes } => sent(&expand(text, *bytes)?),

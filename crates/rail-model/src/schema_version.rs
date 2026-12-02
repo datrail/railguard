@@ -1,6 +1,7 @@
 //! The version of a document's shape, as Rail Center writes it.
 
 use serde::Deserialize;
+use serde_json::Value;
 
 /// `MAJOR.MINOR`, digits only.
 #[derive(Debug, PartialEq, Deserialize)]
@@ -29,4 +30,13 @@ impl TryFrom<String> for SchemaVersion {
         });
         version.ok_or_else(|| format!("schema_version {text:?}"))
     }
+}
+
+/// The `schema_version` written in `field`, where it's `MAJOR.MINOR` of another major than `major`:
+/// a document a reader refuses for its version, before what it holds. `None` for one not
+/// `MAJOR.MINOR`, which the document's shape refuses.
+pub fn read_other_major(field: Option<&Value>, major: u32) -> Option<&str> {
+    let declared = field?.as_str()?;
+    let version = SchemaVersion::try_from(declared.to_owned()).ok()?;
+    (version.major != major).then_some(declared)
 }

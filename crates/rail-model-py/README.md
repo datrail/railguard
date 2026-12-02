@@ -33,8 +33,9 @@ for CPython 3.12 or later.
   request line, its body or why the proxy wouldn't have it, and when it's received; the document as Rail Center reads it
   from `POST /v1/call-records`.
 
-Each result but the compiled bundle and the document is a frozen dataclass with a tag field (`kind`, `decision`,
-`verdict`), and fields that don't apply are `None`.
+Each result but the compiled bundle and the document is a frozen dataclass, and fields that don't apply are `None`.
+Where a function returns one of several results, a tag field tells them apart (`kind`, `decision`, `verdict`); a
+compiled bundle is told by its type.
 
 ## Install
 
@@ -88,11 +89,11 @@ print(judgement.chain.decision)  # denied
 
 ## What it doesn't do
 
-- **No fetching:** it reads what it's given, a bundle or a ticket as text; Rail Center has them already.
+- **No fetching:** it reads what it's given, a bundle, a ticket or a capture plan; Rail Center has them already.
 - **No call body for a rule:** `judge_sample` takes the endpoint key, not the request, for now.
 - **No header lines in a simulated window:** the proxy reads none yet.
 - **No limit of the proxy's on a simulated body:** its cap and its memory budget are the caller's to apply, by giving
-  `body_unread`.
+  `body_unread` with the length the call declares.
 
 ## Development
 
