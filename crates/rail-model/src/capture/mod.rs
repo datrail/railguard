@@ -2,6 +2,7 @@
 //! are counted in, one open at a time, each closed into a call record document.
 
 mod call;
+mod check;
 mod compile;
 mod document;
 mod plan;
@@ -14,6 +15,7 @@ pub use call::{
 };
 #[cfg(feature = "conformance")]
 pub(crate) use call::{answer, capture_environment, read_record};
+pub use check::{PlanCode, PlanProblem, PlanProblemCode, check_plan};
 pub use compile::{CompiledEntry, CompiledPlan, EntryRefusal, compile_plan};
 
 pub use document::{BodyUnreadReason, ClosedWindow, Document};

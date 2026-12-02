@@ -1,5 +1,6 @@
-use rail_model::capture::{accept_plan, parse_plan};
+use rail_model::capture::{PlanProblemCode, accept_plan, check_plan, parse_plan};
 use rail_model::condition::Condition;
+use rail_model::condition::ProblemScope;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -34,6 +35,9 @@ struct Expect {
     accepted: Option<bool>,
     /// The first entry's, as read.
     conditions: Option<Vec<String>>,
+    /// Rail Center's own, by `check_plan`: each its location and code.
+    #[serde(default)]
+    problems: Vec<Value>,
 }
 
 fn condition_kind(condition: &Condition) -> &'static str {
@@ -56,8 +60,19 @@ fn test_vectors() {
 
         let read = parse_plan(&plan.to_string());
         let accepted = accept_plan(&plan.to_string());
+        let problems: Vec<Value> = check_plan(&plan.to_string())
+            .into_iter()
+            .filter(|problem| {
+                problem.scope == ProblemScope::Authoring
+                    && matches!(problem.code, PlanProblemCode::Plan(_))
+            })
+            .map(|problem| serde_json::json!({"location": problem.location, "code": problem.code}))
+            .collect();
 
         let name = &case.id;
+        if problems != case.expect.problems {
+            failures.push(format!("{name}: problems {}", Value::from(problems)));
+        }
         if accepted.is_ok() != case.expect.accepted.unwrap_or(case.expect.valid) {
             failures.push(format!("{name}: accepted {accepted:?}"));
         }

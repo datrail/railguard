@@ -77,10 +77,16 @@ By module:
     case (**`UnacceptedPlan`**); its `content_hash`'s form and its agent stay the caller's;
   - a **`Plan`**'s entries keep their conditions as written, checked when compiled; its values are as Rail Center writes
     them;
+  - **`check_plan`** finds every problem with a plan, as Rail Center checks one before publishing it, each located from
+    its root, coded and scoped as `check_condition`'s are (**`PlanProblem`**): whether the proxy applies it
+    (`accept_plan`), then entry by entry and the catch-all last, each condition as `check_condition` reads it for a
+    plan's match and Rail Center's own rules, which the proxy doesn't check (one endpoint per entry, none pinned twice,
+    a host `eq`, no header condition, no path value the redaction rule changes, no context key for a social security or
+    card number); those two read the plan as far as it's JSON, so they're found however much of it the proxy refuses;
   - **`compile_plan`** compiles a read plan's entries for matching calls (**`CompiledPlan`**):
     - an entry with a condition it can't evaluate for a plan is refused with why (**`EntryRefusal`**), and a call
       reaching it goes to the catch-all;
-    - nothing else is checked, Rail Center's own rules for a plan being its own;
+    - nothing else is checked, Rail Center's own rules for a plan being its own (`check_plan`'s);
     - an entry is tried only for the host an `eq` on `request.host` among its conditions names, as written, or for every
       host if none does;
   - **`CompiledPlan::capture`** matches an **`ObservedRequest`**, what the callout hands over, as a **`CapturedCall`**:
