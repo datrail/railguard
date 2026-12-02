@@ -26,6 +26,42 @@ pub struct RequestGatherer {
     budget: Arc<ByteBudget>,
 }
 
+// What a gatherer keeps of a request, and whether it reads its declared length, as its use needs;
+// a request serving several uses (a proxy judging what it captures) needs the union of theirs.
+#[derive(Clone, Copy)]
+pub(crate) enum Purpose {
+    // No header line, as capture reads none.
+    Capture,
+    // Every header line but the pseudo-headers, and a first body adopted past the budget, which
+    // its host sends back; its declared length read unless its host may decode the body.
+    Judging { checks_declared_length: bool },
+}
+
+impl Purpose {
+    fn keeps_header_lines(self) -> bool {
+        match self {
+            Self::Capture => false,
+            Self::Judging { .. } => true,
+        }
+    }
+
+    fn keeps_body_past_budget(self) -> bool {
+        match self {
+            Self::Capture => false,
+            Self::Judging { .. } => true,
+        }
+    }
+
+    fn reads_declared_length(self) -> bool {
+        match self {
+            Self::Capture => true,
+            Self::Judging {
+                checks_declared_length,
+            } => checks_declared_length,
+        }
+    }
+}
+
 /// How a host saw a body end, in its mode's terms.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BodyEnding {
@@ -51,26 +87,14 @@ impl RequestGatherer {
         N: AsRef<[u8]>,
         V: AsRef<[u8]> + Into<Vec<u8>>,
     {
-        Self::read(lines, false, cap_bytes, budget)
+        Self::read(lines, Purpose::Capture, cap_bytes, budget)
     }
 
-    /// As `start`, for the gateway: keeping every header line but the pseudo-headers, and a first
-    /// body adopted past the budget, which its host sends back.
-    pub(crate) fn for_gateway<N, V>(
+    /// From the header lines as `start` reads them, keeping what `purpose` asks and reading the
+    /// declared length if it does.
+    pub(crate) fn read<N, V>(
         lines: impl IntoIterator<Item = (N, V)>,
-        cap_bytes: usize,
-        budget: &Arc<ByteBudget>,
-    ) -> Self
-    where
-        N: AsRef<[u8]>,
-        V: AsRef<[u8]> + Into<Vec<u8>>,
-    {
-        Self::read(lines, true, cap_bytes, budget)
-    }
-
-    fn read<N, V>(
-        lines: impl IntoIterator<Item = (N, V)>,
-        keep: bool,
+        purpose: Purpose,
         cap_bytes: usize,
         budget: &Arc<ByteBudget>,
     ) -> Self
@@ -93,7 +117,7 @@ impl RequestGatherer {
                         length_seen = true;
                         declared = read_length(value.as_ref());
                     }
-                    if keep {
+                    if purpose.keeps_header_lines() {
                         header_lines.push((name.to_vec(), value.into()));
                     }
                     continue;
@@ -103,7 +127,7 @@ impl RequestGatherer {
                 *part = value.into();
             }
         }
-        let body = if keep {
+        let body = if purpose.keeps_body_past_budget() {
             BodyBuffer::keeping_past_budget(cap_bytes, budget)
         } else {
             BodyBuffer::new(cap_bytes, budget)
@@ -113,15 +137,11 @@ impl RequestGatherer {
             method,
             path,
             header_lines,
-            declared,
+            declared: declared.filter(|_| purpose.reads_declared_length()),
             body,
             cap_bytes,
             budget: Arc::clone(budget),
         }
-    }
-
-    pub(crate) fn ignore_declared_length(&mut self) {
-        self.declared = None;
     }
 
     pub(crate) fn method(&self) -> &[u8] {

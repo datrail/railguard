@@ -1,6 +1,6 @@
 //! Calls as a host sends them, for the gateway's tests.
 
-use rail_runtime::{Answer, BodyEnding, Gateway, RequestGatherer};
+use rail_runtime::{Answer, BodyEnding, Gateway, JudgedCall};
 
 use crate::scanning::SCANNED;
 
@@ -43,22 +43,15 @@ pub async fn handle(gateway: &Gateway, call: Call) -> (Answer, Vec<u8>) {
             .map(|(name, value)| (name.as_str(), value)),
     );
     let gathered = gateway.gather(lines.map(|(name, value)| (name, value.as_bytes())));
-    let Some(mut gatherer) = gathered.judged() else {
+    let Some(mut judged) = gathered.judged() else {
         return (Answer::Forward, call.body.into_bytes());
     };
-    gatherer.adopt(call.body.into_bytes());
-    gateway.handle(gatherer, BodyEnding::Whole).await
+    judged.adopt(call.body.into_bytes());
+    gateway.handle(judged, BodyEnding::Whole).await
 }
 
-// The gatherer of a `POST` to `/mcp`, which `gateway` judges.
-pub fn judged_post(gateway: &Gateway) -> RequestGatherer {
-    judged(gateway, [(":method", "POST"), (":path", "/mcp")])
-}
-
-// The gatherer of the call whose header lines are `lines`, a `POST`, which `gateway` judges.
-pub fn judged<'a>(
-    gateway: &Gateway,
-    lines: impl IntoIterator<Item = (&'a str, &'a str)>,
-) -> RequestGatherer {
+// A `POST` to `/mcp`, which `gateway` judges.
+pub fn judged_post(gateway: &Gateway) -> JudgedCall {
+    let lines = [(":method", "POST"), (":path", "/mcp")];
     gateway.gather(lines).judged().expect("a POST is judged")
 }

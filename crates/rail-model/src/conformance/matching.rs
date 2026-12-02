@@ -50,7 +50,7 @@ fn encode_entry_refusal(id: &str, refusal: &EntryRefusal) -> Value {
 
 fn encode_taken(taken: &Taken) -> Value {
     match taken {
-        Taken::Entry(entry) => json!({"entry": entry.id}),
+        Taken::Entry(_, entry) => json!({"entry": entry.id}),
         Taken::CatchAll(catch_all, why) => {
             json!({"catch_all": catch_all.id, "why": encode_untaken(why)})
         }

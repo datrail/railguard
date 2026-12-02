@@ -19,7 +19,7 @@ use envoy_types::pb::envoy::service::ext_proc::v3::{
     TrailersResponse,
 };
 use envoy_types::pb::envoy::r#type::v3::HttpStatus;
-use rail_runtime::{Answer, BodyEnding, Gateway, Gathering, RequestGatherer, withheld_headers};
+use rail_runtime::{Answer, BodyEnding, Gateway, Gathering, JudgedCall, withheld_headers};
 use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
 
@@ -55,15 +55,15 @@ impl Authorization for GatewayCallouts {
             None => Answer::Forward,
             Some(gateway) => match gateway.gather(check_lines(&http)) {
                 Gathering::Unjudged => Answer::Forward,
-                Gathering::Judged(mut gatherer) => {
+                Gathering::Judged(mut call) => {
                     let (body, ending) = take_body(&mut http);
                     if ending == BodyEnding::NotSent {
                         tracing::error!(
                             "refused unjudged: Envoy sent no body; its ext_authz filter needs with_request_body"
                         );
                     }
-                    gatherer.adopt(body);
-                    gateway.handle(gatherer, ending).await.0
+                    call.adopt(body);
+                    gateway.handle(call, ending).await.0
                 }
             },
         };
@@ -235,7 +235,7 @@ enum Stage {
 struct Pending {
     gateway: Arc<Gateway>,
     removed: Vec<String>,
-    gatherer: RequestGatherer,
+    call: JudgedCall,
 }
 
 impl Exchange {
@@ -255,16 +255,16 @@ impl Exchange {
         let sent = process_lines(&headers);
         let removed = withheld_headers(sent.clone().map(|(name, _)| name));
         let judged = self.gateway.clone().and_then(|gateway| {
-            let gatherer = gateway.gather(sent).judged()?;
-            Some((gateway, gatherer))
+            let call = gateway.gather(sent).judged()?;
+            Some((gateway, call))
         });
-        let Some((gateway, gatherer)) = judged else {
+        let Some((gateway, call)) = judged else {
             // Disabled, or a call it doesn't judge: nothing to gather.
             self.stage = Stage::Passing;
             return Answers::Now(vec![headers_response(removed)]);
         };
         let pending = Pending {
-            gatherer,
+            call,
             gateway,
             removed,
         };
@@ -307,7 +307,7 @@ impl Exchange {
             Stage::Gathering(mut pending) => {
                 // Past the cap or the budget, it's refused as soon as it is.
                 let ends = ends_body(&body, self.mode);
-                let kept = pending.gatherer.adopt(body.body);
+                let kept = pending.call.adopt(body.body);
                 if kept && !ends {
                     self.stage = Stage::Gathering(pending);
                     return Answers::Now(Vec::new());
@@ -336,9 +336,9 @@ async fn judge(pending: Pending, ending: EndedBy, mode: Option<BodySendMode>) ->
     let Pending {
         gateway,
         removed,
-        gatherer,
+        call,
     } = pending;
-    let (answer, body) = gateway.handle(gatherer, BodyEnding::Whole).await;
+    let (answer, body) = gateway.handle(call, BodyEnding::Whole).await;
     if answer != Answer::Forward {
         return Answers::Now(vec![immediate(answer)]);
     }

@@ -19,7 +19,7 @@ use crate::denial::DenialReporter;
 use crate::gateway::{
     Answer, Unit, UnitSettings, answer_unjudged, decode_x_rail, judge_call, unjudged_fallback,
 };
-use crate::gather::{BodyEnding, RequestGatherer};
+use crate::gather::{BodyEnding, Purpose, RequestGatherer};
 use crate::key_set::KeySetHolder;
 
 // The longest a call waits for a bundle, and for a key it names: each within the deadline too.
@@ -65,18 +65,30 @@ impl Default for GatewaySettings {
 #[must_use]
 pub enum Gathering {
     /// Judged by `Gateway::handle`, its body gathered into this.
-    Judged(RequestGatherer),
+    Judged(JudgedCall),
     /// Forwarded unjudged, its body passed on as it came, unread.
     Unjudged,
 }
 
 impl Gathering {
-    /// The gatherer of a call it judges.
-    pub fn judged(self) -> Option<RequestGatherer> {
+    /// The call, if it's judged.
+    pub fn judged(self) -> Option<JudgedCall> {
         match self {
-            Self::Judged(gatherer) => Some(gatherer),
+            Self::Judged(call) => Some(call),
             Self::Unjudged => None,
         }
+    }
+}
+
+/// A call the gateway judges, its body being gathered: made only by `Gateway::gather`, so no call
+/// reaches `handle` but by its rule.
+pub struct JudgedCall(RequestGatherer);
+
+impl JudgedCall {
+    /// Keeps `body`, without a copy if it's the first; whether it's still kept, else past the cap
+    /// or the budget, so a host refusing it can stop.
+    pub fn adopt(&mut self, body: Vec<u8>) -> bool {
+        self.0.adopt(body)
     }
 }
 
@@ -122,15 +134,15 @@ impl Gateway {
         N: AsRef<[u8]>,
         V: AsRef<[u8]> + Into<Vec<u8>>,
     {
-        let mut gatherer =
-            RequestGatherer::for_gateway(lines, self.settings.max_body_bytes, &self.budget);
+        let purpose = Purpose::Judging {
+            checks_declared_length: self.settings.checks_declared_length,
+        };
+        let gatherer =
+            RequestGatherer::read(lines, purpose, self.settings.max_body_bytes, &self.budget);
         if !is_judged(&gatherer) {
             return Gathering::Unjudged;
         }
-        if !self.settings.checks_declared_length {
-            gatherer.ignore_declared_length();
-        }
-        Gathering::Judged(gatherer)
+        Gathering::Judged(JudgedCall(gatherer))
     }
 
     /// Whether it's ready, and its state in readiness's words: `held` once a bundle is, else
@@ -142,11 +154,11 @@ impl Gateway {
         }
     }
 
-    /// What to do with the judged call `gatherer` gathered, its body ended as `ending`, by its
-    /// deadline, and its body back for the host to send on. No call whose body is past
-    /// `max_body_bytes`, cut short, or dropped past the memory budget is forwarded.
-    pub async fn handle(&self, gatherer: RequestGatherer, ending: BodyEnding) -> (Answer, Vec<u8>) {
-        let call = Arc::new(gatherer.finish(ending));
+    /// What to do with `call`, its body ended as `ending`, by its deadline, and its body back for
+    /// the host to send on. No call whose body is past `max_body_bytes`, cut short, or dropped
+    /// past the memory budget is forwarded.
+    pub async fn handle(&self, call: JudgedCall, ending: BodyEnding) -> (Answer, Vec<u8>) {
+        let call = Arc::new(call.0.finish(ending));
         let answer = self.answer(&call).await;
         (answer, into_bytes(call))
     }

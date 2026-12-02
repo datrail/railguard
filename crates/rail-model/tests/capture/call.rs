@@ -56,7 +56,7 @@ fn test_spending_the_step_budget_stops_the_walk() {
     // The next call has a budget of its own.
     assert!(matches!(
         taken(vec![json!("x")]),
-        Taken::Entry(entry) if entry.id == "e1"
+        Taken::Entry(_, entry) if entry.id == "e1"
     ));
 }
 
@@ -98,7 +98,7 @@ fn test_a_record_reads_within_the_budget_its_matching_left() {
     };
     let user = |call: &ObservedRequest| {
         let captured = compiled.capture(call);
-        let (Taken::Entry(entry), record) = (captured.taken, captured.record) else {
+        let (Taken::Entry(_, entry), record) = (captured.taken, captured.record) else {
             panic!("not taken");
         };
         let at = entry

@@ -73,10 +73,10 @@ impl ExternalCalloutService for Callout {
                 match gateway.gather(line.into_iter().chain(items)) {
                     // Its content goes back as it came.
                     Gathering::Unjudged => Answer::Forward,
-                    Gathering::Judged(mut gatherer) => {
+                    Gathering::Judged(mut call) => {
                         // Moved in and back out: it can be up to 4 MiB.
-                        gatherer.adopt(std::mem::take(&mut request.content).into_bytes());
-                        let (answer, content) = gateway.handle(gatherer, BodyEnding::Whole).await;
+                        call.adopt(std::mem::take(&mut request.content).into_bytes());
+                        let (answer, content) = gateway.handle(call, BodyEnding::Whole).await;
                         // It came as a `String`, so it's UTF-8; empty for a body refused past the
                         // cap: nothing is forwarded.
                         request.content = String::from_utf8(content).unwrap_or_default();

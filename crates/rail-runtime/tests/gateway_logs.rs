@@ -81,11 +81,11 @@ async fn a_body_dropped_past_the_memory_budget_is_an_error() {
     let logs = Logs::default();
     let _logging = logs.capture();
     let gateway = holding_nothing(&TestClock::new(), 4 << 10, ByteBudget::new(1 << 10));
-    let mut gatherer = judged_post(&gateway);
-    gatherer.adopt(vec![0; 2 << 10]);
-    gatherer.adopt(b"0".to_vec());
+    let mut judged = judged_post(&gateway);
+    judged.adopt(vec![0; 2 << 10]);
+    judged.adopt(b"0".to_vec());
 
-    let (answer, _) = gateway.handle(gatherer, BodyEnding::Whole).await;
+    let (answer, _) = gateway.handle(judged, BodyEnding::Whole).await;
     assert_eq!(answer, Answer::CannotApply);
 
     let logs = logs.text();

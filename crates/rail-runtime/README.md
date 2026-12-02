@@ -18,11 +18,11 @@ behave the same. See the [main README](../../README.md) for the system around it
   - after a failure that may pass;
   - after a refusal too, while nothing is held, or at any time for the keys and the ticket, which lapse.
 - **The gateway:**
-  - `Gateway::gather` decides at a call's headers whether it's judged (a `POST`, for now): a judged call's
-    `RequestGatherer` keeps its header lines and its body within `RAIL_MAX_BODY_MB`, and any other goes on unjudged, its
+  - `Gateway::gather` decides at a call's headers whether it's judged (a `POST`, for now): a judged call, a
+    `JudgedCall`, keeps its header lines and its body within `RAIL_MAX_BODY_MB`, and any other goes on unjudged, its
     body never gathered;
-  - `Gateway::handle` judges the request gathered against the bundle held, by its deadline, and hands its body back to
-    send on; its answer is one of:
+  - `Gateway::handle` judges a `JudgedCall`, which only `gather` makes, against the bundle held, by its deadline, and
+    hands its body back to send on; its answer is one of:
     - forward it;
     - deny it (403);
     - refuse it as one the rules can't apply to (503), or one past the cap or cut short (413).
@@ -33,9 +33,9 @@ behave the same. See the [main README](../../README.md) for the system around it
   - Within one memory budget per process (256 MiB), made by `start_gateway` or `start_proxy`, as each process runs one
     role: the body, its tree and the headers conditions read each charged to it.
   - The one `Capture` uses keeps no header line.
-  - The gateway's, from `Gateway::gather` and judged by `Gateway::handle`, keeps them and reads the declared length
-    unless its host turns off `checks_declared_length`; a first body adopted past the budget is kept outside it, to send
-    on, only its tree refused.
+  - The gateway's, inside a `JudgedCall`, keeps them and reads the declared length unless its host turns off
+    `checks_declared_length`; a first body adopted past the budget is kept outside it, to send on, only its tree
+    refused.
 - **The proxy:**
   - `XRailHeaders` are the proxy's changes to a request, for a protected host or any other, by the `:authority`
     `read_authority` reads from its header lines, as the gatherer does.
