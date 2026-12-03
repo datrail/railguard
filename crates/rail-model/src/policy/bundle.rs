@@ -9,7 +9,7 @@ use uuid::Uuid;
 use super::MAX_SAFE_INTEGER;
 use crate::condition::Condition;
 use crate::endpoint::ResolvedKey;
-use crate::object::Object;
+use crate::object::read_document;
 use crate::sanitize::sanitize;
 use crate::schema_version::{SchemaVersion, read_other_major};
 
@@ -213,8 +213,8 @@ pub fn accept_bundle(json: &str) -> Result<Bundle, UnacceptedBundle> {
 }
 
 pub(crate) fn parse_bundle(json: &str) -> Result<Bundle, UnusableBundle> {
-    let Object(mut bundle): Object<Bundle> = serde_json::from_str(json)
-        .map_err(|e| UnusableBundle(sanitize(&e.to_string()).to_string()))?;
+    let mut bundle: Bundle =
+        read_document(json).map_err(|e| UnusableBundle(sanitize(&e.to_string()).to_string()))?;
 
     let known_policies = check_policies(&bundle.policies)?;
     check_bindings(&bundle.bindings, &known_policies)?;

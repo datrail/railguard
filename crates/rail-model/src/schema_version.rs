@@ -3,7 +3,7 @@
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::object::Object;
+use crate::object::read_document;
 
 /// `MAJOR.MINOR`, digits only.
 #[derive(Debug, PartialEq, Deserialize)]
@@ -42,8 +42,7 @@ pub(crate) fn read_other_major(json: &str, major: u32) -> Option<String> {
     struct Declared {
         schema_version: Option<Value>,
     }
-    let Object(document) = serde_json::from_str::<Object<Declared>>(json).ok()?;
-    let Some(Value::String(declared)) = document.schema_version else {
+    let Some(Value::String(declared)) = read_document::<Declared>(json).ok()?.schema_version else {
         return None;
     };
     let version = SchemaVersion::try_from(declared.clone()).ok()?;

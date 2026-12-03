@@ -5,17 +5,22 @@ use std::fmt;
 use std::marker::PhantomData;
 
 use serde::Deserialize;
+use serde::de::DeserializeOwned;
 use serde::de::value::MapAccessDeserializer;
 use serde::de::{Deserializer, MapAccess, Visitor};
 
-/// `T`, read only from an object: the documents, and a plan's entries, which `check_plan` reads
-/// again as written.
-pub(crate) struct Object<T>(pub(crate) T);
+// Only the documents, and a plan's entries, which `check_plan` reads again as written.
+struct Object<T>(T);
 
 impl<'de, T: Deserialize<'de>> Deserialize<'de> for Object<T> {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         deserializer.deserialize_map(ObjectVisitor(PhantomData))
     }
+}
+
+/// The document `json`, read only from an object.
+pub(crate) fn read_document<T: DeserializeOwned>(json: &str) -> serde_json::Result<T> {
+    serde_json::from_str(json).map(|Object(document)| document)
 }
 
 /// A list of `T`, each read only from an object, for `#[serde(deserialize_with)]`.

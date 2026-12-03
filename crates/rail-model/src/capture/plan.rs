@@ -11,7 +11,7 @@ use serde_json::Value;
 
 use crate::agent::AgentId;
 use crate::condition::{BodyStep, Condition, Path, RequestPath};
-use crate::object::{Object, read_objects};
+use crate::object::{read_document, read_objects};
 use crate::redaction::REDACTION_VERSION;
 use crate::sanitize::sanitize;
 use crate::schema_version::{SchemaVersion, read_other_major};
@@ -202,7 +202,7 @@ pub fn accept_plan(json: &str) -> Result<Plan, UnacceptedPlan> {
 /// adds its `schema_version`'s major and its `redaction_version`.
 pub(crate) fn parse_plan(json: &str) -> Result<Plan, InvalidPlan> {
     let refuse = |why: &str| InvalidPlan(sanitize(why).to_string());
-    let Object(plan) = serde_json::from_str(json).map_err(|error| refuse(&error.to_string()))?;
+    let plan: Plan = read_document(json).map_err(|error| refuse(&error.to_string()))?;
     check_against_reference(&plan).map_err(|why| refuse(&why))?;
     Ok(plan)
 }
