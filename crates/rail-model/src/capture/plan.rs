@@ -11,7 +11,7 @@ use serde_json::Value;
 
 use crate::agent::AgentId;
 use crate::condition::{BodyStep, Condition, Path, RequestPath};
-use crate::object::{read_document, read_objects};
+use crate::json::{read_document, read_objects};
 use crate::redaction::REDACTION_VERSION;
 use crate::sanitize::sanitize;
 use crate::schema_version::{SchemaVersion, read_other_major};

@@ -9,7 +9,7 @@ use uuid::Uuid;
 use super::MAX_SAFE_INTEGER;
 use crate::condition::Condition;
 use crate::endpoint::ResolvedKey;
-use crate::object::read_document;
+use crate::json::read_document;
 use crate::sanitize::sanitize;
 use crate::schema_version::{SchemaVersion, read_other_major};
 

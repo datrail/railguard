@@ -3,7 +3,7 @@
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::object::read_document;
+use crate::json::read_document;
 
 /// `MAJOR.MINOR`, digits only.
 #[derive(Debug, PartialEq, Deserialize)]
