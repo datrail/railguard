@@ -165,14 +165,19 @@ async fn the_same_word_again_is_said_at_info_only_after_a_failure() {
 
 #[tokio::test(start_paused = true)]
 async fn an_answer_that_is_no_plan_is_a_failure_saying_why() {
-    // An array would fill the peek's fields in order, a hash and all.
+    // An array would fill the peek's fields in order, a hash and all, whitespace before it or not;
+    // a form feed isn't JSON's whitespace.
     let array = json!([hash('a'), null, null]);
-    for (answer, said) in [(ok(&array), "isn't a JSON object")] {
-        let logs = log_of(vec![answer]).await;
+    let plan = plan(&hash('a'), json!({}));
+    for body in [format!(" {array}"), format!("\u{c}{plan}")] {
+        let logs = log_of(vec![answer(StatusCode::OK, body.clone())]).await;
 
         let line = lines_with(&logs, "capture plan fetch failed; none is held");
-        assert_eq!(line.len(), 1, "{logs}");
-        assert!(line[0].contains("WARN") && line[0].contains(said), "{logs}");
+        assert_eq!(line.len(), 1, "{body}: {logs}");
+        assert!(
+            line[0].contains("WARN") && line[0].contains("isn't a JSON object"),
+            "{body}: {logs}"
+        );
     }
 }
 
