@@ -9,6 +9,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
+use crate::capture::{self, InvalidPlan, Plan};
 use crate::condition::{Budget, ConditionUse, DEFAULT_STEP_LIMIT};
 
 mod condition;
@@ -79,6 +80,12 @@ pub fn run_vectors(file: &str, texts: &BTreeMap<String, String>) -> Result<Vec<O
         _ => return Err(format!("{file}: no layer reads it")),
     };
     outcomes.map_err(|e| format!("{file}: {e}"))
+}
+
+/// A plan as its shape and the proxy's ceilings read it, before its version and redaction rule
+/// are: `capture/plan.json`'s `valid`.
+pub fn parse_plan(json: &str) -> Result<Plan, InvalidPlan> {
+    capture::parse_plan(json)
 }
 
 // A file's cases.

@@ -1,9 +1,9 @@
 import json
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from typing import Any, Literal, get_args
+from typing import Any, Literal
 from uuid import UUID
 
 from datrail_model import _native
@@ -218,7 +218,8 @@ class PlanProblem:
 
 @dataclass(frozen=True)
 class PlanCheckReport:
-    # Empty when the proxy applies the plan whole and Rail Center would publish it.
+    # Empty when the proxy applies the plan whole, its hash and agent aside, and Rail Center would
+    # publish it.
     problems: tuple[PlanProblem, ...]
 
 
@@ -286,29 +287,17 @@ def validate_plan(json: str) -> PlanCheck:
 
 
 def check_plan(plan: Mapping[str, Any]) -> PlanCheckReport:
-    """Every problem with a capture plan, as found: whether the proxy applies it, then entry by entry
-    and the catch-all last, each condition as `check_condition` reads it for a plan's match and the
-    rules only Rail Center keeps (one endpoint per entry, none pinned twice, a host `eq`, no header
-    condition, no path value the redaction rule changes, no context key for a social security or
-    card number). Those are found however much of the plan the proxy refuses.
+    """Every problem with a capture plan, as found: why the proxy refuses it, alone, if it does;
+    else, entry by entry and the catch-all last, each condition as `check_condition` reads it for a
+    plan's match and the rules only Rail Center keeps (one endpoint per entry, none pinned twice, a
+    host `eq`, no header condition, no path value the redaction rule changes, no context key for a
+    social security or card number).
 
     Odd input is reported as `check_condition` reports it: infinity or NaN as `unwritable_number`
     where it is, the rest still checked; nesting too deep, or a number JSON can't write, as
     `unreadable`.
     """
-    non_finite: list[tuple[str | int, ...]] = []
-    try:
-        text = json.dumps(_review_condition(plan, non_finite))
-    except _TooDeepError:
-        return PlanCheckReport(problems=(_build_unreadable("nested too deep", PlanProblem),))
-    except ValueError as error:
-        return PlanCheckReport(problems=(_build_unreadable(str(error), PlanProblem),))
-    problems = [
-        PlanProblem(**{**problem, "location": tuple(problem["location"])})
-        for problem in json.loads(_native.check_plan(text))
-    ]
-    problems += [_build_unwritable(location, PlanProblem) for location in non_finite]
-    return PlanCheckReport(problems=tuple(problems))
+    return PlanCheckReport(problems=_run_check(plan, PlanProblem, _native.check_plan))
 
 
 def compile_plan(json: str) -> CompiledPlan | UnusablePlan:
@@ -316,6 +305,7 @@ def compile_plan(json: str) -> CompiledPlan | UnusablePlan:
     if isinstance(compiled, str):
         return UnusablePlan(problem=compiled)
     handle, description = compiled
+    # Read apart, since `json` here is the plan.
     return _build_compiled_plan(handle, description)
 
 
@@ -345,43 +335,36 @@ def simulate_window(
     """The call record document the proxy would send for one window holding `requests`, as Rail
     Center reads it from `POST /v1/call-records`.
 
-    The window runs from `start` (where `None`, now, aligned to the plan's `window_seconds` as the
-    proxy aligns it) to `end` (where `None`, the next multiple of `window_seconds` since the Unix
-    epoch, as the proxy ends a window), and every request is received within it. A body is read past any memory budget and the proxy's cap; one the proxy
-    wouldn't have is given as `body_unread`, with the length the call declares as `body_bytes`. What
-    a sender fills: `document_id` (the nil UUID where `None`), `generated_at` (the window's end where
-    `None`), `windows_dropped`, always 0. A value out of range raises `ValueError`.
+    The window runs from `start` (where `None`, now, aligned to the plan's `window_seconds`) to
+    `end` (where `None`, the next multiple of `window_seconds` since the Unix epoch, where the proxy
+    closes a window, and never past it); each request is received at its `at` (the window's start
+    where `None`), within it. A body is read past any memory budget and the proxy's cap; one the
+    proxy wouldn't have is given as `body_unread`, with the length the call declares as
+    `body_bytes`. What a sender fills: `document_id` (the nil UUID where `None`), `generated_at`
+    (the window's end where `None`), `windows_dropped`, always 0. A value out of range raises
+    `ValueError`.
     """
-    window = plan._window_seconds * 1_000_000_000
     if start is None:
+        window = plan._window_seconds * 1_000_000_000
         now = _to_nanos(datetime.now(UTC), "now")
         start_nanos = now - now % window
     else:
         start_nanos = _to_nanos(start, "start")
-    end_nanos = (start_nanos // window + 1) * window if end is None else _to_nanos(end, "end")
-    if end_nanos <= start_nanos:
-        raise ValueError("end must be after start")
-    if end_nanos >= _MAX_NANOS:
-        raise ValueError("end is past the latest time a window holds")
     if not 0 <= step_limit < _MAX_NANOS:
         raise ValueError(f"step_limit {step_limit}: not from 0 to 2**64 - 1")
-    calls = [_build_call(request, start_nanos, end_nanos) for request in requests]
-    generated = end_nanos if generated_at is None else _to_nanos(generated_at, "generated_at")
     document = _native.simulate_window(
         plan._handle,
-        calls=calls,
+        calls=[_build_call(request) for request in requests],
         start=start_nanos,
-        end=end_nanos,
+        end=None if end is None else _to_nanos(end, "end"),
         step_limit=step_limit,
         document_id=str(document_id or UUID(int=0)),
-        generated_at=generated,
+        generated_at=None if generated_at is None else _to_nanos(generated_at, "generated_at"),
     )
     return json.loads(document)
 
 
-def _build_call(
-    request: SampleRequest, start: int, end: int
-) -> tuple[bytes, bytes, bytes, bytes | str, int, int]:
+def _build_call(request: SampleRequest) -> dict[str, Any]:
     """A request as the native call takes it: its body as bytes, or the name of why it's unread."""
     unread, body_bytes = request.body_unread, request.body_bytes
     if unread is None:
@@ -391,27 +374,20 @@ def _build_call(
         body_bytes = len(body)
     elif request.body is not None:
         raise ValueError("a request has a body or a body_unread, not both")
-    elif unread not in get_args(_BodyUnread):
-        raise ValueError(f"body_unread {unread!r}: not a reason a body is unread")
     elif body_bytes is None:
         raise ValueError("body_unread needs body_bytes, the length the call declares")
     elif not 0 <= body_bytes < _MAX_NANOS:
         raise ValueError(f"body_bytes {body_bytes}: not from 0 to 2**64 - 1")
-    elif body_bytes == 0 and unread != "not_sent":
-        raise ValueError(f"a body of 0 bytes is never {unread}")
     else:
         body = unread
-    at = start if request.at is None else _to_nanos(request.at, "at")
-    if not start <= at < end:
-        raise ValueError("a request's at must be within the window")
-    return (
-        _to_bytes(request.authority),
-        _to_bytes(request.method),
-        _to_bytes(request.path),
-        body,
-        body_bytes,
-        at,
-    )
+    return {
+        "authority": _to_bytes(request.authority),
+        "method": _to_bytes(request.method),
+        "path": _to_bytes(request.path),
+        "body": body,
+        "body_bytes": body_bytes,
+        "at": None if request.at is None else _to_nanos(request.at, "at"),
+    }
 
 
 def _to_bytes(text: str | bytes) -> bytes:
@@ -444,31 +420,45 @@ def check_condition(
     schema_text = _write_schema(
         TICKET_CLAIMS_SCHEMA if ticket_claims_schema is None else ticket_claims_schema
     )
+    return ConditionCheck(
+        problems=_run_check(
+            condition,
+            ConditionProblem,
+            lambda text: _native.check_condition(
+                text, use_case=use_case, ticket_claims_schema=schema_text
+            ),
+        )
+    )
+
+
+def _run_check[P: (ConditionProblem, PlanProblem)](
+    value: Any, problem: type[P], check: Callable[[str], str]
+) -> tuple[P, ...]:
+    """`check`'s problems with `value`, written as JSON text, and those of odd input."""
     # JSON can't carry them to Rust, so a stand-in keeps the other checks running.
     non_finite: list[tuple[str | int, ...]] = []
     try:
-        text = json.dumps(_review_condition(condition, non_finite))
+        text = json.dumps(_review_json(value, non_finite))
     except _TooDeepError:
-        return ConditionCheck(problems=(_build_unreadable("nested too deep", ConditionProblem),))
+        return (_build_unreadable("nested too deep", problem),)
     except ValueError as error:
         # Such as an int past Python's digit limit.
-        return ConditionCheck(problems=(_build_unreadable(str(error), ConditionProblem),))
-    native = _native.check_condition(text, use_case=use_case, ticket_claims_schema=schema_text)
+        return (_build_unreadable(str(error), problem),)
     problems = [
-        ConditionProblem(**{**problem, "location": tuple(problem["location"])})
-        for problem in json.loads(native)
+        problem(**{**found, "location": tuple(found["location"])})
+        for found in json.loads(check(text))
     ]
-    problems += [_build_unwritable(location, ConditionProblem) for location in non_finite]
-    return ConditionCheck(problems=tuple(problems))
+    problems += [_build_unwritable(location, problem) for location in non_finite]
+    return tuple(problems)
 
 
 class _TooDeepError(Exception):
     pass
 
 
-def _review_condition(condition: Any, found: list[tuple[str | int, ...]]) -> Any:
+def _review_json(value: Any, found: list[tuple[str | int, ...]]) -> Any:
     """A copy of plain dicts and lists, with each non-finite float's location in `found`."""
-    root = [condition]
+    root = [value]
     stack: list[tuple[Any, Any, tuple[str | int, ...]]] = [(root, 0, ())]
     # Iterative, since depth is one of the things checked; children pushed in reverse, so
     # locations come in document order.

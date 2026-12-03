@@ -217,9 +217,10 @@ impl Window {
         &self.plan
     }
 
-    // The first multiple of its plan's `window_seconds` since the epoch after its start; none past
-    // the latest time, so a clock that far ends a window only by the plan going or stepping back.
-    pub(super) fn end(&self) -> Option<SystemTime> {
+    /// The first multiple of its plan's `window_seconds` since the epoch after its start, where the
+    /// proxy closes it; none past the latest time, so a clock that far ends a window only by the
+    /// plan going or stepping back.
+    pub fn end(&self) -> Option<SystemTime> {
         let seconds = u64::from(self.plan.plan().window_seconds);
         // The proxy never runs before 1970, so such a time reads as the epoch.
         let since_epoch = self

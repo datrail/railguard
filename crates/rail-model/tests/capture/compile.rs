@@ -1,4 +1,4 @@
-use rail_model::capture::{compile_plan, parse_plan};
+use rail_model::capture::{accept_plan, compile_plan};
 use rail_model::condition::{
     ConditionUse, LocationSegment, ProblemCode, ProblemScope, TicketClaimsSchema, check_condition,
 };
@@ -50,7 +50,7 @@ fn test_refuses_the_conditions_check_condition_says_every_reader_refuses() {
     let mut failures = Vec::new();
     for case in &vectors.cases {
         let plan = get_plan(&plans, case);
-        let compiled = compile_plan(parse_plan(&plan.to_string()).unwrap());
+        let compiled = compile_plan(accept_plan(&plan.to_string()).unwrap());
         let written = plan["entries"].as_array().unwrap();
         let ids: Vec<&str> = compiled
             .plan()

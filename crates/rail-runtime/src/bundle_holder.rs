@@ -2,9 +2,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use rail_model::policy::{
-    CompiledBundle, EnforcementMode, Fallback, TicketClaim, compile_bundle, parse_bundle,
+    CompiledBundle, EnforcementMode, Fallback, TicketClaim, accept_bundle, compile_bundle,
 };
-use rail_model::schema_version::{SchemaVersion, read_other_major};
+use rail_model::schema_version::SchemaVersion;
 use serde::Deserialize;
 use serde_json::Value;
 use tokio::runtime::Handle;
@@ -14,9 +14,6 @@ use crate::client::{FetchError, Response, Unread, read_ok};
 use crate::holder::{Attempt, Holder, Kind, Step};
 use crate::peek::{peek, text};
 use crate::retry::Jitter;
-
-// The one `schema_version` major read: any minor of it is.
-const SCHEMA_MAJOR: u32 = 2;
 
 /// A bundle that passed every check, compiled for judging.
 #[derive(Debug)]
@@ -256,11 +253,10 @@ fn format_fallback(fallback: Fallback) -> &'static str {
     }
 }
 
-// The two fields read before the bundle is.
+// The field read before the bundle is.
 #[derive(Default, Deserialize)]
 struct Peek {
     content_hash: Option<Value>,
-    schema_version: Option<Value>,
 }
 
 fn read_answer(held: Option<&Arc<HeldBundle>>, answer: Result<Response, FetchError>) -> Outcome {
@@ -269,7 +265,7 @@ fn read_answer(held: Option<&Arc<HeldBundle>>, answer: Result<Response, FetchErr
         Err(reason) => return Outcome::Failed(reason),
     };
     let (json, peek) = match peek::<Peek>(&body) {
-        // An object whose peek isn't read: `parse_bundle` says what's wrong.
+        // An object whose peek isn't read: `accept_bundle` says what's wrong.
         Ok((json, peek)) => (json, peek.unwrap_or_default()),
         Err(reason) => return Outcome::Failed(Unread::refused(reason)),
     };
@@ -279,15 +275,9 @@ fn read_answer(held: Option<&Arc<HeldBundle>>, answer: Result<Response, FetchErr
     {
         return Outcome::Unchanged(Arc::clone(held));
     }
-    if let Some(declared) = read_other_major(peek.schema_version.as_ref(), SCHEMA_MAJOR) {
-        return Outcome::Refused(format!(
-            "schema_version {declared} is a bundle shape this gateway doesn't read; it reads \
-             {SCHEMA_MAJOR}.x"
-        ));
-    }
-    let bundle = match parse_bundle(json) {
+    let bundle = match accept_bundle(json) {
         Ok(bundle) => bundle,
-        Err(error) => return Outcome::Refused(error.to_string()),
+        Err(unaccepted) => return Outcome::Refused(unaccepted.to_string()),
     };
     let enabled_policies = bundle
         .policies

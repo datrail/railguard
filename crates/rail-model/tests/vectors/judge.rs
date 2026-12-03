@@ -1,7 +1,7 @@
 use rail_model::condition::{Budget, Environment};
 use rail_model::endpoint::Endpoint;
 use rail_model::policy::{
-    Decision, EnforcementMode, FallbackDenial, Outcome, compile_bundle, judge, parse_bundle,
+    Decision, EnforcementMode, FallbackDenial, Outcome, accept_bundle, compile_bundle, judge,
 };
 use rail_model::request::Headers;
 use serde::Deserialize;
@@ -55,7 +55,7 @@ fn format_outcome(outcome: &Outcome) -> Value {
 }
 
 fn judge_case(case: &Case) -> Outcome {
-    let bundle = parse_bundle(&case.bundle.to_string()).unwrap();
+    let bundle = accept_bundle(&case.bundle.to_string()).unwrap();
     let endpoint = read_endpoint(&case.endpoint);
     let headers = Headers::from_lines(case.headers.iter().map(|(n, v)| (n, v)));
     let environment = Environment::for_judging(case.ticket.as_ref(), &endpoint, &headers);

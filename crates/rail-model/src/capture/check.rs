@@ -1,16 +1,17 @@
 //! Every problem with a capture plan, as Rail Center checks one before publishing it: whether the
-//! proxy applies it, each entry's conditions, and Rail Center's own rules for what a plan holds,
-//! which the proxy doesn't check.
+//! proxy applies it, then each entry's conditions and Rail Center's own rules for what a plan
+//! holds, which the proxy doesn't check.
 
 use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
+use serde_json::value::RawValue;
 use serde_json::{Map, Value};
 
-use super::plan::{UnacceptedPlan, accept_plan};
+use super::plan::{Entry, Record, UnacceptedPlan, accept_plan};
 use crate::condition::{
-    ConditionUse, LocationSegment, Op, OperandShape, Path, ProblemCode, ProblemScope, RequestPath,
-    Scalar, TicketClaimsSchema, check_condition,
+    BodyStep, Condition, ConditionUse, LocationSegment, Op, OperandShape, Path, Predicate,
+    ProblemCode, ProblemScope, RequestPath, Scalar, TicketClaimsSchema, check_condition,
 };
 use crate::loc;
 use crate::redaction::redact_path;
@@ -49,8 +50,7 @@ pub struct PlanProblem {
 #[serde(untagged)]
 pub enum PlanProblemCode {
     Plan(PlanCode),
-    /// As `check_condition` finds it; `Unreadable` also for a plan that isn't JSON this reader
-    /// holds.
+    /// As `check_condition` finds it.
     Condition(ProblemCode),
 }
 
@@ -80,79 +80,83 @@ pub enum PlanCode {
     SensitiveFieldType,
 }
 
-/// Every problem with the plan `json`: whether the proxy applies it (`accept_plan`), then, entry by
-/// entry and the catch-all last, each condition as `check_condition` reads it for a plan's match
-/// and Rail Center's own rules. Those two read the plan as far as it's JSON, so they're found
-/// however much of it the proxy refuses.
+/// Every problem with the plan `json`: the proxy's refusal (`accept_plan`) alone, if it refuses it;
+/// else, entry by entry and the catch-all last, each condition as `check_condition` reads it for a
+/// plan's match, and Rail Center's own rules.
 pub fn check_plan(json: &str) -> Vec<PlanProblem> {
-    let mut problems = Vec::new();
-    if let Err(unaccepted) = accept_plan(json) {
-        let code = match unaccepted {
-            UnacceptedPlan::OtherMajor(_) => PlanCode::OtherMajor,
-            UnacceptedPlan::Invalid(_) => PlanCode::InvalidPlan,
-            UnacceptedPlan::OtherRedaction(_) => PlanCode::OtherRedaction,
-        };
-        problems.push(build_problem(
-            loc![],
-            code,
-            ProblemScope::Enforcement,
-            unaccepted.to_string(),
-        ));
-    }
-    let plan = match serde_json::from_str::<Value>(json) {
+    let plan = match accept_plan(json) {
         Ok(plan) => plan,
-        // Such as nesting past serde's limit, which a plan the proxy refuses can still hold.
-        Err(error) => {
-            problems.push(PlanProblem {
-                location: loc![],
-                code: PlanProblemCode::Condition(ProblemCode::Unreadable),
-                scope: ProblemScope::Enforcement,
-                expected_shape: None,
-                message: format!(
-                    "not JSON this reader can hold: {}",
-                    sanitize(&error.to_string())
-                ),
-            });
-            return problems;
+        Err(unaccepted) => {
+            let code = match unaccepted {
+                UnacceptedPlan::OtherMajor(_) => PlanCode::OtherMajor,
+                UnacceptedPlan::Invalid(_) => PlanCode::InvalidPlan,
+                UnacceptedPlan::OtherRedaction(_) => PlanCode::OtherRedaction,
+            };
+            let message = unaccepted.to_string();
+            return vec![build_problem(
+                loc![],
+                code,
+                ProblemScope::Enforcement,
+                message,
+            )];
         }
     };
+    // `check_condition` reads a condition as written, which the plan read keeps only as parsed.
+    let written: Written =
+        serde_json::from_str(json).expect("an accepted plan's conditions read as written");
     let schema = TicketClaimsSchema::from_value(&Value::Object(Map::new()))
         .expect("an empty schema reads, and a plan's match reads no ticket");
+    let mut problems = Vec::new();
     let mut endpoints = HashMap::new();
-    for (index, entry) in list(plan.get("entries")).iter().enumerate() {
+    for (index, (entry, conditions)) in plan.entries.iter().zip(&written.entries).enumerate() {
         let at = loc!["entries", index];
-        check_entry(entry, &at, &schema, &mut endpoints, &mut problems);
-        let record_at = join(&at, loc!["record"]);
-        check_record(entry.get("record"), &record_at, &mut problems);
+        check_entry(
+            entry,
+            &conditions.conditions,
+            &at,
+            &schema,
+            &mut endpoints,
+            &mut problems,
+        );
+        check_record(&entry.record, &join(&at, loc!["record"]), &mut problems);
     }
-    let catch_all = plan
-        .get("catch_all")
-        .and_then(|catch_all| catch_all.get("record"));
     let catch_all_at = loc!["catch_all", "record"];
-    check_record(catch_all, &catch_all_at, &mut problems);
+    check_record(&plan.catch_all.record, &catch_all_at, &mut problems);
     problems
+}
+
+#[derive(Deserialize)]
+struct Written {
+    entries: Vec<WrittenEntry>,
+}
+
+#[derive(Deserialize)]
+struct WrittenEntry {
+    #[serde(rename = "match")]
+    conditions: Vec<Box<RawValue>>,
 }
 
 // An entry's conditions, and the endpoint they pin, which no entry before it may pin.
 fn check_entry(
-    entry: &Value,
+    entry: &Entry,
+    written: &[Box<RawValue>],
     at: &[LocationSegment],
     schema: &TicketClaimsSchema,
     endpoints: &mut HashMap<[String; 3], String>,
     problems: &mut Vec<PlanProblem>,
 ) {
-    let conditions = list(entry.get("match"));
-    // Each as a reader reads it: `None` for a path or an op it doesn't read.
-    let read: Vec<(Option<Path>, Option<Op>)> = conditions
+    let request_path = Path::Request(RequestPath::Path(None));
+    let predicates: Vec<&Predicate> = entry
+        .conditions
         .iter()
-        .map(|condition| {
-            let path = condition.get("path").and_then(Path::read);
-            (path, Op::deserialize(condition).ok())
+        .filter_map(|condition| match condition {
+            Condition::Valid(predicate) => Some(predicate),
+            Condition::Unknown(_) | Condition::Invalid(_) => None,
         })
         .collect();
-    for (index, (condition, (path, op))) in conditions.iter().zip(&read).enumerate() {
+    for (index, (condition, text)) in entry.conditions.iter().zip(written).enumerate() {
         let condition_at = join(at, loc!["match", index]);
-        for found in check_condition(&condition.to_string(), ConditionUse::CapturePlan, schema) {
+        for found in check_condition(text.get(), ConditionUse::CapturePlan, schema) {
             problems.push(PlanProblem {
                 location: join(&condition_at, found.location),
                 code: PlanProblemCode::Condition(found.code),
@@ -161,7 +165,10 @@ fn check_entry(
                 message: found.message,
             });
         }
-        if let Some(Path::Request(RequestPath::Header(_) | RequestPath::Headers)) = path {
+        let Condition::Valid(Predicate { path, op }) = condition else {
+            continue;
+        };
+        if let Path::Request(RequestPath::Header(_) | RequestPath::Headers) = path {
             problems.push(build_problem(
                 join(&condition_at, loc!["path"]),
                 PlanCode::HeaderCondition,
@@ -169,12 +176,7 @@ fn check_entry(
                 "a header leaves the proxy only hashed, so no condition compares one".to_owned(),
             ));
         }
-        let is_path = *path == Some(Path::Request(RequestPath::Path(None)));
-        if is_path
-            && op
-                .as_ref()
-                .is_some_and(|op| read_strings(op).into_iter().any(is_redactable))
-        {
+        if *path == request_path && read_strings(op).into_iter().any(is_redactable) {
             problems.push(build_problem(
                 join(&condition_at, loc!["value"]),
                 PlanCode::RedactablePathValue,
@@ -184,11 +186,11 @@ fn check_entry(
         }
     }
     let read_eq = |field: RequestPath| {
-        let field = Some(Path::Request(field));
-        read.iter().find_map(|(path, op)| match op {
-            Some(Op::Eq {
+        let field = Path::Request(field);
+        predicates.iter().find_map(|predicate| match &predicate.op {
+            Op::Eq {
                 value: Scalar::String(value),
-            }) if *path == field => Some(value.as_str()),
+            } if predicate.path == field => Some(value.as_str()),
             _ => None,
         })
     };
@@ -203,9 +205,8 @@ fn check_entry(
     }
     let redacted_path = read_eq(RequestPath::RedactedPath(None));
     let tool = read_eq(RequestPath::McpTool);
-    let pins_path = read.iter().any(|(path, op)| {
-        *path == Some(Path::Request(RequestPath::Path(None)))
-            && matches!(op, Some(Op::Eq { .. } | Op::Matches { .. }))
+    let pins_path = predicates.iter().any(|predicate| {
+        predicate.path == request_path && matches!(predicate.op, Op::Eq { .. } | Op::Matches { .. })
     });
     let is_mcp = redacted_path.is_some() && tool.is_some();
     if !is_mcp && !(read_eq(RequestPath::Method).is_some() && pins_path) {
@@ -231,19 +232,16 @@ fn check_entry(
                 ),
             ));
         } else {
-            let id = entry.get("id").and_then(Value::as_str).unwrap_or_default();
-            endpoints.insert(endpoint, id.to_owned());
+            endpoints.insert(endpoint, entry.id.clone());
         }
     }
 }
 
 // A record's context keys: none carrying a social security or card number.
-fn check_record(record: Option<&Value>, at: &[LocationSegment], problems: &mut Vec<PlanProblem>) {
-    let keys = list(record.and_then(|record| record.get("context_keys")));
-    for (index, key) in keys.iter().enumerate() {
+fn check_record(record: &Record, at: &[LocationSegment], problems: &mut Vec<PlanProblem>) {
+    for (index, key) in record.context_keys.iter().enumerate() {
         let key_at = join(at, loc!["context_keys", index]);
-        let steps = list(key.get("path"));
-        if steps.iter().filter_map(Value::as_str).any(is_sensitive) {
+        if read_names(&key.path).any(is_sensitive) {
             problems.push(build_problem(
                 join(&key_at, loc!["path"]),
                 PlanCode::SensitiveKey,
@@ -251,7 +249,7 @@ fn check_record(record: Option<&Value>, at: &[LocationSegment], problems: &mut V
                 "passes through a key naming a social security or card number".to_owned(),
             ));
         }
-        let field_type = key.get("field_type").and_then(Value::as_str);
+        let field_type = key.field_type.as_deref();
         if field_type.is_some_and(|field_type| SENSITIVE_FIELD_TYPES.contains(&field_type)) {
             problems.push(build_problem(
                 join(&key_at, loc!["field_type"]),
@@ -261,6 +259,20 @@ fn check_record(record: Option<&Value>, at: &[LocationSegment], problems: &mut V
             ));
         }
     }
+}
+
+// The keys a record's path passes through: a body's, or a query parameter's name.
+fn read_names(path: &Path) -> impl Iterator<Item = &str> {
+    let (keys, name): (&[BodyStep], Option<&str>) = match path {
+        Path::Request(RequestPath::Body(body)) => (&body.0, None),
+        Path::Request(RequestPath::Query { name, .. }) => (&[], Some(name)),
+        _ => (&[], None),
+    };
+    let keys = keys.iter().filter_map(|step| match step {
+        BodyStep::Key(key) => Some(key.as_str()),
+        BodyStep::Index(_) => None,
+    });
+    keys.chain(name)
 }
 
 fn build_problem(
@@ -281,11 +293,6 @@ fn build_problem(
 // A location within `at`.
 fn join(at: &[LocationSegment], steps: Vec<LocationSegment>) -> Vec<LocationSegment> {
     [at.to_vec(), steps].concat()
-}
-
-// A field that's a list, else none.
-fn list(field: Option<&Value>) -> &[Value] {
-    field.and_then(Value::as_array).map_or(&[], Vec::as_slice)
 }
 
 // An op's strings: its operand, or a list's.

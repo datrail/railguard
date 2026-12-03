@@ -3,7 +3,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use rail_model::body::{BodyRead, Unread};
 use rail_model::capture::{
-    CallOutcome, ClosedWindow, CompiledPlan, Windowing, compile_plan, parse_plan,
+    CallOutcome, ClosedWindow, CompiledPlan, Windowing, accept_plan, compile_plan,
 };
 use rail_model::request::ObservedRequest;
 use serde_json::Value;
@@ -27,7 +27,7 @@ fn plans() -> [Arc<CompiledPlan>; 2] {
         let mut plan = plans["plans"]["worked-example"].clone();
         plan["window_seconds"] = WINDOW_SECONDS[index].into();
         plan["plan_version"] = (index + 1).into();
-        Arc::new(compile_plan(parse_plan(&plan.to_string()).unwrap()))
+        Arc::new(compile_plan(accept_plan(&plan.to_string()).unwrap()))
     })
 }
 

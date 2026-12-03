@@ -20,7 +20,9 @@ it, and to try a capture plan on sample calls, and RailDash to try a rule on a s
 By module:
 
 - **`policy`:**
-  - **`parse_bundle`** reads a policy bundle, refusing one it can't use with why;
+  - **`accept_bundle`** reads a policy bundle as the proxy applies it: its `schema_version`'s major (another refused for
+    its version, before what it holds), then its shape, refusing one it can't use with why (**`UnacceptedBundle`**); its
+    `content_hash` stays the caller's;
   - **`compile_bundle`** makes it a `CompiledBundle`, ready to judge with;
   - **`judge`** judges one call against a `CompiledBundle`, its `Outcome` telling how judging ended (`JudgingEnd`): the
     policies walked, a fallback denying at `enforce`, or the byte budget passed, by the body's tree (after any ticket
@@ -68,24 +70,20 @@ By module:
     name);
   - **`keep_whole`** keeps a sample's body as a reader with no cap would.
 - **`capture`:**
-  - **`parse_plan`** reads a capture plan as `parse_bundle` reads a bundle:
-    - passing over fields it doesn't know;
-    - refusing one that breaks the field reference with why (**`InvalidPlan`**);
-    - checking the proxy's ceilings too;
-    - leaving to the caller its `content_hash`'s form, its `schema_version`'s major, its agent and its
-      `redaction_version`;
-  - **`accept_plan`** reads a plan as the proxy applies it: its `schema_version`'s major (another refused for its
-    version, before what it holds), then what `parse_plan` checks, then its `redaction_version`, each refusal its own
-    case (**`UnacceptedPlan`**); its `content_hash`'s form and its agent stay the caller's;
+  - **`accept_plan`** reads a capture plan as the proxy applies it, each refusal its own case (**`UnacceptedPlan`**):
+    - its `schema_version`'s major, another refused for its version, before what it holds;
+    - then its shape, passing over fields it doesn't know and refusing one that breaks the field reference with why
+      (**`InvalidPlan`**), and the proxy's ceilings;
+    - then its `redaction_version`;
+    - leaving to the caller its `content_hash`'s form and its agent;
   - a **`Plan`**'s entries keep their conditions as written, checked when compiled; its values are as Rail Center writes
     them;
   - **`check_plan`** finds every problem with a plan, as Rail Center checks one before publishing it, each located from
-    its root, coded and scoped as `check_condition`'s are (**`PlanProblem`**): whether the proxy applies it
-    (`accept_plan`), then entry by entry and the catch-all last, each condition as `check_condition` reads it for a
-    plan's match and Rail Center's own rules, which the proxy doesn't check (one endpoint per entry, none pinned twice,
+    its root, coded and scoped as `check_condition`'s are (**`PlanProblem`**): why the proxy refuses it (`accept_plan`),
+    alone, if it does; else, entry by entry and the catch-all last, each condition as `check_condition` reads it for a
+    plan's match, and Rail Center's own rules, which the proxy doesn't check (one endpoint per entry, none pinned twice,
     a host `eq`, no header condition, no path value the redaction rule changes, no context key for a social security or
-    card number); those two read the plan as far as it's JSON, so they're found however much of it the proxy refuses,
-    and a plan that isn't JSON this reader holds is `unreadable`;
+    card number);
   - **`compile_plan`** compiles a read plan's entries for matching calls (**`CompiledPlan`**):
     - an entry with a condition it can't evaluate for a plan is refused with why (**`EntryRefusal`**, each with its
       entry from `refused`), and a call reaching it goes to the catch-all;
@@ -129,8 +127,7 @@ By module:
       overlapping it;
     - **`record`**, after a `hold` told the same time, counts a call in the open window, or, with no plan held, drops
       it, and tells which (**`CallOutcome`**).
-- **`schema_version`:** **`SchemaVersion`**, a document's `MAJOR.MINOR`, a bundle's or a plan's, and
-  **`read_other_major`**, a version a reader refuses before what the document holds.
+- **`schema_version`:** **`SchemaVersion`**, a document's `MAJOR.MINOR`, a bundle's or a plan's.
 - **`timestamp`:** **`Timestamp`**, a moment as Rail Center's documents write one: RFC 3339 in UTC, `Z`, to the
   nanosecond the clock gives.
 - **`request_line`:** a call's `:authority`, `:method` and `:path`, read once, inside the crate:

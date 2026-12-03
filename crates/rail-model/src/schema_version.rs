@@ -32,11 +32,22 @@ impl TryFrom<String> for SchemaVersion {
     }
 }
 
-/// The `schema_version` written in `field`, where it's `MAJOR.MINOR` of another major than `major`:
-/// a document a reader refuses for its version, before what it holds. `None` for one not
-/// `MAJOR.MINOR`, which the document's shape refuses.
-pub fn read_other_major(field: Option<&Value>, major: u32) -> Option<&str> {
-    let declared = field?.as_str()?;
-    let version = SchemaVersion::try_from(declared.to_owned()).ok()?;
+/// The `schema_version` the document `json` declares, where it's `MAJOR.MINOR` of another major than
+/// `major`: a document a reader refuses for its version, before what it holds. `None` for one not
+/// `MAJOR.MINOR`, or not an object, which the document's shape refuses.
+pub(crate) fn read_other_major(json: &str, major: u32) -> Option<String> {
+    #[derive(Deserialize)]
+    struct Declared {
+        schema_version: Option<Value>,
+    }
+    // An array would fill the field by position.
+    if !json.starts_with('{') {
+        return None;
+    }
+    let Some(Value::String(declared)) = serde_json::from_str::<Declared>(json).ok()?.schema_version
+    else {
+        return None;
+    };
+    let version = SchemaVersion::try_from(declared.clone()).ok()?;
     (version.major != major).then_some(declared)
 }

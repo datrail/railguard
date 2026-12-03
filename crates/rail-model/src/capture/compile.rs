@@ -50,7 +50,7 @@ impl CompiledEntry {
     }
 
     /// Why it takes no call, if it can't.
-    pub fn refusal(&self) -> Option<&EntryRefusal> {
+    pub(crate) fn refusal(&self) -> Option<&EntryRefusal> {
         self.refusal.as_ref()
     }
 
@@ -105,7 +105,7 @@ impl CompiledPlan {
     }
 }
 
-/// Compiles every entry of `plan`, which [`parse_plan`](super::parse_plan) has read.
+/// Compiles every entry of `plan`, which [`accept_plan`](super::accept_plan) has read.
 pub fn compile_plan(plan: Plan) -> CompiledPlan {
     let entries: Vec<CompiledEntry> = plan.entries.iter().map(compile_entry).collect();
     let mut hosts: HashMap<String, Vec<usize>> = HashMap::new();

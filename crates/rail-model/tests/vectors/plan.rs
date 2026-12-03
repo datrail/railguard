@@ -1,7 +1,6 @@
-use rail_model::capture::{
-    PlanCode, PlanProblemCode, UnacceptedPlan, accept_plan, check_plan, parse_plan,
-};
+use rail_model::capture::{PlanCode, PlanProblemCode, UnacceptedPlan, accept_plan, check_plan};
 use rail_model::condition::Condition;
+use rail_model::conformance::parse_plan;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -36,7 +35,7 @@ struct Expect {
     refusal: Option<String>,
     /// The first entry's, as read.
     conditions: Option<Vec<String>>,
-    /// `check_plan`'s, but the refusal: each its location and code.
+    /// `check_plan`'s for a plan the proxy applies: each its location and code.
     #[serde(default)]
     problems: Vec<Value>,
 }

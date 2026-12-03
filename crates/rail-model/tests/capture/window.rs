@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use rail_model::body::{BodyRead, Unread};
-use rail_model::capture::{Window, compile_plan, parse_plan};
+use rail_model::capture::{Window, accept_plan, compile_plan};
 use serde_json::Value;
 
 use crate::observed;
@@ -17,7 +17,7 @@ fn time(seconds: u64) -> SystemTime {
 fn test_tells_what_a_closed_window_holds() {
     let plans: Value = serde_json::from_str(PLANS).unwrap();
     let plan = &plans["plans"]["worked-example"];
-    let compiled = Arc::new(compile_plan(parse_plan(&plan.to_string()).unwrap()));
+    let compiled = Arc::new(compile_plan(accept_plan(&plan.to_string()).unwrap()));
     let call = |path: &str| {
         observed(
             "api.github.com",

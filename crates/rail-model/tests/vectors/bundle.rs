@@ -1,4 +1,4 @@
-use rail_model::policy::parse_bundle;
+use rail_model::policy::accept_bundle;
 use serde::Deserialize;
 use serde_json::value::RawValue;
 use uuid::Uuid;
@@ -30,7 +30,7 @@ fn test_vectors() {
     let mut failures = Vec::new();
     for case in vectors.cases {
         let name = case.id;
-        let result = parse_bundle(case.bundle.get());
+        let result = accept_bundle(case.bundle.get());
         if case.usable == result.is_err() {
             failures.push(format!("{name}: {result:?}"));
         } else if let Ok(bundle) = result {

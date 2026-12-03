@@ -310,7 +310,7 @@
           }
         }
       ],
-      "expect": {"valid": false, "refusal": "invalid_plan", "problems": [{"location": ["entries", 1], "code": "duplicate_endpoint"}]}
+      "expect": {"valid": false, "refusal": "invalid_plan"}
     },
     {
       "id": "an-endpoint-id-of-64-characters",
@@ -358,7 +358,7 @@
     {
       "id": "an-entry-with-no-match",
       "patch": [{"op": "replace", "path": "/entries/0/match", "value": []}],
-      "expect": {"valid": false, "refusal": "invalid_plan", "problems": [{"location": ["entries", 0, "match"], "code": "no_host_eq"}, {"location": ["entries", 0, "match"], "code": "not_one_endpoint"}]}
+      "expect": {"valid": false, "refusal": "invalid_plan"}
     },
     {
       "id": "a-condition-that-isnt-an-object",
@@ -823,6 +823,37 @@
       "id": "a-second-entry-pinning-the-first-entrys-tool-with-more-conditions",
       "patch": [{"op": "add", "path": "/entries/-", "value": {"id": "e2", "match": [{"path": ["request", "host"], "op": "eq", "value": "api.github.com"}, {"path": ["request", "redacted_path"], "op": "eq", "value": "/mcp"}, {"path": ["request", "mcp", "method"], "op": "eq", "value": "tools/call"}, {"path": ["request", "mcp", "tool"], "op": "eq", "value": "create_or_update_file"}, {"path": ["request", "path"], "op": "eq", "value": "/mcp"}], "record": {"context_keys": [{"name": "destination", "path": ["request", "body", "params", "arguments", "repo"], "field_type": "repository"}], "measures": [{"name": "call_count", "type": "sum", "function": "is_set", "paths": [["request"]]}, {"name": "request_bytes", "type": "sum", "function": "size", "paths": [["request", "body"]]}, {"name": "argument_bytes", "type": "sum", "function": "size", "paths": [["request", "body", "params", "arguments", "content"]]}]}}}],
       "expect": {"valid": true, "problems": [{"location": ["entries", 1], "code": "duplicate_endpoint"}]}
+    },
+    {
+      "id": "a-condition-on-every-header",
+      "patch": [{"op": "replace", "path": "/entries/0/match/0/path", "value": ["request", "headers"]}],
+      "expect": {"valid": true, "problems": [{"location": ["entries", 0, "match", 0, "path"], "code": "unknown_path"}, {"location": ["entries", 0, "match", 0, "path"], "code": "header_condition"}, {"location": ["entries", 0, "match"], "code": "no_host_eq"}]}
+    },
+    {
+      "id": "path-conditions-under-each-op-with-a-segment-the-redaction-rule-changes",
+      "patch": [
+        {"op": "add", "path": "/entries/0/match/-", "value": {"path": ["request", "path"], "op": "ne", "value": "/mcp/sk-live-abc12345"}},
+        {"op": "add", "path": "/entries/0/match/-", "value": {"path": ["request", "path"], "op": "contains", "value": "/sk-live-abc12345"}},
+        {"op": "add", "path": "/entries/0/match/-", "value": {"path": ["request", "path"], "op": "not_contains", "value": "/sk-live-abc12345"}},
+        {"op": "add", "path": "/entries/0/match/-", "value": {"path": ["request", "path"], "op": "matches", "value": "/mcp/sk-live-abc12345/*"}},
+        {"op": "add", "path": "/entries/0/match/-", "value": {"path": ["request", "path"], "op": "in", "value": [1, "/mcp"]}}
+      ],
+      "expect": {"valid": true, "problems": [{"location": ["entries", 0, "match", 4, "value"], "code": "redactable_path_value"}, {"location": ["entries", 0, "match", 5, "op"], "code": "op_not_for_path"}, {"location": ["entries", 0, "match", 5, "value"], "code": "redactable_path_value"}, {"location": ["entries", 0, "match", 6, "op"], "code": "op_not_for_path"}, {"location": ["entries", 0, "match", 6, "value"], "code": "redactable_path_value"}, {"location": ["entries", 0, "match", 7, "value"], "code": "redactable_path_value"}]}
+    },
+    {
+      "id": "an-http-entry-pinning-one-path",
+      "patch": [{"op": "replace", "path": "/entries/0/match", "value": [{"path": ["request", "host"], "op": "eq", "value": "hooks.slack.com"}, {"path": ["request", "method"], "op": "eq", "value": "POST"}, {"path": ["request", "path"], "op": "eq", "value": "/services/hooks"}]}],
+      "expect": {"valid": true}
+    },
+    {
+      "id": "an-http-entry-pinning-a-path-segment-only",
+      "patch": [{"op": "replace", "path": "/entries/0/match", "value": [{"path": ["request", "host"], "op": "eq", "value": "hooks.slack.com"}, {"path": ["request", "method"], "op": "eq", "value": "POST"}, {"path": ["request", "path", 1], "op": "eq", "value": "sk-live-abc12345"}]}],
+      "expect": {"valid": true, "problems": [{"location": ["entries", 0, "match", 2, "path"], "code": "unknown_path"}, {"location": ["entries", 0, "match"], "code": "not_one_endpoint"}]}
+    },
+    {
+      "id": "an-mcp-entry-pinning-a-redacted-path-segment-only",
+      "patch": [{"op": "replace", "path": "/entries/0/match/1", "value": {"path": ["request", "redacted_path", 0], "op": "eq", "value": "mcp"}}],
+      "expect": {"valid": true, "problems": [{"location": ["entries", 0, "match", 1, "path"], "code": "unknown_path"}, {"location": ["entries", 0, "match"], "code": "not_one_endpoint"}]}
     },
     {
       "id": "a-plan-refused-for-its-shape-and-its-redaction-version",

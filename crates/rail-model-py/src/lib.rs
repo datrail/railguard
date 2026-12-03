@@ -21,7 +21,7 @@ mod _native {
     use rail_model::endpoint::Endpoint;
     use rail_model::policy::{
         Decision, EnforcementMode, FallbackDenial, JudgingMode, SignedTicketConfig, TicketState,
-        Tracer, judge_traced, parse_bundle, parse_ticket,
+        Tracer, accept_bundle, judge_traced, parse_ticket,
     };
     use rail_model::request::{Headers, ObservedRequest};
     use rail_model::sanitize::sanitize;
@@ -32,12 +32,12 @@ mod _native {
     #[pymodule_export]
     const DEFAULT_STEP_LIMIT: u64 = rail_model::condition::DEFAULT_STEP_LIMIT;
 
-    /// Why the bundle can't be used, or `None` when it can.
+    /// Why the proxy wouldn't apply the bundle, or `None` when it would.
     #[pyfunction]
     fn validate_bundle(json: &str) -> Option<String> {
-        parse_bundle(json)
+        accept_bundle(json)
             .err()
-            .map(|unusable| unusable.to_string())
+            .map(|unaccepted| unaccepted.to_string())
     }
 
     /// A bundle compiled once, to judge many samples against.
@@ -53,15 +53,15 @@ mod _native {
         Unusable(String),
     }
 
-    /// The compiled bundle, or why it can't be used.
+    /// The compiled bundle, as the proxy accepts it, or why it wouldn't.
     #[pyfunction]
     fn compile_bundle(json: &str) -> Compiled {
-        match parse_bundle(json) {
+        match accept_bundle(json) {
             Ok(bundle) => Compiled::Bundle(CompiledBundle {
                 compiled: rail_model::policy::compile_bundle(&bundle),
                 mode: bundle.enforcement.mode,
             }),
-            Err(unusable) => Compiled::Unusable(unusable.to_string()),
+            Err(unaccepted) => Compiled::Unusable(unaccepted.to_string()),
         }
     }
 
@@ -125,16 +125,17 @@ mod _native {
 
     /// A sample call as `simulate_window` takes it: its request line as sent, its body sent whole
     /// or why it's unread, its declared length, and when it's received, in nanoseconds since the
-    /// epoch.
+    /// epoch (the window's start where `None`).
     #[derive(FromPyObject)]
-    struct SampleCall<'py>(
-        Bound<'py, PyBytes>,
-        Bound<'py, PyBytes>,
-        Bound<'py, PyBytes>,
-        SampleBody<'py>,
-        u64,
-        u64,
-    );
+    #[pyo3(from_item_all)]
+    struct SampleCall<'py> {
+        authority: Bound<'py, PyBytes>,
+        method: Bound<'py, PyBytes>,
+        path: Bound<'py, PyBytes>,
+        body: SampleBody<'py>,
+        body_bytes: u64,
+        at: Option<u64>,
+    }
 
     /// A body sent whole, as bytes, or the name of why it's unread.
     #[derive(FromPyObject)]
@@ -144,51 +145,86 @@ mod _native {
     }
 
     /// The call record document of a window holding `calls`, as JSON text; every time in
-    /// nanoseconds since the epoch.
+    /// nanoseconds since the epoch. `end` is where the proxy would close it where `None`, and
+    /// `generated_at` its end.
     #[pyfunction]
     #[pyo3(signature = (plan, *, calls, start, end, step_limit, document_id, generated_at))]
     fn simulate_window(
         plan: &PlanHandle,
         calls: Vec<SampleCall<'_>>,
         start: u64,
-        end: u64,
+        end: Option<u64>,
         step_limit: u64,
         document_id: &str,
-        generated_at: u64,
+        generated_at: Option<u64>,
     ) -> PyResult<String> {
         let document_id = document_id
             .parse()
             .map_err(|_| PyValueError::new_err("document_id: not a UUID"))?;
+        let start = to_time(start);
+        let mut window = Window::open(Arc::clone(&plan.compiled), start);
+        let boundary = window
+            .end()
+            .expect("a start a u64 of nanoseconds holds has a boundary a time holds");
+        let end = end.map_or(boundary, to_time);
+        if end <= start {
+            return Err(PyValueError::new_err("end must be after start"));
+        }
+        if end > boundary {
+            return Err(PyValueError::new_err(
+                "end is past where the proxy closes the window: the next multiple of the plan's \
+                 window_seconds",
+            ));
+        }
         // Past any sample's body: what the proxy's budget would refuse is the caller's to say.
         let budget = ByteBudget::new(usize::MAX);
-        let mut window = Window::open(Arc::clone(&plan.compiled), to_time(start));
-        for SampleCall(authority, method, path, body, body_bytes, at) in calls {
-            let body = match body {
+        for call in calls {
+            let at = call.at.map_or(start, to_time);
+            if !(start..end).contains(&at) {
+                return Err(PyValueError::new_err(
+                    "a request's at must be within the window",
+                ));
+            }
+            let body = match call.body {
                 SampleBody::Sent(body) => match keep_whole(body.as_bytes(), &budget) {
                     Ok(kept) => BodyRead::Whole(Arc::new(kept)),
                     Err(why) => BodyRead::Unread(why),
                 },
-                SampleBody::Unread(why) => BodyRead::Unread(
-                    Unread::from_name(&why)
-                        .ok_or_else(|| PyValueError::new_err("body_unread: not a reason"))?,
-                ),
+                SampleBody::Unread(name) => BodyRead::Unread(read_unread(&name, call.body_bytes)?),
             };
             let call = ObservedRequest::new(
-                authority.as_bytes().to_vec(),
-                method.as_bytes().to_vec(),
-                path.as_bytes().to_vec(),
+                call.authority.as_bytes().to_vec(),
+                call.method.as_bytes().to_vec(),
+                call.path.as_bytes().to_vec(),
                 Vec::new(),
                 body,
-                body_bytes,
+                call.body_bytes,
                 &budget,
             );
-            window.record_within(&call, to_time(at), Budget::new(step_limit));
+            window.record_within(&call, at, Budget::new(step_limit));
         }
-        let document =
-            window
-                .close(to_time(end))
-                .into_document(document_id, to_time(generated_at), 0);
+        let generated_at = generated_at.map_or(end, to_time);
+        let document = window
+            .close(end)
+            .into_document(document_id, generated_at, 0);
         Ok(write_json(&document))
+    }
+
+    /// Why a body of `body_bytes` is unread, from its name, as the proxy could find it.
+    fn read_unread(name: &str, body_bytes: u64) -> PyResult<Unread> {
+        let Some(unread) = Unread::from_name(name) else {
+            return Err(PyValueError::new_err(format!(
+                "body_unread \"{}\": not a reason a body is unread",
+                sanitize(name)
+            )));
+        };
+        // The proxy reads a body of 0 bytes whole, unless it was never sent.
+        if body_bytes == 0 && unread != Unread::NotSent {
+            return Err(PyValueError::new_err(format!(
+                "a body of 0 bytes is never {name}"
+            )));
+        }
+        Ok(unread)
     }
 
     fn to_time(nanos: u64) -> SystemTime {
