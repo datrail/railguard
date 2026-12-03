@@ -26,9 +26,9 @@ _ConditionCode = Literal[
     "too_deep",
     "unreadable",
 ]
-# Past it, a time is no u64 of nanoseconds.
-_MAX_NANOS = 2**64
-# Past what `rail-model` reads (128), and short of `json.dumps`'s recursion limit.
+# Past it, a value is no u64: a count, or a time in nanoseconds.
+_U64_LIMIT = 2**64
+# Past what `rail-model` reads as a value (128), and short of `json.dumps`'s recursion limit.
 _MAX_WALK_DEPTH = 200
 
 __all__ = [
@@ -237,7 +237,6 @@ class CompiledPlan:
     refused: tuple[EntryRefusal, ...]
     # The entries no call can reach: the refused ones, and those a refused one before them hides.
     entries_skipped: int
-    _window_seconds: int = field(repr=False, compare=False)
     _handle: Any = field(repr=False, compare=False)
     kind: Literal["compiled_plan"] = "compiled_plan"
 
@@ -317,7 +316,6 @@ def _build_compiled_plan(handle: Any, description: str) -> CompiledPlan:
             for refused in read["refused"]
         ),
         entries_skipped=read["entries_skipped"],
-        _window_seconds=read["window_seconds"],
         _handle=handle,
     )
 
@@ -344,18 +342,12 @@ def simulate_window(
     (the window's end where `None`), `windows_dropped`, always 0. A value out of range raises
     `ValueError`.
     """
-    if start is None:
-        window = plan._window_seconds * 1_000_000_000
-        now = _to_nanos(datetime.now(UTC), "now")
-        start_nanos = now - now % window
-    else:
-        start_nanos = _to_nanos(start, "start")
-    if not 0 <= step_limit < _MAX_NANOS:
+    if not 0 <= step_limit < _U64_LIMIT:
         raise ValueError(f"step_limit {step_limit}: not from 0 to 2**64 - 1")
     document = _native.simulate_window(
         plan._handle,
         calls=[_build_call(request) for request in requests],
-        start=start_nanos,
+        start=None if start is None else _to_nanos(start, "start"),
         end=None if end is None else _to_nanos(end, "end"),
         step_limit=step_limit,
         document_id=str(document_id or UUID(int=0)),
@@ -376,7 +368,7 @@ def _build_call(request: SampleRequest) -> dict[str, Any]:
         raise ValueError("a request has a body or a body_unread, not both")
     elif body_bytes is None:
         raise ValueError("body_unread needs body_bytes, the length the call declares")
-    elif not 0 <= body_bytes < _MAX_NANOS:
+    elif not 0 <= body_bytes < _U64_LIMIT:
         raise ValueError(f"body_bytes {body_bytes}: not from 0 to 2**64 - 1")
     else:
         body = unread
@@ -400,7 +392,7 @@ def _to_nanos(moment: datetime, name: str) -> int:
     if moment.utcoffset() is None:
         raise ValueError(f"{name} must be timezone-aware")
     nanos = (moment - _EPOCH) // timedelta(microseconds=1) * 1_000
-    if not 0 <= nanos < _MAX_NANOS:
+    if not 0 <= nanos < _U64_LIMIT:
         raise ValueError(f"{name} must be from the Unix epoch to 2554")
     return nanos
 

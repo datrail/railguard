@@ -365,14 +365,3 @@ def test_reports_a_plan_json_cant_carry_as_unreadable(plan):
     (problem,) = check_plan(plan).problems
 
     assert (problem.location, problem.code, problem.scope) == ((), "unreadable", "enforcement")
-
-
-# What else is wrong is checked once the proxy would apply the plan.
-def test_reports_only_the_refusal_of_a_plan_the_proxy_refuses():
-    plan = copy.deepcopy(_PLAN_FILE["plan"])
-    plan["window_seconds"] = 1
-    plan["entries"][0]["match"][0]["path"] = ["request", "headers", "a"]
-
-    codes = [problem.code for problem in check_plan(plan).problems]
-
-    assert codes == ["invalid_plan"]

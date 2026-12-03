@@ -1,6 +1,5 @@
 use rail_model::capture::{PlanCode, PlanProblemCode, UnacceptedPlan, accept_plan, check_plan};
 use rail_model::condition::Condition;
-use rail_model::conformance::parse_plan;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -30,10 +29,9 @@ struct Case {
 
 #[derive(Deserialize)]
 struct Expect {
-    valid: bool,
     /// Why the proxy doesn't apply it, by `accept_plan`; none where it does.
     refusal: Option<String>,
-    /// The first entry's, as read.
+    /// The first entry's, as read, where the proxy applies it.
     conditions: Option<Vec<String>>,
     /// `check_plan`'s for a plan the proxy applies: each its location and code.
     #[serde(default)]
@@ -68,30 +66,36 @@ fn test_vectors() {
             .for_each(|operation| patch(&mut plan, operation));
 
         let json = plan.to_string();
-        let read = parse_plan(&json);
-        let refusal = accept_plan(&json).err().map(|unaccepted| match unaccepted {
-            UnacceptedPlan::OtherMajor(_) => "other_major",
-            UnacceptedPlan::Invalid(_) => "invalid_plan",
-            UnacceptedPlan::OtherRedaction(_) => "other_redaction",
+        let accepted = accept_plan(&json);
+        let refusal = accepted.as_ref().err().map(|unaccepted| match unaccepted {
+            UnacceptedPlan::OtherMajor(_) => PlanCode::OtherMajor,
+            UnacceptedPlan::Invalid(_) => PlanCode::InvalidPlan,
+            UnacceptedPlan::OtherRedaction(_) => PlanCode::OtherRedaction,
         });
-        let problems: Vec<Value> = check_plan(&json)
+        let checked = check_plan(&json);
+        // `check_plan` reports the refusal alone, as `accept_plan` finds it.
+        let (refusals, problems): (Vec<_>, Vec<_>) = checked
             .into_iter()
-            .filter(|problem| !is_refusal(problem.code))
+            .partition(|problem| is_refusal(problem.code));
+        let refusals: Vec<_> = refusals.into_iter().map(|problem| problem.code).collect();
+        let problems: Vec<Value> = problems
+            .into_iter()
             .map(|problem| json!({"location": problem.location, "code": problem.code}))
             .collect();
 
         let name = &case.id;
+        if refusals != Vec::from_iter(refusal.map(PlanProblemCode::Plan)) {
+            failures.push(format!("{name}: check_plan's refusals {refusals:?}"));
+        }
         if problems != case.expect.problems {
             failures.push(format!("{name}: problems {}", Value::from(problems)));
         }
-        if refusal != case.expect.refusal.as_deref() {
+        let refusal = refusal.map(|code| json!(code));
+        if refusal.as_ref().and_then(Value::as_str) != case.expect.refusal.as_deref() {
             failures.push(format!("{name}: refusal {}", json!(refusal)));
         }
-        match (read, case.expect.valid) {
-            (Ok(plan), true) => {
-                let Some(conditions) = &case.expect.conditions else {
-                    continue;
-                };
+        match (accepted, &case.expect.conditions) {
+            (Ok(plan), Some(conditions)) => {
                 let read: Vec<_> = plan.entries[0]
                     .conditions
                     .iter()
@@ -101,8 +105,8 @@ fn test_vectors() {
                     failures.push(format!("{name}: conditions {read:?}"));
                 }
             }
-            (Err(_), false) => {}
-            (read, _) => failures.push(format!("{name}: {read:?}")),
+            (Err(unaccepted), Some(_)) => failures.push(format!("{name}: {unaccepted}")),
+            (_, None) => {}
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));

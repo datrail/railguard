@@ -73,8 +73,8 @@ mod _native {
             .map(|unaccepted| unaccepted.to_string())
     }
 
-    /// Every problem with the capture plan, as JSON text: whether the proxy applies it, each
-    /// entry's conditions, and Rail Center's own rules.
+    /// Every problem with the capture plan, as JSON text: the proxy's refusal alone, if it refuses
+    /// it; else each entry's conditions and Rail Center's own rules.
     #[pyfunction]
     fn check_plan(json: &str) -> String {
         write_json(&rail_model::capture::check_plan(json))
@@ -110,7 +110,6 @@ mod _native {
                 let description = write_json(&PlanDescription {
                     refused,
                     entries_skipped: compiled.entries_skipped(),
-                    window_seconds: compiled.plan().window_seconds,
                 });
                 CompiledCapture::Plan(
                     PlanHandle {
@@ -145,14 +144,14 @@ mod _native {
     }
 
     /// The call record document of a window holding `calls`, as JSON text; every time in
-    /// nanoseconds since the epoch. `end` is where the proxy would close it where `None`, and
-    /// `generated_at` its end.
+    /// nanoseconds since the epoch. Where `None`, `start` is now, aligned to the plan's
+    /// `window_seconds`, `end` where the proxy would close the window, and `generated_at` its end.
     #[pyfunction]
     #[pyo3(signature = (plan, *, calls, start, end, step_limit, document_id, generated_at))]
     fn simulate_window(
         plan: &PlanHandle,
         calls: Vec<SampleCall<'_>>,
-        start: u64,
+        start: Option<u64>,
         end: Option<u64>,
         step_limit: u64,
         document_id: &str,
@@ -161,7 +160,7 @@ mod _native {
         let document_id = document_id
             .parse()
             .map_err(|_| PyValueError::new_err("document_id: not a UUID"))?;
-        let start = to_time(start);
+        let start = start.map_or_else(|| align(&plan.compiled, SystemTime::now()), to_time);
         let mut window = Window::open(Arc::clone(&plan.compiled), start);
         let boundary = window
             .end()
@@ -225,6 +224,15 @@ mod _native {
             )));
         }
         Ok(unread)
+    }
+
+    /// The start of the window of `plan`'s `window_seconds` holding `now`, by `Window::end`'s rule.
+    fn align(plan: &Arc<rail_model::capture::CompiledPlan>, now: SystemTime) -> SystemTime {
+        let window = Duration::from_secs(u64::from(plan.plan().window_seconds));
+        let boundary = Window::open(Arc::clone(plan), now)
+            .end()
+            .expect("now has a boundary a time holds");
+        boundary - window
     }
 
     fn to_time(nanos: u64) -> SystemTime {
@@ -469,7 +477,6 @@ mod _native {
     struct PlanDescription {
         refused: Vec<EntryRefusal>,
         entries_skipped: usize,
-        window_seconds: u32,
     }
 
     #[derive(Serialize)]

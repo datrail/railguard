@@ -1,6 +1,6 @@
-//! Every problem with a capture plan, as Rail Center checks one before publishing it: whether the
-//! proxy applies it, then each entry's conditions and Rail Center's own rules for what a plan
-//! holds, which the proxy doesn't check.
+//! Every problem with a capture plan, as Rail Center checks one before publishing it: the proxy's
+//! refusal alone, if it refuses it; else each entry's conditions and Rail Center's own rules for
+//! what a plan holds, which the proxy doesn't check.
 
 use std::collections::HashMap;
 
@@ -92,12 +92,11 @@ pub fn check_plan(json: &str) -> Vec<PlanProblem> {
                 UnacceptedPlan::Invalid(_) => PlanCode::InvalidPlan,
                 UnacceptedPlan::OtherRedaction(_) => PlanCode::OtherRedaction,
             };
-            let message = unaccepted.to_string();
             return vec![build_problem(
                 loc![],
                 code,
                 ProblemScope::Enforcement,
-                message,
+                unaccepted.to_string(),
             )];
         }
     };
@@ -108,11 +107,11 @@ pub fn check_plan(json: &str) -> Vec<PlanProblem> {
         .expect("an empty schema reads, and a plan's match reads no ticket");
     let mut problems = Vec::new();
     let mut endpoints = HashMap::new();
-    for (index, (entry, conditions)) in plan.entries.iter().zip(&written.entries).enumerate() {
+    for (index, (entry, written_entry)) in plan.entries.iter().zip(&written.entries).enumerate() {
         let at = loc!["entries", index];
         check_entry(
             entry,
-            &conditions.conditions,
+            &written_entry.conditions,
             &at,
             &schema,
             &mut endpoints,

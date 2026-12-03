@@ -100,7 +100,7 @@ By module:
       says, a number or a bool as the body writes it, a list or an object not kept, a marker never hashed, the host and
       the method kept whole;
   - a **`Window`** counts the calls captured between two times, each read within the step budget (or one given,
-    `record_within`):
+    `record_within`), and tells where the proxy closes it (**`end`**):
     - grouped into call records by their record and its context keys' values, up to the plan's group ceiling (past it,
       an entry's new group in the catch-all, a catch-all's in the `overflow` record, which holds no key);
     - each key's value the string found, `null` for nothing there, or `{"lost": <reason>}`: `redacted`, `replaced`,

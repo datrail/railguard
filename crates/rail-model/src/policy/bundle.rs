@@ -23,7 +23,7 @@ pub struct Bundle {
     pub content_hash: String,
     // `generated_at` goes here: nothing reads it yet, and it needs a date type.
     pub enforcement: Enforcement,
-    /// In evaluation order, as `parse_bundle` leaves it, including the disabled ones Rail Center
+    /// In evaluation order, as `accept_bundle` leaves it, including the disabled ones Rail Center
     /// publishes.
     pub policies: Vec<Policy>,
     pub bindings: Vec<Binding>,
@@ -202,8 +202,8 @@ impl fmt::Display for UnacceptedBundle {
 
 impl std::error::Error for UnacceptedBundle {}
 
-/// Reads a bundle as the proxy applies it: its `schema_version`'s major, then what `parse_bundle`
-/// checks. Its `content_hash` is the caller's to compare.
+/// Reads a bundle as the proxy applies it: its `schema_version`'s major, then its shape
+/// (`UnusableBundle`). Its `content_hash` is the caller's to compare.
 pub fn accept_bundle(json: &str) -> Result<Bundle, UnacceptedBundle> {
     if let Some(declared) = read_other_major(json, SCHEMA_MAJOR) {
         return Err(UnacceptedBundle::OtherMajor(declared));

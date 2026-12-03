@@ -18,11 +18,11 @@ pub use check::{PlanCode, PlanProblem, PlanProblemCode, check_plan};
 pub use compile::{CompiledEntry, CompiledPlan, EntryRefusal, compile_plan};
 
 pub use document::{BodyUnreadReason, ClosedWindow, Document};
+#[cfg(feature = "conformance")]
+pub(crate) use plan::read_record_path;
 pub use plan::{
     CatchAll, ContextKey, Entry, InvalidPlan, KeyFunction, Measure, MeasureFunction, OnMaxGroups,
     Plan, PlanBudget, Record, UnacceptedPlan, accept_plan,
 };
-#[cfg(feature = "conformance")]
-pub(crate) use plan::{parse_plan, read_record_path};
 pub use window::Window;
 pub use windowing::{CallOutcome, Windowing};
