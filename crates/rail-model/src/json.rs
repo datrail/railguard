@@ -19,7 +19,7 @@ impl<'de, T: Deserialize<'de>> Deserialize<'de> for Object<T> {
 }
 
 /// The document `json`, read only from an object.
-pub(crate) fn read_document<T: DeserializeOwned>(json: &str) -> serde_json::Result<T> {
+pub(crate) fn parse_object<T: DeserializeOwned>(json: &str) -> serde_json::Result<T> {
     serde_json::from_str(json).map(|Object(document)| document)
 }
 
