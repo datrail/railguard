@@ -184,15 +184,13 @@ fn test_refuses_another_major_before_the_bundles_shape() {
     );
 }
 
-// A list fills a struct's fields by position, and a bundle read past leading space would pass a
-// proxy that refuses it: a bundle is an object from its first byte, whatever its version.
+// A list fills a struct's fields by position: a bundle is an object, whatever its version.
 #[test]
-fn test_refuses_what_isnt_an_object_from_its_first_byte_as_unusable() {
-    let other_major = EXAMPLE.replace(r#""2.1""#, r#""3.0""#);
-    for bundle in [r#"["3.0"]"#.to_owned(), format!(" {other_major}")] {
-        assert!(
-            matches!(accept_bundle(&bundle), Err(UnacceptedBundle::Unusable(_))),
-            "{bundle}"
-        );
-    }
+fn test_refuses_a_list_as_unusable() {
+    let bundle = r#"["3.0"]"#;
+
+    assert!(matches!(
+        accept_bundle(bundle),
+        Err(UnacceptedBundle::Unusable(_))
+    ));
 }

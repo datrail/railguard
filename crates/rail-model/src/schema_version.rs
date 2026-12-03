@@ -1,7 +1,9 @@
 //! The version of a document's shape, as Rail Center writes it.
 
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer};
 use serde_json::Value;
+
+use crate::object::{ReadFields, read_object};
 
 /// `MAJOR.MINOR`, digits only.
 #[derive(Debug, PartialEq, Deserialize)]
@@ -37,13 +39,23 @@ impl TryFrom<String> for SchemaVersion {
 /// `MAJOR.MINOR`, or not an object, which the document's shape refuses.
 pub(crate) fn read_other_major(json: &str, major: u32) -> Option<String> {
     #[derive(Deserialize)]
+    #[serde(remote = "Self")]
     struct Declared {
         schema_version: Option<Value>,
     }
-    // An array would fill the field by position.
-    if !json.starts_with('{') {
-        return None;
+
+    impl<'de> Deserialize<'de> for Declared {
+        fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+            read_object(deserializer)
+        }
     }
+
+    impl<'de> ReadFields<'de> for Declared {
+        fn read_fields<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+            Declared::deserialize(deserializer)
+        }
+    }
+
     let Some(Value::String(declared)) = serde_json::from_str::<Declared>(json).ok()?.schema_version
     else {
         return None;

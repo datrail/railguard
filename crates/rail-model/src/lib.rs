@@ -9,6 +9,7 @@ pub mod condition;
 #[cfg(feature = "conformance")]
 pub mod conformance;
 pub mod endpoint;
+mod object;
 pub mod policy;
 pub mod redaction;
 pub mod request;
