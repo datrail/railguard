@@ -9,16 +9,15 @@ use uuid::Uuid;
 use super::MAX_SAFE_INTEGER;
 use crate::condition::Condition;
 use crate::endpoint::ResolvedKey;
-use crate::object::{ReadFields, read_object};
+use crate::object::Object;
 use crate::sanitize::sanitize;
 use crate::schema_version::{SchemaVersion, read_other_major};
 
 // The one `schema_version` major read: any minor of it is.
 const SCHEMA_MAJOR: u32 = 2;
 
-/// The body of Rail Center's `GET /v1/policy-bundle`, read only from an object.
+/// The body of Rail Center's `GET /v1/policy-bundle`.
 #[derive(Debug, Deserialize)]
-#[serde(remote = "Self")]
 pub struct Bundle {
     pub schema_version: SchemaVersion,
     /// Changes with every field but itself and `generated_at`. It orders nothing.
@@ -39,18 +38,6 @@ pub struct Bundle {
     /// The `aud` a signed ticket for this tenant carries (`2.1`).
     #[serde(default, deserialize_with = "read_ticket_claim")]
     pub ticket_audience: TicketClaim,
-}
-
-impl<'de> Deserialize<'de> for Bundle {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        read_object(deserializer)
-    }
-}
-
-impl<'de> ReadFields<'de> for Bundle {
-    fn read_fields<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        Bundle::deserialize(deserializer)
-    }
 }
 
 /// What a signed ticket's `iss` or `aud` must be, as the bundle names it. Without both, a reader
@@ -217,7 +204,7 @@ impl fmt::Display for UnacceptedBundle {
 impl std::error::Error for UnacceptedBundle {}
 
 /// Reads a bundle as the proxy applies it: its `schema_version`'s major, then its shape
-/// (`UnusableBundle`). Its `content_hash` is the caller's to compare.
+/// (`UnusableBundle`), only from an object. Its `content_hash` is the caller's to compare.
 pub fn accept_bundle(json: &str) -> Result<Bundle, UnacceptedBundle> {
     if let Some(declared) = read_other_major(json, SCHEMA_MAJOR) {
         return Err(UnacceptedBundle::OtherMajor(declared));
@@ -226,7 +213,7 @@ pub fn accept_bundle(json: &str) -> Result<Bundle, UnacceptedBundle> {
 }
 
 pub(crate) fn parse_bundle(json: &str) -> Result<Bundle, UnusableBundle> {
-    let mut bundle: Bundle = serde_json::from_str(json)
+    let Object(mut bundle): Object<Bundle> = serde_json::from_str(json)
         .map_err(|e| UnusableBundle(sanitize(&e.to_string()).to_string()))?;
 
     let known_policies = check_policies(&bundle.policies)?;

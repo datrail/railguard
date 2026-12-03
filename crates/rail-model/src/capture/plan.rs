@@ -5,13 +5,13 @@ use std::collections::HashSet;
 use std::fmt;
 use std::ops::RangeInclusive;
 
+use serde::Deserialize;
 use serde::de::DeserializeOwned;
-use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 
 use crate::agent::AgentId;
 use crate::condition::{BodyStep, Condition, Path, RequestPath};
-use crate::object::{ReadFields, read_object};
+use crate::object::{Object, read_objects};
 use crate::redaction::REDACTION_VERSION;
 use crate::sanitize::sanitize;
 use crate::schema_version::{SchemaVersion, read_other_major};
@@ -32,9 +32,8 @@ const MAX_NAME_CHARS: usize = 32;
 // catch-all group; no record of the plan's may take it.
 pub(super) const OVERFLOW_ID: &str = "overflow";
 
-/// The body of Rail Center's `GET /v1/capture-plan`, read only from an object.
+/// The body of Rail Center's `GET /v1/capture-plan`.
 #[derive(Debug, Deserialize)]
-#[serde(remote = "Self")]
 pub struct Plan {
     pub schema_version: SchemaVersion,
     /// Changes with every field but itself and `generated_at`. It orders nothing.
@@ -46,21 +45,10 @@ pub struct Plan {
     pub redaction_version: u64,
     pub window_seconds: u32,
     pub budget: PlanBudget,
-    /// Tried in this order.
+    /// Tried in this order, each read only from an object.
+    #[serde(deserialize_with = "read_objects")]
     pub entries: Vec<Entry>,
     pub catch_all: CatchAll,
-}
-
-impl<'de> Deserialize<'de> for Plan {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        read_object(deserializer)
-    }
-}
-
-impl<'de> ReadFields<'de> for Plan {
-    fn read_fields<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        Plan::deserialize(deserializer)
-    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -77,9 +65,7 @@ pub enum OnMaxGroups {
     CoarsenToCatchAll,
 }
 
-/// Read only from an object.
 #[derive(Debug, Deserialize)]
-#[serde(remote = "Self")]
 pub struct Entry {
     pub id: String,
     /// Rail Center's id for the endpoint, checked, never acted on.
@@ -88,18 +74,6 @@ pub struct Entry {
     #[serde(rename = "match")]
     pub conditions: Vec<Condition>,
     pub record: Record,
-}
-
-impl<'de> Deserialize<'de> for Entry {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        read_object(deserializer)
-    }
-}
-
-impl<'de> ReadFields<'de> for Entry {
-    fn read_fields<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        Entry::deserialize(deserializer)
-    }
 }
 
 /// What a call's record holds, an entry's or the catch-all's alike.
@@ -209,7 +183,8 @@ impl fmt::Display for UnacceptedPlan {
 impl std::error::Error for UnacceptedPlan {}
 
 /// Reads a plan as the proxy applies it: its `schema_version`'s major, then its shape and the
-/// proxy's ceilings (`InvalidPlan`), then its `redaction_version`. Its `content_hash`'s form and
+/// proxy's ceilings (`InvalidPlan`), the plan and each entry only from an object, then its
+/// `redaction_version`. Its `content_hash`'s form and
 /// its agent are the caller's to check.
 pub fn accept_plan(json: &str) -> Result<Plan, UnacceptedPlan> {
     if let Some(declared) = read_other_major(json, SCHEMA_MAJOR) {
@@ -227,7 +202,7 @@ pub fn accept_plan(json: &str) -> Result<Plan, UnacceptedPlan> {
 /// adds its `schema_version`'s major and its `redaction_version`.
 pub(crate) fn parse_plan(json: &str) -> Result<Plan, InvalidPlan> {
     let refuse = |why: &str| InvalidPlan(sanitize(why).to_string());
-    let plan: Plan = serde_json::from_str(json).map_err(|error| refuse(&error.to_string()))?;
+    let Object(plan) = serde_json::from_str(json).map_err(|error| refuse(&error.to_string()))?;
     check_against_reference(&plan).map_err(|why| refuse(&why))?;
     Ok(plan)
 }

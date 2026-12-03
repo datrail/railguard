@@ -279,8 +279,9 @@ def compile_bundle(json: str) -> CompiledBundle | UnusableBundle:
 
 
 def validate_plan(json: str) -> PlanCheck:
-    """Whether the proxy would apply a capture plan: its schema version's major, its shape and the
-    proxy's ceilings, then its redaction version. Its hash and agent are Rail Center's own."""
+    """Whether the proxy would apply a capture plan: its schema version's major, its shape (the
+    plan and each entry an object, never a list) and the proxy's ceilings, then its redaction
+    version. Its hash and agent are Rail Center's own."""
     problem = _native.validate_plan(json)
     return PlanCheck(usable=problem is None, problem=problem)
 

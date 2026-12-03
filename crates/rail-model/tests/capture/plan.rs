@@ -164,17 +164,38 @@ fn test_passes_over_a_key_or_measures_unknown_field_unread() {
     assert!(accept_plan(&plan).is_ok(), "{to}");
 }
 
-// A list fills a struct's fields by position: a plan is an object, whatever its version.
+// A list fills a struct's fields by position: a plan is an object, whatever its version, and the
+// example written as a list, each field in its place, is no plan.
 #[test]
 fn test_refuses_a_list_as_an_invalid_plan() {
-    let plan = r#"["2.0"]"#;
-
-    assert!(matches!(accept_plan(plan), Err(UnacceptedPlan::Invalid(_))));
-    let codes: Vec<_> = check_plan(plan)
-        .into_iter()
-        .map(|problem| problem.code)
-        .collect();
-    assert_eq!(codes, [PlanProblemCode::Plan(PlanCode::InvalidPlan)]);
+    let example = vectors().plan;
+    let fields = [
+        "schema_version",
+        "content_hash",
+        "agent",
+        "plan_version",
+        "redaction_version",
+        "window_seconds",
+        "budget",
+        "entries",
+        "catch_all",
+    ];
+    let in_place = Value::from(fields.map(|field| example[field].clone()).to_vec());
+    for plan in [r#"["2.0"]"#.to_owned(), in_place.to_string()] {
+        assert!(
+            matches!(accept_plan(&plan), Err(UnacceptedPlan::Invalid(_))),
+            "{plan}"
+        );
+        let codes: Vec<_> = check_plan(&plan)
+            .into_iter()
+            .map(|problem| problem.code)
+            .collect();
+        assert_eq!(
+            codes,
+            [PlanProblemCode::Plan(PlanCode::InvalidPlan)],
+            "{plan}"
+        );
+    }
 }
 
 // Nesting past serde's limit in a field the proxy passes over: the plan is checked as it applies it.

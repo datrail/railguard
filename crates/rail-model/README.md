@@ -21,8 +21,8 @@ By module:
 
 - **`policy`:**
   - **`accept_bundle`** reads a policy bundle as the proxy applies it: its `schema_version`'s major (another refused for
-    its version, before what it holds), then its shape, refusing one it can't use with why (**`UnacceptedBundle`**), and
-    one not an object; its `content_hash` stays the caller's;
+    its version, before what it holds), then its shape, refusing one it can't use with why (**`UnacceptedBundle`**), the
+    bundle read only from an object; its `content_hash` stays the caller's;
   - **`compile_bundle`** makes it a `CompiledBundle`, ready to judge with;
   - **`judge`** judges one call against a `CompiledBundle`, its `Outcome` telling how judging ended (`JudgingEnd`): the
     policies walked, a fallback denying at `enforce`, or the byte budget passed, by the body's tree (after any ticket
@@ -74,7 +74,7 @@ By module:
     - its `schema_version`'s major, another refused for its version, before what it holds;
     - then its shape, passing over fields it doesn't know and refusing one that breaks the field reference with why
       (**`InvalidPlan`**), and the proxy's ceilings; the plan and each entry are read only from an object, since serde
-      reads a list into a struct by position;
+      reads a list into a struct by position (a holder also refuses a body not starting with `{`);
     - then its `redaction_version`;
     - leaving to the caller its `content_hash`'s form and its agent;
   - a **`Plan`**'s entries keep their conditions as written, checked when compiled; its values are as Rail Center writes

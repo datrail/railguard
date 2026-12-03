@@ -4,6 +4,7 @@ use rail_model::policy::{
     accept_bundle,
 };
 use rail_model::schema_version::SchemaVersion;
+use serde_json::Value;
 
 const EXAMPLE: &str = r##"{
   "schema_version": "2.1",
@@ -184,13 +185,27 @@ fn test_refuses_another_major_before_the_bundles_shape() {
     );
 }
 
-// A list fills a struct's fields by position: a bundle is an object, whatever its version.
+// A list fills a struct's fields by position: a bundle is an object, whatever its version, and the
+// example written as a list, each field in its place, is no bundle.
 #[test]
 fn test_refuses_a_list_as_unusable() {
-    let bundle = r#"["3.0"]"#;
-
-    assert!(matches!(
-        accept_bundle(bundle),
-        Err(UnacceptedBundle::Unusable(_))
-    ));
+    let example: Value = serde_json::from_str(EXAMPLE).unwrap();
+    let fields = [
+        "schema_version",
+        "content_hash",
+        "enforcement",
+        "policies",
+        "bindings",
+        "binding_fallback",
+        "ticket_fallback",
+        "ticket_issuer",
+        "ticket_audience",
+    ];
+    let in_place = Value::from(fields.map(|field| example[field].clone()).to_vec());
+    for bundle in [r#"["3.0"]"#.to_owned(), in_place.to_string()] {
+        assert!(
+            matches!(accept_bundle(&bundle), Err(UnacceptedBundle::Unusable(_))),
+            "{bundle}"
+        );
+    }
 }

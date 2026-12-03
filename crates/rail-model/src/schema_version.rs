@@ -1,9 +1,9 @@
 //! The version of a document's shape, as Rail Center writes it.
 
-use serde::{Deserialize, Deserializer};
+use serde::Deserialize;
 use serde_json::Value;
 
-use crate::object::{ReadFields, read_object};
+use crate::object::Object;
 
 /// `MAJOR.MINOR`, digits only.
 #[derive(Debug, PartialEq, Deserialize)]
@@ -39,25 +39,11 @@ impl TryFrom<String> for SchemaVersion {
 /// `MAJOR.MINOR`, or not an object, which the document's shape refuses.
 pub(crate) fn read_other_major(json: &str, major: u32) -> Option<String> {
     #[derive(Deserialize)]
-    #[serde(remote = "Self")]
     struct Declared {
         schema_version: Option<Value>,
     }
-
-    impl<'de> Deserialize<'de> for Declared {
-        fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-            read_object(deserializer)
-        }
-    }
-
-    impl<'de> ReadFields<'de> for Declared {
-        fn read_fields<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-            Declared::deserialize(deserializer)
-        }
-    }
-
-    let Some(Value::String(declared)) = serde_json::from_str::<Declared>(json).ok()?.schema_version
-    else {
+    let Object(document) = serde_json::from_str::<Object<Declared>>(json).ok()?;
+    let Some(Value::String(declared)) = document.schema_version else {
         return None;
     };
     let version = SchemaVersion::try_from(declared.clone()).ok()?;

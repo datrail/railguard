@@ -10,7 +10,8 @@ for CPython 3.12 or later.
 
 ## Entry points
 
-- **`validate_bundle`** says whether the proxy would apply a policy bundle: its schema version's major, then its shape;
+- **`validate_bundle`** says whether the proxy would apply a policy bundle: its schema version's major, then its shape
+  (an object, never a list);
 - **`check_condition`** reports every problem with a condition, read for a gateway policy or, with
   `use_case="capture_plan"`, a capture plan entry's match, and whether every reader refuses it or only Rail Center;
 - **`compile_bundle`** and **`judge_sample`** judge a sample call against a bundle and trace the policies evaluated; a
