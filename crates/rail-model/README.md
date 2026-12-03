@@ -74,7 +74,7 @@ By module:
     - its `schema_version`'s major, another refused for its version, before what it holds;
     - then its shape, passing over fields it doesn't know and refusing one that breaks the field reference with why
       (**`InvalidPlan`**), and the proxy's ceilings; the plan and each entry are read only from an object, since serde
-      reads a list into a struct by position (a holder also refuses a body not starting with `{`);
+      reads a list into a struct by position;
     - then its `redaction_version`;
     - leaving to the caller its `content_hash`'s form and its agent;
   - a **`Plan`**'s entries keep their conditions as written, checked when compiled; its values are as Rail Center writes

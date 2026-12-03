@@ -167,7 +167,7 @@ async fn the_same_word_again_is_said_at_info_only_after_a_failure() {
 async fn an_answer_that_is_no_plan_is_a_failure_saying_why() {
     // An array would fill the peek's fields in order, a hash and all.
     let array = json!([hash('a'), null, null]);
-    // The proxy reads a plan only from its first byte.
+    // The holder refuses a body not starting with `{`, leading space too.
     let spaced = answer(StatusCode::OK, format!(" {}", plan(&hash('a'), json!({}))));
     for (answer, said) in [
         (ok(&array), "isn't a JSON object"),

@@ -164,8 +164,8 @@ fn test_passes_over_a_key_or_measures_unknown_field_unread() {
     assert!(accept_plan(&plan).is_ok(), "{to}");
 }
 
-// A list fills a struct's fields by position: a plan is an object, whatever its version, and the
-// example written as a list, each field in its place, is no plan.
+// A list fills a struct's fields by position: `["2.0"]` isn't read as another major, and the
+// example written as a list, its fields in `Plan`'s order, is no plan.
 #[test]
 fn test_refuses_a_list_as_an_invalid_plan() {
     let example = vectors().plan;

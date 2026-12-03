@@ -185,8 +185,8 @@ fn test_refuses_another_major_before_the_bundles_shape() {
     );
 }
 
-// A list fills a struct's fields by position: a bundle is an object, whatever its version, and the
-// example written as a list, each field in its place, is no bundle.
+// A list fills a struct's fields by position: `["3.0"]` isn't read as another major, and the
+// example written as a list, its fields in `Bundle`'s order, is no bundle.
 #[test]
 fn test_refuses_a_list_as_unusable() {
     let example: Value = serde_json::from_str(EXAMPLE).unwrap();

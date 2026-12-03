@@ -203,8 +203,8 @@ impl fmt::Display for UnacceptedBundle {
 
 impl std::error::Error for UnacceptedBundle {}
 
-/// Reads a bundle as the proxy applies it: its `schema_version`'s major, then its shape
-/// (`UnusableBundle`), only from an object. Its `content_hash` is the caller's to compare.
+/// Reads a bundle as the proxy applies it: its `schema_version`'s major, then its shape (only from
+/// an object, `UnusableBundle`). Its `content_hash` is the caller's to compare.
 pub fn accept_bundle(json: &str) -> Result<Bundle, UnacceptedBundle> {
     if let Some(declared) = read_other_major(json, SCHEMA_MAJOR) {
         return Err(UnacceptedBundle::OtherMajor(declared));

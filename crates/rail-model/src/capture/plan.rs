@@ -182,10 +182,9 @@ impl fmt::Display for UnacceptedPlan {
 
 impl std::error::Error for UnacceptedPlan {}
 
-/// Reads a plan as the proxy applies it: its `schema_version`'s major, then its shape and the
-/// proxy's ceilings (`InvalidPlan`), the plan and each entry only from an object, then its
-/// `redaction_version`. Its `content_hash`'s form and
-/// its agent are the caller's to check.
+/// Reads a plan as the proxy applies it: its `schema_version`'s major, then its shape (the plan and
+/// each entry only from an object) and the proxy's ceilings (`InvalidPlan`), then its
+/// `redaction_version`. Its `content_hash`'s form and its agent are the caller's to check.
 pub fn accept_plan(json: &str) -> Result<Plan, UnacceptedPlan> {
     if let Some(declared) = read_other_major(json, SCHEMA_MAJOR) {
         return Err(UnacceptedPlan::OtherMajor(declared));
