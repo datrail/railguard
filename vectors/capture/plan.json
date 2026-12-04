@@ -856,6 +856,11 @@
       "expect": {"problems": [{"location": ["entries", 0, "match", 1, "path"], "code": "unknown_path"}, {"location": ["entries", 0, "match"], "code": "not_one_endpoint"}]}
     },
     {
+      "id": "an-entry-written-as-a-list",
+      "patch": [{"op": "replace", "path": "/entries/0", "value": ["e1", null, [{"path": ["request", "host"], "op": "eq", "value": "api.github.com"}, {"path": ["request", "redacted_path"], "op": "eq", "value": "/mcp"}, {"path": ["request", "mcp", "method"], "op": "eq", "value": "tools/call"}, {"path": ["request", "mcp", "tool"], "op": "eq", "value": "create_or_update_file"}], {"context_keys": [{"name": "destination", "path": ["request", "body", "params", "arguments", "repo"], "field_type": "repository"}], "measures": [{"name": "call_count", "type": "sum", "function": "is_set", "paths": [["request"]]}, {"name": "request_bytes", "type": "sum", "function": "size", "paths": [["request", "body"]]}, {"name": "argument_bytes", "type": "sum", "function": "size", "paths": [["request", "body", "params", "arguments", "content"]]}]}]}],
+      "expect": {"refusal": "invalid_plan"}
+    },
+    {
       "id": "a-plan-refused-for-its-shape-and-its-redaction-version",
       "patch": [{"op": "replace", "path": "/window_seconds", "value": 10}, {"op": "replace", "path": "/redaction_version", "value": 2}],
       "expect": {"refusal": "invalid_plan"}

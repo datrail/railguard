@@ -199,12 +199,12 @@ What changed on the way:
   Removed: 2 about requiring signatures, which the runtime decides. The keys sign nothing but these cases.
 - **`capture/plan.json`:** the worked example, a record's `measure` named `measures`, its paths under `request`, its
   catch-all's keys each a name and a path; each case that plan with its RFC 6902 `patch` applied (add, remove, replace).
-  A field the reader doesn't know is passed over. A context key is a name, a `path` and, optionally, a `field_type` and
-  a `function`, `none` (also absent or `null`) or `sha256`; no name is special. `overflow` names no entry nor the
-  catch-all: it's the overflow record's. The proxy's ceilings: `window_seconds` 60 to 86400, `max_groups_per_window` up
-  to 100000, `max_steps_per_window` up to 1000000, `max_unsent_windows` up to 1000. `refusal` adds the
-  `schema_version`'s major and the `redaction_version`. Not here, since they're the caller's to check: the
-  `content_hash`'s form, the agent.
+  A field the reader doesn't know is passed over. The plan and each entry are read only from an object, a list refused.
+  A context key is a name, a `path` and, optionally, a `field_type` and a `function`, `none` (also absent or `null`) or
+  `sha256`; no name is special. `overflow` names no entry nor the catch-all: it's the overflow record's. The proxy's
+  ceilings: `window_seconds` 60 to 86400, `max_groups_per_window` up to 100000, `max_steps_per_window` up to 1000000,
+  `max_unsent_windows` up to 1000. `refusal` adds the `schema_version`'s major and the `redaction_version`. Not here,
+  since they're the caller's to check: the `content_hash`'s form, the agent.
 
 Layers 3 to 5 hold, among their own, the condition cases of datrail/gateway's
 `gateway-core/tests/vectors/v2/decide.json` at `041c92f`, each split into its path, its reading and its op. Four of

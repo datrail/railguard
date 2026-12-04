@@ -11,6 +11,7 @@ use serde_json::Value;
 
 use crate::agent::AgentId;
 use crate::condition::{BodyStep, Condition, Path, RequestPath};
+use crate::json::{parse_object, read_objects};
 use crate::redaction::REDACTION_VERSION;
 use crate::sanitize::sanitize;
 use crate::schema_version::{SchemaVersion, read_other_major};
@@ -44,7 +45,8 @@ pub struct Plan {
     pub redaction_version: u64,
     pub window_seconds: u32,
     pub budget: PlanBudget,
-    /// Tried in this order.
+    /// Tried in this order, each read only from an object.
+    #[serde(deserialize_with = "read_objects")]
     pub entries: Vec<Entry>,
     pub catch_all: CatchAll,
 }
@@ -180,9 +182,9 @@ impl fmt::Display for UnacceptedPlan {
 
 impl std::error::Error for UnacceptedPlan {}
 
-/// Reads a plan as the proxy applies it: its `schema_version`'s major, then its shape and the
-/// proxy's ceilings (`InvalidPlan`), then its `redaction_version`. Its `content_hash`'s form and
-/// its agent are the caller's to check.
+/// Reads a plan as the proxy applies it: its `schema_version`'s major, then its shape (the plan and
+/// each entry only from an object) and the proxy's ceilings (`InvalidPlan`), then its
+/// `redaction_version`. Its `content_hash`'s form and its agent are the caller's to check.
 pub fn accept_plan(json: &str) -> Result<Plan, UnacceptedPlan> {
     if let Some(declared) = read_other_major(json, SCHEMA_MAJOR) {
         return Err(UnacceptedPlan::OtherMajor(declared));
@@ -199,11 +201,7 @@ pub fn accept_plan(json: &str) -> Result<Plan, UnacceptedPlan> {
 /// adds its `schema_version`'s major and its `redaction_version`.
 pub(crate) fn parse_plan(json: &str) -> Result<Plan, InvalidPlan> {
     let refuse = |why: &str| InvalidPlan(sanitize(why).to_string());
-    // An array would fill the fields by position: only an object, as Rail Center writes it.
-    if !json.starts_with('{') {
-        return Err(refuse("not a JSON object"));
-    }
-    let plan: Plan = serde_json::from_str(json).map_err(|error| refuse(&error.to_string()))?;
+    let plan: Plan = parse_object(json).map_err(|error| refuse(&error.to_string()))?;
     check_against_reference(&plan).map_err(|why| refuse(&why))?;
     Ok(plan)
 }

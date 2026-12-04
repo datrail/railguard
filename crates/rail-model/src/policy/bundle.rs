@@ -9,6 +9,7 @@ use uuid::Uuid;
 use super::MAX_SAFE_INTEGER;
 use crate::condition::Condition;
 use crate::endpoint::ResolvedKey;
+use crate::json::parse_object;
 use crate::sanitize::sanitize;
 use crate::schema_version::{SchemaVersion, read_other_major};
 
@@ -202,8 +203,8 @@ impl fmt::Display for UnacceptedBundle {
 
 impl std::error::Error for UnacceptedBundle {}
 
-/// Reads a bundle as the proxy applies it: its `schema_version`'s major, then its shape
-/// (`UnusableBundle`). Its `content_hash` is the caller's to compare.
+/// Reads a bundle as the proxy applies it: its `schema_version`'s major, then its shape (only from
+/// an object, `UnusableBundle`). Its `content_hash` is the caller's to compare.
 pub fn accept_bundle(json: &str) -> Result<Bundle, UnacceptedBundle> {
     if let Some(declared) = read_other_major(json, SCHEMA_MAJOR) {
         return Err(UnacceptedBundle::OtherMajor(declared));
@@ -212,12 +213,8 @@ pub fn accept_bundle(json: &str) -> Result<Bundle, UnacceptedBundle> {
 }
 
 pub(crate) fn parse_bundle(json: &str) -> Result<Bundle, UnusableBundle> {
-    // An array would fill the fields by position: only an object, as Rail Center writes it.
-    if !json.starts_with('{') {
-        return Err(UnusableBundle("not a JSON object".to_owned()));
-    }
-    let mut bundle: Bundle = serde_json::from_str(json)
-        .map_err(|e| UnusableBundle(sanitize(&e.to_string()).to_string()))?;
+    let mut bundle: Bundle =
+        parse_object(json).map_err(|e| UnusableBundle(sanitize(&e.to_string()).to_string()))?;
 
     let known_policies = check_policies(&bundle.policies)?;
     check_bindings(&bundle.bindings, &known_policies)?;

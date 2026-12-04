@@ -10,7 +10,8 @@ for CPython 3.12 or later.
 
 ## Entry points
 
-- **`validate_bundle`** says whether the proxy would apply a policy bundle: its schema version's major, then its shape;
+- **`validate_bundle`** says whether the proxy would apply a policy bundle: its schema version's major, then its shape
+  (an object, never a list);
 - **`check_condition`** reports every problem with a condition, read for a gateway policy or, with
   `use_case="capture_plan"`, a capture plan entry's match, and whether every reader refuses it or only Rail Center;
 - **`compile_bundle`** and **`judge_sample`** judge a sample call against a bundle and trace the policies evaluated; a
@@ -21,8 +22,8 @@ for CPython 3.12 or later.
   - `budget_exceeded`;
   - `past_budget` (the gateway's memory budget, never a sample call's);
 - **`read_ticket`** reads an `x-rail` value into the claims `judge_sample` takes;
-- **`validate_plan`** says whether the proxy would apply a capture plan: its schema version's major, its shape and the
-  proxy's ceilings, then its redaction version;
+- **`validate_plan`** says whether the proxy would apply a capture plan: its schema version's major, its shape (the plan
+  and each entry an object, never a list) and the proxy's ceilings, then its redaction version;
 - **`check_plan`** reports every problem with a capture plan, located from its root: why the proxy refuses it, alone, if
   it does; else each entry's conditions as `check_condition` reads them, and the rules only Rail Center keeps (one
   endpoint per entry, none pinned twice, a host `eq`, no header condition, no path value the redaction rule changes, no

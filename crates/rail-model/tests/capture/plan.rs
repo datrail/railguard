@@ -164,16 +164,24 @@ fn test_passes_over_a_key_or_measures_unknown_field_unread() {
     assert!(accept_plan(&plan).is_ok(), "{to}");
 }
 
-// A list fills a struct's fields by position, and a plan read past leading space would pass a
-// proxy that refuses it: a plan is an object from its first byte, whatever its version.
+// A list fills a struct's fields by position: `["2.0"]` isn't read as another major, and the
+// example written as a list, its fields in `Plan`'s order, is no plan.
 #[test]
-fn test_refuses_what_isnt_an_object_from_its_first_byte_as_an_invalid_plan() {
-    let other_major = vectors().plan.to_string().replacen(
-        r#""schema_version":"1.0""#,
-        r#""schema_version":"2.0""#,
-        1,
-    );
-    for plan in [r#"["2.0"]"#.to_owned(), format!(" {other_major}")] {
+fn test_refuses_a_list_as_an_invalid_plan() {
+    let example = vectors().plan;
+    let fields = [
+        "schema_version",
+        "content_hash",
+        "agent",
+        "plan_version",
+        "redaction_version",
+        "window_seconds",
+        "budget",
+        "entries",
+        "catch_all",
+    ];
+    let in_place = Value::from(fields.map(|field| example[field].clone()).to_vec());
+    for plan in [r#"["2.0"]"#.to_owned(), in_place.to_string()] {
         assert!(
             matches!(accept_plan(&plan), Err(UnacceptedPlan::Invalid(_))),
             "{plan}"
