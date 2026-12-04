@@ -48,6 +48,19 @@ pub enum Unread {
     CutShort,
 }
 
+impl Unread {
+    /// From its snake-case name: `past_cap`, `past_budget`, `not_sent` or `cut_short`.
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "past_cap" => Some(Self::PastCap),
+            "past_budget" => Some(Self::PastBudget),
+            "not_sent" => Some(Self::NotSent),
+            "cut_short" => Some(Self::CutShort),
+            _ => None,
+        }
+    }
+}
+
 impl From<Unkept> for Unread {
     fn from(unkept: Unkept) -> Self {
         match unkept {
@@ -55,6 +68,14 @@ impl From<Unkept> for Unread {
             Unkept::PastBudget => Self::PastBudget,
         }
     }
+}
+
+/// `bytes`, a body received whole, kept past any cap, within `budget`, which its tree shares: a
+/// sample's body, as a reader with no cap would hold it.
+pub fn keep_whole(bytes: &[u8], budget: &Arc<ByteBudget>) -> Result<RequestBody, Unread> {
+    let mut buffer = BodyBuffer::new(usize::MAX, budget);
+    buffer.append(bytes);
+    buffer.finish().map_err(Unread::from)
 }
 
 /// The bytes every body kept within it, its tree and the headers conditions read share, so many

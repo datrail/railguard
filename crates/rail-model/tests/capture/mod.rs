@@ -1,6 +1,5 @@
 use serde_json::Value;
 
-mod call;
 mod compile;
 mod plan;
 mod window;

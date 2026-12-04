@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use super::environment::CallSpec;
 use super::plans::{NamedPlans, PlanSpec};
 use super::value::{encode_body_unread, encode_unmatchable};
-use super::{Outcome, read_cases, run_each};
+use super::{Outcome, build_budget, read_cases, run_each};
 use crate::capture::{CompiledPlan, EntryRefusal, Taken, Untaken};
 
 #[derive(Deserialize)]
@@ -18,6 +18,7 @@ struct Case {
     plan: PlanSpec,
     entries: Option<Value>,
     call: CallSpec,
+    step_limit: Option<u64>,
     expect: Value,
 }
 
@@ -30,17 +31,17 @@ pub(super) fn run_cases(text: &str, plans: &NamedPlans) -> Result<Vec<Outcome>, 
 
 fn run_case(case: &Case, plans: &NamedPlans) -> Result<Value, String> {
     let plan = plans.compile(&case.plan, case.entries.as_ref())?;
-    let captured = plan.capture(&case.call.to_call()?);
+    let taken = plan.capture(&case.call.to_call()?, build_budget(case.step_limit));
     Ok(json!({
         "refused": encode_refused(&plan),
         "entries_skipped": plan.entries_skipped(),
-        "taken": encode_taken(&captured.taken),
+        "taken": encode_taken(&taken),
     }))
 }
 
 fn encode_refused(plan: &CompiledPlan) -> Vec<Value> {
     plan.refused()
-        .filter_map(|entry| Some(encode_entry_refusal(entry.id(), entry.refusal()?)))
+        .map(|(entry, refusal)| encode_entry_refusal(entry.id(), refusal))
         .collect()
 }
 

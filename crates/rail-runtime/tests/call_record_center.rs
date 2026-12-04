@@ -5,7 +5,7 @@
 use std::sync::{Arc, Mutex};
 
 use rail_model::body::{BodyRead, Unread};
-use rail_model::capture::{ClosedWindow, Window, compile_plan, parse_plan};
+use rail_model::capture::{ClosedWindow, Window, accept_plan, compile_plan};
 use rail_runtime::{CallRecordReporter, CallRecordSink, FetchError, Jitter, PostBody};
 use reqwest::StatusCode;
 use serde_json::{Value, json};
@@ -100,7 +100,7 @@ pub fn accepted() -> Answer {
 pub fn window(max_unsent_windows: u32, paths: &[&str]) -> ClosedWindow {
     let mut plan = plan(&hash('a'), json!({}));
     plan["budget"]["max_unsent_windows"] = json!(max_unsent_windows);
-    let plan = Arc::new(compile_plan(parse_plan(&plan.to_string()).unwrap()));
+    let plan = Arc::new(compile_plan(accept_plan(&plan.to_string()).unwrap()));
     let clock = TestClock::new();
     let mut window = Window::open(plan, clock.at(0));
     for path in paths {
@@ -116,7 +116,7 @@ pub fn window_of(calls: u32) -> ClosedWindow {
     let mut plan = plan(&hash('a'), json!({}));
     plan["budget"]["max_steps_per_window"] = json!(1_000_000);
     plan["budget"]["max_unsent_windows"] = json!(1_000);
-    let plan = Arc::new(compile_plan(parse_plan(&plan.to_string()).unwrap()));
+    let plan = Arc::new(compile_plan(accept_plan(&plan.to_string()).unwrap()));
     let clock = TestClock::new();
     let mut window = Window::open(plan, clock.at(0));
     let call = to_catch_all();

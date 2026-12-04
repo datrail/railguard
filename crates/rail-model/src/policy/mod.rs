@@ -9,7 +9,7 @@ const MAX_SAFE_INTEGER: i64 = (1 << 53) - 1;
 
 pub use bundle::{
     Action, Binding, BindingMode, Bundle, EndpointKey, Enforcement, EnforcementMode, Fallback,
-    Policy, TicketClaim, UnusableBundle, parse_bundle,
+    Policy, TicketClaim, UnacceptedBundle, UnusableBundle, accept_bundle,
 };
 pub use judge::{
     ChainOutcome, CompiledBundle, Decision, FallbackDenial, JudgingEnd, JudgingMode, Outcome,

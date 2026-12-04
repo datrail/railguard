@@ -6,6 +6,8 @@ build-backend = "maturin"
 name = "datrail-model"
 version = "0.0.0"
 requires-python = ">=3.12"
+# Its dependencies' licences, by `make notices`.
+license-files = ["THIRD-PARTY-NOTICES"]
 
 [dependency-groups]
 dev = ["pytest", "ruff"]

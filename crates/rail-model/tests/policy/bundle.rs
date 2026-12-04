@@ -1,6 +1,7 @@
 use rail_model::condition::{Condition, Op, Path, Predicate, TicketPath};
 use rail_model::policy::{
-    Action, BindingMode, EndpointKey, EnforcementMode, Fallback, TicketClaim, parse_bundle,
+    Action, BindingMode, EndpointKey, EnforcementMode, Fallback, TicketClaim, UnacceptedBundle,
+    accept_bundle,
 };
 use rail_model::schema_version::SchemaVersion;
 
@@ -34,7 +35,7 @@ const EXAMPLE: &str = r##"{
 
 #[test]
 fn test_reads_every_field_rail_center_publishes() {
-    let bundle = parse_bundle(EXAMPLE).unwrap();
+    let bundle = accept_bundle(EXAMPLE).unwrap();
 
     let version = SchemaVersion { major: 2, minor: 1 };
     assert_eq!(bundle.schema_version, version);
@@ -87,7 +88,7 @@ fn test_reads_an_absent_or_null_ticket_audience_as_unset_and_a_non_string_apart(
         let bundle = EXAMPLE.replace(&format!(",\n  {named}"), audience);
         assert!(!bundle.contains(named));
 
-        let bundle = parse_bundle(&bundle).unwrap();
+        let bundle = accept_bundle(&bundle).unwrap();
 
         assert_eq!(bundle.ticket_audience, read, "{audience}");
         assert_eq!(bundle.ticket_audience.as_str(), None, "{audience}");
@@ -97,7 +98,7 @@ fn test_reads_an_absent_or_null_ticket_audience_as_unset_and_a_non_string_apart(
 #[test]
 fn test_reads_an_operand_as_the_nearest_double() {
     let bundle = EXAMPLE.replace(r#""value": 40"#, r#""value": 6.934698245112694e276"#);
-    let bundle = parse_bundle(&bundle).unwrap();
+    let bundle = accept_bundle(&bundle).unwrap();
     let Condition::Valid(Predicate {
         op: Op::Lt { value },
         ..
@@ -112,7 +113,7 @@ fn test_reads_an_operand_as_the_nearest_double() {
 fn test_reads_a_version_of_two_numbers() {
     let read = |version: &str| {
         let bundle = EXAMPLE.replace(r#""2.1""#, &format!(r#""{version}""#));
-        parse_bundle(&bundle).map(|bundle| bundle.schema_version)
+        accept_bundle(&bundle).map(|bundle| bundle.schema_version)
     };
 
     assert_eq!(
@@ -127,7 +128,7 @@ fn test_reads_a_version_of_two_numbers() {
 #[test]
 fn test_keeps_disabled_policies() {
     let bundle = EXAMPLE.replace(r#""enabled": true"#, r#""enabled": false"#);
-    let bundle = parse_bundle(&bundle).unwrap();
+    let bundle = accept_bundle(&bundle).unwrap();
     assert!(!bundle.policies[0].enabled);
 }
 
@@ -135,7 +136,7 @@ fn test_keeps_disabled_policies() {
 fn test_keeps_a_bundle_whose_condition_has_an_operand_past_a_double() {
     let big = format!("1{}", "0".repeat(400));
     let bundle = EXAMPLE.replace(r#""value": 40"#, &format!(r#""value": {big}"#));
-    let bundle = parse_bundle(&bundle).unwrap();
+    let bundle = accept_bundle(&bundle).unwrap();
     let Condition::Invalid(text) = &bundle.policies[0].condition else {
         panic!("{:?}", bundle.policies[0].condition);
     };
@@ -147,7 +148,7 @@ fn test_keeps_a_bundle_whose_condition_has_an_operand_past_a_double() {
 fn test_keeps_a_bundle_whose_condition_is_nested_past_any_limit() {
     let deep = format!("{}1{}", "[".repeat(100_000), "]".repeat(100_000));
     let bundle = EXAMPLE.replace(r#""value": 40"#, &format!(r#""value": {deep}"#));
-    let bundle = parse_bundle(&bundle).unwrap();
+    let bundle = accept_bundle(&bundle).unwrap();
     assert!(matches!(
         bundle.policies[0].condition,
         Condition::Invalid(_)
@@ -159,9 +160,39 @@ fn test_sanitizes_what_a_refusal_quotes() {
     let bundle = EXAMPLE
         .replace(r#""gated""#, r#""open""#)
         .replace("#refund_order", r"#a\nforged\u001b[31m\u202eé");
-    let refusal = parse_bundle(&bundle).unwrap_err().to_string();
+    let refusal = accept_bundle(&bundle).unwrap_err().to_string();
     assert_eq!(
         refusal,
         r"unusable policy bundle: open binding finretail#/mcp#tools/call#a\u{a}forged\u{1b}[31m\u{202e}é names policies"
     );
+}
+
+// Refused for its version before what it holds, as the proxy refuses it.
+#[test]
+fn test_refuses_another_major_before_the_bundles_shape() {
+    let bundle = EXAMPLE
+        .replace(r#""2.1""#, r#""3.0""#)
+        .replace(r#""block""#, r#""a new shape""#);
+    let refused = accept_bundle(&bundle).unwrap_err();
+    assert!(
+        matches!(&refused, UnacceptedBundle::OtherMajor(declared) if declared == "3.0"),
+        "{refused:?}"
+    );
+    assert_eq!(
+        refused.to_string(),
+        "schema_version 3.0 is a bundle shape this gateway doesn't read; it reads 2.x"
+    );
+}
+
+// A list fills a struct's fields by position, and a bundle read past leading space would pass a
+// proxy that refuses it: a bundle is an object from its first byte, whatever its version.
+#[test]
+fn test_refuses_what_isnt_an_object_from_its_first_byte_as_unusable() {
+    let other_major = EXAMPLE.replace(r#""2.1""#, r#""3.0""#);
+    for bundle in [r#"["3.0"]"#.to_owned(), format!(" {other_major}")] {
+        assert!(
+            matches!(accept_bundle(&bundle), Err(UnacceptedBundle::Unusable(_))),
+            "{bundle}"
+        );
+    }
 }

@@ -1,6 +1,7 @@
 use rail_model::agent::AgentId;
 use rail_model::capture::{
-    ContextKey, KeyFunction, Measure, MeasureFunction, OnMaxGroups, Plan, parse_plan,
+    ContextKey, KeyFunction, Measure, MeasureFunction, OnMaxGroups, Plan, PlanCode,
+    PlanProblemCode, UnacceptedPlan, accept_plan, check_plan,
 };
 use rail_model::condition::{BodyPath, BodyStep, Condition, Path, RequestPath};
 use rail_model::schema_version::SchemaVersion;
@@ -19,7 +20,7 @@ fn vectors() -> Vectors {
 }
 
 fn read_example() -> Plan {
-    parse_plan(&vectors().plan.to_string()).unwrap()
+    accept_plan(&vectors().plan.to_string()).unwrap()
 }
 
 #[test]
@@ -128,7 +129,7 @@ fn test_reads_a_condition_past_what_a_double_holds_as_invalid() {
             .to_string()
             .replacen(r#""value":"api.github.com""#, r#""value":1e400"#, 1);
 
-    let plan = parse_plan(&plan).unwrap();
+    let plan = accept_plan(&plan).unwrap();
 
     assert!(matches!(
         plan.entries[0].conditions[0],
@@ -144,7 +145,7 @@ fn test_sanitizes_what_a_refusal_quotes() {
         1,
     );
 
-    let why = parse_plan(&plan).unwrap_err().to_string();
+    let why = accept_plan(&plan).unwrap_err().to_string();
 
     assert!(!why.contains(['\n', '\u{1b}']), "{why:?}");
 }
@@ -160,5 +161,44 @@ fn test_passes_over_a_key_or_measures_unknown_field_unread() {
     let plan = vectors().plan.to_string().replacen(from, to, 1);
 
     assert!(plan.contains(to), "{from} not in the plan");
-    assert!(parse_plan(&plan).is_ok(), "{to}");
+    assert!(accept_plan(&plan).is_ok(), "{to}");
+}
+
+// A list fills a struct's fields by position, and a plan read past leading space would pass a
+// proxy that refuses it: a plan is an object from its first byte, whatever its version.
+#[test]
+fn test_refuses_what_isnt_an_object_from_its_first_byte_as_an_invalid_plan() {
+    let other_major = vectors().plan.to_string().replacen(
+        r#""schema_version":"1.0""#,
+        r#""schema_version":"2.0""#,
+        1,
+    );
+    for plan in [r#"["2.0"]"#.to_owned(), format!(" {other_major}")] {
+        assert!(
+            matches!(accept_plan(&plan), Err(UnacceptedPlan::Invalid(_))),
+            "{plan}"
+        );
+        let codes: Vec<_> = check_plan(&plan)
+            .into_iter()
+            .map(|problem| problem.code)
+            .collect();
+        assert_eq!(
+            codes,
+            [PlanProblemCode::Plan(PlanCode::InvalidPlan)],
+            "{plan}"
+        );
+    }
+}
+
+// Nesting past serde's limit in a field the proxy passes over: the plan is checked as it applies it.
+#[test]
+fn test_checks_a_plan_holding_what_a_value_cant_hold_as_the_proxy_applies_it() {
+    let deep = format!("{}{}", "[".repeat(200), "]".repeat(200));
+    let plan = vectors()
+        .plan
+        .to_string()
+        .replacen('{', &format!(r#"{{"deep":{deep},"#), 1);
+
+    assert!(accept_plan(&plan).is_ok());
+    assert_eq!(check_plan(&plan), []);
 }

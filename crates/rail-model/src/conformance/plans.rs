@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::capture::{CompiledPlan, compile_plan, parse_plan};
+use crate::capture::{CompiledPlan, accept_plan, compile_plan};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -70,6 +70,6 @@ impl NamedPlans {
 }
 
 fn compile_written(plan: &Value) -> Result<CompiledPlan, String> {
-    let plan = parse_plan(&plan.to_string()).map_err(|e| format!("the plan: {e}"))?;
+    let plan = accept_plan(&plan.to_string()).map_err(|e| format!("the plan: {e}"))?;
     Ok(compile_plan(plan))
 }

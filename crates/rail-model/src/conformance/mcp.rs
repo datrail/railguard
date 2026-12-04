@@ -3,10 +3,10 @@
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::value::{Bytes, encode_unparsed, keep};
+use super::value::{Bytes, encode_unparsed};
 use super::{DEFAULT_BYTE_BUDGET, Outcome, read_cases, run_each};
 use crate::body::mcp::McpReading;
-use crate::body::{ByteBudget, Unparsed};
+use crate::body::{ByteBudget, Unparsed, keep_whole};
 use crate::endpoint::{Endpoint, Resolution, resolve_endpoint};
 use crate::request_line::RequestLine;
 
@@ -26,7 +26,7 @@ pub(super) fn run_cases(text: &str) -> Result<Vec<Outcome>, String> {
         let got = case.body.to_bytes().and_then(|body| {
             // Within a budget first, since `McpReading::read` takes none: a parser that never
             // stops ends there, not in memory.
-            let bounded = keep(&body, &ByteBudget::new(DEFAULT_BYTE_BUDGET))
+            let bounded = keep_whole(&body, &ByteBudget::new(DEFAULT_BYTE_BUDGET))
                 .map_err(|why| format!("{why:?}"))?;
             if matches!(bounded.json(), Err(Unparsed::PastBudget)) {
                 return Err("past the runner's byte budget".into());

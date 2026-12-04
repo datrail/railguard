@@ -16,35 +16,21 @@ use crate::request_line::{Marker, Unmatchable};
 // Past this, a kept value could carry data of any length.
 const MAX_KEPT_CHARS: usize = 256;
 
-/// A call matched against a plan, and what the record counting it reads of it.
-#[derive(Debug)]
-pub struct CapturedCall<'p> {
-    pub taken: Taken<'p>,
-    /// What the record counting it reads: the taking entry's, or the catch-all's.
-    pub record: RecordReading,
-}
-
 /// Which of the plan's records counts a call.
+// Its references are the conformance runner's to read.
+#[cfg_attr(not(feature = "conformance"), allow(dead_code))]
 #[derive(Debug)]
-pub enum Taken<'p> {
+pub(crate) enum Taken<'p> {
     /// The entry, and its index in plan order.
     Entry(usize, &'p Entry),
     CatchAll(&'p CatchAll, Untaken<'p>),
 }
 
-impl Taken<'_> {
-    /// The plan's record counting the call.
-    pub(super) fn record(&self) -> &Record {
-        match self {
-            Self::Entry(_, entry) => &entry.record,
-            Self::CatchAll(catch_all, _) => &catch_all.record,
-        }
-    }
-}
-
 /// Why the catch-all counts a call: the entry named is where its walk stopped.
+// As `Taken`'s.
+#[cfg_attr(not(feature = "conformance"), allow(dead_code))]
 #[derive(Debug)]
-pub enum Untaken<'p> {
+pub(crate) enum Untaken<'p> {
     /// No entry's conditions all hold.
     NoEntry,
     /// Its path matches no entry, whatever their conditions.
@@ -61,7 +47,7 @@ pub enum Untaken<'p> {
 
 /// What a record reads of a call, in the plan's order.
 #[derive(Debug, PartialEq)]
-pub struct RecordReading {
+pub(crate) struct RecordReading {
     /// One per context key.
     pub context_keys: Vec<PathReading<KeptValue>>,
     /// One per measure.
@@ -69,7 +55,7 @@ pub struct RecordReading {
 }
 
 #[derive(Debug, PartialEq)]
-pub enum MeasureReading {
+pub(crate) enum MeasureReading {
     /// What each of its paths adds.
     SizeInBytes(Vec<PathReading<u64>>),
     /// Whether each of its paths finds a value; nothing there is found, as not set.
@@ -78,7 +64,7 @@ pub enum MeasureReading {
 
 /// What a record's path found.
 #[derive(Debug, PartialEq)]
-pub enum PathReading<T> {
+pub(crate) enum PathReading<T> {
     Found(T),
     /// Nothing there, or a JSON `null`.
     Absent,
@@ -92,7 +78,7 @@ pub enum PathReading<T> {
 
 /// A context key's value found.
 #[derive(Debug, PartialEq)]
-pub enum KeptValue {
+pub(crate) enum KeptValue {
     /// A string, or a number or a bool as the body writes it.
     String(String),
     /// That text's SHA-256, as 64 lower-case hex digits.
@@ -107,7 +93,7 @@ pub enum KeptValue {
 
 /// Why the text found isn't kept.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Replacement {
+pub(crate) enum Replacement {
     /// The whole of it in a shape some vendor issues credentials in.
     KeyShape,
     /// Past 256 characters.
@@ -115,12 +101,10 @@ pub enum Replacement {
 }
 
 impl CompiledPlan {
-    /// Matches `call`, then reads what the record counting it holds.
-    pub fn capture(&self, call: &ObservedRequest) -> CapturedCall<'_> {
-        let mut reader = CallReader::new(call, Budget::default());
-        let taken = reader.take(self);
-        let record = reader.read(taken.record());
-        CapturedCall { taken, record }
+    /// Which of its records counts `call`, matched within `budget`.
+    #[cfg(feature = "conformance")]
+    pub(crate) fn capture(&self, call: &ObservedRequest, budget: Budget) -> Taken<'_> {
+        CallReader::new(call, budget).take(self)
     }
 
     // The first entry taking the call, and its index, unless the walk stops first.

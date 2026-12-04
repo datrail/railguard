@@ -3,7 +3,7 @@ use rail_model::condition::{Budget, Environment, Evaluation, Refusal, Verdict};
 use rail_model::endpoint::Endpoint;
 use rail_model::policy::{
     Decision, EnforcementMode, FallbackDenial, JudgingEnd, JudgingMode, Outcome, PassedBudget,
-    Tracer, compile_bundle, judge, judge_traced, parse_bundle,
+    Tracer, accept_bundle, compile_bundle, judge, judge_traced,
 };
 use rail_model::request::Headers;
 use serde_json::{Value, json};
@@ -33,7 +33,7 @@ fn test_shares_one_budget_across_the_walk() {
     let judge_with = |limit: u64| {
         let headers = Headers::from_lines([("x-a", "a")]);
         let environment = Environment::for_judging(None, &Endpoint::Keyless, &headers);
-        let judge_bundle = compile_bundle(&parse_bundle(&bundle.to_string()).unwrap());
+        let judge_bundle = compile_bundle(&accept_bundle(&bundle.to_string()).unwrap());
         let outcome = judge(
             &judge_bundle,
             &environment,
@@ -116,7 +116,7 @@ fn trace_bundle(policies: Value, bindings: Value, limit: u64) -> (Outcome, Recor
     let environment = Environment::for_judging(Some(&claims), &endpoint, &headers);
     let mut recorder = Recorder::default();
     let outcome = judge_traced(
-        &compile_bundle(&parse_bundle(&bundle.to_string()).unwrap()),
+        &compile_bundle(&accept_bundle(&bundle.to_string()).unwrap()),
         &environment,
         JudgingMode::Enforce,
         &mut Budget::new(limit),
@@ -266,7 +266,7 @@ fn test_reads_an_endpoint_not_read_as_unbound() {
         "binding_fallback": "block",
         "ticket_fallback": "pass",
     });
-    let bundle = compile_bundle(&parse_bundle(&bundle.to_string()).unwrap());
+    let bundle = compile_bundle(&accept_bundle(&bundle.to_string()).unwrap());
     for body in [
         crate::keep_body(br#"{"method": "initialize"}"#),
         BodyRead::Unread(Unread::CutShort),
@@ -311,7 +311,7 @@ fn test_reads_a_request_past_the_budget_after_the_ticket_fallback() {
             "binding_fallback": fallback,
             "ticket_fallback": fallback,
         });
-        let bundle = compile_bundle(&parse_bundle(&bundle.to_string()).unwrap());
+        let bundle = compile_bundle(&accept_bundle(&bundle.to_string()).unwrap());
         let request = crate::request_on(&ByteBudget::new(budget_bytes), call, &[("x-a", header)]);
         let outcome = judge(
             &bundle,

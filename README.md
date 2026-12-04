@@ -6,7 +6,8 @@ rules on the network: a gateway in front of MCP servers judges each call against
 agents attaches their tickets to the calls they make, and records those calls for Rail Center.
 
 It's one Rust workspace for both, and for the rules language they share. The language is also built as a Python package,
-so Rail Center can check a rule with the same code the gateway enforces it with.
+so Rail Center can check a rule or a capture plan, and try a plan on sample calls, with the code the gateway and the
+proxy run.
 
 ## Architecture
 

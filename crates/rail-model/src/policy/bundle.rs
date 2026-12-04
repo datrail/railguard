@@ -10,7 +10,10 @@ use super::MAX_SAFE_INTEGER;
 use crate::condition::Condition;
 use crate::endpoint::ResolvedKey;
 use crate::sanitize::sanitize;
-use crate::schema_version::SchemaVersion;
+use crate::schema_version::{SchemaVersion, read_other_major};
+
+// The one `schema_version` major read: any minor of it is.
+const SCHEMA_MAJOR: u32 = 2;
 
 /// The body of Rail Center's `GET /v1/policy-bundle`.
 #[derive(Debug, Deserialize)]
@@ -20,7 +23,7 @@ pub struct Bundle {
     pub content_hash: String,
     // `generated_at` goes here: nothing reads it yet, and it needs a date type.
     pub enforcement: Enforcement,
-    /// In evaluation order, as `parse_bundle` leaves it, including the disabled ones Rail Center
+    /// In evaluation order, as `accept_bundle` leaves it, including the disabled ones Rail Center
     /// publishes.
     pub policies: Vec<Policy>,
     pub bindings: Vec<Binding>,
@@ -175,7 +178,44 @@ impl fmt::Display for UnusableBundle {
 
 impl std::error::Error for UnusableBundle {}
 
-pub fn parse_bundle(json: &str) -> Result<Bundle, UnusableBundle> {
+/// Why the proxy doesn't apply a bundle, in the order it's checked.
+#[derive(Debug)]
+pub enum UnacceptedBundle {
+    /// Its `schema_version` as written, of another major: refused for its version, before what it
+    /// holds.
+    OtherMajor(String),
+    Unusable(UnusableBundle),
+}
+
+impl fmt::Display for UnacceptedBundle {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::OtherMajor(declared) => write!(
+                f,
+                "schema_version {declared} is a bundle shape this gateway doesn't read; it reads \
+                 {SCHEMA_MAJOR}.x"
+            ),
+            Self::Unusable(unusable) => unusable.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for UnacceptedBundle {}
+
+/// Reads a bundle as the proxy applies it: its `schema_version`'s major, then its shape
+/// (`UnusableBundle`). Its `content_hash` is the caller's to compare.
+pub fn accept_bundle(json: &str) -> Result<Bundle, UnacceptedBundle> {
+    if let Some(declared) = read_other_major(json, SCHEMA_MAJOR) {
+        return Err(UnacceptedBundle::OtherMajor(declared));
+    }
+    parse_bundle(json).map_err(UnacceptedBundle::Unusable)
+}
+
+pub(crate) fn parse_bundle(json: &str) -> Result<Bundle, UnusableBundle> {
+    // An array would fill the fields by position: only an object, as Rail Center writes it.
+    if !json.starts_with('{') {
+        return Err(UnusableBundle("not a JSON object".to_owned()));
+    }
     let mut bundle: Bundle = serde_json::from_str(json)
         .map_err(|e| UnusableBundle(sanitize(&e.to_string()).to_string()))?;
 

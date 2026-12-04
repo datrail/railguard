@@ -2413,6 +2413,165 @@
           }
         }
       }
+    },
+    {
+      "id": "a-walk-past-the-step-limit-stops-at-the-entry-spending-it",
+      "note": "A list too long to check within the step limit stops the walk at the entry checking it; the call is the catch-all's, not the next entry's.",
+      "plan": "matching",
+      "entries": [
+        {
+          "id": "e1",
+          "match": [
+            {
+              "path": [
+                "request",
+                "host"
+              ],
+              "op": "eq",
+              "value": "api.github.com"
+            },
+            {
+              "path": [
+                "request",
+                "redacted_path"
+              ],
+              "op": "eq",
+              "value": "/mcp"
+            },
+            {
+              "path": [
+                "request",
+                "mcp",
+                "method"
+              ],
+              "op": "eq",
+              "value": "tools/call"
+            },
+            {
+              "path": [
+                "request",
+                "mcp",
+                "tool"
+              ],
+              "op": "eq",
+              "value": "search_code"
+            },
+            {
+              "path": [
+                "request",
+                "body",
+                "params",
+                "arguments",
+                "tags"
+              ],
+              "op": "contains",
+              "value": "x"
+            }
+          ],
+          "record": {
+            "context_keys": [],
+            "measures": []
+          }
+        }
+      ],
+      "call": {
+        "authority": "api.github.com",
+        "method": "POST",
+        "path": "/mcp",
+        "body": "{\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"tools/call\", \"params\": {\"name\": \"search_code\", \"arguments\": {\"tags\": [\"y\", \"y\", \"y\", \"y\"]}}}",
+        "body_bytes": 131
+      },
+      "step_limit": 15,
+      "expect": {
+        "refused": [],
+        "entries_skipped": 0,
+        "taken": {
+          "catch_all": "catch_all",
+          "why": {
+            "stopped": {
+              "entry": "e1",
+              "refusal": "budget_exceeded"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "a-walk-within-the-step-limit-passes-the-entry",
+      "note": "The same list, one step more: the entry's condition is checked, and doesn't hold.",
+      "plan": "matching",
+      "entries": [
+        {
+          "id": "e1",
+          "match": [
+            {
+              "path": [
+                "request",
+                "host"
+              ],
+              "op": "eq",
+              "value": "api.github.com"
+            },
+            {
+              "path": [
+                "request",
+                "redacted_path"
+              ],
+              "op": "eq",
+              "value": "/mcp"
+            },
+            {
+              "path": [
+                "request",
+                "mcp",
+                "method"
+              ],
+              "op": "eq",
+              "value": "tools/call"
+            },
+            {
+              "path": [
+                "request",
+                "mcp",
+                "tool"
+              ],
+              "op": "eq",
+              "value": "search_code"
+            },
+            {
+              "path": [
+                "request",
+                "body",
+                "params",
+                "arguments",
+                "tags"
+              ],
+              "op": "contains",
+              "value": "x"
+            }
+          ],
+          "record": {
+            "context_keys": [],
+            "measures": []
+          }
+        }
+      ],
+      "call": {
+        "authority": "api.github.com",
+        "method": "POST",
+        "path": "/mcp",
+        "body": "{\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"tools/call\", \"params\": {\"name\": \"search_code\", \"arguments\": {\"tags\": [\"y\", \"y\", \"y\", \"y\"]}}}",
+        "body_bytes": 131
+      },
+      "step_limit": 16,
+      "expect": {
+        "refused": [],
+        "entries_skipped": 0,
+        "taken": {
+          "catch_all": "catch_all",
+          "why": "no_entry"
+        }
+      }
     }
   ]
 }

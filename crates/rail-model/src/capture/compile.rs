@@ -50,7 +50,7 @@ impl CompiledEntry {
     }
 
     /// Why it takes no call, if it can't.
-    pub fn refusal(&self) -> Option<&EntryRefusal> {
+    pub(crate) fn refusal(&self) -> Option<&EntryRefusal> {
         self.refusal.as_ref()
     }
 
@@ -64,9 +64,11 @@ impl CompiledPlan {
         &self.plan
     }
 
-    /// The refused entries, in plan order, each once per plan.
-    pub fn refused(&self) -> impl Iterator<Item = &CompiledEntry> {
-        self.entries.iter().filter(|entry| entry.refusal.is_some())
+    /// The refused entries, each with why, in plan order, each once per plan.
+    pub fn refused(&self) -> impl Iterator<Item = (&CompiledEntry, &EntryRefusal)> {
+        self.entries
+            .iter()
+            .filter_map(|entry| Some((entry, entry.refusal.as_ref()?)))
     }
 
     /// The entries no call can reach: the refused ones, and those a refused entry before them in
@@ -103,7 +105,7 @@ impl CompiledPlan {
     }
 }
 
-/// Compiles every entry of `plan`, which [`parse_plan`](super::parse_plan) has read.
+/// Compiles every entry of `plan`, which [`accept_plan`](super::accept_plan) has read.
 pub fn compile_plan(plan: Plan) -> CompiledPlan {
     let entries: Vec<CompiledEntry> = plan.entries.iter().map(compile_entry).collect();
     let mut hosts: HashMap<String, Vec<usize>> = HashMap::new();

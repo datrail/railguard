@@ -12,15 +12,17 @@ enforced. The conformance cases in [`vectors/`](../../vectors/README.md) define 
 ## Who uses it
 
 Rail Center and RailDash, outside this workspace, are to use it through the Python package
-[`rail-model-py`](../rail-model-py/README.md): Rail Center to check each rule, and each capture plan entry's match,
-before publishing it, and RailDash to try a rule on a sample call.
+[`rail-model-py`](../rail-model-py/README.md): Rail Center to check each rule and each capture plan before publishing
+it, and to try a capture plan on sample calls, and RailDash to try a rule on a sample call.
 
 ## Entry points
 
 By module:
 
 - **`policy`:**
-  - **`parse_bundle`** reads a policy bundle, refusing one it can't use with why;
+  - **`accept_bundle`** reads a policy bundle as the proxy applies it: its `schema_version`'s major (another refused for
+    its version, before what it holds), then its shape, refusing one it can't use with why (**`UnacceptedBundle`**); its
+    `content_hash` stays the caller's;
   - **`compile_bundle`** makes it a `CompiledBundle`, ready to judge with;
   - **`judge`** judges one call against a `CompiledBundle`, its `Outcome` telling how judging ended (`JudgingEnd`): the
     policies walked, a fallback denying at `enforce`, or the byte budget passed, by the body's tree (after any ticket
@@ -64,32 +66,41 @@ By module:
     - a JSON tree (**`json`**, walked with `tree::Node`, a walk finding a value, nothing, or one that can't be told;
       charged to the budget, refused past it);
     - an MCP reading (**`mcp`**, or why it names nothing);
-  - **`BodyRead`** is a call's body as a reader has it: kept whole, or unread and why.
+  - **`BodyRead`** is a call's body as a reader has it: kept whole, or unread and why (**`Unread`**, also read from its
+    name);
+  - **`keep_whole`** keeps a sample's body as a reader with no cap would.
 - **`capture`:**
-  - **`parse_plan`** reads a capture plan as `parse_bundle` reads a bundle:
-    - passing over fields it doesn't know;
-    - refusing one that breaks the field reference with why (**`InvalidPlan`**);
-    - checking the proxy's ceilings too;
-    - leaving to the caller its `content_hash`'s form, its `schema_version`'s major, its agent and its
-      `redaction_version`;
+  - **`accept_plan`** reads a capture plan as the proxy applies it, each refusal its own case (**`UnacceptedPlan`**):
+    - its `schema_version`'s major, another refused for its version, before what it holds;
+    - then its shape, passing over fields it doesn't know and refusing one that breaks the field reference with why
+      (**`InvalidPlan`**), and the proxy's ceilings;
+    - then its `redaction_version`;
+    - leaving to the caller its `content_hash`'s form and its agent;
   - a **`Plan`**'s entries keep their conditions as written, checked when compiled; its values are as Rail Center writes
     them;
+  - **`check_plan`** finds every problem with a plan, as Rail Center checks one before publishing it, each located from
+    its root, coded and scoped as `check_condition`'s are (**`PlanProblem`**): why the proxy refuses it (`accept_plan`),
+    alone, if it does; else, entry by entry and the catch-all last, each condition as `check_condition` reads it for a
+    plan's match, and Rail Center's own rules, which the proxy doesn't check (one endpoint per entry, none pinned twice,
+    a host `eq`, no header condition, no path value the redaction rule changes, no context key for a social security or
+    card number);
   - **`compile_plan`** compiles a read plan's entries for matching calls (**`CompiledPlan`**):
-    - an entry with a condition it can't evaluate for a plan is refused with why (**`EntryRefusal`**), and a call
-      reaching it goes to the catch-all;
-    - nothing else is checked, Rail Center's own rules for a plan being its own;
+    - an entry with a condition it can't evaluate for a plan is refused with why (**`EntryRefusal`**, each with its
+      entry from `refused`), and a call reaching it goes to the catch-all;
+    - nothing else is checked, Rail Center's own rules for a plan being its own (`check_plan`'s);
     - an entry is tried only for the host an `eq` on `request.host` among its conditions names, as written, or for every
       host if none does;
-  - **`CompiledPlan::capture`** matches an **`ObservedRequest`**, what the callout hands over, as a **`CapturedCall`**:
-    - **`Taken`** by the first entry whose conditions all hold, or by the catch-all and why (**`Untaken`**): no entry
-      took it, its path can't match one, or its walk stopped at an entry refused, one whose conditions read a body value
-      that can't be told or a body unread, or one that spent the step budget;
-    - what that record, the entry's or the catch-all's, reads of the call (**`RecordReading`**): each key and measure
-      the plan lists, each path's finding kept apart (a value, nothing, one that can't be told, a body unread, the step
-      budget spent); a key's string kept, or its SHA-256, as its `function`, `none` or `sha256`, says, a number or a
-      bool as the body writes it, a list or an object not kept, a marker never hashed, the host and the method kept
-      whole;
-  - a **`Window`** counts the calls captured between two times:
+  - a call, an **`ObservedRequest`**, what the callout hands over, is matched against a compiled plan:
+    - taken by the first entry whose conditions all hold, or by the catch-all: no entry took it, its path can't match
+      one, or its walk stopped at an entry refused, one whose conditions read a body value that can't be told or a body
+      unread, or one that spent the step budget;
+    - what that record, the entry's or the catch-all's, reads of the call, within the step budget its matching left:
+      each key and measure the plan lists, each path's finding kept apart (a value, nothing, one that can't be told, a
+      body unread, the step budget spent); a key's string kept, or its SHA-256, as its `function`, `none` or `sha256`,
+      says, a number or a bool as the body writes it, a list or an object not kept, a marker never hashed, the host and
+      the method kept whole;
+  - a **`Window`** counts the calls captured between two times, each read within the step budget (or one given,
+    `record_within`), and tells where the proxy closes it (**`end`**):
     - grouped into call records by their record and its context keys' values, up to the plan's group ceiling (past it,
       an entry's new group in the catch-all, a catch-all's in the `overflow` record, which holds no key);
     - each key's value the string found, `null` for nothing there, or `{"lost": <reason>}`: `redacted`, `replaced`,

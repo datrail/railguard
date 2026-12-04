@@ -4049,6 +4049,174 @@
         ]
       },
       "note": "A body past the budget and a tree past it are both past_budget."
+    },
+    {
+      "id": "a-record-reads-within-the-step-budget-its-matching-left",
+      "note": "Matching and the record share a call's step budget: after a condition passing a long list, the key passing the body's members again is lost; the next call's budget is its own, so its key finds nothing.",
+      "plan": "matching",
+      "entries": [
+        {
+          "id": "e3",
+          "match": [
+            {
+              "path": [
+                "request",
+                "host"
+              ],
+              "op": "eq",
+              "value": "hooks.slack.com"
+            },
+            {
+              "path": [
+                "request",
+                "method"
+              ],
+              "op": "eq",
+              "value": "POST"
+            },
+            {
+              "path": [
+                "request",
+                "path"
+              ],
+              "op": "matches",
+              "value": "/services/*"
+            },
+            {
+              "path": [
+                "request",
+                "body",
+                "tags"
+              ],
+              "op": "contains",
+              "value": "x"
+            }
+          ],
+          "record": {
+            "context_keys": [
+              {
+                "name": "user",
+                "path": [
+                  "request",
+                  "body",
+                  "user"
+                ],
+                "field_type": "string"
+              }
+            ],
+            "measures": []
+          }
+        }
+      ],
+      "start": 1794304800,
+      "end": 1794305700,
+      "calls": [
+        {
+          "at": 1794304801,
+          "call": {
+            "authority": "hooks.slack.com",
+            "method": "POST",
+            "path": "/services/T0ABC",
+            "body": "{\"k0\": 0, \"k1\": 1, \"k2\": 2, \"tags\": [\"y\", \"y\", \"y\", \"y\", \"y\", \"y\", \"x\"]}",
+            "body_bytes": 72
+          }
+        },
+        {
+          "at": 1794304802,
+          "call": {
+            "authority": "hooks.slack.com",
+            "method": "POST",
+            "path": "/services/T0ABC",
+            "body": "{\"k0\": 0, \"k1\": 1, \"k2\": 2, \"tags\": [\"x\"]}",
+            "body_bytes": 42
+          }
+        }
+      ],
+      "step_limit": 19,
+      "calls_dropped": 0,
+      "sent": {
+        "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "generated_at": 1794305701,
+        "windows_dropped": 0
+      },
+      "expect": {
+        "agent": {
+          "host_id": "host-1",
+          "sandbox_name": "agent-1"
+        },
+        "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "generated_at": "2026-11-10T10:15:01Z",
+        "hosts": [
+          {
+            "count": 2,
+            "host": "hooks.slack.com"
+          }
+        ],
+        "plan_hash": "sha256:0",
+        "plan_version": 1,
+        "records": [
+          {
+            "context_keys": {
+              "user": {
+                "lost": "budget"
+              }
+            },
+            "entry_id": "e3",
+            "field_types": {
+              "user": "string"
+            },
+            "measures": {},
+            "record_id": "r1"
+          },
+          {
+            "context_keys": {
+              "user": null
+            },
+            "entry_id": "e3",
+            "field_types": {
+              "user": "string"
+            },
+            "measures": {},
+            "record_id": "r2"
+          }
+        ],
+        "redaction_version": 1,
+        "schema_version": "1.0",
+        "sequence": [
+          {
+            "at": "2026-11-10T10:00:01Z",
+            "record_id": "r1"
+          },
+          {
+            "at": "2026-11-10T10:00:02Z",
+            "record_id": "r2"
+          }
+        ],
+        "truncated": {
+          "body_unread": {
+            "ambiguous": 0,
+            "batch": 0,
+            "cut_short": 0,
+            "not_json": 0,
+            "not_sent": 0,
+            "past_budget": 0,
+            "past_cap": 0,
+            "step_budget": 0
+          },
+          "calls_coarsened": 0,
+          "calls_dropped": 0,
+          "entries_skipped": 0,
+          "path_unresolved": 2,
+          "steps_dropped": 0,
+          "values_ambiguous": 0,
+          "values_replaced": 0,
+          "windows_dropped": 0
+        },
+        "window": {
+          "end": "2026-11-10T10:15:00Z",
+          "start": "2026-11-10T10:00:00Z"
+        }
+      }
     }
   ]
 }
