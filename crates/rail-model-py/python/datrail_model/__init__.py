@@ -205,8 +205,6 @@ class PlanProblem:
             "duplicate_endpoint",
             "header_condition",
             "redactable_path_value",
-            "sensitive_key",
-            "sensitive_field_type",
         ]
     )
     # `enforcement`: the proxy refuses it, the plan or the entry. `authoring`: only Rail Center.
@@ -288,10 +286,9 @@ def validate_plan(json: str) -> PlanCheck:
 
 def check_plan(plan: Mapping[str, Any]) -> PlanCheckReport:
     """Every problem with a capture plan, as found: why the proxy refuses it, alone, if it does;
-    else, entry by entry and the catch-all last, each condition as `check_condition` reads it for a
-    plan's match and the rules only Rail Center keeps (one endpoint per entry, none pinned twice, a
-    host `eq`, no header condition, no path value the redaction rule changes, no context key for a
-    social security or card number).
+    else, entry by entry, each condition as `check_condition` reads it for a plan's match and the
+    rules only Rail Center keeps (one endpoint per entry, none pinned twice, a host `eq`, no header
+    condition, no path value the redaction rule changes).
 
     Odd input is reported as `check_condition` reports it: infinity or NaN as `unwritable_number`
     where it is, the rest still checked; nesting too deep, or a number JSON can't write, as

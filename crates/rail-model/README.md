@@ -81,10 +81,9 @@ By module:
     them;
   - **`check_plan`** finds every problem with a plan, as Rail Center checks one before publishing it, each located from
     its root, coded and scoped as `check_condition`'s are (**`PlanProblem`**): why the proxy refuses it (`accept_plan`),
-    alone, if it does; else, entry by entry and the catch-all last, each condition as `check_condition` reads it for a
-    plan's match, and Rail Center's own rules, which the proxy doesn't check (one endpoint per entry, none pinned twice,
-    a host `eq`, no header condition, no path value the redaction rule changes, no context key for a social security or
-    card number);
+    alone, if it does; else, entry by entry, each condition as `check_condition` reads it for a plan's match, and Rail
+    Center's own rules, which the proxy doesn't check (one endpoint per entry, none pinned twice, a host `eq`, no header
+    condition, no path value the redaction rule changes);
   - **`compile_plan`** compiles a read plan's entries for matching calls (**`CompiledPlan`**):
     - an entry with a condition it can't evaluate for a plan is refused with why (**`EntryRefusal`**, each with its
       entry from `refused`), and a call reaching it goes to the catch-all;

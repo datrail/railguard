@@ -8,29 +8,14 @@ use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
 use serde_json::{Map, Value};
 
-use super::plan::{Entry, Record, UnacceptedPlan, accept_plan};
+use super::plan::{Entry, UnacceptedPlan, accept_plan};
 use crate::condition::{
-    BodyStep, Condition, ConditionUse, LocationSegment, Op, OperandShape, Path, Predicate,
-    ProblemCode, ProblemScope, RequestPath, Scalar, TicketClaimsSchema, check_condition,
+    Condition, ConditionUse, LocationSegment, Op, OperandShape, Path, Predicate, ProblemCode,
+    ProblemScope, RequestPath, Scalar, TicketClaimsSchema, check_condition,
 };
 use crate::loc;
 use crate::redaction::redact_path;
 use crate::sanitize::sanitize;
-
-// A context key's step that, letters and digits only and in lower case, names a value no record
-// may carry.
-const SENSITIVE_KEYS: [&str; 7] = [
-    "ssn",
-    "socialsecuritynumber",
-    "cardnumber",
-    "creditcard",
-    "creditcardnumber",
-    "ccnumber",
-    "pan",
-];
-
-// The field types of those values.
-const SENSITIVE_FIELD_TYPES: [&str; 2] = ["ssn", "credit_card"];
 
 /// Something wrong with a plan, where, and who refuses it for that.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -74,15 +59,11 @@ pub enum PlanCode {
     HeaderCondition,
     /// A path condition's value with a segment the redaction rule would change.
     RedactablePathValue,
-    /// A context key whose path passes through a key naming a social security or card number.
-    SensitiveKey,
-    /// A context key typed as one of those numbers.
-    SensitiveFieldType,
 }
 
 /// Every problem with the plan `json`: the proxy's refusal (`accept_plan`) alone, if it refuses it;
-/// else, entry by entry and the catch-all last, each condition as `check_condition` reads it for a
-/// plan's match, and Rail Center's own rules.
+/// else, entry by entry, each condition as `check_condition` reads it for a plan's match, and Rail
+/// Center's own rules.
 pub fn check_plan(json: &str) -> Vec<PlanProblem> {
     let plan = match accept_plan(json) {
         Ok(plan) => plan,
@@ -117,10 +98,7 @@ pub fn check_plan(json: &str) -> Vec<PlanProblem> {
             &mut endpoints,
             &mut problems,
         );
-        check_record(&entry.record, &join(&at, loc!["record"]), &mut problems);
     }
-    let catch_all_at = loc!["catch_all", "record"];
-    check_record(&plan.catch_all.record, &catch_all_at, &mut problems);
     problems
 }
 
@@ -236,44 +214,6 @@ fn check_entry(
     }
 }
 
-// A record's context keys: none carrying a social security or card number.
-fn check_record(record: &Record, at: &[LocationSegment], problems: &mut Vec<PlanProblem>) {
-    for (index, key) in record.context_keys.iter().enumerate() {
-        let key_at = join(at, loc!["context_keys", index]);
-        if read_names(&key.path).any(is_sensitive) {
-            problems.push(build_problem(
-                join(&key_at, loc!["path"]),
-                PlanCode::SensitiveKey,
-                ProblemScope::Authoring,
-                "passes through a key naming a social security or card number".to_owned(),
-            ));
-        }
-        let field_type = key.field_type.as_deref();
-        if field_type.is_some_and(|field_type| SENSITIVE_FIELD_TYPES.contains(&field_type)) {
-            problems.push(build_problem(
-                join(&key_at, loc!["field_type"]),
-                PlanCode::SensitiveFieldType,
-                ProblemScope::Authoring,
-                "a social security or card number, which no record carries".to_owned(),
-            ));
-        }
-    }
-}
-
-// The keys a record's path passes through: a body's, or a query parameter's name.
-fn read_names(path: &Path) -> impl Iterator<Item = &str> {
-    let (keys, name): (&[BodyStep], Option<&str>) = match path {
-        Path::Request(RequestPath::Body(body)) => (&body.0, None),
-        Path::Request(RequestPath::Query { name, .. }) => (&[], Some(name)),
-        _ => (&[], None),
-    };
-    let keys = keys.iter().filter_map(|step| match step {
-        BodyStep::Key(key) => Some(key.as_str()),
-        BodyStep::Index(_) => None,
-    });
-    keys.chain(name)
-}
-
 fn build_problem(
     location: Vec<LocationSegment>,
     code: PlanCode,
@@ -320,13 +260,4 @@ fn is_redactable(path: &str) -> bool {
     path.split('/')
         .filter(|segment| !segment.is_empty() && !segment.contains('*'))
         .any(|segment| redact_path(segment) != format!("/{segment}"))
-}
-
-fn is_sensitive(step: &str) -> bool {
-    let folded: String = step
-        .chars()
-        .filter(char::is_ascii_alphanumeric)
-        .map(|c| c.to_ascii_lowercase())
-        .collect();
-    SENSITIVE_KEYS.contains(&folded.as_str())
 }

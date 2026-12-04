@@ -785,21 +785,6 @@
       "expect": {"problems": [{"location": ["entries", 0, "match", 4, "value"], "code": "redactable_path_value"}]}
     },
     {
-      "id": "a-context-key-through-a-card-number",
-      "patch": [{"op": "replace", "path": "/entries/0/record/context_keys/0/path", "value": ["request", "body", "params", "arguments", "payment", "card_Number"]}],
-      "expect": {"problems": [{"location": ["entries", 0, "record", "context_keys", 0, "path"], "code": "sensitive_key"}]}
-    },
-    {
-      "id": "a-context-key-typed-as-a-card-number",
-      "patch": [{"op": "replace", "path": "/entries/0/record/context_keys/0/field_type", "value": "credit_card"}],
-      "expect": {"problems": [{"location": ["entries", 0, "record", "context_keys", 0, "field_type"], "code": "sensitive_field_type"}]}
-    },
-    {
-      "id": "a-catch-all-context-key-typed-as-a-social-security-number",
-      "patch": [{"op": "add", "path": "/catch_all/record/context_keys/0/field_type", "value": "ssn"}],
-      "expect": {"problems": [{"location": ["catch_all", "record", "context_keys", 0, "field_type"], "code": "sensitive_field_type"}]}
-    },
-    {
       "id": "an-http-entry-pinning-no-path",
       "patch": [{"op": "replace", "path": "/entries/0/match", "value": [{"path": ["request", "host"], "op": "eq", "value": "hooks.slack.com"}, {"path": ["request", "method"], "op": "eq", "value": "POST"}]}],
       "expect": {"problems": [{"location": ["entries", 0, "match"], "code": "not_one_endpoint"}]}

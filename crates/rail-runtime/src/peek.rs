@@ -11,9 +11,12 @@ pub(crate) fn peek<T: DeserializeOwned>(body: &[u8]) -> Result<(&str, Result<T, 
     let Ok(json) = std::str::from_utf8(body) else {
         return Err("the response isn't UTF-8".to_owned());
     };
-    // A JSON array fills a struct's fields in order: only an object is a document, as Rail Center
-    // writes it, with nothing before it.
-    if !json.starts_with('{') {
+    // A JSON array fills a struct's fields in order: only an object is a document, after any JSON
+    // whitespace, as `rail-model` reads it.
+    if !json
+        .trim_start_matches([' ', '\t', '\n', '\r'])
+        .starts_with('{')
+    {
         return Err("the response isn't a JSON object".to_owned());
     }
     match serde_json::from_str::<T>(json) {

@@ -26,8 +26,7 @@ for CPython 3.12 or later.
   and each entry an object, never a list) and the proxy's ceilings, then its redaction version;
 - **`check_plan`** reports every problem with a capture plan, located from its root: why the proxy refuses it, alone, if
   it does; else each entry's conditions as `check_condition` reads them, and the rules only Rail Center keeps (one
-  endpoint per entry, none pinned twice, a host `eq`, no header condition, no path value the redaction rule changes, no
-  context key for a social security or card number);
+  endpoint per entry, none pinned twice, a host `eq`, no header condition, no path value the redaction rule changes);
 - **`compile_plan`** compiles a plan the proxy would apply, with the entries it refuses (a condition it can't evaluate,
   and where) and the entries no call can reach (`entries_skipped`);
 - **`simulate_window`** writes the call record document the proxy would send for one window of sample requests, each its
