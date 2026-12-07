@@ -91,6 +91,8 @@ print(judgement.chain.decision)  # denied
 
 - **No fetching:** it reads what it's given, a bundle, a ticket or a capture plan; Rail Center has them already.
 - **No call body for a rule:** `judge_sample` takes the endpoint key, not the request, for now.
+- **No gateway's deny of a host that can't be read:** `judge_sample` reads it as `[unparseable]`, and a sample without a
+  `host` header reads its host as absent, which a live call never does.
 - **No header lines in a simulated window:** the proxy reads none yet.
 - **No limit of the proxy's on a simulated body:** its cap and its memory budget are the caller's to apply, by giving
   `body_unread` with the length the call declares.

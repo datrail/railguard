@@ -35,9 +35,9 @@ The proxy (below) acts on them.
 - **Session messages aren't judged.** A request other than a `POST` is allowed, and so is a session message
   (`initialize`, `tools/list`, a notification), since judging it would let a rule bound to one tool close the session.
   At enforcement `none`, every call is allowed unjudged.
-- **A refusal names no policy.** 403 `{"error": "denied by policy"}` for a call the rules deny, 503
-  `{"error": "policy ruleset cannot be applied"}` for one they can't be applied to, so a caller can't map the rules one
-  attempt at a time.
+- **A refusal names no policy.** 403 `{"error": "denied by policy"}` for a call the rules deny or whose host can't be
+  read, 503 `{"error": "policy ruleset cannot be applied"}` for one they can't be applied to, so a caller can't map the
+  rules one attempt at a time.
 - **A `POST` whose body is past `RAIL_MAX_BODY_MB` is refused unjudged,** 413 `{"error": "request body too large"}`,
   with a warning logged; it isn't reported.
 - **Answers within 5 s** of the request's arrival. A call not judged by then is logged as an error: refused at
@@ -63,8 +63,8 @@ included, is in the format `RAIL_LOG_FORMAT` names: JSON by default, Cloud Loggi
   error.
 - **The signing keys:** held for at most 900 s after the last good fetch. Past that, a signed ticket reads as a bad
   signature, and the bundle's `ticket_fallback` decides the call.
-- **Denials:** each 403 is reported without the call waiting, in one attempt. A report that fails, or that would be past
-  64 in flight (16 of them naming no policy), is dropped.
+- **Denials:** each 403 is reported without the call waiting, in one attempt, but for a host that can't be read, only
+  logged. A report that fails, or that would be past 64 in flight (16 of them naming no policy), is dropped.
 
 ## Run it beside Apigee
 
@@ -123,7 +123,8 @@ Center on, its thread then has at most 1 s more to stop.
   written `%25`. Apigee decodes nothing; Google's load balancer in front decodes unreserved escapes, redirects dot
   segments and refuses a raw `#` (seen live). `%2F` stays an escape: an upstream that decodes it may route `/a%2Fb/mcp`
   as `/a/b/mcp`, but its key is another, bound to no server, so the binding fallback applies.
-- **A header with commas:** Apigee splits it on its commas, so a ticket holding one reads as undecodable (seen live).
+- **A header with commas:** Apigee splits it on its commas, so a ticket holding one reads as undecodable (seen live),
+  and a `host` holding one names no host, denied at `enforce`.
 - **The gateway's memory** (size it for the calls it serves at once):
   - reading a call's endpoint parses its body into a tree of up to 16 times the body, for a body of small array items;
   - the bodies within it, their trees and the headers conditions read share 256 MiB; past it, a call is unjudged, 503 at

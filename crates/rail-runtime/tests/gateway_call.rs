@@ -188,7 +188,11 @@ async fn a_judged_body_past_the_cap_or_cut_short_is_refused_unjudged() {
 // A host a rule can't match, such as two `Host` lines joined, is denied unreported at enforce.
 #[tokio::test(start_paused = true)]
 async fn a_host_that_cant_be_read_is_denied_at_enforce() {
-    for (mode, answer) in [("enforce", Answer::Deny), ("observe", Answer::Forward)] {
+    for (mode, answer) in [
+        ("enforce", Answer::Deny),
+        ("observe", Answer::Forward),
+        ("none", Answer::Forward),
+    ] {
         let clock = TestClock::new();
         let bundle = bundles::denying_unticketed(json!({
             "enforcement": {"mode": mode},
@@ -206,10 +210,13 @@ async fn a_host_that_cant_be_read_is_denied_at_enforce() {
         };
 
         assert_eq!(handle(&started.gateway, joined).await.0, answer, "{mode}");
-        for _ in 0..10 {
-            tokio::task::yield_now().await;
+        // Only a denial could be reported: it isn't.
+        if answer == Answer::Deny {
+            for _ in 0..10 {
+                tokio::task::yield_now().await;
+            }
+            assert!(started.sink.reports().is_empty());
         }
-        assert!(started.sink.reports().is_empty(), "{mode}");
     }
 }
 

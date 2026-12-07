@@ -49,7 +49,7 @@ _TOO_BIG = (
     b'{"fault":{"faultstring":"Body buffer overflow",'
     b'"detail":{"errorcode":"protocol.http.TooBigBody"}}}'
 )
-# Set per hop, never forwarded.
+# Set per hop, never forwarded; `host` still goes to EC-Rail.
 _HOP_HEADERS = {"connection", "content-length", "host", "transfer-encoding"}
 
 
@@ -133,7 +133,7 @@ class _Handler(BaseHTTPRequestHandler):
             for name, value in self.headers.items()
             if name.lower() not in _HOP_HEADERS
         ]
-        # EC-Rail gets the caller's `host` too, though it isn't forwarded (seen on Apigee).
+        # EC-Rail gets `host` too, as one item (seen live).
         hosts = [(name, value) for name, value in self.headers.items() if name.lower() == "host"]
 
         # EC-Rail: `uri` is the path with the query, as sent (seen live).

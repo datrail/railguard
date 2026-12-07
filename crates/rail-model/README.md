@@ -39,8 +39,8 @@ By module:
     (a gateway policy, a capture plan entry's match), which decides the paths it reads;
   - a condition is compiled for a `ConditionUse` and evaluated in an **`Environment`**:
     - **`Environment::of`** an **`ObservedRequest`** and its ticket's claims;
-    - `for_judging` a call given as a policy reads it (its claims, endpoint and headers), its request line read as
-      absent and its body as not sent;
+    - `for_judging` a call given as a policy reads it (its claims, endpoint and headers), its host read from its `host`
+      header, the rest of its request line as absent and its body as not sent;
   - a body value that can't be told, or isn't read, is a verdict of its own (`Ambiguous`, `BodyUnread`), never false; a
     refusal keeps its cause;
   - a marker read in a value's place (`Lookup::Marker`) is compared as its spelling: `eq "[other]"` holds for a

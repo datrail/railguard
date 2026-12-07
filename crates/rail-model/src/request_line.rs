@@ -258,7 +258,15 @@ fn read_method(method: &[u8]) -> Result<&'static str, Marker> {
         .ok_or(Marker::OtherMethod)
 }
 
-pub(crate) fn read_host(authority: &[u8]) -> Result<String, Marker> {
+/// A sample's host from its `host` header's parts, which two or more of name none.
+pub(crate) fn read_sample_host(parts: &[Value]) -> Result<String, Marker> {
+    match parts {
+        [Value::String(host)] => read_host(host.as_bytes()),
+        _ => Err(Marker::UnparseableHost),
+    }
+}
+
+fn read_host(authority: &[u8]) -> Result<String, Marker> {
     let read = std::str::from_utf8(authority)
         .ok()
         .and_then(|authority| parse_authority(authority).ok());

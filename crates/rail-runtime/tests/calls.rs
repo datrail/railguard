@@ -4,6 +4,9 @@ use rail_runtime::{Answer, BodyEnding, Gateway, JudgedCall};
 
 use crate::scanning::SCANNED;
 
+// The host every call is to, one a rule can read.
+pub const AUTHORITY: &str = "mcp.example.com";
+
 #[derive(Clone)]
 pub struct Call {
     pub authority: String,
@@ -16,7 +19,7 @@ pub struct Call {
 // A call to `/mcp` reading a resource, its ticket `x_rail`, if any.
 pub fn call(method: &str, x_rail: Option<&str>) -> Call {
     Call {
-        authority: "mcp.example.com".into(),
+        authority: AUTHORITY.into(),
         path: "/mcp".into(),
         method: method.into(),
         body: r#"{"method": "resources/read"}"#.into(),
@@ -59,7 +62,7 @@ pub async fn handle(gateway: &Gateway, call: Call) -> (Answer, Vec<u8>) {
 // A `POST` to `/mcp`, which `gateway` judges.
 pub fn judged_post(gateway: &Gateway) -> JudgedCall {
     let lines = [
-        (":authority", "mcp.example.com"),
+        (":authority", AUTHORITY),
         (":method", "POST"),
         (":path", "/mcp"),
     ];

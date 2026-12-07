@@ -100,6 +100,19 @@ fn call(content: &str) -> MessageContext {
     }
 }
 
+// `sent` with header `name`'s items, in place of any it had by that name in another case.
+fn with_header(mut sent: MessageContext, name: &str, items: &[&str]) -> MessageContext {
+    let headers = &mut sent.request.as_mut().unwrap().headers;
+    headers.retain(|held, _| !held.eq_ignore_ascii_case(name));
+    headers.insert(
+        name.to_owned(),
+        Strings {
+            strings: items.iter().map(|&item| item.to_owned()).collect(),
+        },
+    );
+    sent
+}
+
 fn flow(answer: &MessageContext, name: &str) -> Option<String> {
     match &answer.additional_flow_variables.get(name)?.value {
         Some(flow_variable::Value::String(text)) => Some(text.clone()),
@@ -317,65 +330,36 @@ async fn the_gateway_judges_every_header_item_the_normalised_path_and_the_host()
         server
     });
     let mut client = client(port).await;
-    let mut by_header = call(CONTENT);
-    let headers = &mut by_header.request.as_mut().unwrap().headers;
-    headers.insert(
-        "x-team".to_owned(),
-        Strings {
-            strings: vec!["a".to_owned(), "b".to_owned()],
-        },
-    );
+    let by_header = with_header(call(CONTENT), "x-team", &["a", "b"]);
     let mut by_path = call(r#"{"method": "tools/call", "params": {"name": "t"}}"#);
     by_path.request.as_mut().unwrap().uri = "/m%63p?x=1".to_owned();
     // Past its content, as for a gzipped body Apigee decoded: still judged.
-    let mut declared = call(CONTENT);
-    declared.request.as_mut().unwrap().headers.insert(
-        "content-length".to_owned(),
-        Strings {
-            strings: vec!["999".to_owned()],
-        },
-    );
-
-    // Its one `host` item is the host; two, as Apigee splits `a.test,b.test`, name none.
-    let mut by_host = call(CONTENT);
-    let mut two_hosts = call(CONTENT);
-    for (sent, hosts) in [
-        (&mut by_host, vec!["denied.example"]),
-        (&mut two_hosts, vec!["a.test", "b.test"]),
-    ] {
-        sent.request.as_mut().unwrap().headers.insert(
-            "host".to_owned(),
-            Strings {
-                strings: hosts.into_iter().map(str::to_owned).collect(),
-            },
-        );
-    }
+    let declared = with_header(call(CONTENT), "content-length", &["999"]);
+    // Its one `host` item is the host, its name's case aside.
+    let by_host = with_header(call(CONTENT), "Host", &["denied.example"]);
+    // Two, as Apigee splits `a.test,b.test`, name none: nor does an item named `:authority`.
+    let two_hosts = with_header(call(CONTENT), "host", &["a.test", "b.test"]);
+    let two_hosts = with_header(two_hosts, ":authority", &["mcp.example.com"]);
 
     let allowed = client.process_message(call(CONTENT)).await.unwrap();
-    let by_host = client.process_message(by_host).await.unwrap();
-    let two_hosts = client.process_message(two_hosts).await.unwrap();
-    let by_header = client.process_message(by_header).await.unwrap();
-    let by_path = client.process_message(by_path).await.unwrap();
     let declared = client.process_message(declared).await.unwrap();
+    let mut refused = Vec::new();
+    for sent in [by_header, by_path, by_host, two_hosts] {
+        refused.push(client.process_message(sent).await.unwrap());
+    }
 
-    assert_eq!(
-        flow(allowed.get_ref(), "rail.decision").as_deref(),
-        Some("allow")
-    );
-    for refused in [&by_host, &two_hosts, &by_header] {
+    for answer in [&allowed, &declared] {
         assert_eq!(
-            flow(refused.get_ref(), "rail.decision").as_deref(),
+            flow(answer.get_ref(), "rail.decision").as_deref(),
+            Some("allow")
+        );
+    }
+    for answer in &refused {
+        assert_eq!(
+            flow(answer.get_ref(), "rail.decision").as_deref(),
             Some("refuse")
         );
     }
-    assert_eq!(
-        flow(by_path.get_ref(), "rail.decision").as_deref(),
-        Some("refuse")
-    );
-    assert_eq!(
-        flow(declared.get_ref(), "rail.decision").as_deref(),
-        Some("allow")
-    );
 }
 
 // Only readiness checks bring it up to date, so only they may see the bundle arrive.

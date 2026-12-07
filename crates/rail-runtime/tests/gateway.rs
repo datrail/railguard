@@ -8,7 +8,7 @@ use rail_model::body::ByteBudget;
 use rail_runtime::{Gateway, GatewaySettings};
 
 use crate::bundles::{self, Script};
-use crate::calls::{Call, handle};
+use crate::calls::{AUTHORITY, Call, handle};
 use crate::holder::{TestClock, until};
 use crate::keys;
 use crate::scripted::answer;
@@ -58,7 +58,7 @@ impl Request {
         .chain(self.headers)
         .collect();
         Call {
-            authority: "mcp.example.com".to_owned(),
+            authority: AUTHORITY.to_owned(),
             path: self.path,
             method: self.method,
             body: self.body,

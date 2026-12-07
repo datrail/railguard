@@ -53,6 +53,12 @@
       "endpoint": "keyless",
       "headers": [["Host", "API.GitHub.com.:443"]]
     },
+    "judging-host-empty": {
+      "for": "judging",
+      "ticket": null,
+      "endpoint": "keyless",
+      "headers": [["Host", ""]]
+    },
     "judging-host-two-parts": {
       "for": "judging",
       "ticket": null,

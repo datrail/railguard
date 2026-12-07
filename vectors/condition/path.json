@@ -348,20 +348,20 @@
       }
     },
     {
-      "id": "policy-headers-host-read-as-the-host",
-      "environment": "judging-host",
-      "use": "gateway_policy",
-      "path": ["request", "headers", "host"],
-      "expect": {
-        "string": "api.github.com"
-      }
-    },
-    {
       "id": "policy-host-of-a-sample-without-one-absent",
       "environment": "judging-sample",
       "use": "gateway_policy",
       "path": ["request", "host"],
       "expect": "absent"
+    },
+    {
+      "id": "policy-host-of-a-sample-unparseable",
+      "environment": "judging-host-empty",
+      "use": "gateway_policy",
+      "path": ["request", "host"],
+      "expect": {
+        "marker": "unparseable_host"
+      }
     },
     {
       "id": "policy-host-in-two-parts-unparseable",

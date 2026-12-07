@@ -192,13 +192,12 @@ type Line<'a> = (&'a [u8], &'a [u8]);
 #[test]
 fn test_reads_a_policys_headers_from_an_observed_request() {
     let header = |name: &str, op: &str, value: &str| json!({"path": format!("request.headers.{name}"), "op": op, "value": value});
-    let cases: [(_, &[Line], _); 4] = [
+    let cases: [(_, &[Line], _); 3] = [
         (
             "a.test",
             &[(b"X-A", b"1, a\xff")],
             header("x-a", "contains", "a\u{fffd}"),
         ),
-        ("A.test.:443", &[], header("host", "eq", "a.test")),
         (
             "a.test",
             &[(b"Host", b"b.test")],

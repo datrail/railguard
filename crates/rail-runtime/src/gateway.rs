@@ -37,7 +37,7 @@ impl Default for UnitSettings {
 pub enum Answer {
     /// Passed on to the upstream.
     Forward,
-    /// Denied by a policy or a fallback: 403.
+    /// Denied by a policy or a fallback, or for a host that can't be read: 403.
     Deny,
     /// The rules couldn't be applied to the call: 503.
     CannotApply,
@@ -94,7 +94,7 @@ pub(crate) fn answer_unjudged(fallback: Fallback, why: &str) -> Answer {
 }
 
 /// Judges `unit`'s call against its bundle. A denial acted on goes to `report`, which mustn't
-/// wait.
+/// wait, but for a host that can't be read: a report has no reason for it.
 pub(crate) fn judge_call(unit: Unit, report: &dyn Fn(&Denial)) -> Answer {
     let Unit {
         call,

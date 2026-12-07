@@ -60,18 +60,22 @@ impl ExternalCalloutService for Callout {
             Some(gateway) => {
                 let request = context.request.get_or_insert_default();
                 let line = [
-                    (":authority", read_authority(&request.headers)),
+                    (":authority", read_host_item(&request.headers)),
                     (":method", request.verb.as_str()),
                     (":path", request.uri.as_str()),
                 ];
                 // Every item as a header line: Apigee splits a value on commas and sends each part
-                // as an item.
-                let items = request.headers.iter().flat_map(|(name, values)| {
-                    values
-                        .strings
-                        .iter()
-                        .map(move |value| (name.as_str(), value.as_str()))
-                });
+                // as an item. None named as a pseudo-header, which would stand in for the line's.
+                let items = request
+                    .headers
+                    .iter()
+                    .filter(|(name, _)| !name.starts_with(':'))
+                    .flat_map(|(name, values)| {
+                        values
+                            .strings
+                            .iter()
+                            .map(move |value| (name.as_str(), value.as_str()))
+                    });
                 match gateway.gather(line.into_iter().chain(items)) {
                     // Its content goes back as it came.
                     Gathering::Unjudged => Answer::Forward,
@@ -135,7 +139,7 @@ fn text(value: &str) -> FlowVariable {
 
 // Apigee sends no `:authority`, only `host`, split on commas: one item is the host, any other
 // count none, so two `Host` lines or one naming two hosts read as no host.
-fn read_authority(headers: &HashMap<String, Strings>) -> &str {
+fn read_host_item(headers: &HashMap<String, Strings>) -> &str {
     let mut items = headers
         .iter()
         .filter(|(name, _)| name.eq_ignore_ascii_case("host"))
