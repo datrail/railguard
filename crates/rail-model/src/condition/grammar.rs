@@ -185,6 +185,7 @@ impl ConditionUse {
                             | RequestPath::EndpointKey
                             | RequestPath::Headers
                             | RequestPath::Header(_)
+                            | RequestPath::Host
                     )
             ),
             Self::CapturePlan => matches!(
@@ -270,6 +271,8 @@ impl RequestPath {
             [] => Self::Whole,
             ["endpoint_key"] => Self::EndpointKey,
             ["headers"] => Self::Headers,
+            // One host however it's named, so a rule on it can't be escaped by its spelling.
+            ["headers", "host"] => Self::Host,
             ["headers", name] => Self::Header(name.to_string()),
             ["host"] => Self::Host,
             ["method"] => Self::Method,

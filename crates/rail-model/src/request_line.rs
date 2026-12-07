@@ -258,7 +258,7 @@ fn read_method(method: &[u8]) -> Result<&'static str, Marker> {
         .ok_or(Marker::OtherMethod)
 }
 
-fn read_host(authority: &[u8]) -> Result<String, Marker> {
+pub(crate) fn read_host(authority: &[u8]) -> Result<String, Marker> {
     let read = std::str::from_utf8(authority)
         .ok()
         .and_then(|authority| parse_authority(authority).ok());

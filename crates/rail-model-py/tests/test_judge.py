@@ -33,7 +33,10 @@ _PATH_CASES = [
     # A step limit is the native reader's; `test_refuses_past_the_step_limit` passes one through.
     and "step_limit" not in case
 ]
-_FOUND_KINDS = {"string", "number", "bool", "list"}
+_FOUND_KINDS = {"string", "number", "bool", "list", "marker"}
+
+# A trace writes a marker as its spelling: the only one a policy can read.
+_MARKER_SPELLINGS = {"unparseable_host": "[unparseable]"}
 
 
 def _build_policy(n, condition, action="block", enabled=True):
@@ -151,7 +154,10 @@ def test_judges_each_path_as_layer_3_resolves_it(case):
     decision, refusal = _get_expected_chain(case["expect"])
     assert (judgement.chain.decision, judgement.chain.refusal) == (decision, refusal)
     resolved = _write_resolved(judgement.trace[0].resolved)
-    assert resolved == (None if decision == "refused" else case["expect"])
+    expect = case["expect"]
+    if isinstance(expect, dict) and "marker" in expect:
+        expect = {"string": _MARKER_SPELLINGS[expect["marker"]]}
+    assert resolved == (None if decision == "refused" else expect)
 
 
 def test_traces_each_policy_evaluated_until_one_decides():
@@ -254,7 +260,7 @@ def test_traces_a_refusal_with_nothing_resolved():
     ("condition", "refusal"),
     [
         ({"path": "ticket.score", "op": "newer_op", "value": 1}, "unknown_op"),
-        ({"path": "request.host", "op": "existing"}, "not_for_use"),
+        ({"path": "request.method", "op": "existing"}, "not_for_use"),
     ],
 )
 def test_refuses_with_each_cause(condition, refusal):

@@ -1,10 +1,12 @@
+use std::borrow::Cow;
+
 use serde_json::{Map, Value};
 
 use crate::body::mcp::McpReading;
 use crate::body::{BodyRead, Unparsed, Unread};
 use crate::endpoint::{Endpoint, Resolution};
 use crate::request::{Headers, ObservedRequest};
-use crate::request_line::RequestLine;
+use crate::request_line::{Marker, RequestLine, read_host};
 
 /// What a condition reads about one call: its ticket's claims (`None` without a usable ticket),
 /// and its request.
@@ -50,6 +52,20 @@ impl<'a> Environment<'a> {
         match self.request {
             Request::Observed(request) => Some(request.request_line()),
             Request::Sample { .. } => None,
+        }
+    }
+
+    /// Its host as `parse_authority` spells it, or the marker it reads as: a sample's from its
+    /// `host` header, split on commas as every header is, so two parts name none; `None` without.
+    pub(crate) fn host(&self) -> Option<Result<Cow<'a, str>, Marker>> {
+        match self.request {
+            Request::Observed(request) => {
+                Some(request.request_line().host_or_marker().map(Cow::Borrowed))
+            }
+            Request::Sample { headers, .. } => Some(match headers.get("host")? {
+                [Value::String(host)] => read_host(host.as_bytes()).map(Cow::Owned),
+                _ => Err(Marker::UnparseableHost),
+            }),
         }
     }
 

@@ -326,7 +326,11 @@ fn resolve_request<'a>(
                 Some(values) => Lookup::List(Items::Values(values)),
             }
         }
-        RequestPath::Host => marked(request_line().map(RequestLine::host_or_marker)),
+        RequestPath::Host => match environment.host() {
+            Some(Ok(host)) => Lookup::String(host),
+            Some(Err(marker)) => Lookup::Marker(marker),
+            None => Lookup::Absent,
+        },
         RequestPath::Method => marked(request_line().map(RequestLine::method_or_marker)),
         RequestPath::Path(None) => text(request_line().map(RequestLine::path)),
         RequestPath::RedactedPath(None) => text(request_line().map(RequestLine::redacted_path)),
