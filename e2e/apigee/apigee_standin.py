@@ -133,9 +133,13 @@ class _Handler(BaseHTTPRequestHandler):
             for name, value in self.headers.items()
             if name.lower() not in _HOP_HEADERS
         ]
+        # EC-Rail gets the caller's `host` too, though it isn't forwarded (seen on Apigee).
+        hosts = [(name, value) for name, value in self.headers.items() if name.lower() == "host"]
 
         # EC-Rail: `uri` is the path with the query, as sent (seen live).
-        answer = _call_callout(callout, self.command, self.path, _split_headers(lines), body)
+        answer = _call_callout(
+            callout, self.command, self.path, _split_headers(hosts + lines), body
+        )
         flow = answer.additional_flow_variables if answer is not None else {}
         # EC-Rail's FaultRule, and the step on no decision: both fail closed.
         if _DECISION not in flow:

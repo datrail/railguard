@@ -119,6 +119,18 @@ pub(crate) fn judge_call(unit: Unit, report: &dyn Fn(&Denial)) -> Answer {
         tracing::info!(endpoint = named, "forwarded unjudged, at enforcement none");
         return Answer::Forward;
     };
+    // A rule on a host can't match one read as `[unparseable]`, such as two `Host` lines joined,
+    // while the upstream may read one of them.
+    if !call.has_readable_host() {
+        if mode == JudgingMode::Enforce {
+            tracing::warn!(endpoint = named, "denied: its host can't be read");
+            return Answer::Deny;
+        }
+        tracing::warn!(
+            endpoint = named,
+            "would deny: its host can't be read; judged, at enforcement observe"
+        );
+    }
     let no_keys = HashMap::new();
     let config = SignedTicketConfig {
         keys: keys.as_ref().map_or(&no_keys, |set| &set.keys),

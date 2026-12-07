@@ -58,6 +58,7 @@ impl Request {
         .chain(self.headers)
         .collect();
         Call {
+            authority: "mcp.example.com".to_owned(),
             path: self.path,
             method: self.method,
             body: self.body,

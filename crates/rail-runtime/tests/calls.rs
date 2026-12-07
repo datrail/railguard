@@ -6,6 +6,7 @@ use crate::scanning::SCANNED;
 
 #[derive(Clone)]
 pub struct Call {
+    pub authority: String,
     pub path: String,
     pub method: String,
     pub body: String,
@@ -15,6 +16,7 @@ pub struct Call {
 // A call to `/mcp` reading a resource, its ticket `x_rail`, if any.
 pub fn call(method: &str, x_rail: Option<&str>) -> Call {
     Call {
+        authority: "mcp.example.com".into(),
         path: "/mcp".into(),
         method: method.into(),
         body: r#"{"method": "resources/read"}"#.into(),
@@ -36,7 +38,11 @@ pub fn scanned_call() -> Call {
 // What `gateway` does with `call`, gathered as its host gathers it, the body sent whole; and the
 // body back, as it came for a call it doesn't judge, which every host forwards.
 pub async fn handle(gateway: &Gateway, call: Call) -> (Answer, Vec<u8>) {
-    let line = [(":path", &call.path), (":method", &call.method)];
+    let line = [
+        (":authority", &call.authority),
+        (":path", &call.path),
+        (":method", &call.method),
+    ];
     let lines = line.into_iter().chain(
         call.headers
             .iter()
@@ -52,6 +58,10 @@ pub async fn handle(gateway: &Gateway, call: Call) -> (Answer, Vec<u8>) {
 
 // A `POST` to `/mcp`, which `gateway` judges.
 pub fn judged_post(gateway: &Gateway) -> JudgedCall {
-    let lines = [(":method", "POST"), (":path", "/mcp")];
+    let lines = [
+        (":authority", "mcp.example.com"),
+        (":method", "POST"),
+        (":path", "/mcp"),
+    ];
     gateway.gather(lines).judged().expect("a POST is judged")
 }

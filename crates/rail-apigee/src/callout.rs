@@ -4,6 +4,7 @@
 //! as a header line of its own. So the answer removes the `x-rail` headers and any name with `_`,
 //! sets our flow variables, and touches nothing else.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use apigee_callout_proto::apigee::external_callout_service_server::ExternalCalloutService;
@@ -59,6 +60,7 @@ impl ExternalCalloutService for Callout {
             Some(gateway) => {
                 let request = context.request.get_or_insert_default();
                 let line = [
+                    (":authority", read_authority(&request.headers)),
                     (":method", request.verb.as_str()),
                     (":path", request.uri.as_str()),
                 ];
@@ -128,5 +130,18 @@ pub fn build_answer(mut context: MessageContext, answer: Answer) -> MessageConte
 fn text(value: &str) -> FlowVariable {
     FlowVariable {
         value: Some(flow_variable::Value::String(value.to_owned())),
+    }
+}
+
+// Apigee sends no `:authority`, only `host`, split on commas: one item is the host, any other
+// count none, so two `Host` lines or one naming two hosts read as no host.
+fn read_authority(headers: &HashMap<String, Strings>) -> &str {
+    let mut items = headers
+        .iter()
+        .filter(|(name, _)| name.eq_ignore_ascii_case("host"))
+        .flat_map(|(_, values)| &values.strings);
+    match (items.next(), items.next()) {
+        (Some(host), None) => host,
+        _ => "",
     }
 }

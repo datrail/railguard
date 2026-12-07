@@ -125,6 +125,7 @@ flowchart TD
 flowchart TD
   subgraph deadline["Within the same 5 s, as above"]
     start([Judged, at observe or enforce])
+    host{"Its host readable?<br>Not none, nor two Host lines"}
     ticket{"A valid ticket?"}
     endpoint{"What the call names"}
     bf{binding_fallback}
@@ -135,13 +136,17 @@ flowchart TD
     refused{"Refused, at"}
     allow[Allowed]
   end
+  r0["403, logged, not reported"]:::denied
   r1["403, reported to Rail Center"]:::denied
   f1["Forwarded, logged as it would be denied"]:::forwarded
   r2["503, logged as an error"]:::cannotApply
   f2["Forwarded, logged as an error"]:::forwarded
   f3[Forwarded]:::forwarded
 
-  start --> ticket
+  start --> host
+  host -->|"no, at enforce"| r0
+  host -->|"no, at observe:<br>logged as it would be denied"| ticket
+  host -->|yes| ticket
   ticket -->|"no, ticket_fallback is block, at enforce"| deny
   ticket -->|"no, ticket_fallback is block, at observe:<br>logged as it would be denied"| endpoint
   ticket -->|"yes, or ticket_fallback is pass"| endpoint
