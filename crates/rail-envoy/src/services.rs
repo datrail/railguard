@@ -29,7 +29,7 @@ pub struct Callouts {
 }
 
 /// ext_authz: allows every request, with its x-rail headers and, to a protected host, its route;
-/// with a capture plan held, hands the call to capture.
+/// with a capture plan applied, hands the call to capture.
 #[tonic::async_trait]
 impl Authorization for Callouts {
     async fn check(
@@ -52,7 +52,7 @@ impl Authorization for Callouts {
 }
 
 /// ext_proc: lets every phase continue, changing the request's headers as ext_authz does; with a
-/// capture plan held at its headers, hands the call to capture once its body is sent, or at its
+/// capture plan applied at its headers, hands the call to capture once its body is sent, or at its
 /// headers when none will be kept.
 #[tonic::async_trait]
 impl ExternalProcessor for Callouts {

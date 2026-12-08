@@ -7,7 +7,7 @@ use indexmap::IndexMap;
 use serde::{Serialize, Serializer};
 use uuid::Uuid;
 
-use super::held::{NotApplied, NotCapturing, Refusal};
+use super::held::{NotApplied, NotCapturing};
 use super::plan::Plan;
 use crate::agent::AgentId;
 use crate::redaction::REDACTION_VERSION;
@@ -98,7 +98,7 @@ pub struct ClosedWindow {
     // Empty under a plan asking for no steps.
     #[serde(skip_serializing_if = "Option::is_none")]
     sequence: Option<Vec<Step>>,
-    // The queue's, not the document's: 0 for a window not capturing, which is always empty.
+    // The queue's, not the document's: unread for a window not capturing, always empty.
     #[serde(skip)]
     max_unsent_windows: u32,
 }
@@ -136,10 +136,9 @@ impl ClosedWindow {
     pub(super) fn not_capturing(held: &NotCapturing, start: SystemTime, end: SystemTime) -> Self {
         let (status, plan_hash) = match &held.why {
             NotApplied::NoPlan => (Status::NoPlan, None),
-            NotApplied::Refused {
-                refusal,
-                content_hash,
-            } => (Status::from(*refusal), Some(content_hash.clone())),
+            NotApplied::PlanUnknown(hash) => (Status::PlanUnknown, Some(hash.clone())),
+            NotApplied::PlanInvalid(hash) => (Status::PlanInvalid, Some(hash.clone())),
+            NotApplied::RedactionMismatch(hash) => (Status::RedactionMismatch, Some(hash.clone())),
         };
         Self {
             agent: held.agent.clone(),
@@ -151,10 +150,7 @@ impl ClosedWindow {
                 start: Timestamp(start),
                 end: Timestamp(end),
             },
-            truncated: Truncated {
-                steps_dropped: None,
-                ..Truncated::default()
-            },
+            truncated: Truncated::default(),
             hosts: Vec::new(),
             records: Vec::new(),
             sequence: None,
@@ -178,7 +174,7 @@ impl ClosedWindow {
         self.window.end.0
     }
 
-    /// Its plan's `max_unsent_windows`.
+    /// Its plan's `max_unsent_windows`, 0 for a window not capturing.
     pub fn max_unsent_windows(&self) -> u32 {
         self.max_unsent_windows
     }
@@ -212,16 +208,6 @@ enum Status {
     NoPlan,
 }
 
-impl From<Refusal> for Status {
-    fn from(refusal: Refusal) -> Self {
-        match refusal {
-            Refusal::PlanUnknown => Self::PlanUnknown,
-            Refusal::PlanInvalid => Self::PlanInvalid,
-            Refusal::RedactionMismatch => Self::RedactionMismatch,
-        }
-    }
-}
-
 #[derive(Debug, Serialize)]
 struct Span {
     start: Timestamp,
@@ -229,7 +215,7 @@ struct Span {
 }
 
 /// Every count that applies, 0 when nothing was lost.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Default, Serialize)]
 pub(super) struct Truncated {
     pub(super) calls_coarsened: u64,
     pub(super) calls_dropped: u64,
@@ -242,23 +228,6 @@ pub(super) struct Truncated {
     // `None` only for a window not capturing, which has no steps.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) steps_dropped: Option<u64>,
-}
-
-// A capturing window's, with every count at 0.
-impl Default for Truncated {
-    fn default() -> Self {
-        Self {
-            calls_coarsened: 0,
-            calls_dropped: 0,
-            entries_skipped: 0,
-            body_unread: BodyUnreadCounts::default(),
-            windows_dropped: 0,
-            path_unresolved: 0,
-            values_replaced: 0,
-            values_ambiguous: 0,
-            steps_dropped: Some(0),
-        }
-    }
 }
 
 /// The calls an entry could have taken whose body's values weren't told, by why: every reason

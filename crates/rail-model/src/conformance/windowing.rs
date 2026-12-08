@@ -15,7 +15,7 @@ use super::plans::{NamedPlans, PlanSpec};
 use super::{Outcome, read_cases, read_written, run_each, to_seconds, to_time};
 use crate::agent::AgentId;
 use crate::capture::{
-    BodyUnreadReason, CallOutcome, ClosedWindow, Held, NotApplied, NotCapturing, Refusal, Windowing,
+    BodyUnreadReason, CallOutcome, ClosedWindow, Held, NotApplied, NotCapturing, Windowing,
 };
 
 #[derive(Deserialize)]
@@ -80,15 +80,11 @@ enum WhySpec {
 impl NotCapturingSpec {
     // For the worked example's agent, the plans' own.
     fn to_held(&self) -> NotCapturing {
-        let refused = |refusal, hash: &String| NotApplied::Refused {
-            refusal,
-            content_hash: hash.clone(),
-        };
         let why = match &self.not_capturing {
             WhySpec::NoPlan => NotApplied::NoPlan,
-            WhySpec::PlanUnknown(hash) => refused(Refusal::PlanUnknown, hash),
-            WhySpec::PlanInvalid(hash) => refused(Refusal::PlanInvalid, hash),
-            WhySpec::RedactionMismatch(hash) => refused(Refusal::RedactionMismatch, hash),
+            WhySpec::PlanUnknown(hash) => NotApplied::PlanUnknown(hash.clone()),
+            WhySpec::PlanInvalid(hash) => NotApplied::PlanInvalid(hash.clone()),
+            WhySpec::RedactionMismatch(hash) => NotApplied::RedactionMismatch(hash.clone()),
         };
         NotCapturing {
             agent: AgentId {

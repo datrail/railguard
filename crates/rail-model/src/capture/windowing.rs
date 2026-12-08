@@ -83,22 +83,20 @@ impl Windowing {
         if self.keeps(held.as_ref(), at) {
             return None;
         }
+        let end = self.end();
         let (closed, latest) = match std::mem::take(&mut self.state) {
             State::Open(open) => {
-                let end = open.end().map_or(at, |end| at.min(end));
-                let closed = open.close(end);
+                let closed = open.close(end.map_or(at, |end| at.min(end)));
                 let latest = Some(closed.end());
                 (Some(closed), latest)
             }
-            State::NotCapturing { held, start } => {
-                match end_of(start, held.window_seconds).filter(|end| *end <= at) {
-                    Some(end) => (
-                        Some(ClosedWindow::not_capturing(&held, start, end)),
-                        Some(end),
-                    ),
-                    None => (None, Some(at)),
-                }
-            }
+            State::NotCapturing { held, start } => match end.filter(|end| *end <= at) {
+                Some(end) => (
+                    Some(ClosedWindow::not_capturing(&held, start, end)),
+                    Some(end),
+                ),
+                None => (None, Some(at)),
+            },
             State::Idle(latest) => (None, latest),
         };
         self.state = match held {
@@ -136,27 +134,29 @@ impl Windowing {
     // Whether the open window stays open under `held` at `at`: the same held, and `at` within its
     // span, no earlier than its latest time written.
     fn keeps(&self, held: Option<&Held>, at: SystemTime) -> bool {
-        match (&self.state, held) {
-            (State::Open(open), Some(Held::Plan(plan))) => {
-                Arc::ptr_eq(open.plan(), plan) && open.latest() <= at && open.is_before_end(at)
-            }
-            (State::NotCapturing { held: open, start }, Some(Held::NotCapturing(held))) => {
+        let same = match (&self.state, held) {
+            (State::Open(open), Some(Held::Plan(plan))) => Arc::ptr_eq(open.plan(), plan),
+            (State::NotCapturing { held: open, .. }, Some(Held::NotCapturing(held))) => {
                 Arc::ptr_eq(open, held)
-                    && *start <= at
-                    && end_of(*start, open.window_seconds).is_none_or(|end| at < end)
             }
             _ => false,
+        };
+        same && self.latest().is_some_and(|latest| latest <= at)
+            && self.end().is_none_or(|end| at < end)
+    }
+
+    // The latest time written: a window not capturing writes none past its start.
+    fn latest(&self) -> Option<SystemTime> {
+        match &self.state {
+            State::Open(open) => Some(open.latest()),
+            State::NotCapturing { start, .. } => Some(*start),
+            State::Idle(latest) => *latest,
         }
     }
 
     // The windowing's time for the clock reading `now`.
     fn read(&self, now: SystemTime) -> SystemTime {
-        let latest = match &self.state {
-            State::Open(open) => Some(open.latest()),
-            State::NotCapturing { start, .. } => Some(*start),
-            State::Idle(latest) => *latest,
-        };
-        match latest {
+        match self.latest() {
             Some(latest)
                 if now
                     .checked_add(ABSORBED_STEP_BACK)

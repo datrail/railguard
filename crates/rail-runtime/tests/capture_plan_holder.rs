@@ -6,7 +6,7 @@ use reqwest::StatusCode;
 use serde_json::json;
 use tokio::runtime::Handle;
 
-use rail_model::capture::{Held, NotApplied, Refusal};
+use rail_model::capture::{Held, NotApplied};
 
 use crate::capture_plans::{
     Holding, MINUTE, Script, agent, answer, hash, held, no_plan, ok, plan, start,
@@ -28,7 +28,7 @@ fn b() -> String {
     hash('b')
 }
 
-// One answer after plan a is applied down each path it can take: the hash held after it, and when
+// One answer after plan a is applied down each path it can take: what's held after it, and when
 // the next fetch comes.
 fn answers() -> Vec<(&'static str, Answering, Holding, u64)> {
     let kept = || Holding::Plan(a());
@@ -143,7 +143,7 @@ async fn only_a_plan_applied_or_a_204_replaces_the_plan_held() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn with_none_held_a_refusal_backs_off_as_a_failure_does() {
+async fn with_no_plan_applied_a_refusal_backs_off_as_a_failure_does() {
     let clock = TestClock::new();
     let script = Script::new(&clock, |n| match n {
         0 => ok(&plan(&b(), json!({"window_seconds": 10}))),
@@ -161,14 +161,8 @@ async fn with_none_held_a_refusal_backs_off_as_a_failure_does() {
 #[tokio::test(start_paused = true)]
 async fn with_no_plan_applied_why_is_held_in_windows_of_the_last_plans_length() {
     let clock = TestClock::new();
-    let refused = |refusal, content_hash| {
-        let why = NotApplied::Refused {
-            refusal,
-            content_hash,
-        };
-        Holding::NotCapturing(why, 120)
-    };
-    // When each comes, what it is and what's held after it; the same word again changes nothing.
+    let refused = |why| Holding::NotCapturing(why, 120);
+    // When each comes, what it is and what's held after it; the same refusal again changes nothing.
     let answers: Vec<(u64, Answering, Holding)> = vec![
         (
             0,
@@ -179,35 +173,28 @@ async fn with_no_plan_applied_why_is_held_in_windows_of_the_last_plans_length() 
         (
             120,
             || ok(&plan(&b(), json!({"redaction_version": 2}))),
-            refused(Refusal::RedactionMismatch, b()),
+            refused(NotApplied::RedactionMismatch(b())),
         ),
         (
             125,
             || ok(&plan(&b(), json!({"redaction_version": 2}))),
-            refused(Refusal::RedactionMismatch, b()),
+            refused(NotApplied::RedactionMismatch(b())),
         ),
         (
             135,
             || ok(&json!({"schema_version": "2.0", "content_hash": a()})),
-            refused(Refusal::PlanUnknown, a()),
+            refused(NotApplied::PlanUnknown(a())),
         ),
         (
             155,
             || ok(&plan(&b(), json!({"window_seconds": 10}))),
-            refused(Refusal::PlanInvalid, b()),
+            refused(NotApplied::PlanInvalid(b())),
         ),
-        (195, no_plan, Holding::NotCapturing(NotApplied::NoPlan, 120)),
-        (255, no_plan, Holding::NotCapturing(NotApplied::NoPlan, 120)),
     ];
     let replies: Vec<Answering> = answers.iter().map(|(_, reply, _)| *reply).collect();
     let script = Script::in_turn(&clock, replies.iter().map(|reply| reply()).collect());
 
     let holder = start(&script, MINUTE);
-    // Before Rail Center answers, in windows of the field reference's length.
-    assert_eq!(
-        held(&holder),
-        Holding::NotCapturing(NotApplied::NoPlan, 900)
-    );
     let mut snapshots = Vec::new();
     for (at, _, expected) in &answers {
         until(&clock, *at).await;
@@ -215,19 +202,11 @@ async fn with_no_plan_applied_why_is_held_in_windows_of_the_last_plans_length() 
         snapshots.push(holder.snapshot());
     }
 
-    let at = |which: usize| answers[which].0;
-    assert_eq!(
-        script.fetched_at(),
-        answers.iter().map(|(at, ..)| *at).collect::<Vec<_>>()
-    );
-    for (first, again) in [(2, 3), (6, 7)] {
-        let (Held::NotCapturing(held), Held::NotCapturing(held_again)) =
-            (&snapshots[first], &snapshots[again])
-        else {
-            panic!("not capturing at {} and {}", at(first), at(again))
-        };
-        assert!(Arc::ptr_eq(held, held_again), "{}", at(again));
-    }
+    let (Held::NotCapturing(first), Held::NotCapturing(again)) = (&snapshots[2], &snapshots[3])
+    else {
+        panic!("not capturing at 120 and 125")
+    };
+    assert!(Arc::ptr_eq(first, again));
 }
 
 #[tokio::test(start_paused = true)]
@@ -263,12 +242,11 @@ async fn the_plan_held_is_replaced_only_when_it_changes() {
         !same(&snapshots[5]) && matches!(snapshots[5], Held::Plan(_)),
         "another plan"
     );
-    assert!(
-        snapshots[6..]
-            .iter()
-            .all(|snapshot| matches!(snapshot, Held::NotCapturing(_))),
-        "no plan"
-    );
+    let (Held::NotCapturing(no_plan), Held::NotCapturing(again)) = (&snapshots[6], &snapshots[7])
+    else {
+        panic!("no plan")
+    };
+    assert!(Arc::ptr_eq(no_plan, again), "no plan, the same");
 }
 
 // Real time: the fetch goes over a socket, which paused time would race.

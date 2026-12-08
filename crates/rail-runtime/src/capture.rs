@@ -47,9 +47,9 @@ impl CaptureThread {
     }
 }
 
-/// The capture task: it counts each call handed over in the window open under the plan `plans`
-/// holds, and hands each window closed to `reporter`, sent at once when the plan goes. Dropping it
-/// stops it as `stop` does, unawaited.
+/// The capture task: it counts each call handed over in the window open under what `plans` holds,
+/// calls only under a plan, and hands each window closed to `reporter`, sent at once when the plan
+/// goes. Dropping it stops it as `stop` does, unawaited.
 pub struct Capture {
     stop: oneshot::Sender<()>,
     task: JoinHandle<()>,
@@ -125,7 +125,7 @@ impl CaptureSender {
     /// Whether a plan is applied and the task takes calls: read at a call's headers, it decides
     /// that call's capture.
     pub fn is_capturing(&self) -> bool {
-        !self.calls.is_closed() && matches!(self.plans.snapshot(), Held::Plan(_))
+        !self.calls.is_closed() && self.plans.snapshot().plan().is_some()
     }
 
     /// Hands `call` over; one the full queue turns away is counted as dropped.
@@ -274,7 +274,7 @@ impl Task {
     fn read(&mut self) -> (Held, SystemTime) {
         let dropped = self.dropped.swap(0, Ordering::Relaxed);
         if dropped > 0 && !self.windowing.is_capturing() {
-            tracing::debug!(calls = dropped, "calls dropped with no capture window open");
+            tracing::debug!(calls = dropped, "calls dropped with no window capturing");
         }
         self.windowing.count_dropped(dropped);
         (self.plans.snapshot(), (self.now)())

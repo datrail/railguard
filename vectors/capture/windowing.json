@@ -1010,7 +1010,7 @@
       ]
     },
     {
-      "id": "no-window-before-a-plan-is-held",
+      "id": "no-window-while-nothing-is-held",
       "plans": [],
       "events": [
         {
@@ -1426,7 +1426,7 @@
       ]
     },
     {
-      "id": "a-refused-plans-window-names-its-hash-and-another-reason-cuts-it-short",
+      "id": "a-refused-plans-window-names-its-hash-and-another-reason-is-a-change",
       "plans": [],
       "events": [
         {
@@ -1458,6 +1458,15 @@
               "window_seconds": 60
             },
             "at": 70
+          }
+        },
+        {
+          "hold": {
+            "plan": {
+              "not_capturing": "no_plan",
+              "window_seconds": 60
+            },
+            "at": 120
           }
         }
       ],
@@ -1510,6 +1519,132 @@
         },
         {
           "closed": null,
+          "open_until": 120
+        },
+        {
+          "closed": {
+            "document": {
+              "schema_version": "1.0",
+              "generated_at": "1970-01-01T00:00:00Z",
+              "document_id": "00000000-0000-0000-0000-000000000000",
+              "agent": {
+                "host_id": "host-7f3c",
+                "sandbox_name": "agent-finretail"
+              },
+              "status": "no_plan",
+              "redaction_version": 1,
+              "window": {
+                "start": "1970-01-01T00:01:10Z",
+                "end": "1970-01-01T00:02:00Z"
+              },
+              "truncated": {
+                "calls_coarsened": 0,
+                "calls_dropped": 0,
+                "entries_skipped": 0,
+                "body_unread": {
+                  "past_cap": 0,
+                  "past_budget": 0,
+                  "not_sent": 0,
+                  "cut_short": 0,
+                  "not_json": 0,
+                  "batch": 0,
+                  "ambiguous": 0,
+                  "step_budget": 0
+                },
+                "windows_dropped": 0,
+                "path_unresolved": 0,
+                "values_replaced": 0,
+                "values_ambiguous": 0
+              },
+              "hosts": [],
+              "records": []
+            }
+          },
+          "open_until": 180
+        }
+      ],
+      "note": "The no_plan window at 70 cuts the refused plan's second short, dropping it, and is written at its own end."
+    },
+    {
+      "id": "a-clock-a-little-behind-a-window-not-capturing-reads-as-its-start",
+      "plans": [],
+      "events": [
+        {
+          "hold": {
+            "plan": {
+              "not_capturing": "no_plan",
+              "window_seconds": 60
+            },
+            "at": 20
+          }
+        },
+        {
+          "hold": {
+            "plan": {
+              "not_capturing": "no_plan",
+              "window_seconds": 60
+            },
+            "at": 10
+          }
+        },
+        {
+          "hold": {
+            "plan": {
+              "not_capturing": "no_plan",
+              "window_seconds": 60
+            },
+            "at": 60
+          }
+        }
+      ],
+      "expect": [
+        {
+          "closed": null,
+          "open_until": 60
+        },
+        {
+          "closed": null,
+          "open_until": 60
+        },
+        {
+          "closed": {
+            "document": {
+              "schema_version": "1.0",
+              "generated_at": "1970-01-01T00:00:00Z",
+              "document_id": "00000000-0000-0000-0000-000000000000",
+              "agent": {
+                "host_id": "host-7f3c",
+                "sandbox_name": "agent-finretail"
+              },
+              "status": "no_plan",
+              "redaction_version": 1,
+              "window": {
+                "start": "1970-01-01T00:00:20Z",
+                "end": "1970-01-01T00:01:00Z"
+              },
+              "truncated": {
+                "calls_coarsened": 0,
+                "calls_dropped": 0,
+                "entries_skipped": 0,
+                "body_unread": {
+                  "past_cap": 0,
+                  "past_budget": 0,
+                  "not_sent": 0,
+                  "cut_short": 0,
+                  "not_json": 0,
+                  "batch": 0,
+                  "ambiguous": 0,
+                  "step_budget": 0
+                },
+                "windows_dropped": 0,
+                "path_unresolved": 0,
+                "values_replaced": 0,
+                "values_ambiguous": 0
+              },
+              "hosts": [],
+              "records": []
+            }
+          },
           "open_until": 120
         }
       ]

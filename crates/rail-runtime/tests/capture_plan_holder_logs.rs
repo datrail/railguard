@@ -90,7 +90,7 @@ async fn a_plan_refused_is_warned_of_with_why_and_what_is_kept() {
         ),
     ] {
         let logs = log_of(vec![refused]).await;
-        let line = lines_with(&logs, "refusing the fetched capture plan; none is held");
+        let line = lines_with(&logs, "refusing the fetched capture plan; none is applied");
         assert_eq!(line.len(), 1, "{label}: {logs}");
         assert!(line[0].contains("WARN"), "{label}: {logs}");
         assert!(
@@ -172,7 +172,7 @@ async fn an_answer_that_is_no_plan_is_a_failure_saying_why() {
     for body in [format!(" {array}"), format!("\u{c}{plan}")] {
         let logs = log_of(vec![answer(StatusCode::OK, body.clone())]).await;
 
-        let line = lines_with(&logs, "capture plan fetch failed; none is held");
+        let line = lines_with(&logs, "capture plan fetch failed; none is applied");
         assert_eq!(line.len(), 1, "{body}: {logs}");
         assert!(
             line[0].contains("WARN") && line[0].contains("isn't a JSON object"),

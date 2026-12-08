@@ -79,10 +79,11 @@ it counting no window dropped. One whose JSON is past 4 MiB, the most Rail Cente
 next document. A call is never delayed by it: it's handed to capture's own thread, and one past the 4096 waiting is
 dropped and counted.
 
-While it holds no plan, it captures nothing, but still posts a document for each window that reaches its end, empty,
+While no plan is applied, it captures nothing, but still posts a document for each window that reaches its end, empty,
 saying why: `no_plan` before Rail Center answers or after a 204, or a refused plan's `plan_invalid`, `plan_unknown` or
-`redaction_mismatch` with its hash. Its windows are the last plan's length, else 900 s; one cut short by a plan
-arriving, as at a restart, isn't posted. A plan refused while another is held only logs it, the one held capturing on.
+`redaction_mismatch` with its hash. Its windows are the last plan's length, else 900 s; one cut short (by a plan
+arriving, as at a restart, another reason or a stop) isn't posted. A plan refused while another is applied only logs it,
+the one applied capturing on.
 
 The body read is the one Envoy sends, up to `RAIL_MAX_BODY_MB` (1 MiB by default): ext_authz's (`with_request_body`,
 with `pack_as_bytes: true`, so a body that isn't UTF-8 arrives unchanged), or ext_proc's `BUFFERED` or

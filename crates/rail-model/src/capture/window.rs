@@ -115,6 +115,7 @@ impl Window {
     pub fn open(plan: Arc<CompiledPlan>, start: SystemTime) -> Self {
         let truncated = Truncated {
             entries_skipped: plan.entries_skipped() as u64,
+            steps_dropped: Some(0),
             ..Truncated::default()
         };
         Self {
@@ -305,7 +306,8 @@ impl Window {
     }
 }
 
-// The first multiple of `window_seconds` since the epoch after `start`, if it's a time.
+// The first multiple of `window_seconds` since the epoch after `start`, if it's a time; none for 0,
+// which a plan can't hold but a placeholder built by hand can.
 pub(super) fn end_of(start: SystemTime, window_seconds: u32) -> Option<SystemTime> {
     let seconds = u64::from(window_seconds);
     // The proxy never runs before 1970, so such a time reads as the epoch.
@@ -313,7 +315,7 @@ pub(super) fn end_of(start: SystemTime, window_seconds: u32) -> Option<SystemTim
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_secs();
-    let end = (since_epoch / seconds + 1).checked_mul(seconds)?;
+    let end = (since_epoch.checked_div(seconds)? + 1).checked_mul(seconds)?;
     UNIX_EPOCH.checked_add(Duration::from_secs(end))
 }
 

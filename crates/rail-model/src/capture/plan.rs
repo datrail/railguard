@@ -9,7 +9,7 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use super::held::Refusal;
+use super::held::NotApplied;
 use crate::agent::AgentId;
 use crate::condition::{BodyStep, Condition, Path, RequestPath};
 use crate::json::{parse_object, read_objects};
@@ -164,12 +164,12 @@ pub enum UnacceptedPlan {
 }
 
 impl UnacceptedPlan {
-    /// The status a document names it by.
-    pub fn refusal(&self) -> Refusal {
+    /// Why the plan of `content_hash` isn't applied, as a document's `status` names it.
+    pub fn not_applied(&self, content_hash: String) -> NotApplied {
         match self {
-            Self::OtherMajor(_) => Refusal::PlanUnknown,
-            Self::Invalid(_) => Refusal::PlanInvalid,
-            Self::OtherRedaction(_) => Refusal::RedactionMismatch,
+            Self::OtherMajor(_) => NotApplied::PlanUnknown(content_hash),
+            Self::Invalid(_) => NotApplied::PlanInvalid(content_hash),
+            Self::OtherRedaction(_) => NotApplied::RedactionMismatch(content_hash),
         }
     }
 }

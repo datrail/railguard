@@ -113,13 +113,13 @@ By module:
   - **`close`** gives a **`ClosedWindow`**, which tells:
     - its records and steps;
     - whether it's empty, holding no call recorded or dropped;
-    - its plan's `max_unsent_windows`, for its queue;
+    - its plan's `max_unsent_windows`, for its queue, 0 for a window not capturing;
   - the sender makes a `ClosedWindow` the call record **`Document`**, given its id, when it was built and the windows
     dropped before it, saying `status: capturing`;
-  - while no plan is applied, what's held is **`Held::NotCapturing`**, why (**`NotApplied`**: no plan, or a plan
-    refused, its **`Refusal`** as `UnacceptedPlan::refusal` names it, and its hash) and its windows' length, beside
-    **`Held::Plan`**; a window under it captures nothing, and its document says why in `status` (`no_plan`,
-    `plan_invalid`, `plan_unknown`, `redaction_mismatch`), names a refused plan's `plan_hash`, and has no
+  - while no plan is applied, what's held is **`Held::NotCapturing`**, why (**`NotApplied`**: no plan, or a refused
+    plan's hash under its status, as `UnacceptedPlan::not_applied` names it) and its windows' length, beside
+    **`Held::Plan`** (**`Held::plan`**); a window under it captures nothing, and its document says why in `status`
+    (`no_plan`, `plan_invalid`, `plan_unknown`, `redaction_mismatch`), names a refused plan's `plan_hash`, and has no
     `plan_version`, `sequence` nor `truncated.steps_dropped`;
   - **`Windowing`** keeps the window open under what's held, told it and the time at each **`hold`**, which closes the
     window when its time is over:

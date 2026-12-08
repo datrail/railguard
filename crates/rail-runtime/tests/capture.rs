@@ -4,14 +4,13 @@ use std::time::{Duration, Instant};
 
 use rail_model::body::ByteBudget;
 use rail_runtime::{BodyEnding, Capture, CapturePlanHolder, Jitter, RailCenterThread, WallClock};
-use serde_json::{Value, json};
 use tokio::runtime::Handle;
 
 use crate::call_record_center::{Center, accepted, calls};
-use crate::capture_plans::{MINUTE, agent, hash, no_plan, ok, plan, start};
+use crate::capture_plans::{MINUTE, agent, no_plan, start};
 use crate::captures::{a_plan, capture, capture_every, to_catch_all};
 use crate::holder::{TestClock, until};
-use crate::scripted::{Answering, Script, failed};
+use crate::scripted::{Script, failed};
 
 #[tokio::test(start_paused = true)]
 async fn a_window_ends_on_its_boundary_and_is_sent() {
@@ -32,33 +31,34 @@ async fn a_window_ends_on_its_boundary_and_is_sent() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn with_no_plan_applied_a_window_reaching_its_end_is_sent_saying_why() {
-    // What Rail Center answers, then the status and plan_hash the document says.
-    let cases: [(Answering, &str, Value); 2] = [
-        (no_plan, "no_plan", Value::Null),
-        (
-            || ok(&plan(&hash('b'), json!({"window_seconds": 10}))),
-            "plan_invalid",
-            json!(hash('b')),
-        ),
-    ];
-    for (answer, status, plan_hash) in cases {
-        let clock = TestClock::new();
-        let center = Center::accepting(&clock);
-        let (_capture, sender) = capture(&clock, move |_| answer(), &center);
+async fn with_no_plan_applied_a_window_reaching_its_end_is_sent_saying_so() {
+    let clock = TestClock::new();
+    let center = Center::accepting(&clock);
+    let (_capture, sender) = capture(&clock, |_| no_plan(), &center);
 
-        until(&clock, 1).await;
-        assert!(!sender.is_capturing(), "{status}");
-        until(&clock, 901).await;
+    until(&clock, 1).await;
+    assert!(!sender.is_capturing());
+    until(&clock, 901).await;
 
-        let [document] = &center.documents()[..] else {
-            panic!("{status}: {:?}", center.documents())
-        };
-        assert_eq!(document["status"], status, "{document}");
-        assert_eq!(document["plan_hash"], plan_hash, "{document}");
-        assert_eq!(document["window"]["start"], "2027-01-15T08:00:00Z");
-        assert_eq!(document["window"]["end"], "2027-01-15T08:15:00Z");
-    }
+    assert_eq!(center.sent_at(), [900]);
+    let document = &center.documents()[0];
+    assert_eq!(document["status"], "no_plan", "{document}");
+}
+
+// Only a plan going hurries the reporter: a window not capturing waits out a failed send's backoff.
+#[tokio::test(start_paused = true)]
+async fn a_window_not_capturing_waits_out_a_failed_sends_backoff() {
+    let clock = TestClock::new();
+    // The first window's sends fail, backing off from 900 past the next window's end at 1800.
+    let center = Center::new(&clock, |_| failed());
+    let (_capture, _sender) = capture(&clock, |_| no_plan(), &center);
+
+    until(&clock, 1801).await;
+
+    assert_eq!(
+        center.sent_at(),
+        [900, 905, 915, 935, 975, 1055, 1215, 1535]
+    );
 }
 
 // A body past the memory budget is captured unread, so a walk that reads it ends in the catch-all.

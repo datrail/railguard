@@ -4,8 +4,8 @@ use std::time::Duration;
 
 use rail_model::agent::AgentId;
 use rail_model::capture::{
-    CompiledEntry, CompiledPlan, EntryRefusal, Held, NotApplied, NotCapturing, Refusal,
-    accept_plan, compile_plan,
+    CompiledEntry, CompiledPlan, EntryRefusal, Held, NotApplied, NotCapturing, accept_plan,
+    compile_plan,
 };
 use reqwest::StatusCode;
 use serde::Deserialize;
@@ -34,7 +34,7 @@ pub struct CapturePlanHolder {
 
 impl CapturePlanHolder {
     /// Starts fetching the source's agent's plan at once, on `runtime`, and again every
-    /// `refresh_interval`; after a failure that may pass, or a refusal while none is held, it backs
+    /// `refresh_interval`; after a failure that may pass, or a refusal while none is applied, it backs
     /// off from 5 s up to 320 s or the interval, if shorter. `jitter` scales every wait.
     pub fn start(
         runtime: &Handle,
@@ -79,12 +79,12 @@ enum Outcome {
     // The plan held: an answer is only unchanged against one.
     Unchanged(Arc<CompiledPlan>),
     Replaced(Arc<CompiledPlan>),
-    // `cleared`: a plan was held.
+    // `cleared`: a plan was applied.
     NoPlan {
         cleared: bool,
     },
     Refused {
-        refusal: Refusal,
+        why: NotApplied,
         refused_hash: String,
         reason: String,
     },
@@ -99,7 +99,7 @@ impl<S: CapturePlanSource> Kind for CapturePlans<S> {
     const WHAT: &'static str = "capture plan";
     // It doesn't lapse, so only with none applied is one sought sooner: at start, or after a 204.
     fn refusal_backs_off(&self, held: &Held) -> bool {
-        !matches!(held, Held::Plan(_))
+        held.plan().is_none()
     }
 
     fn fetch(&self) -> impl Future<Output = Self::Answer> + Send {
@@ -108,7 +108,7 @@ impl<S: CapturePlanSource> Kind for CapturePlans<S> {
 
     fn step(&self, held: &Held, answer: Self::Answer) -> Step<Held, Outcome> {
         let agent = self.source.agent();
-        let outcome = read_answer(plan_of(held), agent, answer);
+        let outcome = read_answer(held.plan(), agent, answer);
         let (next, attempt) = match &outcome {
             Outcome::Replaced(plan) => (Some(Held::Plan(Arc::clone(plan))), Attempt::Succeeded),
             Outcome::NoPlan { .. } => (
@@ -117,17 +117,9 @@ impl<S: CapturePlanSource> Kind for CapturePlans<S> {
             ),
             Outcome::Unchanged(_) => (None, Attempt::Succeeded),
             // A plan applied keeps capturing: the refusal is only said.
-            Outcome::Refused { .. } if plan_of(held).is_some() => (None, Attempt::Refused),
-            Outcome::Refused {
-                refusal,
-                refused_hash,
-                ..
-            } => {
-                let why = NotApplied::Refused {
-                    refusal: *refusal,
-                    content_hash: refused_hash.clone(),
-                };
-                (not_capturing(held, agent, why), Attempt::Refused)
+            Outcome::Refused { .. } if held.plan().is_some() => (None, Attempt::Refused),
+            Outcome::Refused { why, .. } => {
+                (not_capturing(held, agent, why.clone()), Attempt::Refused)
             }
             Outcome::Failed(unread) => (None, Attempt::of(unread)),
         };
@@ -139,7 +131,7 @@ impl<S: CapturePlanSource> Kind for CapturePlans<S> {
     }
 
     fn report(&self, outcome: Outcome, held: &Held, after_failure: bool, retry: u64) {
-        let current = plan_of(held);
+        let current = held.plan();
         let first = !self.reported.swap(true, Ordering::Relaxed);
         match outcome {
             // Said once, so a recovery shows without a line every poll.
@@ -178,13 +170,6 @@ impl<S: CapturePlanSource> Kind for CapturePlans<S> {
             } => log_refused(current, &reason, &refused_hash, retry),
             Outcome::Failed(Unread { reason, .. }) => log_fetch_failed(current, &reason, retry),
         }
-    }
-}
-
-fn plan_of(held: &Held) -> Option<&Arc<CompiledPlan>> {
-    match held {
-        Held::Plan(plan) => Some(plan),
-        Held::NotCapturing(_) => None,
     }
 }
 
@@ -228,7 +213,7 @@ fn log_refused(current: Option<&Arc<CompiledPlan>>, reason: &str, refused_hash: 
             reason,
             refused_hash,
             retry,
-            "refusing the fetched capture plan; none is held"
+            "refusing the fetched capture plan; none is applied"
         ),
     }
 }
@@ -241,7 +226,7 @@ fn log_fetch_failed(current: Option<&Arc<CompiledPlan>>, reason: &str, retry: u6
             retry,
             "capture plan fetch failed; keeping the one held"
         ),
-        None => tracing::warn!(reason, retry, "capture plan fetch failed; none is held"),
+        None => tracing::warn!(reason, retry, "capture plan fetch failed; none is applied"),
     }
 }
 
@@ -309,7 +294,7 @@ fn read_answer(
     match accept_plan(json) {
         Ok(plan) => Outcome::Replaced(Arc::new(compile_plan(plan))),
         Err(unaccepted) => Outcome::Refused {
-            refusal: unaccepted.refusal(),
+            why: unaccepted.not_applied(content_hash.to_owned()),
             refused_hash: content_hash.to_owned(),
             reason: unaccepted.to_string(),
         },
