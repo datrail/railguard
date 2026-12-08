@@ -1,4 +1,4 @@
-use std::future::{Future, poll_fn};
+use std::future::poll_fn;
 use std::pin::pin;
 use std::sync::Arc;
 use std::task::Poll;
@@ -339,7 +339,13 @@ async fn a_call_with_no_verdict_by_its_deadline_is_refused_at_enforce() {
     let mut judged = pin!(handle(&started.gateway, scanned_call()));
     let first = poll_fn(|context| Poll::Ready(judged.as_mut().poll(context))).await;
     assert!(first.is_pending());
-    let (waiting, _) = handle(&started.gateway, call("POST", None)).await;
+    // Bounded only so a gateway waiting past its deadline fails here, not after the whole scan.
+    let (waiting, _) = timeout(
+        Duration::from_secs(5),
+        handle(&started.gateway, call("POST", None)),
+    )
+    .await
+    .expect("answered by its deadline");
     let (judged, _) = judged.await;
 
     assert_eq!(waiting, Answer::CannotApply);
