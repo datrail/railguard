@@ -83,6 +83,7 @@ pub struct Document {
 #[derive(Debug, Serialize)]
 pub struct ClosedWindow {
     agent: AgentId,
+    status: Status,
     plan_version: u64,
     plan_hash: String,
     redaction_version: u64,
@@ -110,6 +111,7 @@ impl ClosedWindow {
     ) -> Self {
         Self {
             agent: plan.agent.clone(),
+            status: Status::Capturing,
             plan_version: plan.plan_version,
             plan_hash: plan.content_hash.clone(),
             redaction_version: REDACTION_VERSION,
@@ -130,8 +132,8 @@ impl ClosedWindow {
         self.records.len() + self.sequence.len()
     }
 
-    /// Whether Rail Center loses nothing by missing it: no call recorded or dropped.
-    /// `entries_skipped` is its plan's, the same in every window.
+    /// Whether it holds no call recorded or dropped. `entries_skipped` is its plan's, the same in
+    /// every window.
     pub fn is_empty(&self) -> bool {
         self.records.is_empty() && self.truncated.calls_dropped == 0
     }
@@ -162,6 +164,13 @@ impl ClosedWindow {
             closed: self,
         }
     }
+}
+
+// What the proxy was doing in the window: only capturing, for now.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum Status {
+    Capturing,
 }
 
 #[derive(Debug, Serialize)]

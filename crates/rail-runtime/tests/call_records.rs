@@ -9,7 +9,9 @@ use reqwest::StatusCode;
 use serde_json::json;
 use tokio::runtime::Handle;
 
-use crate::call_record_center::{Center, accepted, calls, dropped, window, window_of, windows};
+use crate::call_record_center::{
+    Center, accepted, calls, dropped, window, window_at, window_of, windows,
+};
 use crate::common::{Reply, assert_posted, assert_posted_gzipped, client, response, serve};
 use crate::holder::{TestClock, until};
 use crate::scripted::{answer, failed};
@@ -85,16 +87,89 @@ async fn a_refused_document_is_dropped_counted_in_the_next_and_leaves_the_backof
 }
 
 #[tokio::test(start_paused = true)]
-async fn an_empty_window_is_never_sent_nor_counted_as_dropped() {
+async fn an_empty_window_waits_outside_the_limit_the_newest_only_carrying_the_drops() {
     let clock = TestClock::new();
-    let center = Center::accepting(&clock);
+    let center = Center::accepting(&clock).holding();
+    let reporter = center.start(&clock);
+
+    // With none kept besides the first, in flight, the second window with a call is dropped; the
+    // empty ones aren't, the newer replacing the older.
+    reporter.report(window(0, &["/a"]));
+    until(&clock, 1).await;
+    reporter.report(window_at(0, 60, &[]));
+    reporter.report(window(0, &["/b"]));
+    reporter.report(window_at(0, 120, &[]));
+    until(&clock, 2).await;
+    center.release.add_permits(2);
+    until(&clock, 3).await;
+
+    assert_eq!(windows(&center), [(1, 0), (0, 1)]);
+    assert_eq!(
+        center.documents()[1]["window"]["start"],
+        "2027-01-15T08:02:00Z"
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_written_empty_window_is_sent_again_after_the_queue_a_newer_one_not_sent() {
+    let clock = TestClock::new();
+    let center = Center::new(&clock, |n| if n == 0 { failed() } else { accepted() });
     let reporter = center.start(&clock);
 
     reporter.report(window(8, &[]));
-    reporter.report(window(8, &["/a"]));
     until(&clock, 1).await;
+    // Both wait out the first's backoff, to 5 s.
+    reporter.report(window(8, &[]));
+    reporter.report(window(8, &["/a"]));
+    until(&clock, 6).await;
 
-    assert_eq!(windows(&center), [(1, 0)]);
+    assert_eq!(center.sent_at(), [0, 5, 5]);
+    assert_eq!(windows(&center), [(0, 0), (1, 0), (0, 0)]);
+    let bodies = center.bodies();
+    assert_eq!(bodies[2].bytes(), bodies[0].bytes());
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_empty_window_in_flight_holds_no_place_in_the_queue() {
+    let clock = TestClock::new();
+    let center = Center::accepting(&clock).holding();
+    let reporter = center.start(&clock);
+
+    // With none kept besides the first, the queue's oldest goes, not the newest.
+    reporter.report(window(0, &[]));
+    until(&clock, 1).await;
+    reporter.report(window(0, &["/b"]));
+    reporter.report(window(0, &["/c", "/c"]));
+    until(&clock, 2).await;
+    center.release.add_permits(2);
+    until(&clock, 3).await;
+
+    assert_eq!(windows(&center), [(0, 0), (2, 1)]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_refused_empty_window_hands_on_its_drops_counting_none_itself() {
+    let clock = TestClock::new();
+    let center = Center::new(&clock, |n| match n {
+        1 => answer(StatusCode::NOT_FOUND, b""),
+        _ => accepted(),
+    })
+    .holding();
+    let reporter = center.start(&clock);
+
+    // The second window is dropped, its drop carried by the empty one, refused.
+    reporter.report(window(0, &["/a"]));
+    until(&clock, 1).await;
+    reporter.report(window(0, &["/b"]));
+    reporter.report(window(0, &[]));
+    until(&clock, 2).await;
+    center.release.add_permits(3);
+    until(&clock, 3).await;
+    reporter.report(window(0, &["/c"]));
+    until(&clock, 4).await;
+
+    let dropped: Vec<_> = center.documents().iter().map(dropped).collect();
+    assert_eq!(dropped, [0, 1, 1]);
 }
 
 #[tokio::test(start_paused = true)]
@@ -226,12 +301,14 @@ async fn the_flush_tries_each_once_without_backing_off() {
     for path in ["/a", "/b", "/c"] {
         reporter.report(window(8, &[path]));
     }
+    reporter.report(window(8, &[]));
     // The first fails, and would wait 5 s.
     until(&clock, 1).await;
     reporter.flush().await;
 
-    // It ends once each was tried.
-    assert_eq!(center.sent_at(), [0, 1, 1, 1]);
+    // It ends once each was tried, the empty one last.
+    assert_eq!(center.sent_at(), [0, 1, 1, 1, 1]);
+    assert_eq!(calls(&center.documents()[4]), 0);
     assert_eq!(clock.started.elapsed(), Duration::from_secs(1));
 }
 

@@ -112,10 +112,10 @@ By module:
     - with the calls' order, up to the plan's `max_steps_per_window`;
   - **`close`** gives a **`ClosedWindow`**, which tells:
     - its records and steps;
-    - whether it's empty, for the sender to skip it;
+    - whether it's empty, holding no call recorded or dropped;
     - its plan's `max_unsent_windows`, for its queue;
   - the sender makes a `ClosedWindow` the call record **`Document`**, given its id, when it was built and the windows
-    dropped before it;
+    dropped before it; every document says `status: capturing`, the only state the proxy reports yet;
   - **`Windowing`** keeps the window open under the plan held, told the plan and the time at each **`hold`**, which
     closes the window when its time is over:
     - it tells when the open window ends (**`end`**): at the next multiple of the plan's `window_seconds` since the Unix

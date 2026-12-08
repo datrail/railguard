@@ -110,6 +110,7 @@
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
+        "status": "capturing",
         "plan_version": 7,
         "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
         "redaction_version": 1,
@@ -410,6 +411,7 @@
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
+        "status": "capturing",
         "plan_version": 7,
         "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
         "redaction_version": 1,
@@ -673,6 +675,7 @@
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
+        "status": "capturing",
         "plan_version": 7,
         "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
         "redaction_version": 1,
@@ -857,6 +860,7 @@
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
+        "status": "capturing",
         "plan_version": 7,
         "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
         "redaction_version": 1,
@@ -1069,6 +1073,7 @@
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
+        "status": "capturing",
         "plan_version": 7,
         "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
         "redaction_version": 1,
@@ -1235,6 +1240,7 @@
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
+        "status": "capturing",
         "plan_version": 7,
         "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
         "redaction_version": 1,
@@ -1333,6 +1339,7 @@
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
+        "status": "capturing",
         "plan_version": 7,
         "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
         "redaction_version": 1,
@@ -1422,6 +1429,7 @@
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
+        "status": "capturing",
         "plan_version": 7,
         "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
         "redaction_version": 1,
@@ -1697,6 +1705,7 @@
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
+        "status": "capturing",
         "plan_version": 7,
         "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
         "redaction_version": 1,
@@ -1918,6 +1927,7 @@
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
+        "status": "capturing",
         "plan_version": 7,
         "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
         "redaction_version": 1,
@@ -2136,6 +2146,7 @@
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
+        "status": "capturing",
         "plan_version": 7,
         "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
         "redaction_version": 1,
@@ -2328,6 +2339,7 @@
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
+        "status": "capturing",
         "plan_version": 7,
         "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
         "redaction_version": 1,
@@ -2486,6 +2498,7 @@
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
+        "status": "capturing",
         "plan_version": 7,
         "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
         "redaction_version": 1,
@@ -2680,6 +2693,7 @@
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
+        "status": "capturing",
         "plan_version": 7,
         "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
         "redaction_version": 1,
@@ -2813,6 +2827,7 @@
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
+        "status": "capturing",
         "plan_version": 7,
         "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
         "redaction_version": 1,
@@ -2961,6 +2976,7 @@
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {"host_id": "host-7f3c", "sandbox_name": "agent-finretail"},
+        "status": "capturing",
         "plan_version": 7,
         "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
         "redaction_version": 1,
@@ -3075,6 +3091,7 @@
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {"host_id": "host-7f3c", "sandbox_name": "agent-finretail"},
+        "status": "capturing",
         "plan_version": 7,
         "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
         "redaction_version": 1,
@@ -3175,6 +3192,7 @@
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {"host_id": "host-7f3c", "sandbox_name": "agent-finretail"},
+        "status": "capturing",
         "plan_version": 7,
         "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
         "redaction_version": 1,
@@ -3290,6 +3308,7 @@
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
+        "status": "capturing",
         "plan_version": 7,
         "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
         "redaction_version": 1,
@@ -3451,6 +3470,7 @@
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
+        "status": "capturing",
         "plan_version": 7,
         "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
         "redaction_version": 1,
@@ -3633,6 +3653,7 @@
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
+        "status": "capturing",
         "plan_version": 7,
         "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
         "redaction_version": 1,
@@ -3783,6 +3804,7 @@
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
+        "status": "capturing",
         "plan_version": 7,
         "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
         "redaction_version": 1,
@@ -3950,6 +3972,7 @@
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
         },
+        "status": "capturing",
         "plan_version": 7,
         "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
         "redaction_version": 1,
@@ -4192,6 +4215,7 @@
             "record_id": "r2"
           }
         ],
+        "status": "capturing",
         "truncated": {
           "body_unread": {
             "ambiguous": 0,

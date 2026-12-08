@@ -61,6 +61,27 @@ async fn a_refused_document_is_an_error_and_its_drop_warned_of() {
     }
 }
 
+// An empty window loses no call: neither its refusal nor the flush it ends warns.
+#[tokio::test(start_paused = true)]
+async fn an_empty_window_refused_in_the_flush_is_an_error_and_no_warning() {
+    let logs = Logs::default();
+    let _logging = logs.capture();
+    let clock = TestClock::new();
+    let center = Center::new(&clock, |_| answer(StatusCode::UNPROCESSABLE_ENTITY, b""));
+    let reporter = center.start(&clock);
+
+    reporter.report(window(8, &[]));
+    reporter.flush().await;
+
+    let logs = logs.text();
+    assert_eq!(
+        lines_with(&logs, "Rail Center refused call records").len(),
+        1,
+        "{logs}"
+    );
+    assert!(lines_with(&logs, "WARN").is_empty(), "{logs}");
+}
+
 #[tokio::test(start_paused = true)]
 async fn a_window_dropped_past_the_limit_is_warned_of() {
     let logs = Logs::default();
@@ -152,6 +173,8 @@ async fn windows_left_when_the_flush_ends_are_warned_of() {
 
     reporter.report(window(8, &["/a"]));
     reporter.report(window(8, &["/b"]));
+    // An empty one left loses no call, so isn't counted.
+    reporter.report(window(8, &[]));
     reporter.flush().await;
 
     let logs = logs.text();

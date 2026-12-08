@@ -1,4 +1,5 @@
-//! Call record documents, sent to Rail Center in the background, oldest first, one at a time.
+//! Call record documents, sent to Rail Center in the background, one at a time: the windows with
+//! calls oldest first, an empty one after them.
 
 use std::collections::VecDeque;
 use std::future::Future;
@@ -56,12 +57,13 @@ enum Message {
     Flush(oneshot::Sender<()>),
 }
 
-/// Sends each closed window that holds a call or a drop to Rail Center as its document, as a
-/// `PostBody`, oldest first, one at a time, retrying with a backoff from 5 s to 320 s; a document
-/// Rail Center refuses, or whose JSON is past 4 MiB, is dropped. Besides the oldest, it keeps up to
-/// the newest window's plan's `max_unsent_windows` and up to two million records and steps, the
-/// oldest dropped past either. Each drop is counted in the next document. Dropping it stops the
-/// sending.
+/// Sends each closed window to Rail Center as its document, as a `PostBody`, oldest first, one at
+/// a time, retrying with a backoff from 5 s to 320 s; a document Rail Center refuses, or whose JSON
+/// is past 4 MiB, is dropped. Besides the oldest, it keeps up to the newest window's plan's
+/// `max_unsent_windows` and up to two million records and steps, the oldest dropped past either.
+/// Each drop is counted in the next document. An empty window waits apart, outside those limits
+/// and never counted as dropped, sent once none other is waiting: the newest only, until it's
+/// first tried. Dropping it stops the sending.
 pub struct CallRecordReporter {
     // Its task ends once this is dropped.
     messages: mpsc::UnboundedSender<Message>,
@@ -80,12 +82,8 @@ impl CallRecordReporter {
         Self { messages }
     }
 
-    /// Queues `window`, never waiting; an empty one isn't sent, nor counted as dropped.
+    /// Queues `window`, never waiting.
     pub fn report(&self, window: ClosedWindow) {
-        if window.is_empty() {
-            tracing::debug!("a call record window with no call or drop, not sent");
-            return;
-        }
         let _ = self.messages.send(Message::Window(Box::new(window)));
     }
 
@@ -118,6 +116,13 @@ enum Content {
     Document { id: Uuid, body: PostBody },
 }
 
+// Where a document waits: the queue, or the empty window's place.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Lane {
+    Queue,
+    Empty,
+}
+
 // What one attempt brought.
 enum Delivery {
     Taken,
@@ -138,6 +143,11 @@ struct Reporter {
     backoff: Backoff,
     random: SystemRandom,
     queue: VecDeque<Queued>,
+    // An empty window, sent once the queue is empty: so a quiet agent's windows tell Rail Center
+    // capture runs, never crowding out calls. Replaced by a newer one until it's written.
+    empty: Option<Queued>,
+    // Where the document in flight waits.
+    sending: Option<Lane>,
     // Drops not yet written into a document.
     windows_dropped: u64,
     next_attempt: Instant,
@@ -160,6 +170,8 @@ async fn run(
         backoff: Backoff::new(jitter),
         random: SystemRandom::new(),
         queue: VecDeque::new(),
+        empty: None,
+        sending: None,
         windows_dropped: 0,
         next_attempt: Instant::now(),
         send_now: false,
@@ -167,15 +179,16 @@ async fn run(
     };
     let mut in_flight: Option<Sending> = None;
     loop {
-        if in_flight.is_none() && reporter.queue.is_empty() {
+        let next = reporter.next();
+        if in_flight.is_none() && next.is_none() {
             reporter.end_flush();
         }
-        let due = in_flight.is_none() && !reporter.queue.is_empty();
+        let due = in_flight.is_none() && next.is_some();
         let flush_ends = reporter.flush.as_ref().map(|flush| flush.until);
         tokio::select! {
             message = messages.recv() => match message {
                 None => return,
-                Some(Message::Window(window)) => reporter.push(window, in_flight.is_some()),
+                Some(Message::Window(window)) => reporter.push(window),
                 Some(Message::SendNow) => reporter.hurry(),
                 Some(Message::Flush(done)) => reporter.start_flush(done),
             },
@@ -194,23 +207,42 @@ async fn run(
 }
 
 impl Reporter {
-    fn push(&mut self, window: Box<ClosedWindow>, sending: bool) {
+    fn push(&mut self, window: Box<ClosedWindow>) {
+        let empty = window.is_empty();
         // The newest window's plan is the one Rail Center last served, so its limit applies.
         let limit = window.max_unsent_windows() as usize;
-        self.queue.push_back(Queued {
+        let queued = Queued {
             records_and_steps: window.records_and_steps(),
             windows_dropped: 0,
             content: Content::Window(window),
-        });
-        self.trim(limit, sending);
+        };
+        if empty {
+            return self.push_empty(queued);
+        }
+        self.queue.push_back(queued);
+        self.trim(limit);
+    }
+
+    // A written one is sent again under its id until it's answered; a newer one is discarded,
+    // losing no call.
+    fn push_empty(&mut self, queued: Queued) {
+        if let Some(Queued {
+            content: Content::Document { .. },
+            ..
+        }) = self.empty
+        {
+            tracing::debug!("an empty call record window, not sent: an earlier one is being sent");
+            return;
+        }
+        self.empty = Some(queued);
     }
 
     // Past `limit` waiting besides the first, being sent or next, or past the records and steps
     // cap, the oldest goes.
-    fn trim(&mut self, limit: usize, sending: bool) {
+    fn trim(&mut self, limit: usize) {
         let mut records_and_steps: usize = self.queue.iter().map(|q| q.records_and_steps).sum();
         // The one in flight stays.
-        let first = usize::from(sending);
+        let first = usize::from(self.sending == Some(Lane::Queue));
         loop {
             if self.queue.len() <= limit + 1 && records_and_steps <= MAX_QUEUED_RECORDS_AND_STEPS {
                 return;
@@ -219,12 +251,22 @@ impl Reporter {
                 return;
             };
             records_and_steps -= dropped.records_and_steps;
-            self.count_drop(dropped.windows_dropped, "the queue is past its limits");
+            self.count_drop(
+                Lane::Queue,
+                dropped.windows_dropped,
+                "the queue is past its limits",
+            );
         }
     }
 
-    // Counted in the next document, with the drops it carried.
-    fn count_drop(&mut self, carried: u64, why: &str) {
+    // Counted in the next document, with the drops it carried; an empty window lost loses no call,
+    // so only what it carried is.
+    fn count_drop(&mut self, lane: Lane, carried: u64, why: &str) {
+        if lane == Lane::Empty {
+            self.windows_dropped += carried;
+            tracing::debug!(why, "dropping an empty call record window");
+            return;
+        }
         self.windows_dropped += carried + 1;
         tracing::warn!(
             why,
@@ -254,6 +296,7 @@ impl Reporter {
         let Some(flush) = self.flush.take() else {
             return;
         };
+        // An empty one left loses no call.
         if !self.queue.is_empty() {
             tracing::warn!(
                 unsent = self.queue.len(),
@@ -265,11 +308,45 @@ impl Reporter {
         }
     }
 
-    // The oldest's bytes, made its document if it isn't yet; `None` if it can't be.
+    // Where the next to send waits: the queue's oldest first, then the empty window.
+    fn next(&self) -> Option<Lane> {
+        if !self.queue.is_empty() {
+            Some(Lane::Queue)
+        } else if self.empty.is_some() {
+            Some(Lane::Empty)
+        } else {
+            None
+        }
+    }
+
+    fn head(&self, lane: Lane) -> Option<&Queued> {
+        match lane {
+            Lane::Queue => self.queue.front(),
+            Lane::Empty => self.empty.as_ref(),
+        }
+    }
+
+    fn take_head(&mut self, lane: Lane) -> Option<Queued> {
+        match lane {
+            Lane::Queue => self.queue.pop_front(),
+            Lane::Empty => self.empty.take(),
+        }
+    }
+
+    fn put_head(&mut self, lane: Lane, head: Queued) {
+        match lane {
+            Lane::Queue => self.queue.push_front(head),
+            Lane::Empty => self.empty = Some(head),
+        }
+    }
+
+    // The next one's bytes, made its document if it isn't yet; `None` if it can't be.
     fn attempt(&mut self) -> Option<PostBody> {
         // A hurry is for the attempt in flight, or this one: not for its retries.
         self.send_now = false;
-        if let Content::Document { body, .. } = &self.queue.front()?.content {
+        let lane = self.next()?;
+        self.sending = Some(lane);
+        if let Content::Document { body, .. } = &self.head(lane)?.content {
             return Some(body.clone());
         }
         let mut random = [0; 16];
@@ -278,9 +355,9 @@ impl Reporter {
             return None;
         }
         let id = uuid::Builder::from_random_bytes(random).into_uuid();
-        let mut head = self.queue.pop_front()?;
+        let mut head = self.take_head(lane)?;
         let Content::Window(window) = head.content else {
-            unreachable!("the oldest was a window just above")
+            unreachable!("the next was a window just above")
         };
         let document = window.into_document(id, (self.now)(), self.windows_dropped);
         let why = match serde_json::to_vec(&document) {
@@ -300,7 +377,7 @@ impl Reporter {
                     body: body.clone(),
                 };
                 head.windows_dropped = mem::take(&mut self.windows_dropped);
-                self.queue.push_front(head);
+                self.put_head(lane, head);
                 return Some(body);
             }
             // A clock outside years 0 to 9999: the document can't write its times.
@@ -309,13 +386,15 @@ impl Reporter {
                 "it can't be written"
             }
         };
+        self.sending = None;
         // The drops it would have carried go to the next.
-        self.count_drop(0, why);
+        self.count_drop(lane, 0, why);
         None
     }
 
     fn answered(&mut self, delivery: Delivery) {
-        let document_id = match self.queue.front().map(|head| &head.content) {
+        let lane = self.sending.take().expect("a document was tried");
+        let document_id = match self.head(lane).map(|head| &head.content) {
             Some(Content::Document { id, .. }) => Some(id.to_string()),
             _ => None,
         };
@@ -354,10 +433,10 @@ impl Reporter {
                 Some("it failed at shutdown")
             }
         };
-        let head = self.queue.pop_front().expect("the document answered");
+        let head = self.take_head(lane).expect("the document answered");
         self.next_attempt = Instant::now();
         if let Some(why) = dropped {
-            self.count_drop(head.windows_dropped, why);
+            self.count_drop(lane, head.windows_dropped, why);
         }
     }
 }
