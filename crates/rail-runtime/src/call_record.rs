@@ -88,7 +88,7 @@ impl CallRecordReporter {
     }
 
     /// Sends what's queued at once, not waiting out a backoff: once the plan is gone (a 204), no
-    /// later window comes to send it.
+    /// later window under it comes to send it.
     pub fn send_now(&self) {
         let _ = self.messages.send(Message::SendNow);
     }

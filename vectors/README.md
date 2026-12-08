@@ -133,8 +133,12 @@ A list's items are written as a body and read as one, so an item that can't be t
 one past a double is written past it.
 
 Layer 10's events: `{"hold": {plan, at}}` and `{"record": {plan, at, call}}` (a `hold` at its time, then the call
-recorded), `plan` `null` for none; and `{"count_dropped": n}`. Each one's output: a `hold`'s or a `record`'s the window
-it closed (`closed`: its plan, `start`, `end`, `calls_at`, `calls_dropped`; `null` for none); a `record`'s the call's
+recorded), `plan` a plan's name, `null` once capture stops, or a placeholder for no plan applied,
+`{"not_capturing": why, "window_seconds": n}`, `why` `"no_plan"` or
+`{"plan_invalid" | "plan_unknown" | "redaction_mismatch": content_hash}`, for the worked example's agent, held as one
+however often it's written; and `{"count_dropped": n}`. Each one's output: a `hold`'s or a `record`'s the window it
+closed (`closed`: its plan, `start`, `end`, `calls_at`, `calls_dropped`; a placeholder's whole `document`, as written
+with the nil `document_id`, `generated_at` the epoch and no window dropped; `null` for none); a `record`'s the call's
 `outcome` (`"dropped"`, or `{"counted": {"body_unread": reason}}`, the reason as a document's `truncated.body_unread`
 names it, `null` for a body read or no entry's); and every event's `open_until`, when the open window ends.
 

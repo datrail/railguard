@@ -115,6 +115,7 @@ impl Window {
     pub fn open(plan: Arc<CompiledPlan>, start: SystemTime) -> Self {
         let truncated = Truncated {
             entries_skipped: plan.entries_skipped() as u64,
+            steps_dropped: Some(0),
             ..Truncated::default()
         };
         Self {
@@ -208,7 +209,10 @@ impl Window {
         if self.steps.len() < self.plan.plan().budget.max_steps_per_window as usize {
             self.steps.push((self.latest, index));
         } else {
-            self.truncated.steps_dropped += 1;
+            // Some from `Window::open`.
+            if let Some(dropped) = &mut self.truncated.steps_dropped {
+                *dropped += 1;
+            }
         }
     }
 
@@ -221,20 +225,7 @@ impl Window {
     /// proxy closes it; none past the latest time, so a clock that far ends a window only by the
     /// plan going or stepping back.
     pub fn end(&self) -> Option<SystemTime> {
-        let seconds = u64::from(self.plan.plan().window_seconds);
-        // The proxy never runs before 1970, so such a time reads as the epoch.
-        let since_epoch = self
-            .start
-            .duration_since(UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_secs();
-        let end = (since_epoch / seconds + 1).checked_mul(seconds)?;
-        UNIX_EPOCH.checked_add(Duration::from_secs(end))
-    }
-
-    // Whether `at` is before its end, if it has one.
-    pub(super) fn is_before_end(&self, at: SystemTime) -> bool {
-        self.end().is_none_or(|end| at < end)
+        end_of(self.start, self.plan.plan().window_seconds)
     }
 
     // The latest time written: what `Windowing` tells a clock stepped back by.
@@ -310,6 +301,19 @@ impl Window {
         self.truncated.values_replaced += lost.values_replaced;
         self.truncated.values_ambiguous += u64::from(lost.ambiguous);
     }
+}
+
+// The first multiple of `window_seconds` since the epoch after `start`, if it's a time; none for 0,
+// which a plan can't hold but a placeholder built by hand can.
+pub(super) fn end_of(start: SystemTime, window_seconds: u32) -> Option<SystemTime> {
+    let seconds = u64::from(window_seconds);
+    // The proxy never runs before 1970, so such a time reads as the epoch.
+    let since_epoch = start
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    let end = (since_epoch.checked_div(seconds)? + 1).checked_mul(seconds)?;
+    UNIX_EPOCH.checked_add(Duration::from_secs(end))
 }
 
 fn record_id(index: usize) -> String {

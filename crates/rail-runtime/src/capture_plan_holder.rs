@@ -3,7 +3,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use rail_model::agent::AgentId;
-use rail_model::capture::{CompiledEntry, CompiledPlan, EntryRefusal, accept_plan, compile_plan};
+use rail_model::capture::{
+    CompiledEntry, CompiledPlan, EntryRefusal, Held, NotApplied, NotCapturing, UnacceptedPlan,
+    accept_plan, compile_plan,
+};
 use reqwest::StatusCode;
 use serde::Deserialize;
 use serde_json::Value;
@@ -19,18 +22,19 @@ use crate::retry::Jitter;
 const HASH_PREFIX: &str = "sha256:";
 const HASH_HEX_DIGITS: usize = 64;
 
-// The plan applied; only a plan applied or a 204 replaces it.
-type Held = Option<Arc<CompiledPlan>>;
+// The windows' length while no plan was ever applied, as the field reference has it.
+const NO_PLAN_WINDOW_SECONDS: u32 = 900;
 
 /// Keeps the capture plan applied through Rail Center failures and plans refused, for ever, until
-/// Rail Center sends another it applies or says there's none; dropping it stops the refreshes.
+/// Rail Center sends another it applies or says there's none; while none is applied, it holds why:
+/// none yet or a 204, or the last plan refused. Dropping it stops the refreshes.
 pub struct CapturePlanHolder {
     holder: Holder<Held>,
 }
 
 impl CapturePlanHolder {
     /// Starts fetching the source's agent's plan at once, on `runtime`, and again every
-    /// `refresh_interval`; after a failure that may pass, or a refusal while none is held, it backs
+    /// `refresh_interval`; after a failure that may pass, or a refusal while none is applied, it backs
     /// off from 5 s up to 320 s or the interval, if shorter. `jitter` scales every wait.
     pub fn start(
         runtime: &Handle,
@@ -38,22 +42,27 @@ impl CapturePlanHolder {
         refresh_interval: Duration,
         jitter: Jitter,
     ) -> Self {
+        let initial = Held::NotCapturing(Arc::new(NotCapturing {
+            agent: source.agent().clone(),
+            why: NotApplied::NoPlan,
+            window_seconds: NO_PLAN_WINDOW_SECONDS,
+        }));
         let kind = CapturePlans {
             source,
             reported: AtomicBool::new(false),
         };
         Self {
-            holder: Holder::start(runtime, kind, None, refresh_interval, jitter),
+            holder: Holder::start(runtime, kind, initial, refresh_interval, jitter),
         }
     }
 
-    /// The plan to capture under, or `None` if none is, never waiting; a new `Arc` only when the
-    /// plan changes, so `Windowing` tells a change by pointer.
-    pub fn snapshot(&self) -> Option<Arc<CompiledPlan>> {
+    /// The plan to capture under, or why none is, never waiting; a new `Arc` only when it changes,
+    /// so `Windowing` tells a change by pointer.
+    pub fn snapshot(&self) -> Held {
         self.holder.snapshot().as_ref().clone()
     }
 
-    /// Changes each time another plan, or none, comes to be held; closed once the refreshes stop.
+    /// Changes each time something else comes to be held; closed once the refreshes stop.
     pub(crate) fn changes(&self) -> watch::Receiver<()> {
         self.holder.changes()
     }
@@ -70,13 +79,13 @@ enum Outcome {
     // The plan held: an answer is only unchanged against one.
     Unchanged(Arc<CompiledPlan>),
     Replaced(Arc<CompiledPlan>),
-    // `cleared`: a plan was held.
+    // `cleared`: a plan was applied.
     NoPlan {
         cleared: bool,
     },
     Refused {
+        unaccepted: UnacceptedPlan,
         refused_hash: String,
-        reason: String,
     },
     Failed(Unread),
 }
@@ -87,9 +96,9 @@ impl<S: CapturePlanSource> Kind for CapturePlans<S> {
     type Outcome = Outcome;
 
     const WHAT: &'static str = "capture plan";
-    // It doesn't lapse, so only with none held is one sought sooner: at start, or after a 204.
+    // It doesn't lapse, so only with none applied is one sought sooner: at start, or after a 204.
     fn refusal_backs_off(&self, held: &Held) -> bool {
-        held.is_none()
+        held.plan().is_none()
     }
 
     fn fetch(&self) -> impl Future<Output = Self::Answer> + Send {
@@ -97,12 +106,24 @@ impl<S: CapturePlanSource> Kind for CapturePlans<S> {
     }
 
     fn step(&self, held: &Held, answer: Self::Answer) -> Step<Held, Outcome> {
-        let outcome = read_answer(held.as_ref(), self.source.agent(), answer);
+        let agent = self.source.agent();
+        let outcome = read_answer(held.plan(), agent, answer);
         let (next, attempt) = match &outcome {
-            Outcome::Replaced(plan) => (Some(Some(Arc::clone(plan))), Attempt::Succeeded),
-            Outcome::NoPlan { cleared } => (cleared.then_some(None), Attempt::Succeeded),
+            Outcome::Replaced(plan) => (Some(Held::Plan(Arc::clone(plan))), Attempt::Succeeded),
+            Outcome::NoPlan { .. } => (
+                not_capturing(held, agent, NotApplied::NoPlan),
+                Attempt::Succeeded,
+            ),
             Outcome::Unchanged(_) => (None, Attempt::Succeeded),
-            Outcome::Refused { .. } => (None, Attempt::Refused),
+            // A plan applied keeps capturing: the refusal is only said.
+            Outcome::Refused { .. } if held.plan().is_some() => (None, Attempt::Refused),
+            Outcome::Refused {
+                unaccepted,
+                refused_hash,
+            } => {
+                let why = unaccepted.not_applied(refused_hash.clone());
+                (not_capturing(held, agent, why), Attempt::Refused)
+            }
             Outcome::Failed(unread) => (None, Attempt::of(unread)),
         };
         Step {
@@ -113,7 +134,7 @@ impl<S: CapturePlanSource> Kind for CapturePlans<S> {
     }
 
     fn report(&self, outcome: Outcome, held: &Held, after_failure: bool, retry: u64) {
-        let current = held.as_ref();
+        let current = held.plan();
         let first = !self.reported.swap(true, Ordering::Relaxed);
         match outcome {
             // Said once, so a recovery shows without a line every poll.
@@ -146,12 +167,26 @@ impl<S: CapturePlanSource> Kind for CapturePlans<S> {
             ),
             Outcome::NoPlan { .. } => tracing::debug!("still no capture plan for this agent"),
             Outcome::Refused {
+                unaccepted,
                 refused_hash,
-                reason,
-            } => log_refused(current, &reason, &refused_hash, retry),
+            } => log_refused(current, &unaccepted.to_string(), &refused_hash, retry),
             Outcome::Failed(Unread { reason, .. }) => log_fetch_failed(current, &reason, retry),
         }
     }
+}
+
+// Held instead of `held` for `why`, in windows of the last plan applied's length; `None` for no change.
+fn not_capturing(held: &Held, agent: &AgentId, why: NotApplied) -> Option<Held> {
+    let window_seconds = match held {
+        Held::Plan(plan) => plan.plan().window_seconds,
+        Held::NotCapturing(held) if held.why == why => return None,
+        Held::NotCapturing(held) => held.window_seconds,
+    };
+    Some(Held::NotCapturing(Arc::new(NotCapturing {
+        agent: agent.clone(),
+        why,
+        window_seconds,
+    })))
 }
 
 // Where in its `match` and why, as a plan writes them: the location a list, the refusal its name.
@@ -180,7 +215,7 @@ fn log_refused(current: Option<&Arc<CompiledPlan>>, reason: &str, refused_hash: 
             reason,
             refused_hash,
             retry,
-            "refusing the fetched capture plan; none is held"
+            "refusing the fetched capture plan; none is applied"
         ),
     }
 }
@@ -193,7 +228,7 @@ fn log_fetch_failed(current: Option<&Arc<CompiledPlan>>, reason: &str, retry: u6
             retry,
             "capture plan fetch failed; keeping the one held"
         ),
-        None => tracing::warn!(reason, retry, "capture plan fetch failed; none is held"),
+        None => tracing::warn!(reason, retry, "capture plan fetch failed; none is applied"),
     }
 }
 
@@ -261,8 +296,8 @@ fn read_answer(
     match accept_plan(json) {
         Ok(plan) => Outcome::Replaced(Arc::new(compile_plan(plan))),
         Err(unaccepted) => Outcome::Refused {
+            unaccepted,
             refused_hash: content_hash.to_owned(),
-            reason: unaccepted.to_string(),
         },
     }
 }

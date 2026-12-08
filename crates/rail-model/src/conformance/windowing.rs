@@ -1,4 +1,4 @@
-//! Layer 10: what windowing does with the plan held, calls and drops at chosen times.
+//! Layer 10: what windowing does with what's held, calls and drops at chosen times.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -13,7 +13,10 @@ use uuid::Uuid;
 use super::environment::CallSpec;
 use super::plans::{NamedPlans, PlanSpec};
 use super::{Outcome, read_cases, read_written, run_each, to_seconds, to_time};
-use crate::capture::{BodyUnreadReason, CallOutcome, ClosedWindow, CompiledPlan, Windowing};
+use crate::agent::AgentId;
+use crate::capture::{
+    BodyUnreadReason, CallOutcome, ClosedWindow, Held, NotApplied, NotCapturing, Windowing,
+};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -22,7 +25,8 @@ struct Case {
     #[serde(rename = "note")]
     _note: Option<String>,
     /// The plans its events name, from `capture/plans.json`, each held as one plan however often
-    /// it's named; their versions tell their windows apart.
+    /// it's named; their versions tell their windows apart. A placeholder is held as one however
+    /// often it's written.
     plans: Vec<String>,
     events: Vec<Event>,
     expect: Value,
@@ -31,21 +35,66 @@ struct Case {
 #[derive(Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 enum Event {
-    /// The plan held, or none, at `at`.
+    /// What's held, or nothing, at `at`.
     Hold {
         #[serde(deserialize_with = "read_written")]
-        plan: Option<String>,
+        plan: Option<HeldSpec>,
         at: u64,
     },
-    /// A call received at `at`, the plan held then.
+    /// A call received at `at`, what's held then.
     Record {
         #[serde(deserialize_with = "read_written")]
-        plan: Option<String>,
+        plan: Option<HeldSpec>,
         at: u64,
         call: CallSpec,
     },
     /// Calls lost before reaching the windowing.
     CountDropped(u64),
+}
+
+// A plan by its name, or a placeholder for none applied.
+#[derive(Clone, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(untagged)]
+enum HeldSpec {
+    Plan(String),
+    NotCapturing(NotCapturingSpec),
+}
+
+#[derive(Clone, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(deny_unknown_fields)]
+struct NotCapturingSpec {
+    not_capturing: WhySpec,
+    window_seconds: u32,
+}
+
+#[derive(Clone, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+enum WhySpec {
+    NoPlan,
+    // Each with the refused plan's `content_hash`.
+    PlanUnknown(String),
+    PlanInvalid(String),
+    RedactionMismatch(String),
+}
+
+impl NotCapturingSpec {
+    // For the worked example's agent, the plans' own.
+    fn to_held(&self) -> NotCapturing {
+        let why = match &self.not_capturing {
+            WhySpec::NoPlan => NotApplied::NoPlan,
+            WhySpec::PlanUnknown(hash) => NotApplied::PlanUnknown(hash.clone()),
+            WhySpec::PlanInvalid(hash) => NotApplied::PlanInvalid(hash.clone()),
+            WhySpec::RedactionMismatch(hash) => NotApplied::RedactionMismatch(hash.clone()),
+        };
+        NotCapturing {
+            agent: AgentId {
+                host_id: "host-7f3c".to_owned(),
+                sandbox_name: "agent-finretail".to_owned(),
+            },
+            why,
+            window_seconds: self.window_seconds,
+        }
+    }
 }
 
 pub(super) fn run_cases(text: &str, plans: &NamedPlans) -> Result<Vec<Outcome>, String> {
@@ -56,31 +105,37 @@ pub(super) fn run_cases(text: &str, plans: &NamedPlans) -> Result<Vec<Outcome>, 
 }
 
 fn run_case(case: &Case, plans: &NamedPlans) -> Result<Value, String> {
-    let named: BTreeSet<&str> = (case.events.iter())
+    let specs: BTreeSet<&HeldSpec> = (case.events.iter())
         .filter_map(|event| match event {
-            Event::Hold { plan, .. } | Event::Record { plan, .. } => plan.as_deref(),
+            Event::Hold { plan, .. } | Event::Record { plan, .. } => plan.as_ref(),
             Event::CountDropped(_) => None,
+        })
+        .collect();
+    let named: BTreeSet<&str> = (specs.iter())
+        .filter_map(|spec| match spec {
+            HeldSpec::Plan(name) => Some(name.as_str()),
+            HeldSpec::NotCapturing(_) => None,
         })
         .collect();
     if named != case.plans.iter().map(String::as_str).collect() {
         return Err("its plans aren't those its events name".into());
     }
-    let mut held: BTreeMap<&str, Arc<CompiledPlan>> = BTreeMap::new();
+    let mut held: BTreeMap<&HeldSpec, Held> = BTreeMap::new();
     let mut names: BTreeMap<u64, &str> = BTreeMap::new();
-    for name in &case.plans {
-        let plan = plans.compile(&PlanSpec::Named(name.clone()), None)?;
-        if names.insert(plan.plan().plan_version, name).is_some() {
-            return Err(format!("two plans of version {}", plan.plan().plan_version));
-        }
-        held.insert(name, Arc::new(plan));
+    for spec in specs {
+        let one = match spec {
+            HeldSpec::Plan(name) => {
+                let plan = plans.compile(&PlanSpec::Named(name.clone()), None)?;
+                if names.insert(plan.plan().plan_version, name).is_some() {
+                    return Err(format!("two plans of version {}", plan.plan().plan_version));
+                }
+                Held::Plan(Arc::new(plan))
+            }
+            HeldSpec::NotCapturing(spec) => Held::NotCapturing(Arc::new(spec.to_held())),
+        };
+        held.insert(spec, one);
     }
-    let hold = |plan: &Option<String>| match plan {
-        None => Ok(None),
-        Some(name) => held
-            .get(name.as_str())
-            .map(|plan| Some(Arc::clone(plan)))
-            .ok_or_else(|| format!("{name} isn't among the case's plans")),
-    };
+    let hold = |plan: &Option<HeldSpec>| plan.as_ref().map(|spec| held[spec].clone());
     let summary =
         |closed: Option<ClosedWindow>| closed.map(|closed| summarize(closed, &names)).transpose();
     let mut windowing = Windowing::default();
@@ -88,11 +143,11 @@ fn run_case(case: &Case, plans: &NamedPlans) -> Result<Value, String> {
     for event in &case.events {
         let mut out = match event {
             Event::Hold { plan, at } => {
-                json!({"closed": summary(windowing.hold(hold(plan)?, to_time(*at)))?})
+                json!({"closed": summary(windowing.hold(hold(plan), to_time(*at)))?})
             }
             Event::Record { plan, at, call } => {
                 let at = to_time(*at);
-                let closed = windowing.hold(hold(plan)?, at);
+                let closed = windowing.hold(hold(plan), at);
                 let outcome = match windowing.record(&call.to_call()?, at) {
                     CallOutcome::Counted { body_unread } => {
                         json!({"counted": {"body_unread": body_unread.map(BodyUnreadReason::as_str)}})
@@ -113,10 +168,14 @@ fn run_case(case: &Case, plans: &NamedPlans) -> Result<Value, String> {
     Ok(json!(said))
 }
 
-// A closed window's plan, span, calls' times and drops, read from its document.
+// A closed window's plan, span, calls' times and drops, read from its document; a window not
+// capturing, its whole document, which no other layer writes.
 fn summarize(closed: ClosedWindow, names: &BTreeMap<u64, &str>) -> Result<Value, String> {
     let written = serde_json::to_value(closed.into_document(Uuid::nil(), UNIX_EPOCH, 0))
         .map_err(|e| e.to_string())?;
+    if written["status"] != "capturing" {
+        return Ok(json!({"document": written}));
+    }
     let version = written["plan_version"]
         .as_u64()
         .ok_or("a document with no plan_version")?;

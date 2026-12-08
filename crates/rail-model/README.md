@@ -113,19 +113,25 @@ By module:
   - **`close`** gives a **`ClosedWindow`**, which tells:
     - its records and steps;
     - whether it's empty, holding no call recorded or dropped;
-    - its plan's `max_unsent_windows`, for its queue;
+    - its plan's `max_unsent_windows`, for its queue, 0 for a window not capturing;
   - the sender makes a `ClosedWindow` the call record **`Document`**, given its id, when it was built and the windows
-    dropped before it; every document says `status: capturing`, the only state the proxy reports yet;
-  - **`Windowing`** keeps the window open under the plan held, told the plan and the time at each **`hold`**, which
-    closes the window when its time is over:
-    - it tells when the open window ends (**`end`**): at the next multiple of the plan's `window_seconds` since the Unix
-      epoch, in UTC, or sooner, when the plan changes or goes, the clock steps back more than a minute, or capture
-      stops;
+    dropped before it, saying `status: capturing`;
+  - while no plan is applied, what's held is **`Held::NotCapturing`**, why (**`NotApplied`**: no plan, or a refused
+    plan's hash under its status, as `UnacceptedPlan::not_applied` names it) and its windows' length, beside
+    **`Held::Plan`** (**`Held::plan`**); a window under it captures nothing, and its document says why in `status`
+    (`no_plan`, `plan_invalid`, `plan_unknown`, `redaction_mismatch`), names a refused plan's `plan_hash`, and has no
+    `plan_version`, `sequence` nor `truncated.steps_dropped`;
+  - **`Windowing`** keeps the window open under what's held, told it and the time at each **`hold`**, which closes the
+    window when its time is over:
+    - it tells when the open window ends (**`end`**): at the next multiple of the `window_seconds` held since the Unix
+      epoch, in UTC, or sooner, when what's held changes, the clock steps back more than a minute, or capture stops;
+    - a window not capturing is given only once it reaches its end: one cut short, as at a restart by the first plan
+      fetched, is dropped;
     - a window starts when it's opened, never stretched back, so windows may leave gaps;
     - a clock stepped back up to a minute behind the latest time written reads as that time, so windows never overlap;
       further back, it reads as it is, the open window closing at its latest time written and the next opening then,
       overlapping it;
-    - **`record`**, after a `hold` told the same time, counts a call in the open window, or, with no plan held, drops
+    - **`record`**, after a `hold` told the same time, counts a call in the open window, or, with no plan applied, drops
       it, and tells which (**`CallOutcome`**).
 - **`schema_version`:** **`SchemaVersion`**, a document's `MAJOR.MINOR`, a bundle's or a plan's.
 - **`timestamp`:** **`Timestamp`**, a moment as Rail Center's documents write one: RFC 3339 in UTC, `Z`, to the

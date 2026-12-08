@@ -5,6 +5,7 @@
 use std::time::Duration;
 
 use rail_model::agent::AgentId;
+use rail_model::capture::{Held, NotApplied};
 use rail_runtime::{CapturePlanHolder, Jitter};
 use reqwest::StatusCode;
 use serde_json::{Value, json};
@@ -65,9 +66,22 @@ pub fn start_on(
     CapturePlanHolder::start(runtime, plans, refresh_interval, Jitter::new(|| 1.0))
 }
 
-// The content_hash of the plan held, if one is.
-pub fn held(holder: &CapturePlanHolder) -> Option<String> {
-    holder
-        .snapshot()
-        .map(|plan| plan.plan().content_hash.clone())
+// What a holder holds, as the tests tell it apart.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Holding {
+    // Its content_hash.
+    Plan(String),
+    // Why, and its windows' length.
+    NotCapturing(NotApplied, u32),
+}
+
+// What's held, a placeholder always for this agent.
+pub fn held(holder: &CapturePlanHolder) -> Holding {
+    match holder.snapshot() {
+        Held::Plan(plan) => Holding::Plan(plan.plan().content_hash.clone()),
+        Held::NotCapturing(held) => {
+            assert_eq!(held.agent, agent());
+            Holding::NotCapturing(held.why.clone(), held.window_seconds)
+        }
+    }
 }

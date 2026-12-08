@@ -5,6 +5,7 @@ mod call;
 mod check;
 mod compile;
 mod document;
+mod held;
 mod plan;
 mod window;
 mod windowing;
@@ -18,6 +19,7 @@ pub use check::{PlanCode, PlanProblem, PlanProblemCode, check_plan};
 pub use compile::{CompiledEntry, CompiledPlan, EntryRefusal, compile_plan};
 
 pub use document::{BodyUnreadReason, ClosedWindow, Document};
+pub use held::{Held, NotApplied, NotCapturing};
 #[cfg(feature = "conformance")]
 pub(crate) use plan::read_record_path;
 pub use plan::{

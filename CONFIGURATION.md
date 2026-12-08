@@ -241,4 +241,6 @@ How often the proxy's capture plan is fetched again, which says which calls it r
 - **Read by:** `rail-envoy` as the proxy (`rail proxy`).
 - The waits are scaled as the bundle's are (`RAIL_GATEWAY_BUNDLE_REFRESH_SECONDS`). The plan held is kept through
   failures and plans refused, until Rail Center sends another the proxy applies, or says there's none (a 204); while
-  none is held, a refusal is backed off as a failure is.
+  none is applied, a refusal is backed off as a failure is, and the proxy reports why, in windows of the last plan
+  applied's length, else 900 s (`no_plan`, or the refused plan's `plan_invalid`, `plan_unknown` or
+  `redaction_mismatch`).

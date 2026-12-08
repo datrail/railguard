@@ -16,7 +16,10 @@ behave the same. See the [main README](../../README.md) for the system around it
   signing keys, the ticket and the capture plan through Rail Center failures, refreshed on a jittered period, backing
   off:
   - after a failure that may pass;
-  - after a refusal too, while nothing is held, or at any time for the keys and the ticket, which lapse.
+  - after a refusal too, while nothing is held (no plan applied, for the capture plan), or at any time for the keys and
+    the ticket, which lapse;
+  - while no plan is applied, `CapturePlanHolder` holds why: no plan (at start, after a 204) or the plan refused, in
+    windows of the last plan applied's length, else 900 s; a plan refused while one is applied is only logged.
 - **The gateway:**
   - `Gateway::gather` decides at a call's headers whether it's judged (a `POST`, for now): a judged call, a
     `JudgedCall`, keeps its header lines and its body within `RAIL_MAX_BODY_MB`, and any other goes on unjudged, its
@@ -48,14 +51,15 @@ behave the same. See the [main README](../../README.md) for the system around it
     - besides the oldest, it keeps up to the newest window's plan's `max_unsent_windows` and up to two million records
       and steps, dropping the oldest past either; each drop is counted in the next document.
   - `Capture`, a task on the `CaptureThread`'s runtime, counts the calls the callouts hand over through a
-    `CaptureSender` in windows under the capture plan held, each closed window to the reporter, sent at once when the
-    plan goes:
-    - `is_capturing`, a plan held and the task taking calls, decides a call's capture at its headers;
+    `CaptureSender` in windows under what the holder holds, each closed window to the reporter, sent at once when the
+    plan goes; with no plan applied, it captures nothing, its windows still sent, empty, once they reach their end:
+    - `is_capturing`, a plan applied and the task taking calls, decides a call's capture at its headers;
     - `send` never waits, a call the full queue of 4096 turns away counted as dropped;
     - `hold` holds a call from its headers, as a `HeldRequest`, until the callout tells how its body ended; dropped
       first, as if its stream ended first;
     - stopping `Capture` counts the calls already handed over (at most 4096 waiting, untimed), closes the open window
-      and sends the windows waiting, waiting up to 2 s for them. Dropping it does the same, unawaited.
+      (one not capturing isn't sent) and sends the windows waiting, waiting up to 2 s for them. Dropping it does the
+      same, unawaited.
   - `start_proxy` starts them all, with the ticket, as `start_gateway` starts the gateway's: each role's `RoleStop`
     stops capture, if it runs one, then its threads.
 - **The log:** `logging` writes both hosts' log to stderr as JSON lines, Cloud Logging's on Cloud Run, or as text under

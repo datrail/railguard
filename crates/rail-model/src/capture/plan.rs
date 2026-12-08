@@ -9,6 +9,7 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
+use super::held::NotApplied;
 use crate::agent::AgentId;
 use crate::condition::{BodyStep, Condition, Path, RequestPath};
 use crate::json::{parse_object, read_objects};
@@ -160,6 +161,17 @@ pub enum UnacceptedPlan {
     Invalid(InvalidPlan),
     /// Its `redaction_version`: its paths were redacted by another rule than this reader's.
     OtherRedaction(u64),
+}
+
+impl UnacceptedPlan {
+    /// Why the plan of `content_hash` isn't applied, as a document's `status` names it.
+    pub fn not_applied(&self, content_hash: String) -> NotApplied {
+        match self {
+            Self::OtherMajor(_) => NotApplied::PlanUnknown(content_hash),
+            Self::Invalid(_) => NotApplied::PlanInvalid(content_hash),
+            Self::OtherRedaction(_) => NotApplied::RedactionMismatch(content_hash),
+        }
+    }
 }
 
 impl fmt::Display for UnacceptedPlan {
