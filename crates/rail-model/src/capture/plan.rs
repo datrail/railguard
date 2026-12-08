@@ -9,6 +9,7 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
+use super::held::Refusal;
 use crate::agent::AgentId;
 use crate::condition::{BodyStep, Condition, Path, RequestPath};
 use crate::json::{parse_object, read_objects};
@@ -160,6 +161,17 @@ pub enum UnacceptedPlan {
     Invalid(InvalidPlan),
     /// Its `redaction_version`: its paths were redacted by another rule than this reader's.
     OtherRedaction(u64),
+}
+
+impl UnacceptedPlan {
+    /// The status a document names it by.
+    pub fn refusal(&self) -> Refusal {
+        match self {
+            Self::OtherMajor(_) => Refusal::PlanUnknown,
+            Self::Invalid(_) => Refusal::PlanInvalid,
+            Self::OtherRedaction(_) => Refusal::RedactionMismatch,
+        }
+    }
 }
 
 impl fmt::Display for UnacceptedPlan {

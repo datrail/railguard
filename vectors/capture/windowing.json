@@ -1268,6 +1268,251 @@
           "open_until": 120
         }
       ]
+    },
+    {
+      "id": "a-window-not-capturing-drops-its-calls-and-is-written-at-its-end",
+      "note": "Written whole, with no plan_version, plan_hash, sequence nor steps_dropped; a stop cuts the next short, so it's dropped.",
+      "plans": [],
+      "events": [
+        {
+          "hold": {
+            "plan": {
+              "not_capturing": "no_plan",
+              "window_seconds": 60
+            },
+            "at": 20
+          }
+        },
+        {
+          "record": {
+            "plan": {
+              "not_capturing": "no_plan",
+              "window_seconds": 60
+            },
+            "at": 30,
+            "call": {
+              "authority": "api.github.com",
+              "method": "GET",
+              "path": "/a",
+              "body": {
+                "unread": "not_sent"
+              },
+              "body_bytes": 0
+            }
+          }
+        },
+        {
+          "hold": {
+            "plan": {
+              "not_capturing": "no_plan",
+              "window_seconds": 60
+            },
+            "at": 61
+          }
+        },
+        {
+          "hold": {
+            "plan": null,
+            "at": 70
+          }
+        }
+      ],
+      "expect": [
+        {
+          "closed": null,
+          "open_until": 60
+        },
+        {
+          "closed": null,
+          "outcome": "dropped",
+          "open_until": 60
+        },
+        {
+          "closed": {
+            "document": {
+              "schema_version": "1.0",
+              "generated_at": "1970-01-01T00:00:00Z",
+              "document_id": "00000000-0000-0000-0000-000000000000",
+              "agent": {
+                "host_id": "host-7f3c",
+                "sandbox_name": "agent-finretail"
+              },
+              "status": "no_plan",
+              "redaction_version": 1,
+              "window": {
+                "start": "1970-01-01T00:00:20Z",
+                "end": "1970-01-01T00:01:00Z"
+              },
+              "truncated": {
+                "calls_coarsened": 0,
+                "calls_dropped": 0,
+                "entries_skipped": 0,
+                "body_unread": {
+                  "past_cap": 0,
+                  "past_budget": 0,
+                  "not_sent": 0,
+                  "cut_short": 0,
+                  "not_json": 0,
+                  "batch": 0,
+                  "ambiguous": 0,
+                  "step_budget": 0
+                },
+                "windows_dropped": 0,
+                "path_unresolved": 0,
+                "values_replaced": 0,
+                "values_ambiguous": 0
+              },
+              "hosts": [],
+              "records": []
+            }
+          },
+          "open_until": 120
+        },
+        {
+          "closed": null,
+          "open_until": null
+        }
+      ]
+    },
+    {
+      "id": "a-plan-arriving-cuts-a-window-not-capturing-short-dropping-it",
+      "note": "As at a restart, where the first plan fetched comes within a second or so.",
+      "plans": ["sixty-seconds"],
+      "events": [
+        {
+          "hold": {
+            "plan": {
+              "not_capturing": "no_plan",
+              "window_seconds": 60
+            },
+            "at": 20
+          }
+        },
+        {
+          "hold": {
+            "plan": "sixty-seconds",
+            "at": 30
+          }
+        },
+        {
+          "hold": {
+            "plan": {
+              "not_capturing": "no_plan",
+              "window_seconds": 60
+            },
+            "at": 40
+          }
+        }
+      ],
+      "expect": [
+        {
+          "closed": null,
+          "open_until": 60
+        },
+        {
+          "closed": null,
+          "open_until": 60
+        },
+        {
+          "closed": {
+            "plan": "sixty-seconds",
+            "start": 30,
+            "end": 40,
+            "calls_at": [],
+            "calls_dropped": 0
+          },
+          "open_until": 60
+        }
+      ]
+    },
+    {
+      "id": "a-refused-plans-window-names-its-hash-and-another-reason-cuts-it-short",
+      "plans": [],
+      "events": [
+        {
+          "hold": {
+            "plan": {
+              "not_capturing": {
+                "plan_invalid": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              },
+              "window_seconds": 60
+            },
+            "at": 0
+          }
+        },
+        {
+          "hold": {
+            "plan": {
+              "not_capturing": {
+                "plan_invalid": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              },
+              "window_seconds": 60
+            },
+            "at": 60
+          }
+        },
+        {
+          "hold": {
+            "plan": {
+              "not_capturing": "no_plan",
+              "window_seconds": 60
+            },
+            "at": 70
+          }
+        }
+      ],
+      "expect": [
+        {
+          "closed": null,
+          "open_until": 60
+        },
+        {
+          "closed": {
+            "document": {
+              "schema_version": "1.0",
+              "generated_at": "1970-01-01T00:00:00Z",
+              "document_id": "00000000-0000-0000-0000-000000000000",
+              "agent": {
+                "host_id": "host-7f3c",
+                "sandbox_name": "agent-finretail"
+              },
+              "status": "plan_invalid",
+              "plan_hash": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "redaction_version": 1,
+              "window": {
+                "start": "1970-01-01T00:00:00Z",
+                "end": "1970-01-01T00:01:00Z"
+              },
+              "truncated": {
+                "calls_coarsened": 0,
+                "calls_dropped": 0,
+                "entries_skipped": 0,
+                "body_unread": {
+                  "past_cap": 0,
+                  "past_budget": 0,
+                  "not_sent": 0,
+                  "cut_short": 0,
+                  "not_json": 0,
+                  "batch": 0,
+                  "ambiguous": 0,
+                  "step_budget": 0
+                },
+                "windows_dropped": 0,
+                "path_unresolved": 0,
+                "values_replaced": 0,
+                "values_ambiguous": 0
+              },
+              "hosts": [],
+              "records": []
+            }
+          },
+          "open_until": 120
+        },
+        {
+          "closed": null,
+          "open_until": 120
+        }
+      ]
     }
   ]
 }

@@ -1,14 +1,14 @@
-//! Capture's windows over time: one open at a time, under the plan held, closed when its time ends,
-//! the plan changes or goes, the clock steps back more than a minute, or capture stops; the next
-//! opened by the next `hold` told a plan held. Its time, and so its windows, go back only when the
-//! clock steps back more than a minute.
+//! Capture's windows over time: one open at a time, under what's held, a plan or why there's none,
+//! closed when its time ends, what's held changes, the clock steps back more than a minute, or
+//! capture stops; the next opened by the next `hold` told what's held. Its time, and so its
+//! windows, go back only when the clock steps back more than a minute.
 
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-use super::compile::CompiledPlan;
 use super::document::{BodyUnreadReason, ClosedWindow};
-use super::window::Window;
+use super::held::{Held, NotCapturing};
+use super::window::{Window, end_of};
 use crate::request::ObservedRequest;
 
 // A clock stepped back by up to this behind the latest time written is read as that time, so
@@ -16,7 +16,7 @@ use crate::request::ObservedRequest;
 // until the clock caught up.
 const ABSORBED_STEP_BACK: Duration = Duration::from_secs(60);
 
-/// The open window, if a plan is held; `hold` is told the plan held and the time, and closes the
+/// The open window, if anything is held; `hold` is told what's held and the time, and closes the
 /// window when its time is over.
 #[derive(Debug, Default)]
 pub struct Windowing {
@@ -25,10 +25,15 @@ pub struct Windowing {
 
 #[derive(Debug)]
 enum State {
-    // No plan held: the last closed window's end, if one closed, the latest time written.
+    // Nothing held: the last closed window's end, if one closed, the latest time written.
     Idle(Option<SystemTime>),
     // Boxed, as the idle state is far smaller.
     Open(Box<Window>),
+    // No plan applied, capturing nothing: why, and when the window opened, its latest time.
+    NotCapturing {
+        held: Arc<NotCapturing>,
+        start: SystemTime,
+    },
 }
 
 /// What became of the call.
@@ -39,7 +44,7 @@ pub enum CallOutcome {
     Counted {
         body_unread: Option<BodyUnreadReason>,
     },
-    /// No plan is held.
+    /// No plan is applied.
     Dropped,
 }
 
@@ -50,8 +55,8 @@ impl Default for State {
 }
 
 impl Windowing {
-    /// Whether a window is open: a plan was held at the last `hold`.
-    pub fn is_open(&self) -> bool {
+    /// Whether a window capturing calls is open: a plan was applied at the last `hold`.
+    pub fn is_capturing(&self) -> bool {
         matches!(self.state, State::Open(_))
     }
 
@@ -60,23 +65,22 @@ impl Windowing {
     pub fn end(&self) -> Option<SystemTime> {
         match &self.state {
             State::Open(open) => open.end(),
+            State::NotCapturing { held, start } => end_of(*start, held.window_seconds),
             State::Idle(_) => None,
         }
     }
 
-    /// The plan held at `now`, a new `Arc` being a new plan. The open window closes if the plan
-    /// changed or went, or its time is over, at the time read or its end if sooner; then, while a
-    /// plan is held, the next opens at the time read. A clock up to `ABSORBED_STEP_BACK` (60 s)
-    /// behind the latest time written reads as that time; one further back reads as it is, closing
-    /// the open window at its latest time written and opening the next then, overlapping it.
+    /// What's held at `now`, `None` once capture stops, a new `Arc` being a change. The open window
+    /// closes if what's held changed or went, or its time is over, at the time read or its end if
+    /// sooner; then, while anything is held, the next opens at the time read. A window not
+    /// capturing is given only once it reaches its end: one cut short, as at a restart by the first
+    /// plan fetched, is dropped. A clock up to `ABSORBED_STEP_BACK` (60 s) behind the latest time
+    /// written reads as that time; one further back reads as it is, closing the open window at its
+    /// latest time written and opening the next then, overlapping it.
     #[must_use = "a window it closed is lost unless it's sent"]
-    pub fn hold(
-        &mut self,
-        plan: Option<Arc<CompiledPlan>>,
-        now: SystemTime,
-    ) -> Option<ClosedWindow> {
+    pub fn hold(&mut self, held: Option<Held>, now: SystemTime) -> Option<ClosedWindow> {
         let at = self.read(now);
-        if self.keeps(plan.as_ref(), at) {
+        if self.keeps(held.as_ref(), at) {
             return None;
         }
         let (closed, latest) = match std::mem::take(&mut self.state) {
@@ -86,17 +90,27 @@ impl Windowing {
                 let latest = Some(closed.end());
                 (Some(closed), latest)
             }
+            State::NotCapturing { held, start } => {
+                match end_of(start, held.window_seconds).filter(|end| *end <= at) {
+                    Some(end) => (
+                        Some(ClosedWindow::not_capturing(&held, start, end)),
+                        Some(end),
+                    ),
+                    None => (None, Some(at)),
+                }
+            }
             State::Idle(latest) => (None, latest),
         };
-        self.state = match plan {
-            Some(plan) => State::Open(Box::new(Window::open(plan, at))),
+        self.state = match held {
+            Some(Held::Plan(plan)) => State::Open(Box::new(Window::open(plan, at))),
+            Some(Held::NotCapturing(held)) => State::NotCapturing { held, start: at },
             None => State::Idle(latest),
         };
         closed
     }
 
-    /// Counts `call`, received at `now`, in the open window, if one is; `hold`, told the plan and
-    /// the same time first, closes a window the call's time or plan is past.
+    /// Counts `call`, received at `now`, in the open window, if one capturing is; `hold`, told
+    /// what's held and the same time first, closes a window the call's time or plan is past.
     pub fn record(&mut self, call: &ObservedRequest, now: SystemTime) -> CallOutcome {
         // Read as `hold` reads it, so the time stamped is the one `hold` kept the window open for.
         let at = self.read(now);
@@ -107,28 +121,31 @@ impl Windowing {
                     body_unread: open.record(call, at),
                 }
             }
-            State::Idle(_) => CallOutcome::Dropped,
+            State::NotCapturing { .. } | State::Idle(_) => CallOutcome::Dropped,
         }
     }
 
     /// Counts calls lost before reaching the open window: told before each `hold` or `record`,
-    /// they count in the window open until then; with none open, they're no window's.
+    /// they count in the window capturing until then; with none, they're no window's.
     pub fn count_dropped(&mut self, calls: u64) {
         if let State::Open(open) = &mut self.state {
             open.count_dropped(calls);
         }
     }
 
-    // Whether the open window stays open under `plan` at `at`: the same plan, and `at` within its
+    // Whether the open window stays open under `held` at `at`: the same held, and `at` within its
     // span, no earlier than its latest time written.
-    fn keeps(&self, plan: Option<&Arc<CompiledPlan>>, at: SystemTime) -> bool {
-        match &self.state {
-            State::Open(open) => {
-                plan.is_some_and(|plan| Arc::ptr_eq(open.plan(), plan))
-                    && open.latest() <= at
-                    && open.is_before_end(at)
+    fn keeps(&self, held: Option<&Held>, at: SystemTime) -> bool {
+        match (&self.state, held) {
+            (State::Open(open), Some(Held::Plan(plan))) => {
+                Arc::ptr_eq(open.plan(), plan) && open.latest() <= at && open.is_before_end(at)
             }
-            State::Idle(_) => false,
+            (State::NotCapturing { held: open, start }, Some(Held::NotCapturing(held))) => {
+                Arc::ptr_eq(open, held)
+                    && *start <= at
+                    && end_of(*start, open.window_seconds).is_none_or(|end| at < end)
+            }
+            _ => false,
         }
     }
 
@@ -136,6 +153,7 @@ impl Windowing {
     fn read(&self, now: SystemTime) -> SystemTime {
         let latest = match &self.state {
             State::Open(open) => Some(open.latest()),
+            State::NotCapturing { start, .. } => Some(*start),
             State::Idle(latest) => *latest,
         };
         match latest {

@@ -3,7 +3,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use rail_model::body::{BodyRead, Unread};
 use rail_model::capture::{
-    CallOutcome, ClosedWindow, CompiledPlan, Windowing, accept_plan, compile_plan,
+    CallOutcome, ClosedWindow, CompiledPlan, Held, Windowing, accept_plan, compile_plan,
 };
 use rail_model::request::ObservedRequest;
 use serde_json::Value;
@@ -65,14 +65,15 @@ fn test_a_window_whose_end_is_past_the_latest_time_ends_only_by_its_plan() {
     let [plan, _] = plans();
     let mut windowing = Windowing::default();
     let last = UNIX_EPOCH + Duration::from_secs(i64::MAX as u64 - 1);
-    assert!(windowing.hold(Some(Arc::clone(&plan)), last).is_none());
-    assert!(windowing.is_open());
+    let held = Held::Plan(plan);
+    assert!(windowing.hold(Some(held.clone()), last).is_none());
+    assert!(windowing.is_capturing());
     assert_eq!(windowing.end(), None);
-    assert!(windowing.hold(Some(plan), last).is_none());
+    assert!(windowing.hold(Some(held), last).is_none());
     let outcome = windowing.record(&get(), last);
     assert!(matches!(outcome, CallOutcome::Counted { .. }));
     assert!(windowing.hold(None, last).is_some());
-    assert!(!windowing.is_open());
+    assert!(!windowing.is_capturing());
 }
 
 // A fixed-seed generator: the same sequences every run.
@@ -114,7 +115,7 @@ fn test_windows_hold_every_call_in_order_within_their_span_whatever_the_clock_do
             resets += usize::from(clock + 60 < latest_seen);
             latest_seen = latest_seen.max(clock);
             let plan = [None, Some(1), Some(0), Some(0)][random.below(4) as usize];
-            let held = plan.map(|plan: usize| Arc::clone(&plans[plan]));
+            let held = plan.map(|plan: usize| Held::Plan(Arc::clone(&plans[plan])));
             let window = if random.below(2) == 0 {
                 windowing.hold(held, time(clock))
             } else {

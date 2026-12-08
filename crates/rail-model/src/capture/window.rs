@@ -208,7 +208,8 @@ impl Window {
         if self.steps.len() < self.plan.plan().budget.max_steps_per_window as usize {
             self.steps.push((self.latest, index));
         } else {
-            self.truncated.steps_dropped += 1;
+            let dropped = self.truncated.steps_dropped.get_or_insert_default();
+            *dropped += 1;
         }
     }
 
@@ -221,15 +222,7 @@ impl Window {
     /// proxy closes it; none past the latest time, so a clock that far ends a window only by the
     /// plan going or stepping back.
     pub fn end(&self) -> Option<SystemTime> {
-        let seconds = u64::from(self.plan.plan().window_seconds);
-        // The proxy never runs before 1970, so such a time reads as the epoch.
-        let since_epoch = self
-            .start
-            .duration_since(UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_secs();
-        let end = (since_epoch / seconds + 1).checked_mul(seconds)?;
-        UNIX_EPOCH.checked_add(Duration::from_secs(end))
+        end_of(self.start, self.plan.plan().window_seconds)
     }
 
     // Whether `at` is before its end, if it has one.
@@ -310,6 +303,18 @@ impl Window {
         self.truncated.values_replaced += lost.values_replaced;
         self.truncated.values_ambiguous += u64::from(lost.ambiguous);
     }
+}
+
+// The first multiple of `window_seconds` since the epoch after `start`, if it's a time.
+pub(super) fn end_of(start: SystemTime, window_seconds: u32) -> Option<SystemTime> {
+    let seconds = u64::from(window_seconds);
+    // The proxy never runs before 1970, so such a time reads as the epoch.
+    let since_epoch = start
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    let end = (since_epoch / seconds + 1).checked_mul(seconds)?;
+    UNIX_EPOCH.checked_add(Duration::from_secs(end))
 }
 
 fn record_id(index: usize) -> String {

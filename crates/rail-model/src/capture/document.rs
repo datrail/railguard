@@ -7,6 +7,7 @@ use indexmap::IndexMap;
 use serde::{Serialize, Serializer};
 use uuid::Uuid;
 
+use super::held::{NotApplied, NotCapturing, Refusal};
 use super::plan::Plan;
 use crate::agent::AgentId;
 use crate::redaction::REDACTION_VERSION;
@@ -84,16 +85,20 @@ pub struct Document {
 pub struct ClosedWindow {
     agent: AgentId,
     status: Status,
-    plan_version: u64,
-    plan_hash: String,
+    // Each `None` only for a window not capturing; `plan_hash` names a plan refused.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    plan_version: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    plan_hash: Option<String>,
     redaction_version: u64,
     window: Span,
     truncated: Truncated,
     hosts: Vec<HostTotal>,
     records: Vec<CallRecord>,
     // Empty under a plan asking for no steps.
-    sequence: Vec<Step>,
-    // The queue's, not the document's.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sequence: Option<Vec<Step>>,
+    // The queue's, not the document's: 0 for a window not capturing, which is always empty.
     #[serde(skip)]
     max_unsent_windows: u32,
 }
@@ -112,8 +117,8 @@ impl ClosedWindow {
         Self {
             agent: plan.agent.clone(),
             status: Status::Capturing,
-            plan_version: plan.plan_version,
-            plan_hash: plan.content_hash.clone(),
+            plan_version: Some(plan.plan_version),
+            plan_hash: Some(plan.content_hash.clone()),
             redaction_version: REDACTION_VERSION,
             window: Span {
                 start: Timestamp(start),
@@ -122,14 +127,44 @@ impl ClosedWindow {
             truncated,
             hosts,
             records,
-            sequence,
+            sequence: Some(sequence),
             max_unsent_windows: plan.budget.max_unsent_windows,
+        }
+    }
+
+    // The window from `start` to `end` with no plan applied, for why: nothing captured.
+    pub(super) fn not_capturing(held: &NotCapturing, start: SystemTime, end: SystemTime) -> Self {
+        let (status, plan_hash) = match &held.why {
+            NotApplied::NoPlan => (Status::NoPlan, None),
+            NotApplied::Refused {
+                refusal,
+                content_hash,
+            } => (Status::from(*refusal), Some(content_hash.clone())),
+        };
+        Self {
+            agent: held.agent.clone(),
+            status,
+            plan_version: None,
+            plan_hash,
+            redaction_version: REDACTION_VERSION,
+            window: Span {
+                start: Timestamp(start),
+                end: Timestamp(end),
+            },
+            truncated: Truncated {
+                steps_dropped: None,
+                ..Truncated::default()
+            },
+            hosts: Vec::new(),
+            records: Vec::new(),
+            sequence: None,
+            max_unsent_windows: 0,
         }
     }
 
     /// How many records and steps it holds: what a queue of windows bounds its memory by.
     pub fn records_and_steps(&self) -> usize {
-        self.records.len() + self.sequence.len()
+        self.records.len() + self.sequence.as_ref().map_or(0, Vec::len)
     }
 
     /// Whether it holds no call recorded or dropped. `entries_skipped` is its plan's, the same in
@@ -166,11 +201,25 @@ impl ClosedWindow {
     }
 }
 
-// What the proxy was doing in the window: only capturing, for now.
+// What the proxy was doing in the window.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "snake_case")]
 enum Status {
     Capturing,
+    PlanUnknown,
+    PlanInvalid,
+    RedactionMismatch,
+    NoPlan,
+}
+
+impl From<Refusal> for Status {
+    fn from(refusal: Refusal) -> Self {
+        match refusal {
+            Refusal::PlanUnknown => Self::PlanUnknown,
+            Refusal::PlanInvalid => Self::PlanInvalid,
+            Refusal::RedactionMismatch => Self::RedactionMismatch,
+        }
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -180,7 +229,7 @@ struct Span {
 }
 
 /// Every count that applies, 0 when nothing was lost.
-#[derive(Debug, Default, Serialize)]
+#[derive(Debug, Serialize)]
 pub(super) struct Truncated {
     pub(super) calls_coarsened: u64,
     pub(super) calls_dropped: u64,
@@ -190,7 +239,26 @@ pub(super) struct Truncated {
     pub(super) path_unresolved: u64,
     pub(super) values_replaced: u64,
     pub(super) values_ambiguous: u64,
-    pub(super) steps_dropped: u64,
+    // `None` only for a window not capturing, which has no steps.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) steps_dropped: Option<u64>,
+}
+
+// A capturing window's, with every count at 0.
+impl Default for Truncated {
+    fn default() -> Self {
+        Self {
+            calls_coarsened: 0,
+            calls_dropped: 0,
+            entries_skipped: 0,
+            body_unread: BodyUnreadCounts::default(),
+            windows_dropped: 0,
+            path_unresolved: 0,
+            values_replaced: 0,
+            values_ambiguous: 0,
+            steps_dropped: Some(0),
+        }
+    }
 }
 
 /// The calls an entry could have taken whose body's values weren't told, by why: every reason
