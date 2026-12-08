@@ -1,4 +1,5 @@
-//! Call record documents, sent to Rail Center in the background, oldest first, one at a time.
+//! Call record documents, sent to Rail Center in the background, one at a time: the windows with
+//! calls oldest first, an empty one after them.
 
 use std::collections::VecDeque;
 use std::future::Future;
@@ -60,9 +61,9 @@ enum Message {
 /// a time, retrying with a backoff from 5 s to 320 s; a document Rail Center refuses, or whose JSON
 /// is past 4 MiB, is dropped. Besides the oldest, it keeps up to the newest window's plan's
 /// `max_unsent_windows` and up to two million records and steps, the oldest dropped past either.
-/// Each drop is counted in the next document. An empty window waits apart, outside those limits,
-/// sent once none other is waiting: the newest only, until it's first tried. Dropping it stops
-/// the sending.
+/// Each drop is counted in the next document. An empty window waits apart, outside those limits
+/// and never counted as dropped, sent once none other is waiting: the newest only, until it's
+/// first tried. Dropping it stops the sending.
 pub struct CallRecordReporter {
     // Its task ends once this is dropped.
     messages: mpsc::UnboundedSender<Message>,
@@ -216,15 +217,14 @@ impl Reporter {
             content: Content::Window(window),
         };
         if empty {
-            self.push_empty(queued);
-        } else {
-            self.queue.push_back(queued);
-            self.trim(limit);
+            return self.push_empty(queued);
         }
+        self.queue.push_back(queued);
+        self.trim(limit);
     }
 
-    // A written one is sent under its id until it's taken; a newer one waits for it, nothing lost
-    // by not sending it.
+    // A written one is sent again under its id until it's answered; a newer one is discarded,
+    // losing no call.
     fn push_empty(&mut self, queued: Queued) {
         if let Some(Queued {
             content: Content::Document { .. },
@@ -296,9 +296,12 @@ impl Reporter {
         let Some(flush) = self.flush.take() else {
             return;
         };
-        let unsent = self.queue.len() + usize::from(self.empty.is_some());
-        if unsent > 0 {
-            tracing::warn!(unsent, "call record windows left unsent at shutdown");
+        // An empty one left loses no call.
+        if !self.queue.is_empty() {
+            tracing::warn!(
+                unsent = self.queue.len(),
+                "call record windows left unsent at shutdown"
+            );
         }
         for done in flush.waiting {
             let _ = done.send(());

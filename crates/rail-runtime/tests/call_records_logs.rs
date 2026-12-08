@@ -61,8 +61,9 @@ async fn a_refused_document_is_an_error_and_its_drop_warned_of() {
     }
 }
 
+// An empty window loses no call: neither its refusal nor the flush it ends warns.
 #[tokio::test(start_paused = true)]
-async fn a_refused_empty_window_is_an_error_but_no_window_lost() {
+async fn an_empty_window_refused_in_the_flush_is_an_error_and_no_warning() {
     let logs = Logs::default();
     let _logging = logs.capture();
     let clock = TestClock::new();
@@ -70,7 +71,7 @@ async fn a_refused_empty_window_is_an_error_but_no_window_lost() {
     let reporter = center.start(&clock);
 
     reporter.report(window(8, &[]));
-    until(&clock, 1).await;
+    reporter.flush().await;
 
     let logs = logs.text();
     assert_eq!(
@@ -78,10 +79,7 @@ async fn a_refused_empty_window_is_an_error_but_no_window_lost() {
         1,
         "{logs}"
     );
-    assert!(
-        lines_with(&logs, "dropping a call record window").is_empty(),
-        "{logs}"
-    );
+    assert!(lines_with(&logs, "WARN").is_empty(), "{logs}");
 }
 
 #[tokio::test(start_paused = true)]
@@ -175,6 +173,7 @@ async fn windows_left_when_the_flush_ends_are_warned_of() {
 
     reporter.report(window(8, &["/a"]));
     reporter.report(window(8, &["/b"]));
+    // An empty one left loses no call, so isn't counted.
     reporter.report(window(8, &[]));
     reporter.flush().await;
 
@@ -182,5 +181,5 @@ async fn windows_left_when_the_flush_ends_are_warned_of() {
     let lines = lines_with(&logs, "call record windows left unsent at shutdown");
     assert_eq!(lines.len(), 1, "{logs}");
     assert!(lines[0].contains("WARN"), "{logs}");
-    assert!(lines[0].contains("unsent=3"), "{logs}");
+    assert!(lines[0].contains("unsent=2"), "{logs}");
 }

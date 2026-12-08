@@ -132,8 +132,8 @@ impl ClosedWindow {
         self.records.len() + self.sequence.len()
     }
 
-    /// Whether it holds no call recorded or dropped: Rail Center learns only that the proxy was
-    /// capturing. `entries_skipped` is its plan's, the same in every window.
+    /// Whether it holds no call recorded or dropped. `entries_skipped` is its plan's, the same in
+    /// every window.
     pub fn is_empty(&self) -> bool {
         self.records.is_empty() && self.truncated.calls_dropped == 0
     }
@@ -166,7 +166,7 @@ impl ClosedWindow {
     }
 }
 
-// What the proxy was doing in the window: interim, until a proxy's capture is monitored apart.
+// What the proxy was doing in the window: only capturing, for now.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "snake_case")]
 enum Status {

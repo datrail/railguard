@@ -119,7 +119,7 @@ async fn a_written_empty_window_is_sent_again_after_the_queue_a_newer_one_not_se
     reporter.report(window(8, &[]));
     until(&clock, 1).await;
     // Both wait out the first's backoff, to 5 s.
-    reporter.report(window_at(8, 60, &[]));
+    reporter.report(window(8, &[]));
     reporter.report(window(8, &["/a"]));
     until(&clock, 6).await;
 
@@ -130,7 +130,7 @@ async fn a_written_empty_window_is_sent_again_after_the_queue_a_newer_one_not_se
 }
 
 #[tokio::test(start_paused = true)]
-async fn an_empty_window_in_flight_keeps_none_of_the_queue() {
+async fn an_empty_window_in_flight_holds_no_place_in_the_queue() {
     let clock = TestClock::new();
     let center = Center::accepting(&clock).holding();
     let reporter = center.start(&clock);
