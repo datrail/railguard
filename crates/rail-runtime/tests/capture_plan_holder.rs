@@ -6,7 +6,11 @@ use reqwest::StatusCode;
 use serde_json::json;
 use tokio::runtime::Handle;
 
-use crate::capture_plans::{MINUTE, Script, agent, answer, hash, held, no_plan, ok, plan, start};
+use rail_model::capture::{Held, NotApplied, Refusal};
+
+use crate::capture_plans::{
+    Holding, MINUTE, Script, agent, answer, hash, held, no_plan, ok, plan, start,
+};
 use crate::common::{Reply, client, response, serve};
 use crate::holder::{TestClock, until};
 use crate::scripted::Answering;
@@ -26,19 +30,19 @@ fn b() -> String {
 
 // One answer after plan a is applied down each path it can take: the hash held after it, and when
 // the next fetch comes.
-fn answers() -> Vec<(&'static str, Answering, Option<String>, u64)> {
-    let kept = || Some(a());
+fn answers() -> Vec<(&'static str, Answering, Holding, u64)> {
+    let kept = || Holding::Plan(a());
     vec![
         (
             "another plan",
             || ok(&plan(&b(), json!({}))),
-            Some(b()),
+            Holding::Plan(b()),
             PERIOD,
         ),
         (
             "a plan of another minor",
             || ok(&plan(&b(), json!({"schema_version": "1.3"}))),
-            Some(b()),
+            Holding::Plan(b()),
             PERIOD,
         ),
         // The hash covers every field, so the plan held is unchanged whatever it reads as.
@@ -51,7 +55,12 @@ fn answers() -> Vec<(&'static str, Answering, Option<String>, u64)> {
             kept(),
             PERIOD,
         ),
-        ("a 204", no_plan, None, PERIOD),
+        (
+            "a 204",
+            no_plan,
+            Holding::NotCapturing(NotApplied::NoPlan, 900),
+            PERIOD,
+        ),
         (
             "another major",
             || ok(&json!({"schema_version": "2.0", "content_hash": b()})),
@@ -124,7 +133,7 @@ async fn only_a_plan_applied_or_a_204_replaces_the_plan_held() {
 
         let holder = start(&script, MINUTE);
         until(&clock, 0).await;
-        assert_eq!(held(&holder), Some(a()), "{label}");
+        assert_eq!(held(&holder), Holding::Plan(a()), "{label}");
         until(&clock, 60).await;
         assert_eq!(held(&holder), expected, "{label}");
         until(&clock, 60 + retry).await;
@@ -146,7 +155,79 @@ async fn with_none_held_a_refusal_backs_off_as_a_failure_does() {
     until(&clock, 15).await;
 
     assert_eq!(script.fetched_at(), [0, 5, 15]);
-    assert_eq!(held(&holder), Some(a()));
+    assert_eq!(held(&holder), Holding::Plan(a()));
+}
+
+#[tokio::test(start_paused = true)]
+async fn with_no_plan_applied_why_is_held_in_windows_of_the_last_plans_length() {
+    let clock = TestClock::new();
+    let refused = |refusal, content_hash| {
+        let why = NotApplied::Refused {
+            refusal,
+            content_hash,
+        };
+        Holding::NotCapturing(why, 120)
+    };
+    // When each comes, what it is and what's held after it; the same word again changes nothing.
+    let answers: Vec<(u64, Answering, Holding)> = vec![
+        (
+            0,
+            || ok(&plan(&a(), json!({"window_seconds": 120}))),
+            Holding::Plan(a()),
+        ),
+        (60, no_plan, Holding::NotCapturing(NotApplied::NoPlan, 120)),
+        (
+            120,
+            || ok(&plan(&b(), json!({"redaction_version": 2}))),
+            refused(Refusal::RedactionMismatch, b()),
+        ),
+        (
+            125,
+            || ok(&plan(&b(), json!({"redaction_version": 2}))),
+            refused(Refusal::RedactionMismatch, b()),
+        ),
+        (
+            135,
+            || ok(&json!({"schema_version": "2.0", "content_hash": a()})),
+            refused(Refusal::PlanUnknown, a()),
+        ),
+        (
+            155,
+            || ok(&plan(&b(), json!({"window_seconds": 10}))),
+            refused(Refusal::PlanInvalid, b()),
+        ),
+        (195, no_plan, Holding::NotCapturing(NotApplied::NoPlan, 120)),
+        (255, no_plan, Holding::NotCapturing(NotApplied::NoPlan, 120)),
+    ];
+    let replies: Vec<Answering> = answers.iter().map(|(_, reply, _)| *reply).collect();
+    let script = Script::in_turn(&clock, replies.iter().map(|reply| reply()).collect());
+
+    let holder = start(&script, MINUTE);
+    // Before Rail Center answers, in windows of the field reference's length.
+    assert_eq!(
+        held(&holder),
+        Holding::NotCapturing(NotApplied::NoPlan, 900)
+    );
+    let mut snapshots = Vec::new();
+    for (at, _, expected) in &answers {
+        until(&clock, *at).await;
+        assert_eq!(held(&holder), *expected, "at {at}");
+        snapshots.push(holder.snapshot());
+    }
+
+    let at = |which: usize| answers[which].0;
+    assert_eq!(
+        script.fetched_at(),
+        answers.iter().map(|(at, ..)| *at).collect::<Vec<_>>()
+    );
+    for (first, again) in [(2, 3), (6, 7)] {
+        let (Held::NotCapturing(held), Held::NotCapturing(held_again)) =
+            (&snapshots[first], &snapshots[again])
+        else {
+            panic!("not capturing at {} and {}", at(first), at(again))
+        };
+        assert!(Arc::ptr_eq(held, held_again), "{}", at(again));
+    }
 }
 
 #[tokio::test(start_paused = true)]
@@ -173,15 +254,21 @@ async fn the_plan_held_is_replaced_only_when_it_changes() {
         snapshots.push(holder.snapshot());
     }
 
-    let first = snapshots[0].as_ref().unwrap();
-    let same =
-        |snapshot: &Option<Arc<_>>| snapshot.as_ref().is_some_and(|it| Arc::ptr_eq(first, it));
+    let Held::Plan(first) = &snapshots[0] else {
+        panic!("no plan held")
+    };
+    let same = |snapshot: &Held| matches!(snapshot, Held::Plan(it) if Arc::ptr_eq(first, it));
     assert!(snapshots[1..5].iter().all(same), "the same plan");
     assert!(
-        !same(&snapshots[5]) && snapshots[5].is_some(),
+        !same(&snapshots[5]) && matches!(snapshots[5], Held::Plan(_)),
         "another plan"
     );
-    assert!(snapshots[6].is_none() && snapshots[7].is_none(), "no plan");
+    assert!(
+        snapshots[6..]
+            .iter()
+            .all(|snapshot| matches!(snapshot, Held::NotCapturing(_))),
+        "no plan"
+    );
 }
 
 // Real time: the fetch goes over a socket, which paused time would race.
@@ -196,7 +283,7 @@ async fn the_route_and_the_agent_travel_with_the_request() {
 
     let holder = CapturePlanHolder::start(&Handle::current(), source, MINUTE, Jitter::new(|| 1.0));
     let capturing = async {
-        while holder.snapshot().is_none() {
+        while !matches!(holder.snapshot(), Held::Plan(_)) {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
     };

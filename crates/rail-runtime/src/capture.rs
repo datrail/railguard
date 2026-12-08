@@ -1,5 +1,5 @@
 //! Capture: the calls the callouts hand over, counted in windows under the plan held, on a thread of
-//! its own, each closed window handed to the reporter.
+//! its own, each closed window handed to the reporter; with no plan applied, windows saying why.
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime};
 
 use rail_model::body::ByteBudget;
-use rail_model::capture::{BodyUnreadReason, CallOutcome, ClosedWindow, CompiledPlan, Windowing};
+use rail_model::capture::{BodyUnreadReason, CallOutcome, ClosedWindow, Held, Windowing};
 use rail_model::request::ObservedRequest;
 use tokio::runtime::Handle;
 use tokio::sync::mpsc::error::TrySendError;
@@ -122,10 +122,10 @@ impl Capture {
 }
 
 impl CaptureSender {
-    /// Whether a plan is held and the task takes calls: read at a call's headers, it decides that
-    /// call's capture.
+    /// Whether a plan is applied and the task takes calls: read at a call's headers, it decides
+    /// that call's capture.
     pub fn is_capturing(&self) -> bool {
-        !self.calls.is_closed() && self.plans.snapshot().is_some()
+        !self.calls.is_closed() && matches!(self.plans.snapshot(), Held::Plan(_))
     }
 
     /// Hands `call` over; one the full queue turns away is counted as dropped.
@@ -222,33 +222,36 @@ impl Task {
                     return;
                 }
                 changed = changes.changed(), if plans_open => match changed {
-                    Ok(()) => self.hold(),
+                    Ok(()) => {
+                        self.hold();
+                    }
                     Err(_) => plans_open = false,
                 },
                 call = queued.recv(), if calls_open => match call {
                     Some(call) => self.record(&call),
                     None => calls_open = false,
                 },
-                () = sleep(wake.unwrap_or_default()), if wake.is_some() => self.hold(),
+                () = sleep(wake.unwrap_or_default()), if wake.is_some() => {
+                    self.hold();
+                }
             }
         }
     }
 
-    // The plan held now: its change or going, the window's time over, or the clock stepped back more
-    // than a minute closes the window.
-    fn hold(&mut self) {
-        let (plan, now) = self.read();
-        let gone = plan.is_none();
-        let closed = self.windowing.hold(plan, now);
+    // What's held now: its change, the window's time over, or the clock stepped back more than a
+    // minute closes the window, handed over; the time read.
+    fn hold(&mut self) -> SystemTime {
+        let (held, now) = self.read();
+        let capturing = self.windowing.is_capturing();
+        let closed = self.windowing.hold(Some(held), now);
+        let gone = capturing && !self.windowing.is_capturing();
         self.hand_over(closed, gone);
+        now
     }
 
     fn record(&mut self, call: &ObservedRequest) {
-        let (plan, now) = self.read();
-        let gone = plan.is_none();
         // What closes a window the call's time is past, handed over first: a panic can't lose it.
-        let closed = self.windowing.hold(plan, now);
-        self.hand_over(closed, gone);
+        let now = self.hold();
         // A call whose recording panics is dropped, so one odd call can't stop capture for good.
         let windowing = &mut self.windowing;
         let Ok(outcome) = catch_unwind(AssertUnwindSafe(|| windowing.record(call, now))) else {
@@ -261,23 +264,23 @@ impl Task {
             } => self.log_body_unread(reason),
             CallOutcome::Counted { body_unread: None } => {}
             CallOutcome::Dropped => {
-                tracing::debug!("a call taken with no capture plan held, not counted");
+                tracing::debug!("a call taken with no capture plan applied, not counted");
             }
         }
     }
 
-    // The queue's drops told to the window open first, so they count where they were lost; the
-    // plan held and the time now.
-    fn read(&mut self) -> (Option<Arc<CompiledPlan>>, SystemTime) {
+    // The queue's drops told to the window open first, so they count where they were lost; what's
+    // held and the time now.
+    fn read(&mut self) -> (Held, SystemTime) {
         let dropped = self.dropped.swap(0, Ordering::Relaxed);
-        if dropped > 0 && !self.windowing.is_open() {
+        if dropped > 0 && !self.windowing.is_capturing() {
             tracing::debug!(calls = dropped, "calls dropped with no capture window open");
         }
         self.windowing.count_dropped(dropped);
         (self.plans.snapshot(), (self.now)())
     }
 
-    // Once the plan's gone, no later window comes to carry it, so it goes at once.
+    // Once the plan's gone, no later window under it comes to carry it, so it goes at once.
     fn hand_over(&self, closed: Option<ClosedWindow>, gone: bool) {
         let Some(closed) = closed else {
             return;
