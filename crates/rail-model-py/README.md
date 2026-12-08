@@ -31,7 +31,7 @@ for CPython 3.12 or later.
   and where) and the entries no call can reach (`entries_skipped`);
 - **`simulate_window`** writes the call record document the proxy would send for one window of sample requests, each its
   request line, its body or why the proxy wouldn't have it, and when it's received; the document as Rail Center reads it
-  from `POST /v1/call-records`.
+  from `POST /v1/call-records`, though the proxy drops one whose JSON is past 4 MiB, the most Rail Center takes.
 
 Each result but the compiled bundle and the document is a frozen dataclass, and fields that don't apply are `None`.
 Where a function returns one of several results, a tag field tells them apart (`kind`, `decision`, `verdict`); a

@@ -97,27 +97,6 @@ async fn an_empty_window_is_never_sent_nor_counted_as_dropped() {
     assert_eq!(windows(&center), [(1, 0)]);
 }
 
-// Two million calls recorded take a while in debug: run with `-- --ignored`.
-#[ignore = "slow: records two million calls"]
-#[tokio::test(start_paused = true)]
-async fn past_two_million_records_and_steps_queued_the_oldest_not_in_flight_goes() {
-    let clock = TestClock::new();
-    let center = Center::accepting(&clock).holding();
-    let reporter = center.start(&clock);
-
-    // In flight, 2 records and steps, then a million and one, then 999 999: past the cap only
-    // with the one in flight counted, the older goes, never the one in flight.
-    reporter.report(window_of(1));
-    until(&clock, 1).await;
-    reporter.report(window_of(1_000_000));
-    reporter.report(window_of(999_998));
-    until(&clock, 2).await;
-    center.release.add_permits(2);
-    until(&clock, 3).await;
-
-    assert_eq!(windows(&center), [(1, 0), (999_998, 1)]);
-}
-
 #[tokio::test(start_paused = true)]
 async fn the_one_in_flight_is_never_dropped() {
     let clock = TestClock::new();
@@ -302,14 +281,18 @@ async fn a_large_document_is_posted_gzipped() {
 #[tokio::test(start_paused = true)]
 async fn a_window_whose_document_is_past_4_mib_is_dropped_and_counted_in_the_next() {
     let clock = TestClock::new();
-    let center = Center::accepting(&clock);
+    let center = Center::new(&clock, |n| match n {
+        0 => answer(StatusCode::NOT_FOUND, b""),
+        _ => accepted(),
+    });
     let reporter = center.start(&clock);
 
-    // About 5.4 MiB, at some 47 bytes a step.
-    reporter.report(window_of(120_000));
+    // At some 47 bytes a step: refused, then about 5.4 MiB, then about 3.1 MiB.
     reporter.report(window(8, &["/a"]));
+    reporter.report(window_of(120_000));
+    reporter.report(window_of(70_000));
     until(&clock, 1).await;
 
     let dropped: Vec<_> = center.documents().iter().map(dropped).collect();
-    assert_eq!(dropped, [1]);
+    assert_eq!(dropped, [0, 2]);
 }

@@ -86,6 +86,34 @@ async fn a_window_dropped_past_the_limit_is_warned_of() {
     }
 }
 
+// Two million calls recorded take a while in debug: run with `-- --ignored`. Told by the log, since
+// a window this large is past the size Rail Center takes, so dropped when sent as well; which one
+// the trim drops is the window limit's tests'.
+#[ignore = "slow: records two million calls"]
+#[tokio::test(start_paused = true)]
+async fn past_two_million_records_and_steps_queued_the_oldest_not_in_flight_goes() {
+    let logs = Logs::default();
+    let _logging = logs.capture();
+    let clock = TestClock::new();
+    let center = Center::accepting(&clock).holding();
+    let reporter = center.start(&clock);
+
+    // In flight, 2 records and steps, then a million and one, then 999 999: past the cap only
+    // with the one in flight counted.
+    reporter.report(window_of(1));
+    until(&clock, 1).await;
+    reporter.report(window_of(1_000_000));
+    reporter.report(window_of(999_998));
+    until(&clock, 2).await;
+    center.release.add_permits(2);
+    until(&clock, 3).await;
+
+    let logs = logs.text();
+    let trimmed = lines_with(&logs, r#"why="the queue is past its limits""#);
+    assert_eq!(trimmed.len(), 1, "{logs}");
+    assert!(trimmed[0].contains("queued=2"), "{logs}");
+}
+
 #[tokio::test(start_paused = true)]
 async fn a_document_past_the_size_is_warned_of_with_its_size() {
     let logs = Logs::default();
@@ -103,7 +131,7 @@ async fn a_document_past_the_size_is_warned_of_with_its_size() {
         "a call record document is past the size Rail Center takes",
     );
     assert_eq!(past.len(), 1, "{logs}");
-    for field in ["WARN", "bytes=", "max_bytes=", "document_id="] {
+    for field in ["WARN", " bytes=", "max_bytes=", "document_id="] {
         assert!(past[0].contains(field), "{field}: {logs}");
     }
     let dropped = lines_with(&logs, "dropping a call record window");
