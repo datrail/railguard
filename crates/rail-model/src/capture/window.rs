@@ -209,8 +209,10 @@ impl Window {
         if self.steps.len() < self.plan.plan().budget.max_steps_per_window as usize {
             self.steps.push((self.latest, index));
         } else {
-            let dropped = self.truncated.steps_dropped.get_or_insert_default();
-            *dropped += 1;
+            // Some from `Window::open`.
+            if let Some(dropped) = &mut self.truncated.steps_dropped {
+                *dropped += 1;
+            }
         }
     }
 
@@ -224,11 +226,6 @@ impl Window {
     /// plan going or stepping back.
     pub fn end(&self) -> Option<SystemTime> {
         end_of(self.start, self.plan.plan().window_seconds)
-    }
-
-    // Whether `at` is before its end, if it has one.
-    pub(super) fn is_before_end(&self, at: SystemTime) -> bool {
-        self.end().is_none_or(|end| at < end)
     }
 
     // The latest time written: what `Windowing` tells a clock stepped back by.

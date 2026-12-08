@@ -112,13 +112,14 @@ impl Windowing {
     pub fn record(&mut self, call: &ObservedRequest, now: SystemTime) -> CallOutcome {
         // Read as `hold` reads it, so the time stamped is the one `hold` kept the window open for.
         let at = self.read(now);
+        debug_assert!(
+            !self.is_capturing() || self.is_before_end(at),
+            "not held first"
+        );
         match &mut self.state {
-            State::Open(open) => {
-                debug_assert!(open.is_before_end(at), "not held first");
-                CallOutcome::Counted {
-                    body_unread: open.record(call, at),
-                }
-            }
+            State::Open(open) => CallOutcome::Counted {
+                body_unread: open.record(call, at),
+            },
             State::NotCapturing { .. } | State::Idle(_) => CallOutcome::Dropped,
         }
     }
@@ -131,8 +132,8 @@ impl Windowing {
         }
     }
 
-    // Whether the open window stays open under `held` at `at`: the same held, and `at` within its
-    // span, no earlier than its latest time written.
+    // Whether the open window stays open under `held` at `at`: what's held unchanged, and `at`
+    // within its span, no earlier than its latest time written.
     fn keeps(&self, held: Option<&Held>, at: SystemTime) -> bool {
         let same = match (&self.state, held) {
             (State::Open(open), Some(Held::Plan(plan))) => Arc::ptr_eq(open.plan(), plan),
@@ -141,8 +142,12 @@ impl Windowing {
             }
             _ => false,
         };
-        same && self.latest().is_some_and(|latest| latest <= at)
-            && self.end().is_none_or(|end| at < end)
+        same && self.latest().is_some_and(|latest| latest <= at) && self.is_before_end(at)
+    }
+
+    // Whether `at` is before the open window's end, if it has one.
+    fn is_before_end(&self, at: SystemTime) -> bool {
+        self.end().is_none_or(|end| at < end)
     }
 
     // The latest time written: a window not capturing writes none past its start.

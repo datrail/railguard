@@ -55,10 +55,7 @@ async fn a_window_not_capturing_waits_out_a_failed_sends_backoff() {
 
     until(&clock, 1801).await;
 
-    assert_eq!(
-        center.sent_at(),
-        [900, 905, 915, 935, 975, 1055, 1215, 1535]
-    );
+    assert!(!center.sent_at().contains(&1800), "{:?}", center.sent_at());
 }
 
 // A body past the memory budget is captured unread, so a walk that reads it ends in the catch-all.

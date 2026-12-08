@@ -162,7 +162,7 @@ async fn with_no_plan_applied_a_refusal_backs_off_as_a_failure_does() {
 async fn with_no_plan_applied_why_is_held_in_windows_of_the_last_plans_length() {
     let clock = TestClock::new();
     let refused = |why| Holding::NotCapturing(why, 120);
-    // When each comes, what it is and what's held after it; the same refusal again changes nothing.
+    // When each comes, what it is and what's held after it, at the backoff's times.
     let answers: Vec<(u64, Answering, Holding)> = vec![
         (
             0,
@@ -175,10 +175,11 @@ async fn with_no_plan_applied_why_is_held_in_windows_of_the_last_plans_length() 
             || ok(&plan(&b(), json!({"redaction_version": 2}))),
             refused(NotApplied::RedactionMismatch(b())),
         ),
+        // The same kind of refusal, another plan's: what's held names it.
         (
             125,
-            || ok(&plan(&b(), json!({"redaction_version": 2}))),
-            refused(NotApplied::RedactionMismatch(b())),
+            || ok(&plan(&a(), json!({"redaction_version": 2}))),
+            refused(NotApplied::RedactionMismatch(a())),
         ),
         (
             135,
@@ -195,18 +196,10 @@ async fn with_no_plan_applied_why_is_held_in_windows_of_the_last_plans_length() 
     let script = Script::in_turn(&clock, replies.iter().map(|reply| reply()).collect());
 
     let holder = start(&script, MINUTE);
-    let mut snapshots = Vec::new();
     for (at, _, expected) in &answers {
         until(&clock, *at).await;
         assert_eq!(held(&holder), *expected, "at {at}");
-        snapshots.push(holder.snapshot());
     }
-
-    let (Held::NotCapturing(first), Held::NotCapturing(again)) = (&snapshots[2], &snapshots[3])
-    else {
-        panic!("not capturing at 120 and 125")
-    };
-    assert!(Arc::ptr_eq(first, again));
 }
 
 #[tokio::test(start_paused = true)]
@@ -239,7 +232,7 @@ async fn the_plan_held_is_replaced_only_when_it_changes() {
     let same = |snapshot: &Held| matches!(snapshot, Held::Plan(it) if Arc::ptr_eq(first, it));
     assert!(snapshots[1..5].iter().all(same), "the same plan");
     assert!(
-        !same(&snapshots[5]) && matches!(snapshots[5], Held::Plan(_)),
+        !same(&snapshots[5]) && snapshots[5].plan().is_some(),
         "another plan"
     );
     let (Held::NotCapturing(no_plan), Held::NotCapturing(again)) = (&snapshots[6], &snapshots[7])
@@ -261,7 +254,7 @@ async fn the_route_and_the_agent_travel_with_the_request() {
 
     let holder = CapturePlanHolder::start(&Handle::current(), source, MINUTE, Jitter::new(|| 1.0));
     let capturing = async {
-        while !matches!(holder.snapshot(), Held::Plan(_)) {
+        while holder.snapshot().plan().is_none() {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
     };

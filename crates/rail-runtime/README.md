@@ -19,7 +19,7 @@ behave the same. See the [main README](../../README.md) for the system around it
   - after a refusal too, while nothing is held (no plan applied, for the capture plan), or at any time for the keys and
     the ticket, which lapse;
   - while no plan is applied, `CapturePlanHolder` holds why: no plan (at start, after a 204) or the plan refused, in
-    windows of the last plan's length, else 900 s; a plan refused while one is applied is only logged.
+    windows of the last plan applied's length, else 900 s; a plan refused while one is applied is only logged.
 - **The gateway:**
   - `Gateway::gather` decides at a call's headers whether it's judged (a `POST`, for now): a judged call, a
     `JudgedCall`, keeps its header lines and its body within `RAIL_MAX_BODY_MB`, and any other goes on unjudged, its
@@ -58,7 +58,8 @@ behave the same. See the [main README](../../README.md) for the system around it
     - `hold` holds a call from its headers, as a `HeldRequest`, until the callout tells how its body ended; dropped
       first, as if its stream ended first;
     - stopping `Capture` counts the calls already handed over (at most 4096 waiting, untimed), closes the open window
-      and sends the windows waiting, waiting up to 2 s for them. Dropping it does the same, unawaited.
+      (one not capturing isn't sent) and sends the windows waiting, waiting up to 2 s for them. Dropping it does the
+      same, unawaited.
   - `start_proxy` starts them all, with the ticket, as `start_gateway` starts the gateway's: each role's `RoleStop`
     stops capture, if it runs one, then its threads.
 - **The log:** `logging` writes both hosts' log to stderr as JSON lines, Cloud Logging's on Cloud Run, or as text under

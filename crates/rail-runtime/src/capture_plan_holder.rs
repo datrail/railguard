@@ -4,8 +4,8 @@ use std::time::Duration;
 
 use rail_model::agent::AgentId;
 use rail_model::capture::{
-    CompiledEntry, CompiledPlan, EntryRefusal, Held, NotApplied, NotCapturing, accept_plan,
-    compile_plan,
+    CompiledEntry, CompiledPlan, EntryRefusal, Held, NotApplied, NotCapturing, UnacceptedPlan,
+    accept_plan, compile_plan,
 };
 use reqwest::StatusCode;
 use serde::Deserialize;
@@ -84,9 +84,8 @@ enum Outcome {
         cleared: bool,
     },
     Refused {
-        why: NotApplied,
+        unaccepted: UnacceptedPlan,
         refused_hash: String,
-        reason: String,
     },
     Failed(Unread),
 }
@@ -118,8 +117,12 @@ impl<S: CapturePlanSource> Kind for CapturePlans<S> {
             Outcome::Unchanged(_) => (None, Attempt::Succeeded),
             // A plan applied keeps capturing: the refusal is only said.
             Outcome::Refused { .. } if held.plan().is_some() => (None, Attempt::Refused),
-            Outcome::Refused { why, .. } => {
-                (not_capturing(held, agent, why.clone()), Attempt::Refused)
+            Outcome::Refused {
+                unaccepted,
+                refused_hash,
+            } => {
+                let why = unaccepted.not_applied(refused_hash.clone());
+                (not_capturing(held, agent, why), Attempt::Refused)
             }
             Outcome::Failed(unread) => (None, Attempt::of(unread)),
         };
@@ -164,16 +167,15 @@ impl<S: CapturePlanSource> Kind for CapturePlans<S> {
             ),
             Outcome::NoPlan { .. } => tracing::debug!("still no capture plan for this agent"),
             Outcome::Refused {
+                unaccepted,
                 refused_hash,
-                reason,
-                ..
-            } => log_refused(current, &reason, &refused_hash, retry),
+            } => log_refused(current, &unaccepted.to_string(), &refused_hash, retry),
             Outcome::Failed(Unread { reason, .. }) => log_fetch_failed(current, &reason, retry),
         }
     }
 }
 
-// Held instead of `held` for `why`, in windows of the last plan's length; `None` for no change.
+// Held instead of `held` for `why`, in windows of the last plan applied's length; `None` for no change.
 fn not_capturing(held: &Held, agent: &AgentId, why: NotApplied) -> Option<Held> {
     let window_seconds = match held {
         Held::Plan(plan) => plan.plan().window_seconds,
@@ -294,9 +296,8 @@ fn read_answer(
     match accept_plan(json) {
         Ok(plan) => Outcome::Replaced(Arc::new(compile_plan(plan))),
         Err(unaccepted) => Outcome::Refused {
-            why: unaccepted.not_applied(content_hash.to_owned()),
+            unaccepted,
             refused_hash: content_hash.to_owned(),
-            reason: unaccepted.to_string(),
         },
     }
 }

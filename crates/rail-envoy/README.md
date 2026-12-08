@@ -79,11 +79,11 @@ it counting no window dropped. One whose JSON is past 4 MiB, the most Rail Cente
 next document. A call is never delayed by it: it's handed to capture's own thread, and one past the 4096 waiting is
 dropped and counted.
 
-While no plan is applied, it captures nothing, but still posts a document for each window that reaches its end, empty,
-saying why: `no_plan` before Rail Center answers or after a 204, or a refused plan's `plan_invalid`, `plan_unknown` or
-`redaction_mismatch` with its hash. Its windows are the last plan's length, else 900 s; one cut short (by a plan
-arriving, as at a restart, another reason or a stop) isn't posted. A plan refused while another is applied only logs it,
-the one applied capturing on.
+While no plan is applied, it captures nothing, but still posts, as an empty window, a document for each window that
+reaches its end, saying why: `no_plan` before Rail Center answers or after a 204, or a refused plan's `plan_invalid`,
+`plan_unknown` or `redaction_mismatch` with its hash. Its windows are the last plan applied's length, else 900 s; one
+cut short (by a plan arriving, as at a restart, another reason not to capture, the clock stepping back more than a
+minute, or a stop) isn't posted. A plan refused while another is applied only logs it, the one applied capturing on.
 
 The body read is the one Envoy sends, up to `RAIL_MAX_BODY_MB` (1 MiB by default): ext_authz's (`with_request_body`,
 with `pack_as_bytes: true`, so a body that isn't UTF-8 arrives unchanged), or ext_proc's `BUFFERED` or
@@ -273,9 +273,9 @@ ticket is held, never to restart it: a ticket that lapses turns it not ready, an
 On SIGTERM or Ctrl-C it reports NOT_SERVING and drains for at most 5 s, then cuts the connections still open: Envoy
 keeps them, and an ext_proc stream lasts as long as its request. With Rail Center on:
 
-- the proxy then counts the calls already handed to capture (at most 4096 waiting, untimed), closes the open window and
-  sends the documents waiting, waiting at most 2 s for them, and its capture and Rail Center threads have at most 1 s
-  each to stop, so 9 s in all beside counting those calls;
+- the proxy then counts the calls already handed to capture (at most 4096 waiting, untimed), closes the open window (one
+  not capturing isn't sent) and sends the documents waiting, waiting at most 2 s for them, and its capture and Rail
+  Center threads have at most 1 s each to stop, so 9 s in all beside counting those calls;
 - the gateway's Rail Center thread has 1 s, so 6 s.
 
 ## Caveats
