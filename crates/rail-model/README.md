@@ -39,8 +39,8 @@ By module:
     (a gateway policy, a capture plan entry's match), which decides the paths it reads;
   - a condition is compiled for a `ConditionUse` and evaluated in an **`Environment`**:
     - **`Environment::of`** an **`ObservedRequest`** and its ticket's claims;
-    - `for_judging` a call given as a policy reads it (its claims, endpoint and headers), its request line read as
-      absent and its body as not sent;
+    - `for_judging` a call given as a policy reads it (its claims, endpoint and headers), its host read from its `host`
+      header, the rest of its request line as absent and its body as not sent;
   - a body value that can't be told, or isn't read, is a verdict of its own (`Ambiguous`, `BodyUnread`), never false; a
     refusal keeps its cause;
   - a marker read in a value's place (`Lookup::Marker`) is compared as its spelling: `eq "[other]"` holds for a
@@ -50,9 +50,9 @@ By module:
     header lines its host passes (capture's carry none), its body as a `BodyRead` and its length, and the `ByteBudget`
     charged for what's read from it;
   - each read once, when first read: its request line as below, its **`Headers`** as conditions read them (names
-    lowercased, values split on commas, its authority as `host` where no `host` line was sent; charged to the budget
-    whatever the body's state, refused past it) and the endpoint it names, from its path read as capture reads it (a `#`
-    in it leaving the endpoint unrecognised).
+    lowercased, values split on commas, `request.headers.host` read as `request.host`; charged to the budget whatever
+    the body's state, refused past it) and the endpoint it names, from its path read as capture reads it (a `#` in it
+    leaving the endpoint unrecognised).
 - **`endpoint`:** **`Endpoint`** and **`ResolvedKey`**, the endpoint a call asks for, keyed as a bundle binds it, and
   **`Resolution`**, whether a message is judged at all.
 - **`agent`:** **`AgentId`**, which agent a host serves, as Rail Center names it: its tickets are fetched for it, and a

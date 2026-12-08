@@ -43,6 +43,9 @@ Anything that gets a call past rail-apigee that its rules refuse:
     fallback decides it;
   - a call holding a NUL in a key, its `method` or its tool name, which a reader cutting strings there reads short, is
     decided by the binding fallback too, while a NUL in any other value is compared as written;
+  - a call whose host can't be read, such as none or two `Host` lines, which a rule on one host can't match while the
+    MCP server may read one, is denied at `enforce`, logged and not reported; `request.headers.host` reads as
+    `request.host`, lowercased and without a port or a trailing dot;
 - **a hostile call or bundle** that crashes the gateway, or holds it past its deadline or its step budget (a judgement
   past 100,000 steps is refused, 503, at `enforce`);
 - **a call forwarded unjudged** other than in the cases below;
@@ -54,7 +57,7 @@ Anything that gets a call past rail-apigee that its rules refuse:
 
 A refusal names no policy:
 
-- 403 for a denial;
+- 403 for a denial, and for a call whose host can't be read;
 - 503 for a call the rules can't be applied to, and at `enforce` for one not judged within 5 s, whose judgement
   panicked, or past the gateway's 256 MiB memory budget (logged as an error), and in any mode for a `POST`'s full-duplex
   body dropped past that budget;

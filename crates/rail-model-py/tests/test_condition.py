@@ -168,10 +168,10 @@ def test_raises_on_a_key_that_is_not_a_str():
 
 
 def test_checks_a_condition_as_a_capture_plan_reads_it():
-    host = {"path": ["request", "host"], "op": "eq", "value": "api.github.com"}
+    method = {"path": ["request", "method"], "op": "eq", "value": "POST"}
 
-    assert check_condition(host, use_case="capture_plan").problems == ()
-    assert _get_codes(check_condition(host)) == [(("path",), "unknown_path", "enforcement")]
+    assert check_condition(method, use_case="capture_plan").problems == ()
+    assert _get_codes(check_condition(method)) == [(("path",), "unknown_path", "enforcement")]
 
 
 def test_refuses_a_use_it_doesnt_check():

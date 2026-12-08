@@ -129,6 +129,44 @@ async fn a_judged_calls_outcome_is_logged() {
     }
 }
 
+// A host that can't be read is logged; at observe the call is still judged, its policy's verdict
+// logged too.
+#[tokio::test(start_paused = true)]
+async fn a_host_that_cant_be_read_is_logged() {
+    for (mode, said, judged) in [
+        ("enforce", "denied: its host can't be read", 0),
+        ("observe", "would deny: its host can't be read", 1),
+    ] {
+        let logs = Logs::default();
+        let _logging = logs.capture();
+        let clock = TestClock::new();
+        let bundle = bundles::denying_unticketed(json!({"enforcement": {"mode": mode}}));
+        let gateway = holding(
+            &clock,
+            bundle,
+            ByteBudget::new(usize::MAX),
+            GatewaySettings::default(),
+        );
+        until(&clock, 0).await;
+        let joined = Call {
+            authority: "a.test,b.test".into(),
+            ..call("POST", None)
+        };
+
+        handle(&gateway, joined).await;
+
+        let logs = logs.text();
+        let lines = lines_with(&logs, said);
+        assert_eq!(lines.len(), 1, "{mode}: {logs}");
+        assert!(lines[0].contains("WARN"), "{mode}: {}", lines[0]);
+        assert_eq!(
+            lines_with(&logs, "by a policy").len(),
+            judged,
+            "{mode}: {logs}"
+        );
+    }
+}
+
 // Which part passed the budget, so an operator knows whether the body or the headers did.
 #[tokio::test(start_paused = true)]
 async fn a_call_past_the_memory_budget_says_what_passed_it() {

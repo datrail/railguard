@@ -37,13 +37,13 @@ reference's. A file is edited as text: a JSON library's load and dump sorts keys
 policies and the capture plan's matches (a change reaches the gateway's enforcement); or `capture`, capture's own (a
 change reaches only the call records).
 
-| Where                                                                                            | Whose     |
-| ------------------------------------------------------------------------------------------------ | --------- |
-| `request_line`, `redaction`, `capture/*`                                                         | `capture` |
-| `mcp`, which the gateway resolves a call's endpoint by too                                       | `bundle`  |
-| `condition/condition`, `condition/op`, `policy/*`                                                | `bundle`  |
-| `condition/path`: `request`, and paths under `ticket`, `request.headers`, `request.endpoint_key` | `bundle`  |
-| `condition/path`: `request.host`, `method`, `path`, `redacted_path`, `query`, `mcp`, `body`      | `capture` |
+| Where                                                                                                            | Whose     |
+| ---------------------------------------------------------------------------------------------------------------- | --------- |
+| `request_line`, `redaction`, `capture/*`                                                                         | `capture` |
+| `mcp`, which the gateway resolves a call's endpoint by too                                                       | `bundle`  |
+| `condition/condition`, `condition/op`, `policy/*`                                                                | `bundle`  |
+| `condition/path`: `request`, `request.host`, and paths under `ticket`, `request.headers`, `request.endpoint_key` | `bundle`  |
+| `condition/path`: `request.method`, `path`, `redacted_path`, `query`, `mcp`, `body`                              | `capture` |
 
 ## The layers
 
@@ -78,10 +78,10 @@ a Rust test's.
 ### Shared inputs
 
 - **`environments.json`:** named environments.
-  - One `for` judging, a policy's sample as `for_judging` builds it (the gateway builds its own from the request, a
-    policy reading it alike but for `host`, taken from `:authority` where no `host` line was sent): the ticket's claims
-    (`null` for no usable ticket, so every ticket path is absent), the `endpoint` (`keyless`, `unrecognised` or
-    `{"resolved": key}`) and the `headers` as sent; its request line reads absent, its body as not sent.
+  - One `for` judging, a policy's sample as `for_judging` builds it (the gateway builds its own from the request): the
+    ticket's claims (`null` for no usable ticket, so every ticket path is absent), the `endpoint` (`keyless`,
+    `unrecognised` or `{"resolved": key}`) and the `headers` as sent; `request.host` and `request.headers.host` read
+    from its `host` header (two parts name none), the rest of its request line absent, its body as not sent.
   - One `for` capture: a call, with no ticket and no header lines, its endpoint the one its path and body name; a body
     unread reads its endpoint key as unread.
 - **A call:**
@@ -219,8 +219,8 @@ The files are JSON, so a question about the behaviours is a query:
 jq -c '.cases[] | select(.value.list?) | {id, op, operand, expect}' vectors/condition/op.json
 # Every case where a value can't be told
 jq -c '.cases[] | select(.expect | tostring | test("ambiguous")) | .id' vectors/condition/path.json
-# Every bundle-language path case: ticket, headers, endpoint key
-jq -c '.cases[] | select(.path | tostring | test("ticket|headers|endpoint_key")) | .id' vectors/condition/path.json
+# Every bundle-language path case: ticket, headers, endpoint key, host
+jq -c '.cases[] | select(.path | tostring | test("ticket|headers|endpoint_key|host")) | .id' vectors/condition/path.json
 ```
 
 `condition/condition.json` holds a lone surrogate and numbers past a double on purpose, which `jq` refuses; read it with

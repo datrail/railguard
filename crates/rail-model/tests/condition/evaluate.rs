@@ -188,27 +188,22 @@ fn test_charges_a_key_by_the_members_it_reads() {
 type Line<'a> = (&'a [u8], &'a [u8]);
 
 // A policy reads a request's header lines, every value split on commas, a byte not UTF-8
-// replaced; its authority as `host` only where no `host` line was sent, and an empty one as none.
+// replaced; `host` as `request.host`, from its authority, whatever `host` line was sent.
 #[test]
 fn test_reads_a_policys_headers_from_an_observed_request() {
     let header = |name: &str, op: &str, value: &str| json!({"path": format!("request.headers.{name}"), "op": op, "value": value});
-    let cases: [(_, &[Line], _); 4] = [
+    let cases: [(_, &[Line], _); 3] = [
         (
             "a.test",
             &[(b"X-A", b"1, a\xff")],
             header("x-a", "contains", "a\u{fffd}"),
         ),
-        ("a.test", &[], header("host", "eq", "a.test")),
         (
             "a.test",
             &[(b"Host", b"b.test")],
-            header("host", "eq", "b.test"),
+            header("host", "eq", "a.test"),
         ),
-        (
-            "",
-            &[],
-            json!({"path": "request.headers.host", "op": "not_existing"}),
-        ),
+        ("", &[], header("host", "eq", "[unparseable]")),
     ];
     for (authority, lines, condition) in cases {
         let sent = lines

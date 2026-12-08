@@ -75,6 +75,11 @@ impl ObservedRequest {
         self.body_bytes
     }
 
+    /// Whether its authority names a host, as `request.host` reads it, not a marker.
+    pub fn has_readable_host(&self) -> bool {
+        self.request_line().host_or_marker().is_ok()
+    }
+
     /// Its authority, method and path as matching reads them.
     pub(crate) fn request_line(&self) -> &RequestLine {
         self.request_line.get_or_init(|| {
@@ -86,19 +91,12 @@ impl ObservedRequest {
         })
     }
 
-    /// Its header lines as conditions read them, its authority as `host` where no `host` line was
-    /// sent: rules read `host` whether the request came as HTTP/1 or HTTP/2. Charged to its budget,
-    /// whatever its body's state; `None` past it.
+    /// Its header lines as conditions read them; `host` is read as `request.host`, from its
+    /// authority. Charged to its budget, whatever its body's state; `None` past it.
     pub(crate) fn headers(&self) -> Option<&Headers> {
         let held = self.headers.get_or_init(|| {
-            let sent = self
-                .header_lines()
-                .any(|(name, _)| name.eq_ignore_ascii_case("host"));
-            let authority = (!self.authority.as_bytes().is_empty() && !sent)
-                .then(|| ("host", self.authority.as_str()));
-            let lines = || self.header_lines().chain(authority);
-            let charge = Charge::taking(&self.budget, Headers::bytes_for(lines()))?;
-            Some((Headers::from_lines(lines()), charge))
+            let charge = Charge::taking(&self.budget, Headers::bytes_for(self.header_lines()))?;
+            Some((Headers::from_lines(self.header_lines()), charge))
         });
         held.as_ref().map(|(headers, _)| headers)
     }

@@ -467,7 +467,7 @@ mod _native {
                 // Never for a sample either.
                 Lookup::Ambiguous => Self::Ambiguous,
                 Lookup::BodyUnread(_) => Self::BodyUnread,
-                // Never either: a policy reads no request line.
+                // Only `request.host`'s `[unparseable]`, spelled as a condition compares it.
                 Lookup::Marker(marker) => Self::String(marker.as_str().to_owned()),
             }
         }

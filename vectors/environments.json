@@ -47,6 +47,24 @@
       "endpoint": "unrecognised",
       "headers": []
     },
+    "judging-host": {
+      "for": "judging",
+      "ticket": null,
+      "endpoint": "keyless",
+      "headers": [["Host", "API.GitHub.com.:443"]]
+    },
+    "judging-host-empty": {
+      "for": "judging",
+      "ticket": null,
+      "endpoint": "keyless",
+      "headers": [["Host", ""]]
+    },
+    "judging-host-two-parts": {
+      "for": "judging",
+      "ticket": null,
+      "endpoint": "keyless",
+      "headers": [["Host", "a.test, b.test"]]
+    },
     "judging-headers-folded": {
       "for": "judging",
       "ticket": null,

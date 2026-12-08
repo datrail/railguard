@@ -37,7 +37,7 @@ const DENYING: &str = r#"{
     "ticket_audience": null
 }"#;
 
-// Denying only by a header item that isn't the first, or by the normalised path.
+// Denying only by a header item that isn't the first, by the normalised path, or by the host.
 const BY_HEADER_OR_PATH: &str = r#"{
     "schema_version": "2.1",
     "content_hash": "v2",
@@ -57,6 +57,13 @@ const BY_HEADER_OR_PATH: &str = r#"{
         "condition": {"path": "request.endpoint_key", "op": "eq", "value": "/mcp#tools/call#t"},
         "action": "block",
         "enabled": true
+    }, {
+        "id": "5c8f1e42-0000-4000-8000-0000000000a3",
+        "name": "A",
+        "priority": 3,
+        "condition": {"path": "request.host", "op": "eq", "value": "denied.example"},
+        "action": "block",
+        "enabled": true
     }],
     "bindings": [],
     "binding_fallback": "pass",
@@ -73,16 +80,37 @@ fn call(content: &str) -> MessageContext {
             uri: "/mcp".to_owned(),
             verb: "POST".to_owned(),
             content: content.to_owned(),
-            headers: HashMap::from([(
-                "x-rail".to_owned(),
-                Strings {
-                    strings: vec!["not-a-ticket".to_owned()],
-                },
-            )]),
+            headers: HashMap::from([
+                (
+                    "host".to_owned(),
+                    Strings {
+                        strings: vec!["mcp.example.com".to_owned()],
+                    },
+                ),
+                (
+                    "x-rail".to_owned(),
+                    Strings {
+                        strings: vec!["not-a-ticket".to_owned()],
+                    },
+                ),
+            ]),
             ..Request::default()
         }),
         ..MessageContext::default()
     }
+}
+
+// `sent` with header `name`'s items, in place of any it had by that name in another case.
+fn with_header(mut sent: MessageContext, name: &str, items: &[&str]) -> MessageContext {
+    let headers = &mut sent.request.as_mut().unwrap().headers;
+    headers.retain(|held, _| !held.eq_ignore_ascii_case(name));
+    headers.insert(
+        name.to_owned(),
+        Strings {
+            strings: items.iter().map(|&item| item.to_owned()).collect(),
+        },
+    );
+    sent
 }
 
 fn flow(answer: &MessageContext, name: &str) -> Option<String> {
@@ -148,6 +176,8 @@ async fn a_request_at_the_limit_is_answered_and_one_past_it_refused() {
     let _server = tokio::task::block_in_place(|| serve(command, port));
     let limit = 1 << 20;
     let mut at_limit = call(&"a".repeat(limit));
+    // Only `x-rail`, which the answer echoes as its removal, so the answer is the larger.
+    at_limit.request.as_mut().unwrap().headers.remove("host");
     // The framing's length prefixes are the same size either side of the limit.
     let framing = at_limit.encoded_len() - limit;
     at_limit.request.as_mut().unwrap().content = "a".repeat(limit - framing);
@@ -291,7 +321,7 @@ fn as_the_proxy_it_serves_nothing() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn the_gateway_judges_every_header_item_and_the_normalised_path() {
+async fn the_gateway_judges_every_header_item_the_normalised_path_and_the_host() {
     let rail_center = RailCenter::start(BY_HEADER_OR_PATH).await;
     let port = free_port();
     let _server = tokio::task::block_in_place(|| {
@@ -300,46 +330,36 @@ async fn the_gateway_judges_every_header_item_and_the_normalised_path() {
         server
     });
     let mut client = client(port).await;
-    let mut by_header = call(CONTENT);
-    let headers = &mut by_header.request.as_mut().unwrap().headers;
-    headers.insert(
-        "x-team".to_owned(),
-        Strings {
-            strings: vec!["a".to_owned(), "b".to_owned()],
-        },
-    );
+    let by_header = with_header(call(CONTENT), "x-team", &["a", "b"]);
     let mut by_path = call(r#"{"method": "tools/call", "params": {"name": "t"}}"#);
     by_path.request.as_mut().unwrap().uri = "/m%63p?x=1".to_owned();
     // Past its content, as for a gzipped body Apigee decoded: still judged.
-    let mut declared = call(CONTENT);
-    declared.request.as_mut().unwrap().headers.insert(
-        "content-length".to_owned(),
-        Strings {
-            strings: vec!["999".to_owned()],
-        },
-    );
+    let declared = with_header(call(CONTENT), "content-length", &["999"]);
+    // Its one `host` item is the host, its name's case aside.
+    let by_host = with_header(call(CONTENT), "Host", &["denied.example"]);
+    // Two, as Apigee splits `a.test,b.test`, name none: nor does an item named `:authority`.
+    let two_hosts = with_header(call(CONTENT), "host", &["a.test", "b.test"]);
+    let two_hosts = with_header(two_hosts, ":authority", &["mcp.example.com"]);
 
     let allowed = client.process_message(call(CONTENT)).await.unwrap();
-    let by_header = client.process_message(by_header).await.unwrap();
-    let by_path = client.process_message(by_path).await.unwrap();
     let declared = client.process_message(declared).await.unwrap();
+    let mut refused = Vec::new();
+    for sent in [by_header, by_path, by_host, two_hosts] {
+        refused.push(client.process_message(sent).await.unwrap());
+    }
 
-    assert_eq!(
-        flow(allowed.get_ref(), "rail.decision").as_deref(),
-        Some("allow")
-    );
-    assert_eq!(
-        flow(by_header.get_ref(), "rail.decision").as_deref(),
-        Some("refuse")
-    );
-    assert_eq!(
-        flow(by_path.get_ref(), "rail.decision").as_deref(),
-        Some("refuse")
-    );
-    assert_eq!(
-        flow(declared.get_ref(), "rail.decision").as_deref(),
-        Some("allow")
-    );
+    for answer in [&allowed, &declared] {
+        assert_eq!(
+            flow(answer.get_ref(), "rail.decision").as_deref(),
+            Some("allow")
+        );
+    }
+    for answer in &refused {
+        assert_eq!(
+            flow(answer.get_ref(), "rail.decision").as_deref(),
+            Some("refuse")
+        );
+    }
 }
 
 // Only readiness checks bring it up to date, so only they may see the bundle arrive.

@@ -185,6 +185,41 @@ async fn a_judged_body_past_the_cap_or_cut_short_is_refused_unjudged() {
     assert_eq!(started.sink.reports().len(), 1);
 }
 
+// A host a rule can't match, such as two `Host` lines joined, is denied unreported at enforce.
+#[tokio::test(start_paused = true)]
+async fn a_host_that_cant_be_read_is_denied_at_enforce() {
+    for (mode, answer) in [
+        ("enforce", Answer::Deny),
+        ("observe", Answer::Forward),
+        ("none", Answer::Forward),
+    ] {
+        let clock = TestClock::new();
+        let bundle = bundles::denying_unticketed(json!({
+            "enforcement": {"mode": mode},
+            "policies": [],
+        }));
+        let started = start(
+            &clock,
+            Script::new(&clock, move |_| bundles::ok(&bundle)),
+            GatewaySettings::default(),
+        );
+        until(&clock, 0).await;
+        let joined = Call {
+            authority: "a.test,b.test".into(),
+            ..call("POST", None)
+        };
+
+        assert_eq!(handle(&started.gateway, joined).await.0, answer, "{mode}");
+        // Only a denial could be reported: it isn't.
+        if answer == Answer::Deny {
+            for _ in 0..10 {
+                tokio::task::yield_now().await;
+            }
+            assert!(started.sink.reports().is_empty());
+        }
+    }
+}
+
 // Kept past the memory budget, it's unjudged by the fallback, and its bytes sent back.
 #[tokio::test(start_paused = true)]
 async fn a_body_kept_past_the_budget_is_unjudged_and_sent_back() {

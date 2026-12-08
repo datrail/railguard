@@ -339,12 +339,47 @@
       }
     },
     {
-      "id": "policy-host",
-      "environment": "judging-sample",
+      "id": "policy-host-from-a-samples-host-header",
+      "environment": "judging-host",
       "use": "gateway_policy",
       "path": ["request", "host"],
       "expect": {
-        "refused_reading": "not_for_use"
+        "string": "api.github.com"
+      }
+    },
+    {
+      "id": "policy-host-of-a-sample-without-one-absent",
+      "environment": "judging-sample",
+      "use": "gateway_policy",
+      "path": ["request", "host"],
+      "expect": "absent"
+    },
+    {
+      "id": "policy-host-of-a-sample-unparseable",
+      "environment": "judging-host-empty",
+      "use": "gateway_policy",
+      "path": ["request", "host"],
+      "expect": {
+        "marker": "unparseable_host"
+      }
+    },
+    {
+      "id": "policy-host-in-two-parts-unparseable",
+      "note": "As two `Host` lines joined, or Apigee's two `host` items.",
+      "environment": "judging-host-two-parts",
+      "use": "gateway_policy",
+      "path": ["request", "host"],
+      "expect": {
+        "marker": "unparseable_host"
+      }
+    },
+    {
+      "id": "plan-headers-host-read-as-the-host",
+      "environment": "capture-sample",
+      "use": "capture_plan",
+      "path": "request.headers.host",
+      "expect": {
+        "string": "api.github.com"
       }
     },
     {

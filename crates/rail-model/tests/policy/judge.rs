@@ -200,12 +200,12 @@ fn test_traces_a_refusal_with_nothing_resolved() {
     );
 
     // A path a policy doesn't read refuses the call, as any refusal does.
-    let host = json!([traced_policy(
+    let method = json!([traced_policy(
         1,
-        json!({"path": "request.host", "op": "existing"}),
+        json!({"path": "request.method", "op": "existing"}),
         "alert"
     )]);
-    let (outcome, _) = trace_bundle(host, json!([]), 100);
+    let (outcome, _) = trace_bundle(method, json!([]), 100);
     assert_eq!(
         outcome.chain().unwrap().decision,
         Decision::Refused {

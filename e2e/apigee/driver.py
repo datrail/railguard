@@ -71,7 +71,10 @@ def _check_health(target, service=""):
 
 def _process(target, verb, content="", uri="/mcp", ticket=None):
     """The flow variables rail-apigee set."""
-    headers = {} if ticket is None else {"x-rail": Strings(strings=[ticket])}
+    # The caller's host, as Apigee always hands it over.
+    headers = {"host": Strings(strings=["mcp.example.com"])}
+    if ticket is not None:
+        headers["x-rail"] = Strings(strings=[ticket])
     context = MessageContext(request=Request(verb=verb, uri=uri, content=content, headers=headers))
     with grpc.insecure_channel(target) as channel:
         answer = ExternalCalloutServiceStub(channel).ProcessMessage(context, timeout=5)
