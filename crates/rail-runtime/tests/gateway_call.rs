@@ -332,7 +332,11 @@ async fn a_call_with_no_verdict_by_its_deadline_is_refused_at_enforce() {
     );
     until(&clock, 0).await;
     // The bundle held, so the first poll below gets as far as the slot.
-    while handle(&started.gateway, call("POST", None)).await.0 != Answer::Deny {}
+    let held =
+        async { while handle(&started.gateway, call("POST", None)).await.0 != Answer::Deny {} };
+    timeout(Duration::from_secs(5), held)
+        .await
+        .expect("the bundle held");
 
     // Polled once, which takes the slot, then left unpolled, so its deadline can't stop its
     // judgement.
