@@ -1,5 +1,7 @@
+use std::future::poll_fn;
 use std::pin::pin;
 use std::sync::Arc;
+use std::task::Poll;
 use std::time::Duration;
 
 use rail_model::body::ByteBudget;
@@ -329,12 +331,21 @@ async fn a_call_with_no_verdict_by_its_deadline_is_refused_at_enforce() {
         scanning_settings(Duration::from_millis(100)),
     );
     until(&clock, 0).await;
+    // The bundle held, so the first poll below gets as far as the slot.
+    while handle(&started.gateway, call("POST", None)).await.0 != Answer::Deny {}
 
-    // Left unpolled once it holds the slot, so its deadline can't stop its judgement.
+    // Polled once, which takes the slot, then left unpolled, so its deadline can't stop its
+    // judgement.
     let mut judged = pin!(handle(&started.gateway, scanned_call()));
-    let unfinished = timeout(Duration::from_millis(20), judged.as_mut()).await;
-    assert!(unfinished.is_err());
-    let (waiting, _) = handle(&started.gateway, call("POST", None)).await;
+    let first = poll_fn(|context| Poll::Ready(judged.as_mut().poll(context))).await;
+    assert!(first.is_pending());
+    // Bounded only so a gateway waiting past its deadline fails here, not after the whole scan.
+    let (waiting, _) = timeout(
+        Duration::from_secs(5),
+        handle(&started.gateway, call("POST", None)),
+    )
+    .await
+    .expect("answered by its deadline");
     let (judged, _) = judged.await;
 
     assert_eq!(waiting, Answer::CannotApply);

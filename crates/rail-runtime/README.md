@@ -42,7 +42,8 @@ behave the same. See the [main README](../../README.md) for the system around it
   - `CallRecordReporter` sends each closed capture window holding a call or a drop to Rail Center as its call record
     document, gzipped past 10 KiB, oldest first, one at a time, retrying with a backoff as the same bytes:
     - an empty window isn't sent;
-    - a document Rail Center refuses (a 4xx other than 401, 403, 408 or 429) is dropped;
+    - a document whose JSON is past 4 MiB, the most Rail Center takes, is dropped, as is one Rail Center refuses (a 4xx
+      other than 401, 403, 408 or 429);
     - besides the oldest, it keeps up to the newest window's plan's `max_unsent_windows` and up to two million records
       and steps, dropping the oldest past either; each drop is counted in the next document.
   - `Capture`, a task on the `CaptureThread`'s runtime, counts the calls the callouts hand over through a

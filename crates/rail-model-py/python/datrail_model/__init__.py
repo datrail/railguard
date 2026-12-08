@@ -329,7 +329,8 @@ def simulate_window(
     generated_at: datetime | None = None,
 ) -> dict[str, Any]:
     """The call record document the proxy would send for one window holding `requests`, as Rail
-    Center reads it from `POST /v1/call-records`.
+    Center reads it from `POST /v1/call-records`, though the proxy drops one whose JSON is past 4 MiB,
+    the most Rail Center takes.
 
     The window runs from `start` (where `None`, now, aligned to the plan's `window_seconds`) to
     `end` (where `None`, the next multiple of `window_seconds` since the Unix epoch, where the proxy
