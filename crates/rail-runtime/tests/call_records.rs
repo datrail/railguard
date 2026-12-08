@@ -298,3 +298,18 @@ async fn a_large_document_is_posted_gzipped() {
     assert_eq!(answer.unwrap(), StatusCode::ACCEPTED);
     assert_posted_gzipped(&server, "/v1/call-records", &json);
 }
+
+#[tokio::test(start_paused = true)]
+async fn a_window_whose_document_is_past_4_mib_is_dropped_and_counted_in_the_next() {
+    let clock = TestClock::new();
+    let center = Center::accepting(&clock);
+    let reporter = center.start(&clock);
+
+    // About 5.4 MiB, at some 47 bytes a step.
+    reporter.report(window_of(120_000));
+    reporter.report(window(8, &["/a"]));
+    until(&clock, 1).await;
+
+    let dropped: Vec<_> = center.documents().iter().map(dropped).collect();
+    assert_eq!(dropped, [1]);
+}

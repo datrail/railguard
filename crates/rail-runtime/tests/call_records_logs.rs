@@ -1,6 +1,6 @@
 use reqwest::StatusCode;
 
-use crate::call_record_center::{Center, accepted, window};
+use crate::call_record_center::{Center, accepted, window, window_of};
 use crate::holder::{TestClock, until};
 use crate::logs::{Logs, lines_with};
 use crate::scripted::{answer, failed};
@@ -84,6 +84,34 @@ async fn a_window_dropped_past_the_limit_is_warned_of() {
     ] {
         assert!(dropped[0].contains(field), "{field}: {logs}");
     }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_document_past_the_size_is_warned_of_with_its_size() {
+    let logs = Logs::default();
+    let _logging = logs.capture();
+    let clock = TestClock::new();
+    let center = Center::accepting(&clock);
+    let reporter = center.start(&clock);
+
+    reporter.report(window_of(120_000));
+    until(&clock, 1).await;
+
+    let logs = logs.text();
+    let past = lines_with(
+        &logs,
+        "a call record document is past the size Rail Center takes",
+    );
+    assert_eq!(past.len(), 1, "{logs}");
+    for field in ["WARN", "bytes=", "max_bytes=", "document_id="] {
+        assert!(past[0].contains(field), "{field}: {logs}");
+    }
+    let dropped = lines_with(&logs, "dropping a call record window");
+    assert_eq!(dropped.len(), 1, "{logs}");
+    assert!(
+        dropped[0].contains(r#"why="it is past the size Rail Center takes""#),
+        "{logs}"
+    );
 }
 
 #[tokio::test(start_paused = true)]

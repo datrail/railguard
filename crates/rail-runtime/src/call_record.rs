@@ -20,8 +20,12 @@ use crate::retry::{Backoff, Jitter, round_to_seconds};
 
 const ROUTE: &str = "/v1/call-records";
 
-// The upload and the wait for its status: a window at the plan's ceilings is tens of MiB.
+// The upload and the wait for its status: a document is at most 4 MiB, gzipped past 10 KiB.
 const DEADLINE: Duration = Duration::from_secs(30);
+
+// Rail Center's limit on a document's JSON, before gzip: one past it would be refused, so it isn't
+// sent.
+const MAX_DOCUMENT_BYTES: usize = 4 * 1024 * 1024;
 
 // Bounds the queue's memory however a plan's ceilings combine: under two windows at them, each
 // up to rail-model's 100 000 groups and 1 000 000 steps.
@@ -55,7 +59,7 @@ enum Message {
 
 /// Sends each closed window that holds a call or a drop to Rail Center as its document, as a
 /// `PostBody`, oldest first, one at a time, retrying with a backoff from 5 s to 320 s; a document
-/// Rail Center refuses is dropped. Besides the oldest, it keeps up to the newest window's plan's
+/// Rail Center refuses, or whose JSON is past 4 MiB, is dropped. Besides the oldest, it keeps up to the newest window's plan's
 /// `max_unsent_windows` and up to two million records and steps, the oldest dropped past either.
 /// Each drop is counted in the next document. Dropping it stops the sending.
 pub struct CallRecordReporter {
@@ -280,6 +284,17 @@ impl Reporter {
         };
         let document = window.into_document(id, (self.now)(), self.windows_dropped);
         match serde_json::to_vec(&document) {
+            Ok(json) if json.len() > MAX_DOCUMENT_BYTES => {
+                tracing::warn!(
+                    bytes = json.len(),
+                    max_bytes = MAX_DOCUMENT_BYTES,
+                    document_id = %id,
+                    "a call record document is past the size Rail Center takes"
+                );
+                self.count_drop(0, "it is past the size Rail Center takes");
+                self.next_attempt = Instant::now();
+                None
+            }
             Ok(json) => {
                 let body = PostBody::new(json);
                 head.content = Content::Document {
