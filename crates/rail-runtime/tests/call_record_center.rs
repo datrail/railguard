@@ -98,16 +98,21 @@ pub fn accepted() -> Answer {
 // A window closed under the vectors' plan, `max_unsent_windows` replaced, holding a call to each
 // of `paths`.
 pub fn window(max_unsent_windows: u32, paths: &[&str]) -> ClosedWindow {
+    window_at(max_unsent_windows, 0, paths)
+}
+
+// As `window`, opened `start` seconds after the clock's start.
+pub fn window_at(max_unsent_windows: u32, start: u64, paths: &[&str]) -> ClosedWindow {
     let mut plan = plan(&hash('a'), json!({}));
     plan["budget"]["max_unsent_windows"] = json!(max_unsent_windows);
     let plan = Arc::new(compile_plan(accept_plan(&plan.to_string()).unwrap()));
     let clock = TestClock::new();
-    let mut window = Window::open(plan, clock.at(0));
+    let mut window = Window::open(plan, clock.at(start));
     for path in paths {
         let call = post(path, BodyRead::Unread(Unread::NotSent));
-        window.record(&call, clock.at(1));
+        window.record(&call, clock.at(start + 1));
     }
-    window.close(clock.at(2))
+    window.close(clock.at(start + 2))
 }
 
 // A window under the vectors' plan at the ceiling of steps, holding `calls` calls to one path:

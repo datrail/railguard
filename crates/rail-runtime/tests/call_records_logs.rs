@@ -62,6 +62,29 @@ async fn a_refused_document_is_an_error_and_its_drop_warned_of() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_refused_empty_window_is_an_error_but_no_window_lost() {
+    let logs = Logs::default();
+    let _logging = logs.capture();
+    let clock = TestClock::new();
+    let center = Center::new(&clock, |_| answer(StatusCode::UNPROCESSABLE_ENTITY, b""));
+    let reporter = center.start(&clock);
+
+    reporter.report(window(8, &[]));
+    until(&clock, 1).await;
+
+    let logs = logs.text();
+    assert_eq!(
+        lines_with(&logs, "Rail Center refused call records").len(),
+        1,
+        "{logs}"
+    );
+    assert!(
+        lines_with(&logs, "dropping a call record window").is_empty(),
+        "{logs}"
+    );
+}
+
+#[tokio::test(start_paused = true)]
 async fn a_window_dropped_past_the_limit_is_warned_of() {
     let logs = Logs::default();
     let _logging = logs.capture();
@@ -152,11 +175,12 @@ async fn windows_left_when_the_flush_ends_are_warned_of() {
 
     reporter.report(window(8, &["/a"]));
     reporter.report(window(8, &["/b"]));
+    reporter.report(window(8, &[]));
     reporter.flush().await;
 
     let logs = logs.text();
     let lines = lines_with(&logs, "call record windows left unsent at shutdown");
     assert_eq!(lines.len(), 1, "{logs}");
     assert!(lines[0].contains("WARN"), "{logs}");
-    assert!(lines[0].contains("unsent=2"), "{logs}");
+    assert!(lines[0].contains("unsent=3"), "{logs}");
 }
