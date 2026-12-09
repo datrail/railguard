@@ -2,16 +2,18 @@
 
 use std::collections::HashMap;
 use std::future::Future;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use ed25519_dalek::VerifyingKey;
 use rail_model::policy::{DroppedKey, ParsedKeySet, parse_key_set};
 use tokio::runtime::Handle;
+use tracing::Level;
 
 use crate::client::{FetchError, Limits, RailCenterClient, Response, Unread, read_ok};
 use crate::clock::{Clock, Stamp};
-use crate::holder::{Attempt, Holder, Kind, Step};
+use crate::holder::{Attempt, Health, Holder, Kind, Step};
+use crate::repeats::{Repeats, Said, log_at};
 use crate::retry::Jitter;
 
 const ROUTE: &str = "/v1/jwks.json";
@@ -72,6 +74,7 @@ impl KeySetHolder {
         let kind = Keys {
             source,
             clock: clock.clone(),
+            dropped: Mutex::new(Repeats::new()),
         };
         Self {
             holder: Holder::start(runtime, kind, None, REFRESH_INTERVAL, jitter),
@@ -109,12 +112,17 @@ fn fresh<'a>(held: &'a Option<Arc<KeySet>>, clock: &Clock) -> Option<&'a Arc<Key
 struct Keys<S> {
     source: S,
     clock: Clock,
+    // The entries the last fetches dropped: a payload refused in part.
+    dropped: Mutex<Repeats<Dropped>>,
 }
+
+// Entries dropped, by `kid` and reason.
+type Dropped = Vec<(Option<String>, &'static str)>;
 
 // What one answer did, and the entries meant as keys it dropped.
 struct Outcome {
     // The set now held and whether its keys changed, or why none replaced the one held.
-    read: Result<(Arc<KeySet>, bool), String>,
+    read: Result<(Arc<KeySet>, bool), Unread>,
     dropped: Vec<DroppedKey>,
 }
 
@@ -155,7 +163,7 @@ impl<S: KeySource> Kind for Keys<S> {
         let attempt = keys
             .as_ref()
             .map_or_else(Attempt::of, |_| Attempt::Succeeded);
-        let read = keys.map_err(|unread| unread.reason).map(|keys| {
+        let read = keys.map(|keys| {
             // A set aged out holds nothing, so the next one is news.
             let changed = fresh(held, &self.clock).is_none_or(|set| set.keys != keys);
             let set = KeySet {
@@ -172,45 +180,82 @@ impl<S: KeySource> Kind for Keys<S> {
         }
     }
 
-    fn report(&self, outcome: Outcome, held: &Self::Held, _: bool, retry: u64) {
-        // At every fetch: Rail Center publishes none, so one is a fault, or not its answer.
-        for DroppedKey { kid, reason } in &outcome.dropped {
-            tracing::warn!(
+    fn health(&self, outcome: &Outcome) -> Health {
+        match &outcome.read {
+            Ok((_, changed)) => Health::Holding { changed: *changed },
+            Err(unread) => Health::Failed(unread.cause.clone()),
+        }
+    }
+
+    fn holds(&self, held: &Self::Held) -> bool {
+        fresh(held, &self.clock).is_some()
+    }
+
+    fn report(&self, outcome: Outcome, held: &Self::Held, said: Said, retry: u64) {
+        self.report_dropped(&outcome.dropped);
+        match outcome.read {
+            Ok((set, true)) if set.keys.is_empty() => log_at!(
+                said.level,
+                "Rail Center publishes no signing keys, so a signed ticket reads bad_signature"
+            ),
+            Ok((set, true)) => log_at!(
+                said.level,
+                kids = %format_kids(&set.keys),
+                "holding a signing key set"
+            ),
+            Ok((set, false)) if said.recovered => log_at!(
+                said.level,
+                kids = %format_kids(&set.keys),
+                "signing key set fetched again, unchanged"
+            ),
+            Ok((set, false)) => log_at!(
+                said.level,
+                kids = %format_kids(&set.keys),
+                "signing key set unchanged"
+            ),
+            Err(Unread { reason, .. }) => match fresh(held, &self.clock) {
+                Some(set) => log_at!(
+                    said.level,
+                    reason = %reason,
+                    kids = %format_kids(&set.keys),
+                    retry,
+                    repeats = said.repeats,
+                    "signing key set fetch failed; keeping the one held"
+                ),
+                None => log_at!(
+                    said.level,
+                    reason = %reason,
+                    retry,
+                    repeats = said.repeats,
+                    "signing key set fetch failed; none is held, so every signed ticket reads \
+                     bad_signature"
+                ),
+            },
+        }
+    }
+}
+
+impl<S> Keys<S> {
+    // Rail Center publishes none it can't use, so one is a fault, or not its answer.
+    fn report_dropped(&self, dropped: &[DroppedKey]) {
+        let mut repeats = self.dropped.lock().unwrap_or_else(PoisonError::into_inner);
+        if dropped.is_empty() {
+            repeats.clear(false);
+            return;
+        }
+        let cause = dropped
+            .iter()
+            .map(|key| (key.kid.clone(), key.reason))
+            .collect();
+        let said = repeats.fault(cause, Level::ERROR);
+        for DroppedKey { kid, reason } in dropped {
+            log_at!(
+                said.level,
                 kid = kid.as_deref(),
                 reason,
+                repeats = said.repeats,
                 "dropping a signing key the fetched set lists"
             );
-        }
-        match outcome.read {
-            // On a change only: most refreshes say what the last one said.
-            Ok((set, true)) if set.keys.is_empty() => {
-                tracing::info!(
-                    "Rail Center publishes no signing keys, so a signed ticket reads bad_signature"
-                );
-            }
-            Ok((set, true)) => {
-                tracing::info!(kids = %format_kids(&set.keys), "holding a signing key set");
-            }
-            Ok((set, false)) => {
-                tracing::debug!(kids = %format_kids(&set.keys), "signing key set unchanged");
-            }
-            Err(reason) => {
-                match fresh(held, &self.clock) {
-                    Some(set) => tracing::warn!(
-                        reason = %reason,
-                        kids = %format_kids(&set.keys),
-                        retry,
-                        "signing key set fetch failed; keeping the one held"
-                    ),
-                    // Only a later fetch ends this state.
-                    None => tracing::error!(
-                        reason = %reason,
-                        retry,
-                        "signing key set fetch failed; none is held, so every signed ticket reads \
-                         bad_signature"
-                    ),
-                }
-            }
         }
     }
 }

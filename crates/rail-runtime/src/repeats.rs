@@ -1,0 +1,100 @@
+//! A fault said at its level once, then at DEBUG while it lasts, and at its level again every 10
+//! minutes with the count turned down since; its end is said once, at INFO.
+
+use std::time::Duration;
+
+use tokio::time::Instant;
+use tracing::Level;
+
+// Past the retry ceiling (320 s, jittered up to 384 s), so a long outage is said at most this often.
+const REPEAT_WINDOW: Duration = Duration::from_secs(600);
+
+/// Logs at a level chosen at run time: `tracing`'s macros take a constant one.
+macro_rules! log_at {
+    ($level:expr, $($line:tt)+) => {
+        match $level {
+            ::tracing::Level::ERROR => ::tracing::error!($($line)+),
+            ::tracing::Level::WARN => ::tracing::warn!($($line)+),
+            ::tracing::Level::INFO => ::tracing::info!($($line)+),
+            ::tracing::Level::DEBUG => ::tracing::debug!($($line)+),
+            ::tracing::Level::TRACE => ::tracing::trace!($($line)+),
+        }
+    };
+}
+pub(crate) use log_at;
+
+/// How a line is said.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Said {
+    pub(crate) level: Level,
+    /// The repeats turned down to DEBUG since the fault was last said at its level; `None`, so
+    /// left out of the line, when there were none.
+    pub(crate) repeats: Option<u64>,
+    /// Whether this ends a fault.
+    pub(crate) recovered: bool,
+}
+
+/// One owner's fault, told apart by its cause `C`.
+pub(crate) struct Repeats<C> {
+    fault: Option<Fault<C>>,
+}
+
+struct Fault<C> {
+    cause: C,
+    said_at: Instant,
+    repeats: u64,
+}
+
+impl<C: PartialEq> Repeats<C> {
+    pub(crate) const fn new() -> Self {
+        Self { fault: None }
+    }
+
+    /// How to say a fault with `cause`: at `level` if it's another cause than the last, or 10
+    /// minutes have passed since it was said at it; else at DEBUG.
+    pub(crate) fn fault(&mut self, cause: C, level: Level) -> Said {
+        let now = Instant::now();
+        let quiet = |level| Said {
+            level,
+            repeats: None,
+            recovered: false,
+        };
+        match &mut self.fault {
+            Some(fault) if fault.cause == cause && now - fault.said_at < REPEAT_WINDOW => {
+                fault.repeats += 1;
+                quiet(Level::DEBUG)
+            }
+            Some(fault) if fault.cause == cause => {
+                fault.said_at = now;
+                let repeats = std::mem::take(&mut fault.repeats);
+                Said {
+                    level,
+                    repeats: (repeats > 0).then_some(repeats),
+                    recovered: false,
+                }
+            }
+            _ => {
+                self.fault = Some(Fault {
+                    cause,
+                    said_at: now,
+                    repeats: 0,
+                });
+                quiet(level)
+            }
+        }
+    }
+
+    /// How to say what's no fault: at INFO if it ends one, or if `news`; else at DEBUG.
+    pub(crate) fn clear(&mut self, news: bool) -> Said {
+        let recovered = self.fault.take().is_some();
+        Said {
+            level: if news || recovered {
+                Level::INFO
+            } else {
+                Level::DEBUG
+            },
+            repeats: None,
+            recovered,
+        }
+    }
+}

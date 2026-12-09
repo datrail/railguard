@@ -1,8 +1,9 @@
 use std::error::Error as _;
 use std::fmt;
 use std::io::{self, Write};
+use std::mem::{self, Discriminant};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use flate2::Compression;
 use flate2::write::{GzDecoder, GzEncoder};
@@ -171,7 +172,10 @@ impl RailCenterClient {
         limits: Limits,
     ) -> Result<Response, FetchError> {
         let url = self.url.endpoint(route, query);
-        self.fetch(self.http.get(url), limits).await
+        let started = Instant::now();
+        let answer = self.fetch(self.http.get(url), limits).await;
+        log_exchange("GET", route, started, read_logged(&answer));
+        answer
     }
 
     /// `POST` `body` to `route`, in one attempt: retrying is the caller's.
@@ -181,13 +185,29 @@ impl RailCenterClient {
         body: PostBody,
         limits: Limits,
     ) -> Result<Response, FetchError> {
-        self.fetch(self.post_request(route, body), limits).await
+        let started = Instant::now();
+        let answer = self.fetch(self.post_request(route, body), limits).await;
+        log_exchange("POST", route, started, read_logged(&answer));
+        answer
     }
 
     /// `POST` `body` to `route`, in one attempt, its answer read for its status alone: the
     /// deadline bounds the upload and the wait for the status, and the body is drained as an
     /// error's is, for up to 1 s more, so a success's can't fail it.
     pub(crate) async fn post_for_status(
+        &self,
+        route: &str,
+        body: PostBody,
+        deadline: Duration,
+    ) -> Result<StatusCode, FetchError> {
+        let started = Instant::now();
+        let answer = self.send_for_status(route, body, deadline).await;
+        let logged = answer.as_ref().map(|status| (*status, None));
+        log_exchange("POST", route, started, logged);
+        answer
+    }
+
+    async fn send_for_status(
         &self,
         route: &str,
         body: PostBody,
@@ -279,20 +299,76 @@ impl RailCenterClient {
     }
 }
 
+// The status and bytes read of an answer, for its line.
+fn read_logged(
+    answer: &Result<Response, FetchError>,
+) -> Result<(StatusCode, Option<usize>), &FetchError> {
+    answer
+        .as_ref()
+        .map(|response| (response.status, Some(response.body.len())))
+}
+
+// Never the credential, the query or a body.
+fn log_exchange(
+    method: &'static str,
+    route: &str,
+    started: Instant,
+    answer: Result<(StatusCode, Option<usize>), &FetchError>,
+) {
+    let elapsed_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+    match answer {
+        Ok((status, bytes)) => tracing::debug!(
+            method,
+            route,
+            status = status.as_u16(),
+            bytes,
+            elapsed_ms,
+            "Rail Center answered"
+        ),
+        Err(error) => tracing::debug!(
+            method,
+            route,
+            error = %error,
+            elapsed_ms,
+            "Rail Center gave no answer"
+        ),
+    }
+}
+
 /// Why an answer brings nothing usable: no body to read, or one its reader refuses.
 pub(crate) struct Unread {
     pub(crate) reason: String,
     /// Whether asking again soon could bring another answer: no answer, or a 408, 429 or 5xx.
     pub(crate) transient: bool,
+    pub(crate) cause: Cause,
 }
 
 impl Unread {
     /// An answer Rail Center would send again.
     pub(crate) fn refused(reason: String) -> Self {
         Self {
+            cause: Cause::Refused(reason.clone()),
             reason,
             transient: false,
         }
+    }
+}
+
+/// What tells a failure's repeat: not its text, into which rustls writes the time for an expired
+/// certificate.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Cause {
+    /// No answer, by how the fetch failed.
+    NoAnswer(Discriminant<FetchError>),
+    /// An answer with another status than the one expected.
+    Status(StatusCode),
+    /// An answer its reader refuses, by why.
+    Refused(String),
+}
+
+impl Cause {
+    pub(crate) fn of(error: &FetchError) -> Self {
+        Self::NoAnswer(mem::discriminant(error))
     }
 }
 
@@ -325,6 +401,7 @@ pub(crate) fn read_status(
             return Err(Unread {
                 reason: error.to_string(),
                 transient,
+                cause: Cause::of(&error),
             });
         }
     };
@@ -338,6 +415,7 @@ pub(crate) fn read_status(
     Err(Unread {
         reason: answered(status),
         transient,
+        cause: Cause::Status(status),
     })
 }
 

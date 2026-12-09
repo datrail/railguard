@@ -6,7 +6,7 @@ use crate::logs::{Logs, lines_with};
 use crate::sink::{POLICY, Sink, denial};
 
 #[tokio::test]
-async fn a_report_not_accepted_is_warned_of_with_why_and_what_it_reported() {
+async fn a_report_not_accepted_is_an_error_with_why_and_what_it_reported() {
     for (answer, warned) in [(StatusCode::ACCEPTED, 0), (StatusCode::OK, 1)] {
         let logs = Logs::default();
         let _logging = logs.capture();
@@ -23,7 +23,7 @@ async fn a_report_not_accepted_is_warned_of_with_why_and_what_it_reported() {
         assert_eq!(lines.len(), warned, "{answer}: {logs}");
         for line in lines {
             for field in [
-                "WARN",
+                "ERROR",
                 "Rail Center answered 200 OK",
                 &format!(r#"denied_by="Policy({POLICY})""#),
                 r#"endpoint_key="/mcp#tools/call#getPrice""#,

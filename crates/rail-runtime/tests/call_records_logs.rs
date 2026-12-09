@@ -6,7 +6,7 @@ use crate::logs::{Logs, lines_with};
 use crate::scripted::{answer, failed};
 
 #[tokio::test(start_paused = true)]
-async fn a_failed_send_is_warned_of_with_why_and_when_it_is_retried() {
+async fn a_failed_send_is_an_error_with_why_and_when_it_is_retried() {
     let logs = Logs::default();
     let _logging = logs.capture();
     let clock = TestClock::new();
@@ -23,7 +23,7 @@ async fn a_failed_send_is_warned_of_with_why_and_when_it_is_retried() {
     );
     assert_eq!(lines.len(), 1, "{logs}");
     for field in [
-        "WARN",
+        "ERROR",
         "the fetch ran past its 10s deadline",
         "document_id=",
         "queued=1",

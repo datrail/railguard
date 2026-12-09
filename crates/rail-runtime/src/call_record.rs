@@ -13,10 +13,12 @@ use ring::rand::{SecureRandom, SystemRandom};
 use tokio::runtime::Handle;
 use tokio::sync::{mpsc, oneshot};
 use tokio::time::{Instant, sleep_until};
+use tracing::Level;
 use uuid::Uuid;
 
-use crate::client::{FetchError, PostBody, RailCenterClient, answered};
+use crate::client::{Cause, FetchError, PostBody, RailCenterClient, answered};
 use crate::clock::WallClock;
+use crate::repeats::{Repeats, log_at};
 use crate::retry::{Backoff, Jitter, round_to_seconds};
 
 const ROUTE: &str = "/v1/call-records";
@@ -127,8 +129,15 @@ enum Lane {
 enum Delivery {
     Taken,
     // Rail Center won't take it: never sent again.
-    Refused(String),
-    Failed(String),
+    Refused {
+        reason: String,
+        cause: Cause,
+    },
+    // `cause`: `None` where it failed here, before Rail Center was asked.
+    Failed {
+        reason: String,
+        cause: Option<Cause>,
+    },
 }
 
 // The shutdown flush: until when it runs, and who waits for it.
@@ -141,6 +150,8 @@ struct Flush {
 struct Reporter {
     now: WallClock,
     backoff: Backoff,
+    // Rail Center failing or refusing: said once, then every 10 minutes while it lasts.
+    repeats: Repeats<Option<Cause>>,
     random: SystemRandom,
     queue: VecDeque<Queued>,
     // An empty window, sent once the queue is empty: so a quiet agent's windows tell Rail Center
@@ -168,6 +179,7 @@ async fn run(
     let mut reporter = Reporter {
         now,
         backoff: Backoff::new(jitter),
+        repeats: Repeats::new(),
         random: SystemRandom::new(),
         queue: VecDeque::new(),
         empty: None,
@@ -351,7 +363,10 @@ impl Reporter {
         }
         let mut random = [0; 16];
         if self.random.fill(&mut random).is_err() {
-            self.answered(Delivery::Failed("no random bytes for its id".to_owned()));
+            self.answered(Delivery::Failed {
+                reason: "no random bytes for its id".to_owned(),
+                cause: None,
+            });
             return None;
         }
         let id = uuid::Builder::from_random_bytes(random).into_uuid();
@@ -400,7 +415,7 @@ impl Reporter {
         };
         let hurry = mem::take(&mut self.send_now);
         let dropped = match delivery {
-            Delivery::Failed(reason) if self.flush.is_none() => {
+            Delivery::Failed { reason, cause } if self.flush.is_none() => {
                 // A failure counts even when hurried: only a document taken ends the run.
                 self.backoff.count_failure();
                 let wait = if hurry {
@@ -409,26 +424,41 @@ impl Reporter {
                     self.backoff.wait_at_most(Duration::MAX)
                 };
                 self.next_attempt = Instant::now() + wait;
-                tracing::warn!(
+                let said = self.repeats.fault(cause, Level::ERROR);
+                log_at!(
+                    said.level,
                     reason,
                     document_id,
                     queued = self.queue.len(),
                     retry = round_to_seconds(wait),
+                    repeats = said.repeats,
                     "call records send failed; keeping them to send again"
                 );
                 return;
             }
             Delivery::Taken => {
                 self.backoff.reset();
-                tracing::debug!(document_id, "call records sent");
+                let said = self.repeats.clear(false);
+                if said.recovered {
+                    log_at!(said.level, document_id, "call records sent again");
+                } else {
+                    log_at!(said.level, document_id, "call records sent");
+                }
                 None
             }
-            Delivery::Refused(reason) => {
-                tracing::error!(reason, document_id, "Rail Center refused call records");
+            Delivery::Refused { reason, cause } => {
+                let said = self.repeats.fault(Some(cause), Level::ERROR);
+                log_at!(
+                    said.level,
+                    reason,
+                    document_id,
+                    repeats = said.repeats,
+                    "Rail Center refused call records"
+                );
                 Some("Rail Center refused it")
             }
             // Each is tried once while flushing: the process is stopping.
-            Delivery::Failed(reason) => {
+            Delivery::Failed { reason, .. } => {
                 tracing::warn!(reason, document_id, "call records send failed at shutdown");
                 Some("it failed at shutdown")
             }
@@ -446,7 +476,12 @@ impl Reporter {
 fn read(answer: Result<StatusCode, FetchError>) -> Delivery {
     let status = match answer {
         Ok(status) => status,
-        Err(error) => return Delivery::Failed(error.to_string()),
+        Err(error) => {
+            return Delivery::Failed {
+                reason: error.to_string(),
+                cause: Some(Cause::of(&error)),
+            };
+        }
     };
     if status.is_success() {
         return Delivery::Taken;
@@ -458,9 +493,13 @@ fn read(answer: Result<StatusCode, FetchError>) -> Delivery {
             | StatusCode::REQUEST_TIMEOUT
             | StatusCode::TOO_MANY_REQUESTS
     );
+    let (reason, cause) = (answered(status), Cause::Status(status));
     if status.is_client_error() && !retried {
-        Delivery::Refused(answered(status))
+        Delivery::Refused { reason, cause }
     } else {
-        Delivery::Failed(answered(status))
+        Delivery::Failed {
+            reason,
+            cause: Some(cause),
+        }
     }
 }

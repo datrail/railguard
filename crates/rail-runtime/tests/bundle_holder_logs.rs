@@ -50,7 +50,7 @@ async fn the_holding_line_names_the_content_hash_the_schema_version_and_what_it_
 }
 
 #[tokio::test(start_paused = true)]
-async fn each_issuer_or_audience_not_a_string_is_warned_of_by_name_once_per_bundle() {
+async fn each_issuer_or_audience_not_a_string_is_an_error_by_name_once_per_bundle() {
     let cases = [
         (
             json!({"ticket_issuer": 1, "ticket_audience": "t"}),
@@ -91,7 +91,7 @@ async fn each_issuer_or_audience_not_a_string_is_warned_of_by_name_once_per_bund
         assert!(
             lines
                 .iter()
-                .all(|line| line.contains("WARN") && line.contains("wrong_audience")),
+                .all(|line| line.contains("ERROR") && line.contains("wrong_audience")),
             "{logs}"
         );
     }
@@ -191,18 +191,16 @@ async fn each_failure_is_logged_for_whom_it_blames_and_what_is_held() {
     let fetch_failed = "policy bundle fetch failed; ";
     let refusing = "refusing the fetched policy bundle; ";
     let (none_held, keeping) = ("none is held", "keeping the one held");
-    for (answers, line, level, retry, says) in [
+    for (answers, line, retry, says) in [
         (
             vec![unavailable()],
             [fetch_failed, none_held],
-            "ERROR",
             5,
             vec![r#"reason="Rail Center answered 503 Service Unavailable""#],
         ),
         (
             vec![held(), failed()],
             [fetch_failed, keeping],
-            "WARN",
             5,
             vec![
                 r#"reason="the fetch ran past its 10s deadline""#,
@@ -212,7 +210,6 @@ async fn each_failure_is_logged_for_whom_it_blames_and_what_is_held() {
         (
             vec![held(), answer(StatusCode::OK, b"{<html>")],
             [fetch_failed, keeping],
-            "WARN",
             60,
             vec![
                 r#"reason="the response isn't JSON (Syntax error at line 1, column 2)""#,
@@ -222,14 +219,12 @@ async fn each_failure_is_logged_for_whom_it_blames_and_what_is_held() {
         (
             vec![held(), answer(StatusCode::OK, b"{\"\xff\":1}")],
             [fetch_failed, keeping],
-            "WARN",
             60,
             vec![r#"reason="the response isn't UTF-8""#],
         ),
         (
             vec![refused()],
             [refusing, none_held],
-            "ERROR",
             5,
             vec!["unusable policy bundle"],
         ),
@@ -237,7 +232,6 @@ async fn each_failure_is_logged_for_whom_it_blames_and_what_is_held() {
             // Not read as unchanged, though an array fills the peek's fields in order, the hash first.
             vec![held(), ok(&json!(["v-held", null]))],
             [fetch_failed, keeping],
-            "WARN",
             60,
             vec![
                 r#"reason="the response isn't a JSON object""#,
@@ -247,7 +241,6 @@ async fn each_failure_is_logged_for_whom_it_blames_and_what_is_held() {
         (
             vec![held(), refused()],
             [refusing, keeping],
-            "ERROR",
             60,
             vec!["unusable policy bundle", r#"content_hash="v-held""#],
         ),
@@ -260,14 +253,12 @@ async fn each_failure_is_logged_for_whom_it_blames_and_what_is_held() {
                 )),
             ],
             [refusing, keeping],
-            "ERROR",
             60,
             vec!["schema_version 3.0 is a bundle shape this gateway doesn't read; it reads 2.x"],
         ),
         (
             vec![answer(StatusCode::UNAUTHORIZED, b"")],
             [fetch_failed, none_held],
-            "ERROR",
             5,
             vec![
                 "Rail Center refused the credential (401 Unauthorized)",
@@ -277,7 +268,6 @@ async fn each_failure_is_logged_for_whom_it_blames_and_what_is_held() {
         (
             vec![answer(StatusCode::FORBIDDEN, b"")],
             [fetch_failed, none_held],
-            "ERROR",
             5,
             vec![
                 "Rail Center refused the credential (403 Forbidden)",
@@ -290,7 +280,7 @@ async fn each_failure_is_logged_for_whom_it_blames_and_what_is_held() {
 
         let lines = lines_with(&logs, &line);
         assert_eq!(lines.len(), 1, "{line}: {logs}");
-        assert!(lines[0].contains(level), "{logs}");
+        assert!(lines[0].contains("ERROR"), "{logs}");
         // The first since a success: 5 s away if it may pass or none is held, else the period.
         assert!(lines[0].ends_with(&format!(" retry={retry}")), "{logs}");
         for text in says {

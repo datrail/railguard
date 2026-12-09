@@ -36,14 +36,14 @@ async fn the_set_is_logged_when_its_kids_change_and_only_then() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_failure_is_a_warning_while_a_set_is_held_and_an_error_once_none_is() {
+async fn a_failure_is_an_error_naming_the_set_held_if_any() {
     let warm = log_until(300, |n| if n == 0 { ok(&["a"]) } else { failed() }).await;
     let cold = log_until(0, |_| failed()).await;
 
     let warm = lines_with(&warm, "signing key set fetch failed; keeping the one held");
     assert_eq!(warm.len(), 1, "{warm:?}");
     assert!(
-        warm[0].contains("WARN") && warm[0].contains(r#"kids="a""#),
+        warm[0].contains("ERROR") && warm[0].contains(r#"kids="a""#),
         "{}",
         warm[0]
     );
@@ -96,7 +96,7 @@ async fn a_refused_credential_says_so() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_dropped_key_is_warned_of_with_its_kid_and_why_whether_or_not_one_is_left() {
+async fn a_dropped_key_is_an_error_with_its_kid_and_why_whether_or_not_one_is_left() {
     // `y = 2` decodes to no point on the curve.
     let bad =
         json!({"kty": "OKP", "crv": "Ed25519", "kid": "bad", "x": format!("Ag{}", "A".repeat(41))});
@@ -114,7 +114,7 @@ async fn a_dropped_key_is_warned_of_with_its_kid_and_why_whether_or_not_one_is_l
         let line = lines_with(logs, "dropping a signing key the fetched set lists");
         assert_eq!(line.len(), 1, "{logs}");
         assert!(
-            line[0].contains("WARN")
+            line[0].contains("ERROR")
                 && line[0].contains(r#"kid="bad""#)
                 && line[0].contains(r#"reason="its x isn't a point on the Ed25519 curve""#),
             "{logs}"

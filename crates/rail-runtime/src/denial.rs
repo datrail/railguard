@@ -2,8 +2,8 @@
 
 use std::future::Future;
 use std::pin::Pin;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use rail_model::endpoint::Endpoint;
@@ -14,12 +14,14 @@ use reqwest::StatusCode;
 use serde::Serialize;
 use tokio::runtime::Handle;
 use tokio::sync::Semaphore;
+use tracing::Level;
 use uuid::Uuid;
 
 use crate::client::{
-    FetchError, Limits, PostBody, RailCenterClient, Response, Unread, read_status,
+    Cause, FetchError, Limits, PostBody, RailCenterClient, Response, Unread, read_status,
 };
 use crate::clock::WallClock;
+use crate::repeats::{Repeats, log_at};
 
 const ROUTE: &str = "/v1/denials";
 
@@ -145,6 +147,8 @@ pub struct DenialReporter {
     in_flight: Arc<Semaphore>,
     in_flight_naming_no_policy: Arc<Semaphore>,
     dropped: Arc<AtomicU64>,
+    // Reports failing: said once, then every 10 minutes while they do.
+    repeats: Arc<Mutex<Repeats<Cause>>>,
 }
 
 impl DenialReporter {
@@ -157,6 +161,7 @@ impl DenialReporter {
             in_flight: Arc::new(Semaphore::new(MAX_IN_FLIGHT)),
             in_flight_naming_no_policy: Arc::new(Semaphore::new(MAX_IN_FLIGHT_NAMING_NO_POLICY)),
             dropped: Arc::default(),
+            repeats: Arc::new(Mutex::new(Repeats::new())),
         }
     }
 
@@ -178,15 +183,36 @@ impl DenialReporter {
         let sink = Arc::clone(&self.sink);
         let denied_by = denial.denied_by;
         let endpoint_key = endpoint_key(denial.endpoint).map(str::to_owned);
+        let repeats = Arc::clone(&self.repeats);
         self.runtime.spawn(async move {
-            match read_status(sink.send(body).await, StatusCode::ACCEPTED) {
-                Ok(_) => tracing::debug!(?denied_by, endpoint_key, "denial reported"),
-                Err(Unread { reason, .. }) => tracing::warn!(
-                    reason,
-                    ?denied_by,
-                    endpoint_key,
-                    "denial report failed; the call stays denied, and Rail Center doesn't list it"
-                ),
+            let answer = read_status(sink.send(body).await, StatusCode::ACCEPTED);
+            let mut repeats = repeats.lock().unwrap_or_else(PoisonError::into_inner);
+            match answer {
+                Ok(_) => {
+                    let said = repeats.clear(false);
+                    if said.recovered {
+                        log_at!(
+                            said.level,
+                            ?denied_by,
+                            endpoint_key,
+                            "denial reported again"
+                        );
+                    } else {
+                        log_at!(said.level, ?denied_by, endpoint_key, "denial reported");
+                    }
+                }
+                Err(Unread { reason, cause, .. }) => {
+                    let said = repeats.fault(cause, Level::ERROR);
+                    log_at!(
+                        said.level,
+                        reason,
+                        ?denied_by,
+                        endpoint_key,
+                        repeats = said.repeats,
+                        "denial report failed; the call stays denied, and Rail Center doesn't \
+                         list it"
+                    );
+                }
             }
             drop((permit, naming_no_policy));
         });

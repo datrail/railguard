@@ -35,7 +35,7 @@ async fn a_plan_applied_is_said_with_its_hash_version_window_and_refused_entries
     let refused = lines_with(&logs, "a capture plan entry takes no call");
     assert_eq!(refused.len(), 1, "{logs}");
     for field in [
-        "WARN",
+        "ERROR",
         r#"entry_id="e2""#,
         r#"location="[0]""#,
         r#"refusal="unknown_op""#,
@@ -45,7 +45,7 @@ async fn a_plan_applied_is_said_with_its_hash_version_window_and_refused_entries
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_plan_refused_is_warned_of_with_why_and_what_is_kept() {
+async fn a_plan_refused_is_an_error_saying_why_and_what_is_kept() {
     let (a, b) = (hash('a'), hash('b'));
     for (label, refused, said) in [
         (
@@ -92,7 +92,7 @@ async fn a_plan_refused_is_warned_of_with_why_and_what_is_kept() {
         let logs = log_of(vec![refused]).await;
         let line = lines_with(&logs, "refusing the fetched capture plan; none is applied");
         assert_eq!(line.len(), 1, "{label}: {logs}");
-        assert!(line[0].contains("WARN"), "{label}: {logs}");
+        assert!(line[0].contains("ERROR"), "{label}: {logs}");
         assert!(
             line[0].contains(&format!(r#"refused_hash="{b}""#)),
             "{label}: {logs}"
@@ -125,23 +125,25 @@ async fn a_plan_refused_is_warned_of_with_why_and_what_is_kept() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn the_same_word_again_is_said_at_info_only_after_a_failure() {
+async fn the_same_word_again_is_said_only_after_a_failure() {
     let a = hash('a');
     let same = || ok(&plan(&a, json!({})));
     let failed = || answer(StatusCode::SERVICE_UNAVAILABLE, b"");
     // The first no plan is said too; the same plan's first is the line it's applied by.
-    for (label, answers, said, times) in [
+    for (label, answers, said, times, level) in [
         (
             "no plan",
             vec![no_plan(), no_plan(), no_plan(), failed(), no_plan()],
             "Rail Center holds no capture plan for this agent",
             2,
+            "WARN",
         ),
         (
             "the same plan",
             vec![same(), same(), failed(), same()],
             "capture plan fetched again, unchanged",
             1,
+            "INFO",
         ),
     ] {
         let logs = log_of(answers).await;
@@ -149,7 +151,7 @@ async fn the_same_word_again_is_said_at_info_only_after_a_failure() {
         let lines = lines_with(&logs, said);
         assert_eq!(lines.len(), times, "{label}: {logs}");
         assert!(
-            lines.iter().all(|line| line.contains("INFO")),
+            lines.iter().all(|line| line.contains(level)),
             "{label}: {logs}"
         );
         // A failure names the plan held, if any.
@@ -175,7 +177,7 @@ async fn an_answer_that_is_no_plan_is_a_failure_saying_why() {
         let line = lines_with(&logs, "capture plan fetch failed; none is applied");
         assert_eq!(line.len(), 1, "{body}: {logs}");
         assert!(
-            line[0].contains("WARN") && line[0].contains("isn't a JSON object"),
+            line[0].contains("ERROR") && line[0].contains("isn't a JSON object"),
             "{body}: {logs}"
         );
     }
@@ -201,7 +203,7 @@ async fn the_plan_held_cleared_or_named_again_is_said_as_such() {
 
     let logs = log_of(vec![ok(&plan(&a, json!({}))), no_plan()]).await;
     let cleared = lines_with(&logs, "Rail Center holds no capture plan for this agent");
-    assert!(cleared.len() == 1 && cleared[0].contains("INFO"), "{logs}");
+    assert!(cleared.len() == 1 && cleared[0].contains("WARN"), "{logs}");
 
     // The hash covers the agent too: the same one is the plan held, not another agent's.
     let logs = log_of(vec![ok(&plan(&a, json!({}))), ok(&plan(&a, other))]).await;
