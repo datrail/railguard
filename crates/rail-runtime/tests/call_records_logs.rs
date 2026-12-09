@@ -1,3 +1,4 @@
+use rail_runtime::FetchError;
 use reqwest::StatusCode;
 
 use crate::call_record_center::{Center, accepted, window, window_of};
@@ -32,9 +33,6 @@ async fn a_failed_send_is_an_error_with_why_and_when_it_is_retried() {
         assert!(lines[0].contains(field), "{field}: {logs}");
     }
     assert!(lines_with(&logs, "dropping").is_empty(), "{logs}");
-    // The first taken after it ends the fault.
-    let again = lines_with(&logs, "call records sent again");
-    assert!(again.len() == 1 && again[0].contains("INFO"), "{logs}");
 }
 
 #[tokio::test(start_paused = true)]
@@ -42,9 +40,11 @@ async fn failed_sends_are_said_once_per_cause_and_their_end_once() {
     let logs = Logs::default();
     let _logging = logs.capture();
     let clock = TestClock::new();
-    // Sent at 0 and 5, failing alike; at 15, failing otherwise; taken at 35, as is the next.
+    // Sent at 0 and 5, failing alike though told otherwise; at 15, failing otherwise; taken at 35,
+    // as is the next.
     let center = Center::new(&clock, |n| match n {
-        0 | 1 => failed(),
+        0 => Err(FetchError::Transport("connection refused".to_owned())),
+        1 => Err(FetchError::Transport("connection reset".to_owned())),
         2 => answer(StatusCode::SERVICE_UNAVAILABLE, b""),
         _ => accepted(),
     });
@@ -59,7 +59,7 @@ async fn failed_sends_are_said_once_per_cause_and_their_end_once() {
     let failed = lines_with(&logs, "call records send failed");
     assert_eq!(failed.len(), 2, "{logs}");
     assert!(
-        failed[0].contains("10s deadline") && failed[1].contains("503"),
+        failed[0].contains("connection refused") && failed[1].contains("503"),
         "{logs}"
     );
     let sent = lines_with(&logs, "call records sent");

@@ -80,10 +80,11 @@ The level of the hosts' own log lines, on stderr.
   `x-rail-status` with its reason), the route and where it connects; and the headers removed. Never the ticket.
 - What's fetched from Rail Center (the ticket, the capture plan, the bundle, the signing keys) is logged at `info` when
   another arrives; Rail Center holding no ticket or plan, at `warn`; no answer, an error status, or an answer refused,
-  whole or in part, at `error`, as are call records and denial reports Rail Center fails to take. Each such line's
-  repeats are logged at `debug`, and again at its level every 10 minutes while it lasts, with `repeats=` counting those
-  in between; its end is logged once, at `info`. At `debug`, each exchange with Rail Center is logged: the method, the
-  route, the status or why there's none, the bytes read and how long it took; never the credential, the query or a body.
+  whole or in part, at `error`, as are call records and denial reports Rail Center fails to take (call records tried
+  once at shutdown, at `warn`). Each such line's repeats are logged at `debug`, and again at its level every 10 minutes
+  while it lasts, with `repeats=` counting those in between; its end is logged once, at `info`. At `debug`, each
+  exchange with Rail Center is logged: the method, the route, the status or why there's none, the bytes read and how
+  long it took; never the credential, the query or a body.
 
 ### `RAIL_LOG_FORMAT`
 

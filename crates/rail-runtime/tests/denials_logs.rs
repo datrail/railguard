@@ -7,7 +7,7 @@ use crate::sink::{POLICY, Sink, denial};
 
 #[tokio::test]
 async fn a_report_not_accepted_is_an_error_with_why_and_what_it_reported() {
-    for (answer, warned) in [(StatusCode::ACCEPTED, 0), (StatusCode::OK, 1)] {
+    for (answer, failed) in [(StatusCode::ACCEPTED, 0), (StatusCode::OK, 1)] {
         let logs = Logs::default();
         let _logging = logs.capture();
         let sink = Sink::answering(answer);
@@ -20,7 +20,7 @@ async fn a_report_not_accepted_is_an_error_with_why_and_what_it_reported() {
 
         let logs = logs.text();
         let lines = lines_with(&logs, "denial report failed");
-        assert_eq!(lines.len(), warned, "{answer}: {logs}");
+        assert_eq!(lines.len(), failed, "{answer}: {logs}");
         for line in lines {
             for field in [
                 "ERROR",

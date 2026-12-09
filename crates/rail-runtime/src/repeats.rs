@@ -46,7 +46,7 @@ struct Fault<C> {
 }
 
 impl<C: PartialEq> Repeats<C> {
-    pub(crate) const fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self { fault: None }
     }
 

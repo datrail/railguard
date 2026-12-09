@@ -49,8 +49,7 @@ pub fn valid(claims: Value) -> TicketState {
 pub struct Sink {
     pub reports: Arc<Mutex<Vec<Value>>>,
     pub release: Arc<Semaphore>,
-    // Changed by `answer_with`, for the reports sent after.
-    pub answer: Arc<Mutex<StatusCode>>,
+    answer: Arc<Mutex<StatusCode>>,
 }
 
 impl Sink {

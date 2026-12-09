@@ -59,7 +59,7 @@ pub(crate) enum Health {
     /// An answer used; `changed` if another value is held: said at INFO, as is the end of a
     /// fault; else at DEBUG.
     Holding { changed: bool },
-    /// Rail Center holds none for this host: said at WARN, its repeats turned down.
+    /// Rail Center holds none for this agent: said at WARN, its repeats turned down.
     Absent,
     /// No answer, an error status, or a payload refused: said at ERROR, its repeats turned down.
     /// `holds`: whether a usable value is kept through it, so losing it is another fault.

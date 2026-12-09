@@ -11,8 +11,17 @@ async fn log_until(
     seconds: u64,
     answers: impl Fn(usize) -> Answer + Send + Sync + 'static,
 ) -> String {
+    log_at_until(Level::INFO, seconds, answers).await
+}
+
+// As `log_until`, at `level` and above.
+async fn log_at_until(
+    level: Level,
+    seconds: u64,
+    answers: impl Fn(usize) -> Answer + Send + Sync + 'static,
+) -> String {
     let logs = Logs::default();
-    let _logging = logs.capture();
+    let _logging = logs.capture_at(level);
     let clock = TestClock::new();
     let script = Script::new(&clock, answers);
 
@@ -80,16 +89,12 @@ async fn a_set_past_its_age_is_logged_as_none_held_and_its_return_as_news() {
 
 #[tokio::test(start_paused = true)]
 async fn the_same_set_is_said_at_debug_but_once_at_info_after_a_fault() {
-    let logs = Logs::default();
-    let _logging = logs.capture_at(Level::DEBUG);
-    let clock = TestClock::new();
     // Held at 0, failing at 300, the same set at 305 and 605.
-    let script = Script::new(&clock, |n| if n == 1 { failed() } else { ok(&["a"]) });
+    let logs = log_at_until(Level::DEBUG, 605, |n| {
+        if n == 1 { failed() } else { ok(&["a"]) }
+    })
+    .await;
 
-    let _holder = start(&clock, &script);
-    until(&clock, 605).await;
-
-    let logs = logs.text();
     let again = lines_with(&logs, "signing key set fetched again, unchanged");
     assert!(again.len() == 1 && again[0].contains("INFO"), "{logs}");
     let unchanged = lines_with(&logs, "signing key set unchanged");
@@ -181,6 +186,30 @@ async fn the_same_dropped_key_is_said_once_another_at_once_and_their_end_at_info
     assert_eq!(kids, [false, false, true, false], "{logs}");
     let ended = lines_with(&logs, "drops no key now");
     assert!(ended.len() == 1 && ended[0].contains("INFO"), "{logs}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_fetch_that_brings_no_set_leaves_the_dropped_keys_as_they_were() {
+    let bad =
+        json!({"kty": "OKP", "crv": "Ed25519", "kid": "b", "x": format!("Ag{}", "A".repeat(41))});
+    let set = {
+        let mut set = key_set(&["a"]);
+        set["keys"].as_array_mut().unwrap().push(bad);
+        set.to_string()
+    };
+    // Dropping b at 0, failing at 300, dropping b again at 305.
+    let logs = log_until(305, move |n| match n {
+        1 => answer(StatusCode::SERVICE_UNAVAILABLE, b""),
+        _ => answer(StatusCode::OK, set.as_bytes()),
+    })
+    .await;
+
+    assert_eq!(
+        lines_with(&logs, "dropping a signing key").len(),
+        1,
+        "{logs}"
+    );
+    assert!(!logs.contains("drops no key now"), "{logs}");
 }
 
 #[tokio::test(start_paused = true)]

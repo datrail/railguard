@@ -172,10 +172,8 @@ impl RailCenterClient {
         limits: Limits,
     ) -> Result<Response, FetchError> {
         let url = self.url.endpoint(route, query);
-        let started = Instant::now();
-        let answer = self.fetch(self.http.get(url), limits).await;
-        log_exchange("GET", route, started, read_logged(&answer));
-        answer
+        self.fetch_logged("GET", route, self.http.get(url), limits)
+            .await
     }
 
     /// `POST` `body` to `route`, in one attempt: retrying is the caller's.
@@ -185,10 +183,8 @@ impl RailCenterClient {
         body: PostBody,
         limits: Limits,
     ) -> Result<Response, FetchError> {
-        let started = Instant::now();
-        let answer = self.fetch(self.post_request(route, body), limits).await;
-        log_exchange("POST", route, started, read_logged(&answer));
-        answer
+        let request = self.post_request(route, body);
+        self.fetch_logged("POST", route, request, limits).await
     }
 
     /// `POST` `body` to `route`, in one attempt, its answer read for its status alone: the
@@ -230,6 +226,22 @@ impl RailCenterClient {
             request
         };
         request.body(body.bytes)
+    }
+
+    async fn fetch_logged(
+        &self,
+        method: &'static str,
+        route: &str,
+        request: RequestBuilder,
+        limits: Limits,
+    ) -> Result<Response, FetchError> {
+        let started = Instant::now();
+        let answer = self.fetch(request, limits).await;
+        let logged = answer
+            .as_ref()
+            .map(|response| (response.status, Some(response.body.len())));
+        log_exchange(method, route, started, logged);
+        answer
     }
 
     async fn fetch(&self, request: RequestBuilder, limits: Limits) -> Result<Response, FetchError> {
@@ -299,15 +311,6 @@ impl RailCenterClient {
     }
 }
 
-// The status and bytes read of an answer, for its line.
-fn read_logged(
-    answer: &Result<Response, FetchError>,
-) -> Result<(StatusCode, Option<usize>), &FetchError> {
-    answer
-        .as_ref()
-        .map(|response| (response.status, Some(response.body.len())))
-}
-
 // Never the credential, the query or a body.
 fn log_exchange(
     method: &'static str,
@@ -356,7 +359,7 @@ impl Unread {
 
 /// What tells a failure's repeat: not its text, into which rustls writes the time for an expired
 /// certificate.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq)]
 pub(crate) enum Cause {
     /// No answer, by how the fetch failed.
     NoAnswer(Discriminant<FetchError>),
