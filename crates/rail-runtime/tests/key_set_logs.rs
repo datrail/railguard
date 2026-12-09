@@ -1,5 +1,6 @@
 use reqwest::StatusCode;
 use serde_json::json;
+use tracing::Level;
 
 use crate::holder::{TestClock, until};
 use crate::keys::{Answer, Script, answer, failed, key_set, ok, start};
@@ -78,6 +79,27 @@ async fn a_set_past_its_age_is_logged_as_none_held_and_its_return_as_news() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn the_same_set_is_said_at_debug_but_once_at_info_after_a_fault() {
+    let logs = Logs::default();
+    let _logging = logs.capture_at(Level::DEBUG);
+    let clock = TestClock::new();
+    // Held at 0, failing at 300, the same set at 305 and 605.
+    let script = Script::new(&clock, |n| if n == 1 { failed() } else { ok(&["a"]) });
+
+    let _holder = start(&clock, &script);
+    until(&clock, 605).await;
+
+    let logs = logs.text();
+    let again = lines_with(&logs, "signing key set fetched again, unchanged");
+    assert!(again.len() == 1 && again[0].contains("INFO"), "{logs}");
+    let unchanged = lines_with(&logs, "signing key set unchanged");
+    assert!(
+        unchanged.len() == 1 && unchanged[0].contains("DEBUG"),
+        "{logs}"
+    );
+}
+
+#[tokio::test(start_paused = true)]
 async fn a_refused_credential_says_so() {
     for (status, shown) in [
         (StatusCode::UNAUTHORIZED, "401 Unauthorized"),
@@ -128,6 +150,37 @@ async fn a_dropped_key_is_an_error_with_its_kid_and_why_whether_or_not_one_is_le
         lines_with(&none, "fetch failed")[0].contains(r#"reason="the set holds no usable key""#),
         "{none}"
     );
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_same_dropped_key_is_said_once_another_at_once_and_their_end_at_info() {
+    // Not on the curve, each under its own kid.
+    let bad = |kid: &str| json!({"kty": "OKP", "crv": "Ed25519", "kid": kid, "x": format!("Ag{}", "A".repeat(41))});
+    let with = |kids: &[&str]| {
+        let mut set = key_set(&["a"]);
+        let keys = set["keys"].as_array_mut().unwrap();
+        keys.extend(kids.iter().map(|kid| bad(kid)));
+        set.to_string()
+    };
+    let sets = [
+        with(&["b"]),
+        with(&["b"]),
+        with(&["b", "c"]),
+        with(&[]),
+        with(&["b"]),
+    ];
+    // Fetched at 0, 300, 600, 900 and 1200.
+    let logs = log_until(1200, move |n| answer(StatusCode::OK, sets[n].as_bytes())).await;
+
+    let dropped = lines_with(&logs, "dropping a signing key");
+    let kids: Vec<bool> = dropped
+        .iter()
+        .map(|line| line.contains(r#"kid="c""#))
+        .collect();
+    // b alone, b and c together, then b again once it had ended.
+    assert_eq!(kids, [false, false, true, false], "{logs}");
+    let ended = lines_with(&logs, "drops no key now");
+    assert!(ended.len() == 1 && ended[0].contains("INFO"), "{logs}");
 }
 
 #[tokio::test(start_paused = true)]

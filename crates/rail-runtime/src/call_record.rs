@@ -129,10 +129,7 @@ enum Lane {
 enum Delivery {
     Taken,
     // Rail Center won't take it: never sent again.
-    Refused {
-        reason: String,
-        cause: Cause,
-    },
+    Refused(StatusCode),
     // `cause`: `None` where it failed here, before Rail Center was asked.
     Failed {
         reason: String,
@@ -446,11 +443,13 @@ impl Reporter {
                 }
                 None
             }
-            Delivery::Refused { reason, cause } => {
-                let said = self.repeats.fault(Some(cause), Level::ERROR);
+            Delivery::Refused(status) => {
+                let said = self
+                    .repeats
+                    .fault(Some(Cause::Status(status)), Level::ERROR);
                 log_at!(
                     said.level,
-                    reason,
+                    reason = answered(status),
                     document_id,
                     repeats = said.repeats,
                     "Rail Center refused call records"
@@ -493,13 +492,12 @@ fn read(answer: Result<StatusCode, FetchError>) -> Delivery {
             | StatusCode::REQUEST_TIMEOUT
             | StatusCode::TOO_MANY_REQUESTS
     );
-    let (reason, cause) = (answered(status), Cause::Status(status));
     if status.is_client_error() && !retried {
-        Delivery::Refused { reason, cause }
+        Delivery::Refused(status)
     } else {
         Delivery::Failed {
-            reason,
-            cause: Some(cause),
+            reason: answered(status),
+            cause: Some(Cause::Status(status)),
         }
     }
 }

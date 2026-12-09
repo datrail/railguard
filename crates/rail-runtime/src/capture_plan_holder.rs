@@ -125,26 +125,23 @@ impl<S: CapturePlanSource> Kind for CapturePlans<S> {
         }
     }
 
-    fn health(&self, outcome: &Outcome) -> Health {
+    fn health(&self, outcome: &Outcome, held: &Held) -> Health {
+        let failed = |cause| Health::Failed {
+            cause,
+            holds: held.plan().is_some(),
+        };
         match outcome {
             Outcome::Unchanged(_) => Health::Holding { changed: false },
             Outcome::Replaced(_) => Health::Holding { changed: true },
             Outcome::NoPlan => Health::Absent,
-            Outcome::Refused { unaccepted, .. } => {
-                Health::Failed(Cause::Refused(unaccepted.to_string()))
-            }
-            Outcome::Failed(unread) => Health::Failed(unread.cause.clone()),
+            Outcome::Refused { unaccepted, .. } => failed(Cause::Refused(unaccepted.to_string())),
+            Outcome::Failed(unread) => failed(unread.cause.clone()),
         }
-    }
-
-    fn holds(&self, held: &Held) -> bool {
-        held.plan().is_some()
     }
 
     fn report(&self, outcome: Outcome, held: &Held, said: Said, retry: u64) {
         let current = held.plan();
         match outcome {
-            // Said once, so a recovery shows without a line every poll.
             Outcome::Unchanged(plan) if said.recovered => log_at!(
                 said.level,
                 content_hash = %plan.plan().content_hash,

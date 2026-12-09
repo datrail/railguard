@@ -35,6 +35,37 @@ async fn a_report_not_accepted_is_an_error_with_why_and_what_it_reported() {
 }
 
 #[tokio::test]
+async fn failing_reports_are_said_once_per_cause_and_their_end_at_info() {
+    let logs = Logs::default();
+    let _logging = logs.capture();
+    let sink = Sink::answering(StatusCode::OK);
+    let reporter = sink.start();
+
+    for (count, answer) in [
+        (1, StatusCode::OK),
+        (2, StatusCode::OK),
+        (3, StatusCode::SERVICE_UNAVAILABLE),
+        (4, StatusCode::ACCEPTED),
+        (5, StatusCode::ACCEPTED),
+    ] {
+        sink.answer_with(answer);
+        reporter.report(&denial(DeniedBy::Policy(POLICY)));
+        sink.until_sent(count).await;
+        for _ in 0..10 {
+            tokio::task::yield_now().await;
+        }
+    }
+
+    let logs = logs.text();
+    let failed = lines_with(&logs, "denial report failed");
+    let again = lines_with(&logs, "denial reported again");
+    // Once per cause: the 200, then the 503.
+    assert_eq!((failed.len(), again.len()), (2, 1), "{logs}");
+    assert!(failed[1].contains("503"), "{logs}");
+    assert!(again[0].contains("INFO"), "{logs}");
+}
+
+#[tokio::test]
 async fn a_dropped_report_is_warned_of_with_what_it_reported_and_the_count() {
     let logs = Logs::default();
     let _logging = logs.capture();

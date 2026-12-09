@@ -1,5 +1,6 @@
 use reqwest::StatusCode;
 use serde_json::{Value, json};
+use tracing::Level;
 
 use crate::bundles::{Answer, MINUTE, TWO, answer, bundle, failed, ok, start};
 use crate::logs::{self, lines_with};
@@ -68,7 +69,7 @@ async fn each_issuer_or_audience_not_a_string_is_an_error_by_name_once_per_bundl
         (json!({"ticket_issuer": 1}), &["ticket_issuer"]),
         (json!({}), &[]),
     ];
-    for (with, warned) in cases {
+    for (with, not_strings) in cases {
         let held = bundle("v1", with.clone());
         // Fetched twice: the second is unchanged, and says nothing again.
         let logs = log_of(vec![ok(&held), ok(&held)]).await;
@@ -86,7 +87,10 @@ async fn each_issuer_or_audience_not_a_string_is_an_error_by_name_once_per_bundl
                     .to_owned()
             })
             .collect();
-        let expected: Vec<String> = warned.iter().map(|field| format!(r#""{field}""#)).collect();
+        let expected: Vec<String> = not_strings
+            .iter()
+            .map(|field| format!(r#""{field}""#))
+            .collect();
         assert_eq!(fields, expected, "{with}: {logs}");
         assert!(
             lines
@@ -299,7 +303,16 @@ async fn a_bundle_fetched_again_after_a_failure_says_so_once() {
     assert_eq!(line.len(), 1, "{logs}");
     assert!(line[0].contains(r#"content_hash="v1""#), "{logs}");
 
-    let logs = log_of(vec![v1(), v1(), v1()]).await;
+    // With no fault before, the same bundle is only said at DEBUG.
+    let logs = logs::log_at_of(Level::DEBUG, vec![v1(), v1(), v1()], |script| {
+        start(script, MINUTE)
+    })
+    .await;
+    let unchanged = lines_with(&logs, "policy bundle unchanged");
+    assert!(
+        unchanged.len() == 2 && unchanged.iter().all(|line| line.contains("DEBUG")),
+        "{logs}"
+    );
     assert!(!logs.contains("fetched again"), "{logs}");
 
     // The hash held tells it unchanged before its version is read.

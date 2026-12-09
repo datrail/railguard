@@ -49,7 +49,7 @@ pub enum TicketClaim {
     Unset,
     Exactly(String),
     /// Not a string: read as unset, not refused, since that only refuses signed tickets, where
-    /// refusing the bundle would keep every other change out. The caller warns.
+    /// refusing the bundle would keep every other change out. The caller logs it as an error.
     NotAString,
 }
 

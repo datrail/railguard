@@ -54,24 +54,15 @@ impl<C: PartialEq> Repeats<C> {
     /// minutes have passed since it was said at it; else at DEBUG.
     pub(crate) fn fault(&mut self, cause: C, level: Level) -> Said {
         let now = Instant::now();
-        let quiet = |level| Said {
-            level,
-            repeats: None,
-            recovered: false,
-        };
-        match &mut self.fault {
+        let (level, repeats) = match &mut self.fault {
             Some(fault) if fault.cause == cause && now - fault.said_at < REPEAT_WINDOW => {
                 fault.repeats += 1;
-                quiet(Level::DEBUG)
+                (Level::DEBUG, None)
             }
             Some(fault) if fault.cause == cause => {
                 fault.said_at = now;
                 let repeats = std::mem::take(&mut fault.repeats);
-                Said {
-                    level,
-                    repeats: (repeats > 0).then_some(repeats),
-                    recovered: false,
-                }
+                (level, (repeats > 0).then_some(repeats))
             }
             _ => {
                 self.fault = Some(Fault {
@@ -79,8 +70,13 @@ impl<C: PartialEq> Repeats<C> {
                     said_at: now,
                     repeats: 0,
                 });
-                quiet(level)
+                (level, None)
             }
+        };
+        Said {
+            level,
+            repeats,
+            recovered: false,
         }
     }
 

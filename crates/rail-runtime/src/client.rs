@@ -362,7 +362,7 @@ pub(crate) enum Cause {
     NoAnswer(Discriminant<FetchError>),
     /// An answer with another status than the one expected.
     Status(StatusCode),
-    /// An answer its reader refuses, by why.
+    /// An answer its reader refuses, by why, in the reader's own words.
     Refused(String),
 }
 

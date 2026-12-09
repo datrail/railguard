@@ -32,6 +32,38 @@ async fn a_failed_send_is_an_error_with_why_and_when_it_is_retried() {
         assert!(lines[0].contains(field), "{field}: {logs}");
     }
     assert!(lines_with(&logs, "dropping").is_empty(), "{logs}");
+    // The first taken after it ends the fault.
+    let again = lines_with(&logs, "call records sent again");
+    assert!(again.len() == 1 && again[0].contains("INFO"), "{logs}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn failed_sends_are_said_once_per_cause_and_their_end_once() {
+    let logs = Logs::default();
+    let _logging = logs.capture();
+    let clock = TestClock::new();
+    // Sent at 0 and 5, failing alike; at 15, failing otherwise; taken at 35, as is the next.
+    let center = Center::new(&clock, |n| match n {
+        0 | 1 => failed(),
+        2 => answer(StatusCode::SERVICE_UNAVAILABLE, b""),
+        _ => accepted(),
+    });
+    let reporter = center.start(&clock);
+
+    reporter.report(window(8, &["/a"]));
+    until(&clock, 35).await;
+    reporter.report(window(9, &["/b"]));
+    until(&clock, 36).await;
+
+    let logs = logs.text();
+    let failed = lines_with(&logs, "call records send failed");
+    assert_eq!(failed.len(), 2, "{logs}");
+    assert!(
+        failed[0].contains("10s deadline") && failed[1].contains("503"),
+        "{logs}"
+    );
+    let sent = lines_with(&logs, "call records sent");
+    assert!(sent.len() == 1 && sent[0].contains("sent again"), "{logs}");
 }
 
 #[tokio::test(start_paused = true)]

@@ -113,11 +113,8 @@ struct Keys<S> {
     source: S,
     clock: Clock,
     // The entries the last fetches dropped: a payload refused in part.
-    dropped: Mutex<Repeats<Dropped>>,
+    dropped: Mutex<Repeats<Vec<DroppedKey>>>,
 }
-
-// Entries dropped, by `kid` and reason.
-type Dropped = Vec<(Option<String>, &'static str)>;
 
 // What one answer did, and the entries meant as keys it dropped.
 struct Outcome {
@@ -180,19 +177,21 @@ impl<S: KeySource> Kind for Keys<S> {
         }
     }
 
-    fn health(&self, outcome: &Outcome) -> Health {
+    fn health(&self, outcome: &Outcome, held: &Self::Held) -> Health {
         match &outcome.read {
             Ok((_, changed)) => Health::Holding { changed: *changed },
-            Err(unread) => Health::Failed(unread.cause.clone()),
+            Err(unread) => Health::Failed {
+                cause: unread.cause.clone(),
+                holds: fresh(held, &self.clock).is_some(),
+            },
         }
     }
 
-    fn holds(&self, held: &Self::Held) -> bool {
-        fresh(held, &self.clock).is_some()
-    }
-
     fn report(&self, outcome: Outcome, held: &Self::Held, said: Said, retry: u64) {
-        self.report_dropped(&outcome.dropped);
+        // A fetch that brought no set says nothing of its keys.
+        if outcome.read.is_ok() || !outcome.dropped.is_empty() {
+            self.report_dropped(&outcome.dropped);
+        }
         match outcome.read {
             Ok((set, true)) if set.keys.is_empty() => log_at!(
                 said.level,
@@ -240,14 +239,12 @@ impl<S> Keys<S> {
     fn report_dropped(&self, dropped: &[DroppedKey]) {
         let mut repeats = self.dropped.lock().unwrap_or_else(PoisonError::into_inner);
         if dropped.is_empty() {
-            repeats.clear(false);
+            if repeats.clear(false).recovered {
+                tracing::info!("the fetched signing key set drops no key now");
+            }
             return;
         }
-        let cause = dropped
-            .iter()
-            .map(|key| (key.kid.clone(), key.reason))
-            .collect();
-        let said = repeats.fault(cause, Level::ERROR);
+        let said = repeats.fault(dropped.to_vec(), Level::ERROR);
         for DroppedKey { kid, reason } in dropped {
             log_at!(
                 said.level,

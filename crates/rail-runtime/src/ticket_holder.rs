@@ -123,21 +123,23 @@ impl<S: TicketSource> Kind for Tickets<S> {
             .map(|remaining| remaining / 2)
     }
 
-    fn health(&self, outcome: &Outcome) -> Health {
+    // Whether a ticket is kept is the outcome's, read as the answer was.
+    fn health(&self, outcome: &Outcome, _: &Held) -> Health {
+        let lapsed = |holds| Health::Failed {
+            cause: Cause::Refused(LAPSED.to_owned()),
+            holds,
+        };
         match outcome {
             Outcome::Acquired | Outcome::Rotated => Health::Holding { changed: true },
             Outcome::Unchanged => Health::Holding { changed: false },
             Outcome::NoTicket { .. } => Health::Absent,
-            Outcome::Failed { cause, .. } => Health::Failed(cause.clone()),
-            Outcome::LapsedKept { .. } | Outcome::Lapsed => {
-                Health::Failed(Cause::Refused(LAPSED.to_owned()))
-            }
+            Outcome::Failed { unread, kept } => Health::Failed {
+                cause: unread.cause.clone(),
+                holds: *kept,
+            },
+            Outcome::LapsedKept { .. } => lapsed(true),
+            Outcome::Lapsed => lapsed(false),
         }
-    }
-
-    fn holds(&self, held: &Held) -> bool {
-        held.ticket()
-            .is_some_and(|ticket| ticket.is_valid((self.now)()))
     }
 
     fn report(&self, outcome: Outcome, held: &Held, said: Said, retry: u64) {
@@ -171,16 +173,7 @@ fn step(
             // A ticket held is kept; only "none" gives way to "unreached".
             let next = previous.ticket().is_none().then_some(Held::Unreached);
             let attempt = Attempt::of(&unread);
-            let Unread { reason, cause, .. } = unread;
-            (
-                next,
-                attempt,
-                Outcome::Failed {
-                    reason,
-                    cause,
-                    kept,
-                },
-            )
+            (next, attempt, Outcome::Failed { unread, kept })
         }
         // An already-lapsed ticket never displaces one still good.
         Ok(TicketAnswer::Ticket(ticket)) if !ticket.is_valid(at) && usable(previous) => {
@@ -215,18 +208,10 @@ enum Outcome {
     Acquired,
     Rotated,
     Unchanged,
-    NoTicket {
-        cleared: bool,
-    },
-    Failed {
-        reason: String,
-        cause: Cause,
-        kept: bool,
-    },
+    NoTicket { cleared: bool },
+    Failed { unread: Unread, kept: bool },
     // Not the one held, which is kept.
-    LapsedKept {
-        lapsed: String,
-    },
+    LapsedKept { lapsed: String },
     Lapsed,
 }
 
@@ -237,11 +222,15 @@ fn log(outcome: &Outcome, ticket: Option<&OpaqueTicket>, now: SystemTime, said: 
         .and_then(|ticket| ticket.expires_at.duration_since(now).ok())
         .unwrap_or_default()
         .as_secs();
-    let Said { level, repeats, .. } = said;
+    let Said {
+        level,
+        repeats,
+        recovered,
+    } = said;
     match outcome {
         Outcome::Acquired => log_at!(level, fingerprint, expires_in, "ticket acquired"),
         Outcome::Rotated => log_at!(level, fingerprint, expires_in, "ticket rotated"),
-        Outcome::Unchanged if said.recovered => log_at!(
+        Outcome::Unchanged if recovered => log_at!(
             level,
             fingerprint,
             expires_in,
@@ -256,7 +245,8 @@ fn log(outcome: &Outcome, ticket: Option<&OpaqueTicket>, now: SystemTime, said: 
             "Rail Center holds no ticket for this host and sandbox"
         ),
         Outcome::Failed {
-            reason, kept: true, ..
+            unread: Unread { reason, .. },
+            kept: true,
         } => log_at!(
             level,
             reason,
@@ -267,9 +257,8 @@ fn log(outcome: &Outcome, ticket: Option<&OpaqueTicket>, now: SystemTime, said: 
             "ticket fetch failed; keeping the one held"
         ),
         Outcome::Failed {
-            reason,
+            unread: Unread { reason, .. },
             kept: false,
-            ..
         } => log_at!(
             level,
             reason,

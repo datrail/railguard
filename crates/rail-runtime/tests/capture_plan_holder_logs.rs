@@ -1,5 +1,6 @@
 use reqwest::StatusCode;
 use serde_json::json;
+use tracing::Level;
 
 use crate::capture_plans::{Answer, MINUTE, answer, hash, no_plan, ok, plan, start};
 use crate::logs::{self, lines_with};
@@ -125,11 +126,11 @@ async fn a_plan_refused_is_an_error_saying_why_and_what_is_kept() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn the_same_word_again_is_said_only_after_a_failure() {
+async fn the_same_word_again_is_said_only_after_another_fault() {
     let a = hash('a');
     let same = || ok(&plan(&a, json!({})));
     let failed = || answer(StatusCode::SERVICE_UNAVAILABLE, b"");
-    // The first no plan is said too; the same plan's first is the line it's applied by.
+    // The first no plan is a warning; the same plan's first is the line it's applied by.
     for (label, answers, said, times, level) in [
         (
             "no plan",
@@ -181,6 +182,22 @@ async fn an_answer_that_is_no_plan_is_a_failure_saying_why() {
             "{body}: {logs}"
         );
     }
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_same_plan_with_no_fault_before_is_said_at_debug() {
+    let same = || ok(&plan(&hash('a'), json!({})));
+    let logs = logs::log_at_of(Level::DEBUG, vec![same(), same(), same()], |script| {
+        start(script, MINUTE)
+    })
+    .await;
+
+    let unchanged = lines_with(&logs, "capture plan unchanged");
+    assert!(
+        unchanged.len() == 2 && unchanged.iter().all(|line| line.contains("DEBUG")),
+        "{logs}"
+    );
+    assert!(!logs.contains("fetched again"), "{logs}");
 }
 
 // JSON whitespace before the object, which `rail-model` reads past, is read past here too.

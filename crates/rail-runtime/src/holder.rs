@@ -45,11 +45,9 @@ pub(crate) trait Kind: Send + Sync + 'static {
         None
     }
 
-    /// What `outcome` says of the kind's state, which decides how its line is said.
-    fn health(&self, outcome: &Self::Outcome) -> Health;
-
-    /// Whether `held` is usable: failing once it's lost is another fault than while it's kept.
-    fn holds(&self, held: &Self::Held) -> bool;
+    /// What `outcome`, with `held` held after it, says of the kind's state, which decides how its
+    /// line is said.
+    fn health(&self, outcome: &Self::Outcome, held: &Self::Held) -> Health;
 
     /// Logs what a step did as `said`, once the wait before the next attempt is known, in whole
     /// seconds.
@@ -58,19 +56,20 @@ pub(crate) trait Kind: Send + Sync + 'static {
 
 /// What an outcome says of a kind's state.
 pub(crate) enum Health {
-    /// An answer used; `changed` if another value is held: said at INFO, else at DEBUG.
+    /// An answer used; `changed` if another value is held: said at INFO, as is the end of a
+    /// fault; else at DEBUG.
     Holding { changed: bool },
-    /// Rail Center holds none for this agent: said at WARN, its repeats turned down.
+    /// Rail Center holds none for this host: said at WARN, its repeats turned down.
     Absent,
     /// No answer, an error status, or a payload refused: said at ERROR, its repeats turned down.
-    Failed(Cause),
+    /// `holds`: whether a usable value is kept through it, so losing it is another fault.
+    Failed { cause: Cause, holds: bool },
 }
 
 // A holder's faults, as its repeats are told.
 #[derive(PartialEq)]
 enum Fault {
     Absent,
-    // `holds`: whether a usable value is kept through it.
     Failed { cause: Cause, holds: bool },
     Panicked,
 }
@@ -282,11 +281,10 @@ async fn run<K: Kind>(
         let at_most = kind.wait_at_most(&current).unwrap_or(Duration::MAX);
         let wait = scheduled.min(at_most).max(FLOOR);
         if let Some(outcome) = outcome {
-            let said = match kind.health(&outcome) {
+            let said = match kind.health(&outcome, &current) {
                 Health::Holding { changed } => repeats.clear(changed),
                 Health::Absent => repeats.fault(Fault::Absent, Level::WARN),
-                Health::Failed(cause) => {
-                    let holds = kind.holds(&current);
+                Health::Failed { cause, holds } => {
                     repeats.fault(Fault::Failed { cause, holds }, Level::ERROR)
                 }
             };

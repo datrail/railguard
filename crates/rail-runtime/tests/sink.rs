@@ -49,7 +49,8 @@ pub fn valid(claims: Value) -> TicketState {
 pub struct Sink {
     pub reports: Arc<Mutex<Vec<Value>>>,
     pub release: Arc<Semaphore>,
-    pub answer: StatusCode,
+    // Changed by `answer_with`, for the reports sent after.
+    pub answer: Arc<Mutex<StatusCode>>,
 }
 
 impl Sink {
@@ -62,8 +63,12 @@ impl Sink {
         Self {
             reports: Arc::default(),
             release: Arc::new(Semaphore::new(Semaphore::MAX_PERMITS)),
-            answer,
+            answer: Arc::new(Mutex::new(answer)),
         }
+    }
+
+    pub fn answer_with(&self, answer: StatusCode) {
+        *self.answer.lock().unwrap() = answer;
     }
 
     // Holds each report in flight until released.
@@ -101,8 +106,9 @@ impl DenialSink for Sink {
             .unwrap()
             .push(serde_json::from_slice(body.bytes()).unwrap());
         self.release.acquire().await.unwrap().forget();
+        let status = *self.answer.lock().unwrap();
         Ok(Response {
-            status: self.answer,
+            status,
             body: Vec::new(),
         })
     }

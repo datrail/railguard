@@ -61,10 +61,16 @@ async fn each_exchange_is_logged_at_debug_without_its_query_or_body() {
             assert!(line.contains(field), "{field}: {line}");
         }
     }
+    assert!(!answered[2].contains("bytes"), "{logs}");
     let unanswered = lines_with(&logs, "Rail Center gave no answer");
     assert_eq!(unanswered.len(), 1, "{logs}");
-    assert!(unanswered[0].contains(r#""route":"/v1/z""#), "{logs}");
-    assert!(!answered[2].contains("bytes"), "{logs}");
+    for field in [
+        r#""level":"DEBUG""#,
+        r#""method":"POST""#,
+        r#""route":"/v1/z""#,
+    ] {
+        assert!(unanswered[0].contains(field), "{field}: {logs}");
+    }
     assert!(
         !logs.contains("host-q") && !logs.contains("body-b"),
         "{logs}"
