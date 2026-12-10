@@ -2423,47 +2423,27 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "search_code"
             },
             {
-              "path": [
-                "request",
-                "body",
-                "params",
-                "arguments",
-                "tags"
-              ],
+              "path": ["request", "body", "params", "arguments", "tags"],
               "op": "contains",
               "value": "x"
             }
@@ -2505,47 +2485,27 @@
           "id": "e1",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "api.github.com"
             },
             {
-              "path": [
-                "request",
-                "redacted_path"
-              ],
+              "path": ["request", "redacted_path"],
               "op": "eq",
               "value": "/mcp"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "method"
-              ],
+              "path": ["request", "mcp", "method"],
               "op": "eq",
               "value": "tools/call"
             },
             {
-              "path": [
-                "request",
-                "mcp",
-                "tool"
-              ],
+              "path": ["request", "mcp", "tool"],
               "op": "eq",
               "value": "search_code"
             },
             {
-              "path": [
-                "request",
-                "body",
-                "params",
-                "arguments",
-                "tags"
-              ],
+              "path": ["request", "body", "params", "arguments", "tags"],
               "op": "contains",
               "value": "x"
             }

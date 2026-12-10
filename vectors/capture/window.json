@@ -4082,35 +4082,22 @@
           "id": "e3",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "hooks.slack.com"
             },
             {
-              "path": [
-                "request",
-                "method"
-              ],
+              "path": ["request", "method"],
               "op": "eq",
               "value": "POST"
             },
             {
-              "path": [
-                "request",
-                "path"
-              ],
+              "path": ["request", "path"],
               "op": "matches",
               "value": "/services/*"
             },
             {
-              "path": [
-                "request",
-                "body",
-                "tags"
-              ],
+              "path": ["request", "body", "tags"],
               "op": "contains",
               "value": "x"
             }
@@ -4119,11 +4106,7 @@
             "context_keys": [
               {
                 "name": "user",
-                "path": [
-                  "request",
-                  "body",
-                  "user"
-                ],
+                "path": ["request", "body", "user"],
                 "field_type": "string"
               }
             ],
