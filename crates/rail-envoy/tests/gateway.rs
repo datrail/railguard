@@ -709,10 +709,8 @@ async fn ext_authz_judges_the_body_sent_and_never_a_body_cut_short() {
     assert_eq!(logs.matches("needs with_request_body").count(), 1, "{logs}");
     // Said for the call sent with no body, not for the earlier ones with a body.
     let cut_short = logs.find("sent part of the body").unwrap();
-    assert!(
-        logs.find("needs with_request_body") > Some(cut_short),
-        "{logs}"
-    );
+    let no_body = logs.find("needs with_request_body").unwrap();
+    assert!(no_body > cut_short, "{logs}");
 }
 
 #[tokio::test(flavor = "multi_thread")]

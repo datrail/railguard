@@ -292,8 +292,8 @@ impl Task {
         }
     }
 
-    // Gated: one bug on a common path panics on every call. Not the panic's message, which may
-    // quote the call.
+    // One bug on a common path panics on every call. Not the panic's message, which may quote the
+    // call.
     fn log_panicked(&self) {
         log_gated!(
             self.panicked,

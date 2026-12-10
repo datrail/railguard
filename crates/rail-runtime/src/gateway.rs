@@ -74,6 +74,7 @@ pub(crate) struct Unit {
     pub(crate) settings: UnitSettings,
     /// Set once nobody waits for the answer: the judgement ends at its next step, reporting nothing.
     pub(crate) stop: Arc<AtomicBool>,
+    /// The gateway's, so a fault's repeats are counted across calls.
     pub(crate) gates: Arc<Gates>,
 }
 
