@@ -11,10 +11,12 @@ use rail_model::policy::{
     PassedBudget, SignedTicketConfig, TicketState, decode_ticket, judge,
 };
 use rail_model::request::ObservedRequest;
+use tracing::Level;
 
 use crate::bundle_holder::HeldBundle;
 use crate::denial::{Denial, DeniedBy};
 use crate::key_set::KeySet;
+use crate::repeats::{Gate, log_gated};
 use crate::xrail::{XRAIL, XRAIL_STATUS};
 
 /// How every call is judged, the same for each.
@@ -72,6 +74,55 @@ pub(crate) struct Unit {
     pub(crate) settings: UnitSettings,
     /// Set once nobody waits for the answer: the judgement ends at its next step, reporting nothing.
     pub(crate) stop: Arc<AtomicBool>,
+    /// The gateway's, so a fault's repeats are counted across calls.
+    pub(crate) gates: Arc<Gates>,
+}
+
+/// Why a call went unjudged.
+#[derive(Clone, Copy)]
+pub(crate) enum Unjudged {
+    NoBundle,
+    SlotWait,
+    Deadline,
+    TreePastBudget,
+    HeadersPastBudget,
+    Cancelled,
+    Panicked,
+}
+
+impl Unjudged {
+    // `Panicked` last.
+    const COUNT: usize = Self::Panicked as usize + 1;
+
+    fn text(self) -> &'static str {
+        match self {
+            Self::NoBundle => "no policy bundle held",
+            Self::SlotWait => "its deadline passed waiting for a free slot",
+            Self::Deadline => "its deadline passed while it was judged",
+            Self::TreePastBudget => "its body's tree is past the memory budget",
+            Self::HeadersPastBudget => "its headers are past the memory budget",
+            Self::Cancelled => "judging it was cancelled",
+            Self::Panicked => "judging it panicked",
+        }
+    }
+
+    // Load is allowed to happen, a bug isn't; no bundle is the bundle holder's to say.
+    fn level(self) -> Level {
+        match self {
+            Self::NoBundle => Level::DEBUG,
+            Self::SlotWait | Self::Deadline | Self::TreePastBudget | Self::HeadersPastBudget => {
+                Level::WARN
+            }
+            Self::Cancelled | Self::Panicked => Level::ERROR,
+        }
+    }
+}
+
+/// The judgement's lines a fault repeats on every call, each turned down on its own.
+#[derive(Default)]
+pub(crate) struct Gates {
+    unjudged: [Gate; Unjudged::COUNT],
+    drift: Gate,
 }
 
 /// What `bundle` falls back to for a call it can't judge: its `judge_fallback` at enforce, else
@@ -83,13 +134,19 @@ pub(crate) fn unjudged_fallback(bundle: &HeldBundle) -> Fallback {
     }
 }
 
-/// What `fallback` answers a call left unjudged for `why`, logged as an error.
-pub(crate) fn answer_unjudged(fallback: Fallback, why: &str) -> Answer {
+/// What `fallback` answers a call left unjudged for `why`, logged through its gate.
+pub(crate) fn answer_unjudged(fallback: Fallback, why: Unjudged, gates: &Gates) -> Answer {
     let answer = match fallback {
         Fallback::Pass => Answer::Forward,
         Fallback::Block => Answer::CannotApply,
     };
-    tracing::error!(?answer, "{why}; the call went unjudged");
+    log_gated!(
+        gates.unjudged[why as usize],
+        why.level(),
+        ?answer,
+        "{}; the call went unjudged",
+        why.text()
+    );
     answer
 }
 
@@ -104,6 +161,7 @@ pub(crate) fn judge_call(unit: Unit, report: &dyn Fn(&Denial)) -> Answer {
         now_epoch_seconds,
         settings,
         stop,
+        gates,
     } = unit;
     let endpoint = match call.endpoint() {
         Ok(Resolution::Discovery) => {
@@ -112,11 +170,14 @@ pub(crate) fn judge_call(unit: Unit, report: &dyn Fn(&Denial)) -> Answer {
         }
         Ok(Resolution::Judged(endpoint)) => endpoint,
         // Only a body read whole is judged.
-        Err(_) => return Answer::CannotApply,
+        Err(_) => {
+            tracing::debug!("refused unjudged: its body wasn't read whole");
+            return Answer::CannotApply;
+        }
     };
     let named = name(endpoint);
     let Some(mode) = bundle.posture.mode.judging_mode() else {
-        tracing::info!(endpoint = named, "forwarded unjudged, at enforcement none");
+        tracing::debug!(endpoint = named, "forwarded unjudged, at enforcement none");
         return Answer::Forward;
     };
     // A rule on a host can't match one read as `[unparseable]`, such as two `Host` lines joined,
@@ -149,15 +210,19 @@ pub(crate) fn judge_call(unit: Unit, report: &dyn Fn(&Denial)) -> Answer {
     let outcome = judge(&bundle.compiled, &environment, mode, &mut budget);
     // Claims the answer, unless it was given without this judgement: then nothing is acted on.
     if stop.swap(true, Ordering::AcqRel) {
+        tracing::debug!(
+            endpoint = named,
+            "its answer was given before it was judged; nothing acted on"
+        );
         return Answer::Forward;
     }
-    log_outcome(&outcome, mode, named, ticket.name());
+    log_outcome(&outcome, mode, named, ticket.name(), &gates.drift);
     if let JudgingEnd::PastBudget(passed) = outcome.end {
         let why = match passed {
-            PassedBudget::Tree => "its body's tree is past the memory budget",
-            PassedBudget::Headers => "its headers are past the memory budget",
+            PassedBudget::Tree => Unjudged::TreePastBudget,
+            PassedBudget::Headers => Unjudged::HeadersPastBudget,
         };
-        return answer_unjudged(unjudged_fallback(&bundle), why);
+        return answer_unjudged(unjudged_fallback(&bundle), why, &gates);
     }
     if mode == JudgingMode::Observe {
         return Answer::Forward;
@@ -211,7 +276,7 @@ fn name(endpoint: &Endpoint) -> &str {
 }
 
 // What was concluded, and at `observe` what `enforce` would have done.
-fn log_outcome(outcome: &Outcome, mode: JudgingMode, endpoint: &str, ticket: &str) {
+fn log_outcome(outcome: &Outcome, mode: JudgingMode, endpoint: &str, ticket: &str, drift: &Gate) {
     let observing = mode == JudgingMode::Observe;
     for fallback in &outcome.fallback_denials {
         if observing {
@@ -234,11 +299,11 @@ fn log_outcome(outcome: &Outcome, mode: JudgingMode, endpoint: &str, ticket: &st
         return;
     };
     for policy in &chain.alerts {
-        tracing::warn!(endpoint, %policy, "a policy alerts");
+        tracing::warn!(endpoint, ticket, %policy, "a policy alerts");
     }
     match chain.decision {
         Decision::Allowed if outcome.fallback_denials.is_empty() => {
-            tracing::info!(endpoint, ticket, "allowed");
+            tracing::debug!(endpoint, ticket, "allowed");
         }
         Decision::Allowed => {}
         Decision::Denied(policy) if observing => tracing::warn!(
@@ -248,12 +313,19 @@ fn log_outcome(outcome: &Outcome, mode: JudgingMode, endpoint: &str, ticket: &st
             "would deny, by a policy; forwarded, at enforcement observe"
         ),
         Decision::Denied(policy) => tracing::warn!(endpoint, ticket, %policy, "denied by a policy"),
-        Decision::Refused { policy, refusal } => tracing::error!(
-            endpoint,
-            %policy,
-            ?refusal,
-            refused = !observing,
-            "the policy can't be applied to the call; Rail Center and this gateway may have drifted"
-        ),
+        Decision::Refused { policy, refusal } => {
+            // One per site, whatever the policy: the fix is the same for every one.
+            log_gated!(
+                drift,
+                Level::ERROR,
+                endpoint,
+                ticket,
+                %policy,
+                ?refusal,
+                refused = !observing,
+                "the policy can't be applied to the call; Rail Center and this gateway may have \
+                 drifted"
+            );
+        }
     }
 }

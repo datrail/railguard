@@ -92,11 +92,11 @@ flowchart TD
     judged([Judged, below])
   end
   r1[413]:::tooLarge
-  f2["Forwarded unjudged,<br>logged as an error"]:::forwarded
+  f2[Forwarded unjudged]:::forwarded
   f3[Forwarded unjudged]:::forwarded
   f4[Forwarded unjudged]:::forwarded
-  r2["503, logged as an error"]:::cannotApply
-  f5["Forwarded, logged as an error"]:::forwarded
+  r2["503, logged as a warning,<br>or an error if it panicked"]:::cannotApply
+  f5["Forwarded, logged as a warning,<br>or an error if it panicked"]:::forwarded
 
   start --> cap
   cap -->|yes| r1
@@ -139,8 +139,8 @@ flowchart TD
   r0["403, logged, not reported"]:::denied
   r1["403, reported to Rail Center"]:::denied
   f1["Forwarded, logged as it would be denied"]:::forwarded
-  r2["503, logged as an error"]:::cannotApply
-  f2["Forwarded, logged as an error"]:::forwarded
+  r2["503, logged as an error,<br>or a warning past the memory budget"]:::cannotApply
+  f2["Forwarded, logged as an error,<br>or a warning past the memory budget"]:::forwarded
   f3[Forwarded]:::forwarded
 
   start --> host

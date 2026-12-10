@@ -378,7 +378,7 @@ async fn buffered_answers_the_headers_at_once_and_judges_the_one_body_message() 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_request_without_a_body_is_judged_from_its_headers_and_other_modes_refused() {
     let socket = TempSocket::new("gw-modes");
-    let (_server, _rail_center) = judging(&socket.path, DENYING_FORBIDDEN, &[]).await;
+    let (mut server, _rail_center) = judging(&socket.path, DENYING_FORBIDDEN, &[]).await;
 
     let headers_only = process(&socket.path, None, vec![post(true)]).await.unwrap();
     assert_eq!(headers_only.len(), 1);
@@ -388,14 +388,16 @@ async fn a_request_without_a_body_is_judged_from_its_headers_and_other_modes_ref
         503,
         r#"{"error": "policy ruleset cannot be applied"}"#.to_owned(),
     );
-    let body_first = process(
-        &socket.path,
-        Some(BodySendMode::FullDuplexStreamed),
-        vec![chunk(&tool_call("allowed", 0), true), post(false)],
-    )
-    .await
-    .unwrap();
-    assert_eq!(refused(&body_first[0]), cannot_apply);
+    for _ in 0..2 {
+        let body_first = process(
+            &socket.path,
+            Some(BodySendMode::FullDuplexStreamed),
+            vec![chunk(&tool_call("allowed", 0), true), post(false)],
+        )
+        .await
+        .unwrap();
+        assert_eq!(refused(&body_first[0]), cannot_apply);
+    }
     for mode in [
         Some(BodySendMode::Streamed),
         Some(BodySendMode::BufferedPartial),
@@ -414,18 +416,30 @@ async fn a_request_without_a_body_is_judged_from_its_headers_and_other_modes_ref
     }
 
     // Observability mode: Envoy would ignore every answer, so the stream is refused.
-    let observing = ProcessingRequest {
-        request: Some(post(true)),
-        observability_mode: true,
-        ..Default::default()
-    };
-    let mut replies = ExternalProcessorClient::new(channel(&socket.path).await)
-        .process(tokio_stream::iter([observing]))
-        .await
-        .unwrap()
-        .into_inner();
-    let error = replies.message().await.unwrap_err();
-    assert_eq!(error.code(), tonic::Code::FailedPrecondition, "{error:?}");
+    for _ in 0..2 {
+        let observing = ProcessingRequest {
+            request: Some(post(true)),
+            observability_mode: true,
+            ..Default::default()
+        };
+        let mut replies = ExternalProcessorClient::new(channel(&socket.path).await)
+            .process(tokio_stream::iter([observing]))
+            .await
+            .unwrap()
+            .into_inner();
+        let error = replies.message().await.unwrap_err();
+        assert_eq!(error.code(), tonic::Code::FailedPrecondition, "{error:?}");
+    }
+    server.terminate();
+    let logs = tokio::task::block_in_place(|| server.read_logs());
+    // Each fault met twice, or by every mode, which one fix ends: said once.
+    for said in [
+        "a body before its headers",
+        "BUFFERED or FULL_DUPLEX_STREAMED",
+        "ext_proc in observability mode",
+    ] {
+        assert_eq!(logs.matches(said).count(), 1, "{said}: {logs}");
+    }
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -658,10 +672,13 @@ async fn ext_authz_judges_the_body_sent_and_never_a_body_cut_short() {
         503,
         r#"{"error": "policy ruleset cannot be applied"}"#.to_owned(),
     ));
-    assert_eq!(
-        check(&socket.path, &[], &[], length(&allowed)).await,
-        cannot_apply
-    );
+    // Twice, said once: every call meets it.
+    for _ in 0..2 {
+        assert_eq!(
+            check(&socket.path, &[], &[], length(&allowed)).await,
+            cannot_apply
+        );
+    }
     // Past gRPC's own 4 MiB default, whole in one message.
     let large = tool_call("allowed", 5 * 1024 * 1024);
     assert!(
@@ -690,6 +707,10 @@ async fn ext_authz_judges_the_body_sent_and_never_a_body_cut_short() {
     server.terminate();
     let logs = tokio::task::block_in_place(|| server.read_logs());
     assert_eq!(logs.matches("needs with_request_body").count(), 1, "{logs}");
+    // Said for the call sent with no body, not for the earlier ones with a body.
+    let cut_short = logs.find("sent part of the body").unwrap();
+    let no_body = logs.find("needs with_request_body").unwrap();
+    assert!(no_body > cut_short, "{logs}");
 }
 
 #[tokio::test(flavor = "multi_thread")]

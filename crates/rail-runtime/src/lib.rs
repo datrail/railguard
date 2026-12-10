@@ -54,12 +54,16 @@ pub use rail_center::{
     CenterUrl, RailCenterSettings, read_disabled, read_rail_center, read_rail_center_with,
 };
 pub use rail_center_thread::RailCenterThread;
+pub use repeats::{Gate, Gated};
 pub use retry::Jitter;
 pub use role::RoleStop;
 pub use ticket::{
     OpaqueTicket, RailCenterTickets, TicketSettings, TicketSource, read_ticket_settings,
 };
 pub use ticket_holder::TicketHolder;
+// For the exported macros, so they need no `tracing` of the caller's own.
+#[doc(hidden)]
+pub use tracing as __tracing;
 pub use xrail::{
     Route, Unavailable, XRAIL, XRailHeader, XRailHeaders, is_withheld_header, read_authority,
     withheld_headers,

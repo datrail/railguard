@@ -57,7 +57,7 @@ pub async fn run() -> ExitCode {
             Role::Proxy => serve_proxy(settings).await,
             Role::Gateway => {
                 let add = |router, gateway, limit| {
-                    add_callouts(router, GatewayCallouts { gateway }, limit)
+                    add_callouts(router, GatewayCallouts::new(gateway), limit)
                 };
                 let checks_declared_length = true;
                 serve_gateway(

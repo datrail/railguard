@@ -1,6 +1,7 @@
 //! A fault said at its level once, then at DEBUG while it lasts, and at its level again every 10
 //! minutes with the count turned down since; its end is said once, at INFO.
 
+use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
 use tokio::time::Instant;
@@ -10,18 +11,30 @@ use tracing::Level;
 const REPEAT_WINDOW: Duration = Duration::from_secs(600);
 
 /// Logs at a level chosen at run time: `tracing`'s macros take a constant one.
+#[doc(hidden)]
+#[macro_export]
 macro_rules! log_at {
     ($level:expr, $($line:tt)+) => {
         match $level {
-            ::tracing::Level::ERROR => ::tracing::error!($($line)+),
-            ::tracing::Level::WARN => ::tracing::warn!($($line)+),
-            ::tracing::Level::INFO => ::tracing::info!($($line)+),
-            ::tracing::Level::DEBUG => ::tracing::debug!($($line)+),
-            ::tracing::Level::TRACE => ::tracing::trace!($($line)+),
+            $crate::__tracing::Level::ERROR => $crate::__tracing::error!($($line)+),
+            $crate::__tracing::Level::WARN => $crate::__tracing::warn!($($line)+),
+            $crate::__tracing::Level::INFO => $crate::__tracing::info!($($line)+),
+            $crate::__tracing::Level::DEBUG => $crate::__tracing::debug!($($line)+),
+            $crate::__tracing::Level::TRACE => $crate::__tracing::trace!($($line)+),
         }
     };
 }
-pub(crate) use log_at;
+pub(crate) use crate::log_at;
+
+/// Logs a call site's line through its `Gate`, at `level` or turned down, with its `repeats`.
+#[macro_export]
+macro_rules! log_gated {
+    ($gate:expr, $level:expr, $($line:tt)+) => {{
+        let said = $gate.said($level);
+        $crate::log_at!(said.level, repeats = said.repeats, $($line)+)
+    }};
+}
+pub(crate) use crate::log_gated;
 
 /// How a line is said.
 #[derive(Clone, Copy, Debug)]
@@ -88,5 +101,31 @@ impl<C: PartialEq> Repeats<C> {
             repeats: None,
             recovered,
         }
+    }
+}
+
+/// One call site's line, said at its level once, then at DEBUG for 10 minutes, and at its level
+/// again with the count turned down since: a fault met by every call says it once.
+pub struct Gate(Mutex<Repeats<()>>);
+
+/// How a gated line is said: as `Said`, with no end to say.
+#[derive(Clone, Copy, Debug)]
+pub struct Gated {
+    pub level: Level,
+    pub repeats: Option<u64>,
+}
+
+impl Default for Gate {
+    fn default() -> Self {
+        Self(Mutex::new(Repeats::new()))
+    }
+}
+
+impl Gate {
+    /// How to say the site's line, whose level is `level`.
+    pub fn said(&self, level: Level) -> Gated {
+        let mut repeats = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let Said { level, repeats, .. } = repeats.fault((), level);
+        Gated { level, repeats }
     }
 }

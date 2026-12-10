@@ -12,15 +12,18 @@ use rail_model::request::ObservedRequest;
 use tokio::sync::Semaphore;
 use tokio::task::spawn_blocking;
 use tokio::time::{Instant, timeout_at};
+use tracing::Level;
 
 use crate::bundle_holder::{BundleHolder, HeldBundle};
 use crate::clock::WallClock;
 use crate::denial::DenialReporter;
 use crate::gateway::{
-    Answer, Unit, UnitSettings, answer_unjudged, decode_x_rail, judge_call, unjudged_fallback,
+    Answer, Gates, Unit, UnitSettings, Unjudged, answer_unjudged, decode_x_rail, judge_call,
+    unjudged_fallback,
 };
 use crate::gather::{BodyEnding, Purpose, RequestGatherer};
 use crate::key_set::KeySetHolder;
+use crate::repeats::{Gate, log_gated};
 
 // The longest a call waits for a bundle, and for a key it names: each within the deadline too.
 const MAX_WAIT: Duration = Duration::from_secs(2);
@@ -105,6 +108,8 @@ pub struct Gateway {
     judgements: Arc<Semaphore>,
     budget: Arc<ByteBudget>,
     settings: GatewaySettings,
+    gates: Arc<Gates>,
+    past_budget: Gate,
 }
 
 impl Gateway {
@@ -126,6 +131,8 @@ impl Gateway {
             judgements: Arc::new(Semaphore::new(settings.max_concurrent_judgements.get())),
             budget,
             settings,
+            gates: Arc::default(),
+            past_budget: Gate::default(),
         }
     }
 
@@ -179,7 +186,9 @@ impl Gateway {
             }
             // Only chunks gathered past it: its bytes are gone, so it can't be sent on.
             BodyRead::Unread(Unread::PastBudget) => {
-                tracing::error!(
+                log_gated!(
+                    self.past_budget,
+                    Level::WARN,
                     bytes,
                     "refused unjudged: the body is past the memory budget"
                 );
@@ -201,7 +210,11 @@ impl Gateway {
         let within =
             |limit: Duration| limit.min(deadline.saturating_duration_since(Instant::now()));
         let Some(bundle) = self.bundles.wait_for_bundle(within(MAX_WAIT)).await else {
-            return answer_unjudged(self.settings.no_bundle_fallback, "no policy bundle held");
+            return answer_unjudged(
+                self.settings.no_bundle_fallback,
+                Unjudged::NoBundle,
+                &self.gates,
+            );
         };
         let ticket = decode_x_rail(call);
         // Only where a signed ticket can be read and accepted: any caller can name a key.
@@ -212,10 +225,10 @@ impl Gateway {
             }
             _ => self.key_sets.keys(),
         };
-        let unjudged = |why: &str| answer_unjudged(unjudged_fallback(&bundle), why);
+        let unjudged = |why| answer_unjudged(unjudged_fallback(&bundle), why, &self.gates);
         let Ok(Ok(slot)) = timeout_at(deadline, Arc::clone(&self.judgements).acquire_owned()).await
         else {
-            return unjudged("its deadline passed waiting for a free slot");
+            return unjudged(Unjudged::SlotWait);
         };
         let stop = Arc::new(AtomicBool::new(false));
         let _stop_if_dropped = StopOnDrop(Arc::clone(&stop));
@@ -227,6 +240,7 @@ impl Gateway {
             now_epoch_seconds: epoch_seconds((self.now)()),
             settings: self.settings.unit,
             stop: Arc::clone(&stop),
+            gates: Arc::clone(&self.gates),
         };
         let reporter = Arc::clone(&self.reporter);
         // The caller's subscriber, so what the worker logs goes where the caller's logs do.
@@ -241,13 +255,13 @@ impl Gateway {
             Ok(finished) => finished,
             // Unless the worker claimed the answer first, with only its report left to make.
             Err(_) if stop.swap(true, Ordering::AcqRel) => worker.await,
-            Err(_) => return unjudged("its deadline passed while it was judged"),
+            Err(_) => return unjudged(Unjudged::Deadline),
         };
         match finished {
             Ok(answer) => answer,
-            Err(error) if error.is_cancelled() => unjudged("judging it was cancelled"),
+            Err(error) if error.is_cancelled() => unjudged(Unjudged::Cancelled),
             // Not the panic's message, which may quote the call.
-            Err(_) => unjudged("judging it panicked"),
+            Err(_) => unjudged(Unjudged::Panicked),
         }
     }
 }

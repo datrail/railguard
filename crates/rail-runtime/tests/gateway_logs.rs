@@ -5,6 +5,7 @@ use std::time::Duration;
 use rail_model::body::ByteBudget;
 use rail_runtime::{Answer, BodyEnding, Gateway, GatewaySettings};
 use serde_json::{Value, json};
+use tracing::Level;
 
 use crate::bundles::{self, Script};
 use crate::calls::{Call, call, handle, judged_post, scanned_call};
@@ -75,57 +76,176 @@ async fn a_body_past_the_cap_is_warned_of_with_its_size_and_the_cap() {
     }
 }
 
-// Its bytes gone, nothing is left to send on: an error, not a warning.
+// Load, and met by every call while it lasts: said once, then again past 10 minutes with the
+// repeats in between.
 #[tokio::test(start_paused = true)]
-async fn a_body_dropped_past_the_memory_budget_is_an_error() {
+async fn a_body_dropped_past_the_memory_budget_is_a_warning_said_once() {
     let logs = Logs::default();
     let _logging = logs.capture();
     let gateway = holding_nothing(&TestClock::new(), 4 << 10, ByteBudget::new(1 << 10));
-    let mut judged = judged_post(&gateway);
-    judged.adopt(vec![0; 2 << 10]);
-    judged.adopt(b"0".to_vec());
+    for after in [0, 0, 600] {
+        tokio::time::advance(Duration::from_secs(after)).await;
+        let mut judged = judged_post(&gateway);
+        judged.adopt(vec![0; 2 << 10]);
+        judged.adopt(b"0".to_vec());
 
-    let (answer, _) = gateway.handle(judged, BodyEnding::Whole).await;
-    assert_eq!(answer, Answer::CannotApply);
+        let (answer, _) = gateway.handle(judged, BodyEnding::Whole).await;
+        assert_eq!(answer, Answer::CannotApply);
+    }
 
     let logs = logs.text();
     let lines = lines_with(&logs, "past the memory budget");
+    assert_eq!(lines.len(), 2, "{logs}");
+    assert!(lines.iter().all(|line| line.contains("WARN")), "{logs}");
+    assert!(lines[1].contains("repeats=1"), "{logs}");
+}
+
+// The bundle holder says why none is held.
+#[tokio::test(start_paused = true)]
+async fn a_call_unjudged_for_no_bundle_is_said_at_debug() {
+    let logs = Logs::default();
+    let _logging = logs.capture_at(Level::DEBUG);
+    let gateway = holding_nothing(&TestClock::new(), 4 << 10, ByteBudget::new(usize::MAX));
+
+    handle(&gateway, call("POST", None)).await;
+
+    let logs = logs.text();
+    let lines = lines_with(&logs, "no policy bundle held; the call went unjudged");
+    assert!(lines.len() == 1 && lines[0].contains("DEBUG"), "{logs}");
+}
+
+// A bundle whose one policy reads `condition`, its action `action`.
+fn one_policy(condition: Value, action: &str) -> Value {
+    bundles::denying_unticketed(json!({"policies": [{
+        "id": bundles::ONE,
+        "name": "P",
+        "priority": 1,
+        "condition": condition,
+        "action": action,
+        "enabled": true,
+    }]}))
+}
+
+// A gateway holding `bundle`, its fetch answered.
+async fn held(clock: &TestClock, bundle: Value) -> Gateway {
+    let gateway = holding(
+        clock,
+        bundle,
+        ByteBudget::new(usize::MAX),
+        GatewaySettings::default(),
+    );
+    until(clock, 0).await;
+    gateway
+}
+
+// Each answer given with nothing to fix has its line at DEBUG.
+#[tokio::test(start_paused = true)]
+async fn a_call_forwarded_as_it_should_be_is_said_at_debug() {
+    let passing = one_policy(json!({"path": "ticket", "op": "existing"}), "block");
+    let unjudging = bundles::denying_unticketed(json!({"enforcement": {"mode": "none"}}));
+    for (bundle, said) in [
+        (passing, "allowed endpoint="),
+        (unjudging, "forwarded unjudged, at enforcement none"),
+    ] {
+        let logs = Logs::default();
+        let _logging = logs.capture_at(Level::DEBUG);
+        let gateway = held(&TestClock::new(), bundle).await;
+
+        assert_eq!(
+            handle(&gateway, call("POST", None)).await.0,
+            Answer::Forward
+        );
+
+        let logs = logs.text();
+        let lines = lines_with(&logs, said);
+        assert!(
+            lines.len() == 1 && lines[0].contains("DEBUG"),
+            "{said}: {logs}"
+        );
+    }
+}
+
+// One drift line already says Rail Center and this gateway disagree, whichever call met it.
+#[tokio::test(start_paused = true)]
+async fn policy_drift_is_an_error_said_once() {
+    let logs = Logs::default();
+    let _logging = logs.capture();
+    let unknown = one_policy(json!({"path": "ticket", "op": "a_newer_op"}), "block");
+    let gateway = held(&TestClock::new(), unknown).await;
+
+    for _ in 0..2 {
+        assert_eq!(
+            handle(&gateway, call("POST", None)).await.0,
+            Answer::CannotApply
+        );
+    }
+
+    let logs = logs.text();
+    let lines = lines_with(&logs, "may have drifted");
     assert_eq!(lines.len(), 1, "{logs}");
-    assert!(lines[0].contains("ERROR"), "{}", lines[0]);
+    for field in ["ERROR", r#"ticket="absent""#, "policy="] {
+        assert!(lines[0].contains(field), "{field}: {logs}");
+    }
 }
 
 // Judged on a worker, logged as the caller logs: what a policy concluded, and at observe what
 // enforce would have done.
 #[tokio::test(start_paused = true)]
 async fn a_judged_calls_outcome_is_logged() {
-    for (mode, answer, said) in [
+    let mode = |mode: &str| bundles::denying_unticketed(json!({"enforcement": {"mode": mode}}));
+    let alerting = one_policy(json!({"path": "ticket", "op": "not_existing"}), "alert");
+    // The policy allows the call, the ticket fallback denies it.
+    let fallback_denying = |mode: &str| {
+        let mut bundle = one_policy(json!({"path": "ticket", "op": "existing"}), "block");
+        bundle["enforcement"] = json!({"mode": mode});
+        bundle["ticket_fallback"] = json!("block");
+        bundle
+    };
+    for (bundle, answer, said, by, allowed) in [
         (
-            "observe",
+            mode("observe"),
             Answer::Forward,
             "would deny, by a policy; forwarded, at enforcement observe",
+            "policy=",
+            0,
         ),
-        ("enforce", Answer::Deny, "denied by a policy"),
+        (
+            mode("enforce"),
+            Answer::Deny,
+            "denied by a policy",
+            "policy=",
+            0,
+        ),
+        (alerting, Answer::Forward, "a policy alerts", "policy=", 1),
+        (
+            fallback_denying("observe"),
+            Answer::Forward,
+            "would deny, by a fallback; forwarded, at enforcement observe",
+            "fallback=",
+            0,
+        ),
+        (
+            fallback_denying("enforce"),
+            Answer::Deny,
+            "denied by a fallback, naming no policy",
+            "fallback=",
+            0,
+        ),
     ] {
         let logs = Logs::default();
-        let _logging = logs.capture();
-        let clock = TestClock::new();
-        let bundle = bundles::denying_unticketed(json!({"enforcement": {"mode": mode}}));
-        let gateway = holding(
-            &clock,
-            bundle,
-            ByteBudget::new(usize::MAX),
-            GatewaySettings::default(),
-        );
-        until(&clock, 0).await;
+        let _logging = logs.capture_at(Level::DEBUG);
+        let gateway = held(&TestClock::new(), bundle).await;
 
         assert_eq!(handle(&gateway, call("POST", None)).await.0, answer);
 
         let logs = logs.text();
         let lines = lines_with(&logs, said);
-        assert_eq!(lines.len(), 1, "{mode}: {logs}");
-        for field in ["WARN", r#"ticket="absent""#, "policy="] {
-            assert!(lines[0].contains(field), "{mode} {field}: {}", lines[0]);
+        assert_eq!(lines.len(), 1, "{said}: {logs}");
+        for field in ["WARN", r#"ticket="absent""#, by] {
+            assert!(lines[0].contains(field), "{said} {field}: {}", lines[0]);
         }
+        let allowed_lines = lines_with(&logs, "allowed endpoint=").len();
+        assert_eq!(allowed_lines, allowed, "{said}: {logs}");
     }
 }
 
@@ -211,10 +331,16 @@ async fn a_call_past_the_memory_budget_says_what_passed_it() {
         );
         until(&clock, 0).await;
 
+        // Twice, said once.
+        handle(&gateway, sent.clone()).await;
         handle(&gateway, sent).await;
 
         let logs = logs.text();
-        assert_eq!(lines_with(&logs, said).len(), 1, "{said}: {logs}");
+        let lines = lines_with(&logs, said);
+        assert!(
+            lines.len() == 1 && lines[0].contains("WARN"),
+            "{said}: {logs}"
+        );
     }
 }
 
@@ -253,7 +379,9 @@ async fn a_call_with_no_verdict_by_its_deadline_is_forwarded_at_observe() {
     ] {
         let line = lines.next().unwrap_or_default();
         assert!(line.contains(why), "{why}: {logs}");
-        assert!(line.contains(r#"answer="Forward""#), "{line}");
+        for field in ["WARN", r#"answer="Forward""#] {
+            assert!(line.contains(field), "{field}: {line}");
+        }
     }
     assert_eq!(lines.next(), None, "{logs}");
 }

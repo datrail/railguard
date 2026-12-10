@@ -85,6 +85,12 @@ The level of the hosts' own log lines, on stderr.
   while it lasts, with `repeats=` counting those in between; its end is logged once, at `info`. At `debug`, each
   exchange with Rail Center is logged: the method, the route, the status or why there's none, the bytes read and how
   long it took; never the credential, the query or a body.
+- The gateway logs why it answered each call it judges: a denial, a would-deny, an alert or a body refused as too large
+  at `warn`; a call allowed, forwarded unjudged, or refused for a body not read whole at `debug`. A fault met by every
+  call is logged once and its repeats as above, with no end line: a call left unjudged by load (its deadline, the memory
+  budget) at `warn`, or by a bug at `error`; policy drift, a recording that panicked, and `rail-envoy`'s filter
+  configured so nothing can be judged, at `error`; a call that went to the capture plan's catch-all for its body unread,
+  at `warn` per reason. A call left unjudged for no bundle is logged at `debug`, the bundle holder saying why.
 
 ### `RAIL_LOG_FORMAT`
 
