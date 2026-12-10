@@ -36,7 +36,8 @@ list_extensions() {
 }
 
 # What the gateway logged at WARNING or above since $1: a refused body mode
-# names the mode the load balancer sent, or "unknown" if it sent none.
+# names the mode the load balancer sent, or "unknown" if it sent none; once
+# per 10 minutes, so a run soon after another may not show it.
 print_gateway_warnings() {
   local filter
   filter="resource.type=\"cloud_run_revision\""

@@ -20,7 +20,7 @@ use envoy_types::pb::envoy::service::ext_proc::v3::{
 };
 use envoy_types::pb::envoy::r#type::v3::HttpStatus;
 use rail_runtime::{
-    Answer, BodyEnding, Gate, Gateway, Gathering, JudgedCall, log_at, withheld_headers,
+    Answer, BodyEnding, Gate, Gateway, Gathering, JudgedCall, log_gated, withheld_headers,
 };
 use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
@@ -41,13 +41,22 @@ const CHUNK_BYTES: usize = 64 * 1024;
 /// forwarded.
 #[derive(Clone)]
 pub(crate) struct GatewayCallouts {
-    pub(crate) gateway: Option<Arc<Gateway>>,
-    pub(crate) faults: Arc<ConfigFaults>,
+    gateway: Option<Arc<Gateway>>,
+    faults: Arc<ConfigFaults>,
+}
+
+impl GatewayCallouts {
+    pub(crate) fn new(gateway: Option<Arc<Gateway>>) -> Self {
+        Self {
+            gateway,
+            faults: Arc::default(),
+        }
+    }
 }
 
 /// Envoy configured so no call can be judged: met by every call, each said through its gate.
 #[derive(Default)]
-pub(crate) struct ConfigFaults {
+struct ConfigFaults {
     no_body: Gate,
     observability: Gate,
     body_mode: Gate,
@@ -71,10 +80,9 @@ impl Authorization for GatewayCallouts {
                 Gathering::Judged(mut call) => {
                     let (body, ending) = take_body(&mut http);
                     if ending == BodyEnding::NotSent {
-                        let said = self.faults.no_body.said(Level::ERROR);
-                        log_at!(
-                            said.level,
-                            repeats = said.repeats,
+                        log_gated!(
+                            self.faults.no_body,
+                            Level::ERROR,
                             "refused unjudged: Envoy sent no body; its ext_authz filter needs with_request_body"
                         );
                     }
@@ -129,10 +137,9 @@ impl ExternalProcessor for GatewayCallouts {
                 None => return,
             };
             if first.observability_mode {
-                let said = faults.observability.said(Level::ERROR);
-                log_at!(
-                    said.level,
-                    repeats = said.repeats,
+                log_gated!(
+                    faults.observability,
+                    Level::ERROR,
                     "ext_proc in observability mode: its answers are ignored, so nothing could be enforced"
                 );
                 let refused = Status::failed_precondition(
@@ -306,11 +313,10 @@ impl Exchange {
             }
             mode => {
                 let mode = mode.map_or("unknown", |mode| mode.as_str_name());
-                let said = self.faults.body_mode.said(Level::ERROR);
-                log_at!(
-                    said.level,
+                log_gated!(
+                    self.faults.body_mode,
+                    Level::ERROR,
                     mode,
-                    repeats = said.repeats,
                     "refused unjudged: ext_proc must send the body BUFFERED or FULL_DUPLEX_STREAMED"
                 );
                 self.refuse(Answer::CannotApply)
@@ -326,10 +332,9 @@ impl Exchange {
                 Answers::Now(vec![pass_body(body, self.mode)])
             }
             Stage::Headers => {
-                let said = self.faults.body_first.said(Level::ERROR);
-                log_at!(
-                    said.level,
-                    repeats = said.repeats,
+                log_gated!(
+                    self.faults.body_first,
+                    Level::ERROR,
                     "refused unjudged: ext_proc sent a body before its headers"
                 );
                 self.refuse(Answer::CannotApply)

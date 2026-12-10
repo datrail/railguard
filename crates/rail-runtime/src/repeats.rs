@@ -15,15 +15,25 @@ const REPEAT_WINDOW: Duration = Duration::from_secs(600);
 macro_rules! log_at {
     ($level:expr, $($line:tt)+) => {
         match $level {
-            ::tracing::Level::ERROR => ::tracing::error!($($line)+),
-            ::tracing::Level::WARN => ::tracing::warn!($($line)+),
-            ::tracing::Level::INFO => ::tracing::info!($($line)+),
-            ::tracing::Level::DEBUG => ::tracing::debug!($($line)+),
-            ::tracing::Level::TRACE => ::tracing::trace!($($line)+),
+            $crate::__tracing::Level::ERROR => $crate::__tracing::error!($($line)+),
+            $crate::__tracing::Level::WARN => $crate::__tracing::warn!($($line)+),
+            $crate::__tracing::Level::INFO => $crate::__tracing::info!($($line)+),
+            $crate::__tracing::Level::DEBUG => $crate::__tracing::debug!($($line)+),
+            $crate::__tracing::Level::TRACE => $crate::__tracing::trace!($($line)+),
         }
     };
 }
 pub(crate) use crate::log_at;
+
+/// Logs a call site's line through its `Gate`, at `level` or turned down, with its `repeats`.
+#[macro_export]
+macro_rules! log_gated {
+    ($gate:expr, $level:expr, $($line:tt)+) => {{
+        let said = $gate.said($level);
+        $crate::log_at!(said.level, repeats = said.repeats, $($line)+)
+    }};
+}
+pub(crate) use crate::log_gated;
 
 /// How a line is said.
 #[derive(Clone, Copy, Debug)]
@@ -97,12 +107,10 @@ impl<C: PartialEq> Repeats<C> {
 /// again with the count turned down since: a fault met by every call says it once.
 pub struct Gate(Mutex<Repeats<()>>);
 
-/// How a gated line is said.
+/// How a gated line is said: as `Said`, with no end to say.
 #[derive(Clone, Copy, Debug)]
 pub struct Gated {
     pub level: Level,
-    /// The repeats turned down to DEBUG since the line was last said at its level; `None`, so
-    /// left out of the line, when there were none.
     pub repeats: Option<u64>,
 }
 

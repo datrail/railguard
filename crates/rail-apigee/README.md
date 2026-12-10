@@ -40,7 +40,7 @@ The proxy (below) acts on them.
   rules one attempt at a time.
 - **A `POST` whose body is past `RAIL_MAX_BODY_MB` is refused unjudged,** 413 `{"error": "request body too large"}`,
   with a warning logged; it isn't reported.
-- **Answers within 5 s** of the request's arrival. A call not judged by then is logged as an error: refused at
+- **Answers within 5 s** of the request's arrival. A call not judged by then is logged as a warning: refused at
   `enforce`, 503, as one the rules can't be applied to; forwarded at `observe` and `none`.
 - **Fails closed when it's down,** with the proxy below: a callout that's down, times out or answers without a decision
   forwards nothing.
@@ -59,8 +59,8 @@ included, is in the format `RAIL_LOG_FORMAT` names: JSON by default, Cloud Loggi
 ## When Rail Center is down
 
 - **The bundle:** the last usable one is kept for ever, and fetched again with a backoff. Until the first one is held,
-  readiness is NOT_SERVING; a call that arrives anyway waits up to 2 s for it, then is forwarded unjudged, logged as an
-  error.
+  readiness is NOT_SERVING; a call that arrives anyway waits up to 2 s for it, then is forwarded unjudged, the bundle's
+  failed fetch logged.
 - **The signing keys:** held for at most 900 s after the last good fetch. Past that, a signed ticket reads as a bad
   signature, and the bundle's `ticket_fallback` decides the call.
 - **Denials:** each 403 is reported without the call waiting, in one attempt, but for a host that can't be read, only

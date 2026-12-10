@@ -57,11 +57,7 @@ pub async fn run() -> ExitCode {
             Role::Proxy => serve_proxy(settings).await,
             Role::Gateway => {
                 let add = |router, gateway, limit| {
-                    let callouts = GatewayCallouts {
-                        gateway,
-                        faults: Arc::default(),
-                    };
-                    add_callouts(router, callouts, limit)
+                    add_callouts(router, GatewayCallouts::new(gateway), limit)
                 };
                 let checks_declared_length = true;
                 serve_gateway(

@@ -23,7 +23,7 @@ use crate::gateway::{
 };
 use crate::gather::{BodyEnding, Purpose, RequestGatherer};
 use crate::key_set::KeySetHolder;
-use crate::repeats::log_at;
+use crate::repeats::{Gate, log_gated};
 
 // The longest a call waits for a bundle, and for a key it names: each within the deadline too.
 const MAX_WAIT: Duration = Duration::from_secs(2);
@@ -109,6 +109,7 @@ pub struct Gateway {
     budget: Arc<ByteBudget>,
     settings: GatewaySettings,
     gates: Arc<Gates>,
+    past_budget: Gate,
 }
 
 impl Gateway {
@@ -131,6 +132,7 @@ impl Gateway {
             budget,
             settings,
             gates: Arc::default(),
+            past_budget: Gate::default(),
         }
     }
 
@@ -184,11 +186,10 @@ impl Gateway {
             }
             // Only chunks gathered past it: its bytes are gone, so it can't be sent on.
             BodyRead::Unread(Unread::PastBudget) => {
-                let said = self.gates.past_budget.said(Level::WARN);
-                log_at!(
-                    said.level,
+                log_gated!(
+                    self.past_budget,
+                    Level::WARN,
                     bytes,
-                    repeats = said.repeats,
                     "refused unjudged: the body is past the memory budget"
                 );
                 return Answer::CannotApply;

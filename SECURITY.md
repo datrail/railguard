@@ -59,8 +59,8 @@ A refusal names no policy:
 
 - 403 for a denial, and for a call whose host can't be read;
 - 503 for a call the rules can't be applied to, and at `enforce` for one not judged within 5 s, whose judgement
-  panicked, or past the gateway's 256 MiB memory budget (logged as an error), and in any mode for a `POST`'s full-duplex
-  body dropped past that budget;
+  panicked, or past the gateway's 256 MiB memory budget (logged as a warning, a panic as an error), and in any mode for
+  a `POST`'s full-duplex body dropped past that budget;
 - 413, unjudged, for a `POST`'s body past `RAIL_MAX_BODY_MB`, or cut short (on Envoy: flagged by it, or shorter than its
   `Content-Length`); on Apigee, also for a request past 4 MiB less 1 KiB.
 
@@ -81,7 +81,7 @@ alone. Elsewhere, keep it reachable from Apigee only.
 
 - every call while `RAIL_DISABLED=true`, at enforcement `none`, or at `observe`, which only logs what it would deny;
 - a request other than a `POST`, whatever its body, and a session message (`initialize`, `tools/list`, a notification);
-- a call that arrives before the first bundle is held, after waiting 2 s for it, logged as an error;
+- a call that arrives before the first bundle is held, after waiting 2 s for it, the bundle's failed fetch logged;
 - an unsigned ticket, read as it is even where tickets are signed: anything that reaches the gateway can present one, so
   it's only as good as the path from the proxy.
 

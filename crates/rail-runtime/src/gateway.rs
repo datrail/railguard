@@ -16,7 +16,7 @@ use tracing::Level;
 use crate::bundle_holder::HeldBundle;
 use crate::denial::{Denial, DeniedBy};
 use crate::key_set::KeySet;
-use crate::repeats::{Gate, log_at};
+use crate::repeats::{Gate, log_gated};
 use crate::xrail::{XRAIL, XRAIL_STATUS};
 
 /// How every call is judged, the same for each.
@@ -90,9 +90,10 @@ pub(crate) enum Unjudged {
 }
 
 impl Unjudged {
-    const COUNT: usize = 7;
+    // `Panicked` last.
+    const COUNT: usize = Self::Panicked as usize + 1;
 
-    fn why(self) -> &'static str {
+    fn text(self) -> &'static str {
         match self {
             Self::NoBundle => "no policy bundle held",
             Self::SlotWait => "its deadline passed waiting for a free slot",
@@ -116,11 +117,10 @@ impl Unjudged {
     }
 }
 
-/// The gateway's lines a fault repeats on every call, each turned down on its own.
+/// The judgement's lines a fault repeats on every call, each turned down on its own.
 #[derive(Default)]
 pub(crate) struct Gates {
     unjudged: [Gate; Unjudged::COUNT],
-    pub(crate) past_budget: Gate,
     drift: Gate,
 }
 
@@ -139,13 +139,12 @@ pub(crate) fn answer_unjudged(fallback: Fallback, why: Unjudged, gates: &Gates) 
         Fallback::Pass => Answer::Forward,
         Fallback::Block => Answer::CannotApply,
     };
-    let said = gates.unjudged[why as usize].said(why.level());
-    log_at!(
-        said.level,
+    log_gated!(
+        gates.unjudged[why as usize],
+        why.level(),
         ?answer,
-        repeats = said.repeats,
         "{}; the call went unjudged",
-        why.why()
+        why.text()
     );
     answer
 }
@@ -315,15 +314,14 @@ fn log_outcome(outcome: &Outcome, mode: JudgingMode, endpoint: &str, ticket: &st
         Decision::Denied(policy) => tracing::warn!(endpoint, ticket, %policy, "denied by a policy"),
         Decision::Refused { policy, refusal } => {
             // One per site, whatever the policy: the fix is the same for every one.
-            let said = drift.said(Level::ERROR);
-            log_at!(
-                said.level,
+            log_gated!(
+                drift,
+                Level::ERROR,
                 endpoint,
                 ticket,
                 %policy,
                 ?refusal,
                 refused = !observing,
-                repeats = said.repeats,
                 "the policy can't be applied to the call; Rail Center and this gateway may have \
                  drifted"
             );

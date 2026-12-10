@@ -111,35 +111,42 @@ async fn a_call_unjudged_for_no_bundle_is_said_at_debug() {
     assert!(lines.len() == 1 && lines[0].contains("DEBUG"), "{logs}");
 }
 
-// Each answer given with nothing to fix has its line at DEBUG.
-#[tokio::test(start_paused = true)]
-async fn a_call_forwarded_as_it_should_be_is_said_at_debug() {
-    let passing = json!({"policies": [{
+// A bundle whose one policy reads `condition`, its action `action`.
+fn one_policy(condition: Value, action: &str) -> Value {
+    bundles::denying_unticketed(json!({"policies": [{
         "id": bundles::ONE,
         "name": "P",
         "priority": 1,
-        "condition": {"path": "ticket", "op": "existing"},
-        "action": "block",
+        "condition": condition,
+        "action": action,
         "enabled": true,
-    }]});
-    for (with, said) in [
-        (passing, "allowed"),
-        (
-            json!({"enforcement": {"mode": "none"}}),
-            "forwarded unjudged, at enforcement none",
-        ),
+    }]}))
+}
+
+// A gateway holding `bundle`, its fetch answered.
+async fn held(clock: &TestClock, bundle: Value) -> Gateway {
+    let gateway = holding(
+        clock,
+        bundle,
+        ByteBudget::new(usize::MAX),
+        GatewaySettings::default(),
+    );
+    until(clock, 0).await;
+    gateway
+}
+
+// Each answer given with nothing to fix has its line at DEBUG.
+#[tokio::test(start_paused = true)]
+async fn a_call_forwarded_as_it_should_be_is_said_at_debug() {
+    let passing = one_policy(json!({"path": "ticket", "op": "existing"}), "block");
+    let unjudging = bundles::denying_unticketed(json!({"enforcement": {"mode": "none"}}));
+    for (bundle, said) in [
+        (passing, "allowed endpoint="),
+        (unjudging, "forwarded unjudged, at enforcement none"),
     ] {
         let logs = Logs::default();
         let _logging = logs.capture_at(Level::DEBUG);
-        let clock = TestClock::new();
-        let bundle = bundles::denying_unticketed(with);
-        let gateway = holding(
-            &clock,
-            bundle,
-            ByteBudget::new(usize::MAX),
-            GatewaySettings::default(),
-        );
-        until(&clock, 0).await;
+        let gateway = held(&TestClock::new(), bundle).await;
 
         assert_eq!(
             handle(&gateway, call("POST", None)).await.0,
@@ -155,60 +162,13 @@ async fn a_call_forwarded_as_it_should_be_is_said_at_debug() {
     }
 }
 
-#[tokio::test(start_paused = true)]
-async fn an_alert_names_the_ticket() {
-    let logs = Logs::default();
-    let _logging = logs.capture();
-    let clock = TestClock::new();
-    let alerting = json!({"policies": [{
-        "id": bundles::ONE,
-        "name": "P",
-        "priority": 1,
-        "condition": {"path": "ticket", "op": "not_existing"},
-        "action": "alert",
-        "enabled": true,
-    }]});
-    let bundle = bundles::denying_unticketed(alerting);
-    let gateway = holding(
-        &clock,
-        bundle,
-        ByteBudget::new(usize::MAX),
-        GatewaySettings::default(),
-    );
-    until(&clock, 0).await;
-
-    handle(&gateway, call("POST", None)).await;
-
-    let logs = logs.text();
-    let lines = lines_with(&logs, "a policy alerts");
-    assert!(
-        lines.len() == 1 && lines[0].contains(r#"ticket="absent""#),
-        "{logs}"
-    );
-}
-
 // One drift line already says Rail Center and this gateway disagree, whichever call met it.
 #[tokio::test(start_paused = true)]
 async fn policy_drift_is_an_error_said_once() {
     let logs = Logs::default();
     let _logging = logs.capture();
-    let clock = TestClock::new();
-    let unknown = json!({"policies": [{
-        "id": bundles::ONE,
-        "name": "P",
-        "priority": 1,
-        "condition": {"path": "ticket", "op": "a_newer_op"},
-        "action": "block",
-        "enabled": true,
-    }]});
-    let bundle = bundles::denying_unticketed(unknown);
-    let gateway = holding(
-        &clock,
-        bundle,
-        ByteBudget::new(usize::MAX),
-        GatewaySettings::default(),
-    );
-    until(&clock, 0).await;
+    let unknown = one_policy(json!({"path": "ticket", "op": "a_newer_op"}), "block");
+    let gateway = held(&TestClock::new(), unknown).await;
 
     for _ in 0..2 {
         assert_eq!(
@@ -229,33 +189,28 @@ async fn policy_drift_is_an_error_said_once() {
 // enforce would have done.
 #[tokio::test(start_paused = true)]
 async fn a_judged_calls_outcome_is_logged() {
-    for (mode, answer, said) in [
+    let mode = |mode: &str| bundles::denying_unticketed(json!({"enforcement": {"mode": mode}}));
+    let alerting = one_policy(json!({"path": "ticket", "op": "not_existing"}), "alert");
+    for (bundle, answer, said) in [
         (
-            "observe",
+            mode("observe"),
             Answer::Forward,
             "would deny, by a policy; forwarded, at enforcement observe",
         ),
-        ("enforce", Answer::Deny, "denied by a policy"),
+        (mode("enforce"), Answer::Deny, "denied by a policy"),
+        (alerting, Answer::Forward, "a policy alerts"),
     ] {
         let logs = Logs::default();
         let _logging = logs.capture();
-        let clock = TestClock::new();
-        let bundle = bundles::denying_unticketed(json!({"enforcement": {"mode": mode}}));
-        let gateway = holding(
-            &clock,
-            bundle,
-            ByteBudget::new(usize::MAX),
-            GatewaySettings::default(),
-        );
-        until(&clock, 0).await;
+        let gateway = held(&TestClock::new(), bundle).await;
 
         assert_eq!(handle(&gateway, call("POST", None)).await.0, answer);
 
         let logs = logs.text();
         let lines = lines_with(&logs, said);
-        assert_eq!(lines.len(), 1, "{mode}: {logs}");
+        assert_eq!(lines.len(), 1, "{said}: {logs}");
         for field in ["WARN", r#"ticket="absent""#, "policy="] {
-            assert!(lines[0].contains(field), "{mode} {field}: {}", lines[0]);
+            assert!(lines[0].contains(field), "{said} {field}: {}", lines[0]);
         }
     }
 }
@@ -342,6 +297,8 @@ async fn a_call_past_the_memory_budget_says_what_passed_it() {
         );
         until(&clock, 0).await;
 
+        // Twice, said once.
+        handle(&gateway, sent.clone()).await;
         handle(&gateway, sent).await;
 
         let logs = logs.text();

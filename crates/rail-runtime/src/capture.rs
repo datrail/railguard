@@ -20,7 +20,7 @@ use crate::call_record::CallRecordReporter;
 use crate::capture_plan_holder::CapturePlanHolder;
 use crate::clock::WallClock;
 use crate::gather::{BodyEnding, RequestGatherer};
-use crate::repeats::{Gate, log_at};
+use crate::repeats::{Gate, log_gated};
 use crate::runtime_thread::RuntimeThread;
 
 // Calls waiting for the capture task: past it, a call is dropped and counted.
@@ -98,7 +98,7 @@ impl Capture {
             reporter,
             dropped: Arc::clone(&dropped),
             body_unread: Default::default(),
-            panicked: Gate::default(),
+            panicked: Default::default(),
             now,
         };
         let task = runtime.spawn(task.run(queued, stopped));
@@ -295,20 +295,18 @@ impl Task {
     // Gated: one bug on a common path panics on every call. Not the panic's message, which may
     // quote the call.
     fn log_panicked(&self) {
-        let said = self.panicked.said(Level::ERROR);
-        log_at!(
-            said.level,
-            repeats = said.repeats,
+        log_gated!(
+            self.panicked,
+            Level::ERROR,
             "recording a call panicked; dropping it"
         );
     }
 
     fn log_body_unread(&self, reason: BodyUnreadReason) {
-        let said = self.body_unread[reason as usize].said(Level::WARN);
-        log_at!(
-            said.level,
+        log_gated!(
+            self.body_unread[reason as usize],
+            Level::WARN,
             reason = reason.as_str(),
-            repeats = said.repeats,
             "a call an entry could have taken went to the catch-all, its body's values not told"
         );
     }
