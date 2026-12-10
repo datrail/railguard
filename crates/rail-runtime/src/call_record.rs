@@ -435,11 +435,10 @@ impl Reporter {
             }
             Delivery::Taken => {
                 self.backoff.reset();
-                let said = self.repeats.clear(false);
-                if said.recovered {
-                    log_at!(said.level, document_id, "call records sent again");
+                if self.repeats.clear().recovered {
+                    tracing::info!(document_id, "call records sent again");
                 } else {
-                    log_at!(said.level, document_id, "call records sent");
+                    tracing::debug!(document_id, "call records sent");
                 }
                 None
             }

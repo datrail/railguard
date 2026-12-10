@@ -130,8 +130,7 @@ impl<S: TicketSource> Kind for Tickets<S> {
             holds,
         };
         match outcome {
-            Outcome::Acquired | Outcome::Rotated => Health::Holding { changed: true },
-            Outcome::Unchanged => Health::Holding { changed: false },
+            Outcome::Acquired | Outcome::Rotated | Outcome::Unchanged => Health::Holding,
             Outcome::NoTicket { .. } => Health::Absent,
             Outcome::Failed { unread, kept } => Health::Failed {
                 cause: unread.cause.clone(),
@@ -228,15 +227,12 @@ fn log(outcome: &Outcome, ticket: Option<&OpaqueTicket>, now: SystemTime, said: 
         recovered,
     } = said;
     match outcome {
-        Outcome::Acquired => log_at!(level, fingerprint, expires_in, "ticket acquired"),
-        Outcome::Rotated => log_at!(level, fingerprint, expires_in, "ticket rotated"),
-        Outcome::Unchanged if recovered => log_at!(
-            level,
-            fingerprint,
-            expires_in,
-            "ticket fetched again, unchanged"
-        ),
-        Outcome::Unchanged => log_at!(level, fingerprint, expires_in, "ticket unchanged"),
+        Outcome::Acquired => tracing::info!(fingerprint, expires_in, "ticket acquired"),
+        Outcome::Rotated => tracing::info!(fingerprint, expires_in, "ticket rotated"),
+        Outcome::Unchanged if recovered => {
+            tracing::info!(fingerprint, expires_in, "ticket fetched again, unchanged")
+        }
+        Outcome::Unchanged => tracing::debug!(fingerprint, expires_in, "ticket unchanged"),
         Outcome::NoTicket { cleared } => log_at!(
             level,
             cleared,

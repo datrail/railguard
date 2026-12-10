@@ -120,7 +120,8 @@ struct Keys<S> {
 struct Outcome {
     // The set now held and whether its keys changed, or why none replaced the one held.
     read: Result<(Arc<KeySet>, bool), Unread>,
-    dropped: Vec<DroppedKey>,
+    // The keys the set brought drops; `None` if none was brought, so nothing's said of them.
+    dropped: Option<Vec<DroppedKey>>,
 }
 
 impl<S: KeySource> Kind for Keys<S> {
@@ -148,14 +149,14 @@ impl<S: KeySource> Kind for Keys<S> {
                     && dropped.is_empty()
                     && fresh(held, &self.clock).is_none_or(|set| set.keys.is_empty()) =>
             {
-                (Ok(keys), dropped)
+                (Ok(keys), Some(dropped))
             }
             Ok(ParsedKeySet { keys, dropped }) if keys.is_empty() => {
                 let unread = Unread::refused("the set holds no usable key".to_owned());
-                (Err(unread), dropped)
+                (Err(unread), Some(dropped))
             }
-            Ok(ParsedKeySet { keys, dropped }) => (Ok(keys), dropped),
-            Err(unread) => (Err(unread), Vec::new()),
+            Ok(ParsedKeySet { keys, dropped }) => (Ok(keys), Some(dropped)),
+            Err(unread) => (Err(unread), None),
         };
         let attempt = keys
             .as_ref()
@@ -179,7 +180,7 @@ impl<S: KeySource> Kind for Keys<S> {
 
     fn health(&self, outcome: &Outcome, held: &Self::Held) -> Health {
         match &outcome.read {
-            Ok((_, changed)) => Health::Holding { changed: *changed },
+            Ok(_) => Health::Holding,
             Err(unread) => Health::Failed {
                 cause: unread.cause.clone(),
                 holds: fresh(held, &self.clock).is_some(),
@@ -188,27 +189,22 @@ impl<S: KeySource> Kind for Keys<S> {
     }
 
     fn report(&self, outcome: Outcome, held: &Self::Held, said: Said, retry: u64) {
-        // A fetch that brought no set says nothing of its keys.
-        if outcome.read.is_ok() || !outcome.dropped.is_empty() {
-            self.report_dropped(&outcome.dropped);
+        if let Some(dropped) = &outcome.dropped {
+            self.report_dropped(dropped);
         }
         match outcome.read {
-            Ok((set, true)) if set.keys.is_empty() => log_at!(
-                said.level,
+            Ok((set, true)) if set.keys.is_empty() => tracing::info!(
                 "Rail Center publishes no signing keys, so a signed ticket reads bad_signature"
             ),
-            Ok((set, true)) => log_at!(
-                said.level,
+            Ok((set, true)) => tracing::info!(
                 kids = %format_kids(&set.keys),
                 "holding a signing key set"
             ),
-            Ok((set, false)) if said.recovered => log_at!(
-                said.level,
+            Ok((set, false)) if said.recovered => tracing::info!(
                 kids = %format_kids(&set.keys),
                 "signing key set fetched again, unchanged"
             ),
-            Ok((set, false)) => log_at!(
-                said.level,
+            Ok((set, false)) => tracing::debug!(
                 kids = %format_kids(&set.keys),
                 "signing key set unchanged"
             ),
@@ -239,7 +235,7 @@ impl<S> Keys<S> {
     fn report_dropped(&self, dropped: &[DroppedKey]) {
         let mut repeats = self.dropped.lock().unwrap_or_else(PoisonError::into_inner);
         if dropped.is_empty() {
-            if repeats.clear(false).recovered {
+            if repeats.clear().recovered {
                 tracing::info!("the fetched signing key set drops no key now");
             }
             return;

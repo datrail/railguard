@@ -1,5 +1,5 @@
 use reqwest::StatusCode;
-use serde_json::json;
+use serde_json::{Value, json};
 use tracing::Level;
 
 use crate::holder::{TestClock, until};
@@ -122,17 +122,23 @@ async fn a_refused_credential_says_so() {
     }
 }
 
+// A key under `kid` that's no point on the curve: `y = 2`.
+fn bad_key(kid: &str) -> Value {
+    json!({"kty": "OKP", "crv": "Ed25519", "kid": kid, "x": format!("Ag{}", "A".repeat(41))})
+}
+
+// A set holding the usable key a, then a bad one under each of `kids`.
+fn with_bad(kids: &[&str]) -> String {
+    let mut set = key_set(&["a"]);
+    let keys = set["keys"].as_array_mut().unwrap();
+    keys.extend(kids.iter().map(|kid| bad_key(kid)));
+    set.to_string()
+}
+
 #[tokio::test(start_paused = true)]
 async fn a_dropped_key_is_an_error_with_its_kid_and_why_whether_or_not_one_is_left() {
-    // `y = 2` decodes to no point on the curve.
-    let bad =
-        json!({"kty": "OKP", "crv": "Ed25519", "kid": "bad", "x": format!("Ag{}", "A".repeat(41))});
-    let with_good = {
-        let mut set = key_set(&["a"]);
-        set["keys"].as_array_mut().unwrap().push(bad.clone());
-        set.to_string()
-    };
-    let alone = json!({ "keys": [bad] }).to_string();
+    let with_good = with_bad(&["bad"]);
+    let alone = json!({ "keys": [bad_key("bad")] }).to_string();
 
     let kept = log_until(0, move |_| answer(StatusCode::OK, with_good.as_bytes())).await;
     let none = log_until(0, move |_| answer(StatusCode::OK, alone.as_bytes())).await;
@@ -159,20 +165,12 @@ async fn a_dropped_key_is_an_error_with_its_kid_and_why_whether_or_not_one_is_le
 
 #[tokio::test(start_paused = true)]
 async fn the_same_dropped_key_is_said_once_another_at_once_and_their_end_at_info() {
-    // Not on the curve, each under its own kid.
-    let bad = |kid: &str| json!({"kty": "OKP", "crv": "Ed25519", "kid": kid, "x": format!("Ag{}", "A".repeat(41))});
-    let with = |kids: &[&str]| {
-        let mut set = key_set(&["a"]);
-        let keys = set["keys"].as_array_mut().unwrap();
-        keys.extend(kids.iter().map(|kid| bad(kid)));
-        set.to_string()
-    };
     let sets = [
-        with(&["b"]),
-        with(&["b"]),
-        with(&["b", "c"]),
-        with(&[]),
-        with(&["b"]),
+        with_bad(&["b"]),
+        with_bad(&["b"]),
+        with_bad(&["b", "c"]),
+        with_bad(&[]),
+        with_bad(&["b"]),
     ];
     // Fetched at 0, 300, 600, 900 and 1200.
     let logs = log_until(1200, move |n| answer(StatusCode::OK, sets[n].as_bytes())).await;
@@ -190,13 +188,7 @@ async fn the_same_dropped_key_is_said_once_another_at_once_and_their_end_at_info
 
 #[tokio::test(start_paused = true)]
 async fn a_fetch_that_brings_no_set_leaves_the_dropped_keys_as_they_were() {
-    let bad =
-        json!({"kty": "OKP", "crv": "Ed25519", "kid": "b", "x": format!("Ag{}", "A".repeat(41))});
-    let set = {
-        let mut set = key_set(&["a"]);
-        set["keys"].as_array_mut().unwrap().push(bad);
-        set.to_string()
-    };
+    let set = with_bad(&["b"]);
     // Dropping b at 0, failing at 300, dropping b again at 305.
     let logs = log_until(305, move |n| match n {
         1 => answer(StatusCode::SERVICE_UNAVAILABLE, b""),

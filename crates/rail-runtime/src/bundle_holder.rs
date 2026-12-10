@@ -154,8 +154,7 @@ impl<S: BundleSource> Kind for Bundles<S> {
             holds: held.is_some(),
         };
         match outcome {
-            Outcome::Unchanged(_) => Health::Holding { changed: false },
-            Outcome::Replaced { .. } => Health::Holding { changed: true },
+            Outcome::Unchanged(_) | Outcome::Replaced { .. } => Health::Holding,
             Outcome::Refused(reason) => failed(Cause::Refused(reason.clone())),
             Outcome::Failed(unread) => failed(unread.cause.clone()),
         }
@@ -164,13 +163,11 @@ impl<S: BundleSource> Kind for Bundles<S> {
     fn report(&self, outcome: Outcome, held: &Held, said: Said, retry: u64) {
         let current = held.as_ref();
         match outcome {
-            Outcome::Unchanged(bundle) if said.recovered => log_at!(
-                said.level,
+            Outcome::Unchanged(bundle) if said.recovered => tracing::info!(
                 content_hash = %bundle.content_hash,
                 "policy bundle fetched again, unchanged"
             ),
-            Outcome::Unchanged(bundle) => log_at!(
-                said.level,
+            Outcome::Unchanged(bundle) => tracing::debug!(
                 content_hash = %bundle.content_hash,
                 "policy bundle unchanged"
             ),
@@ -182,8 +179,7 @@ impl<S: BundleSource> Kind for Bundles<S> {
                 not_strings,
             } => {
                 let version = &bundle.schema_version;
-                log_at!(
-                    said.level,
+                tracing::info!(
                     content_hash = %bundle.content_hash,
                     schema_version = %format_args!("{}.{}", version.major, version.minor),
                     enabled_policies,

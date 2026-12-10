@@ -80,15 +80,11 @@ impl<C: PartialEq> Repeats<C> {
         }
     }
 
-    /// How to say what's no fault: at INFO if it ends one, or if `news`; else at DEBUG.
-    pub(crate) fn clear(&mut self, news: bool) -> Said {
+    /// How to say what's no fault: at INFO if it ends one, else at DEBUG.
+    pub(crate) fn clear(&mut self) -> Said {
         let recovered = self.fault.take().is_some();
         Said {
-            level: if news || recovered {
-                Level::INFO
-            } else {
-                Level::DEBUG
-            },
+            level: if recovered { Level::INFO } else { Level::DEBUG },
             repeats: None,
             recovered,
         }

@@ -131,8 +131,7 @@ impl<S: CapturePlanSource> Kind for CapturePlans<S> {
             holds: held.plan().is_some(),
         };
         match outcome {
-            Outcome::Unchanged(_) => Health::Holding { changed: false },
-            Outcome::Replaced(_) => Health::Holding { changed: true },
+            Outcome::Unchanged(_) | Outcome::Replaced(_) => Health::Holding,
             Outcome::NoPlan => Health::Absent,
             Outcome::Refused { unaccepted, .. } => failed(Cause::Refused(unaccepted.to_string())),
             Outcome::Failed(unread) => failed(unread.cause.clone()),
@@ -142,20 +141,17 @@ impl<S: CapturePlanSource> Kind for CapturePlans<S> {
     fn report(&self, outcome: Outcome, held: &Held, said: Said, retry: u64) {
         let current = held.plan();
         match outcome {
-            Outcome::Unchanged(plan) if said.recovered => log_at!(
-                said.level,
+            Outcome::Unchanged(plan) if said.recovered => tracing::info!(
                 content_hash = %plan.plan().content_hash,
                 "capture plan fetched again, unchanged"
             ),
-            Outcome::Unchanged(plan) => log_at!(
-                said.level,
+            Outcome::Unchanged(plan) => tracing::debug!(
                 content_hash = %plan.plan().content_hash,
                 "capture plan unchanged"
             ),
             Outcome::Replaced(plan) => {
                 let read = plan.plan();
-                log_at!(
-                    said.level,
+                tracing::info!(
                     content_hash = %read.content_hash,
                     plan_version = read.plan_version,
                     window_seconds = read.window_seconds,

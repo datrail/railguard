@@ -56,9 +56,8 @@ pub(crate) trait Kind: Send + Sync + 'static {
 
 /// What an outcome says of a kind's state.
 pub(crate) enum Health {
-    /// An answer used; `changed` if another value is held: said at INFO, as is the end of a
-    /// fault; else at DEBUG.
-    Holding { changed: bool },
+    /// An answer used, which ends any fault.
+    Holding,
     /// Rail Center holds none for this agent: said at WARN, its repeats turned down.
     Absent,
     /// No answer, an error status, or a payload refused: said at ERROR, its repeats turned down.
@@ -282,7 +281,7 @@ async fn run<K: Kind>(
         let wait = scheduled.min(at_most).max(FLOOR);
         if let Some(outcome) = outcome {
             let said = match kind.health(&outcome, &current) {
-                Health::Holding { changed } => repeats.clear(changed),
+                Health::Holding => repeats.clear(),
                 Health::Absent => repeats.fault(Fault::Absent, Level::WARN),
                 Health::Failed { cause, holds } => {
                     repeats.fault(Fault::Failed { cause, holds }, Level::ERROR)

@@ -189,16 +189,10 @@ impl DenialReporter {
             let mut repeats = repeats.lock().unwrap_or_else(PoisonError::into_inner);
             match answer {
                 Ok(_) => {
-                    let said = repeats.clear(false);
-                    if said.recovered {
-                        log_at!(
-                            said.level,
-                            ?denied_by,
-                            endpoint_key,
-                            "denial reported again"
-                        );
+                    if repeats.clear().recovered {
+                        tracing::info!(?denied_by, endpoint_key, "denial reported again");
                     } else {
-                        log_at!(said.level, ?denied_by, endpoint_key, "denial reported");
+                        tracing::debug!(?denied_by, endpoint_key, "denial reported");
                     }
                 }
                 Err(Unread { reason, cause, .. }) => {
