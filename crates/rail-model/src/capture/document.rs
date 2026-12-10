@@ -31,9 +31,9 @@ pub enum BodyUnreadReason {
 }
 
 impl BodyUnreadReason {
-    // Every reason, in declaration order (checked below), so its discriminant is its count's place:
-    // a reason added goes here too.
-    const ALL: [Self; 8] = [
+    /// Every reason, in declaration order (checked below), so its discriminant is its place: a
+    /// reason added goes here too.
+    pub const ALL: [Self; 8] = [
         Self::PastCap,
         Self::PastBudget,
         Self::NotSent,
