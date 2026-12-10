@@ -51,7 +51,7 @@ Each host's README has its own flow: [rail-apigee](crates/rail-apigee/README.md#
 | [`crates/rail-test-support`](crates/rail-test-support/README.md)       | What the tests share.                                                                                                  |
 | [`e2e`](e2e/README.md)                                                 | End-to-end tests: each host's image in front of the software it plugs into.                                            |
 | [`CONFIGURATION.md`](CONFIGURATION.md)                                 | Every setting both hosts read.                                                                                         |
-| [`GATEWAY.md`](GATEWAY.md)                                             | What the gateway does with each request, as decision trees.                                                            |
+| [`GATEWAY.md`](GATEWAY.md)                                             | What the gateway does with each request, and what both hosts share.                                                    |
 | [`vectors`](vectors/README.md)                                         | The conformance cases that define `rail-model`, one file per layer of the evaluation, and the gateway role.            |
 
 ## Development
@@ -66,6 +66,18 @@ make fmt-vectors  # formats the conformance vectors with Prettier; make lint-vec
 ```
 
 The end-to-end stacks need Docker and run separately; see [`e2e`](e2e/README.md).
+
+## Images
+
+Each host ships as an image: `ghcr.io/datrail/railguard-apigee` and `ghcr.io/datrail/railguard-envoy`. Release `vX.Y.Z`
+is tagged `X.Y.Z`, for linux/amd64 and linux/arm64, also `X.Y`, and `latest` if it's the highest stable release; a
+prerelease is tagged only `X.Y.Z-…`. Each carries an SBOM and a signed provenance attestation, which
+`gh attestation verify oci://ghcr.io/datrail/railguard-<host>:X.Y.Z --owner datrail` checks, and its dependencies'
+licences in `/THIRD-PARTY-NOTICES`. Its first log line, `starting`, gives the release tag and the commit.
+
+`docker build -f crates/rail-<host>/Dockerfile .` builds one, from the repository root: distroless, as uid 10001. The
+binary is `/usr/local/bin/rail`, the entrypoint, with no default role: run the image with its role, and for a health
+check, run `rail probe`, or `rail probe --ready` for readiness. Each host's README says what's its own.
 
 ## Related
 

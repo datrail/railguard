@@ -4,9 +4,18 @@ Every setting `rail-apigee` and `rail-envoy` read, in one place. See the [main R
 does.
 
 Each host reads its settings from environment variables. A blank value is unset; a value is trimmed, since one written
-to a file keeps its trailing newline. Every refusal is printed at once and the host exits 2, so all of them are fixed in
-one round. Each setting it uses is logged at startup, a secret only as `set` or `unset`, and a `RAIL_…` variable that
-nothing reads is logged as a likely typo. A boolean is `true` or `false`, in any case.
+to a file keeps its trailing newline. A boolean is `true` or `false`, in any case.
+
+## At startup
+
+Each host runs one role per process, named on its command line (`rail gateway` or `rail proxy` in its image), with no
+default: none, or another, is a usage error, exit 2. It logs `starting`, with its version, commit and role, then reads
+every setting, and prints every refusal at once and exits 2, so they're all fixed in one round. Then it logs a `setting`
+line for each one it uses, with its value and whether it came from the environment or the default, a secret only as
+`set` or `unset`. A value that weakens something is logged as a warning saying what (`RAIL_DISABLED=true`, an `http://`
+Rail Center), and so is a `RAIL_…` variable nothing reads, as a likely typo. Then it listens: an address it can't listen
+on exits 2 too. Every line, `starting` included, is in the format `RAIL_LOG_FORMAT` names: JSON by default, Cloud
+Logging's on Cloud Run, or text.
 
 ## Both hosts
 

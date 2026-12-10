@@ -32,39 +32,17 @@ and answers with what Apigee should change:
 The proxy (below) acts on them.
 
 - **Changes only its own.** Nothing else in the context changes: Apigee applies only what the answer's maps hold.
-- **Session messages aren't judged.** A request other than a `POST` is allowed, and so is a session message
-  (`initialize`, `tools/list`, a notification), since judging it would let a rule bound to one tool close the session.
-  At enforcement `none`, every call is allowed unjudged.
-- **A refusal names no policy.** 403 `{"error": "denied by policy"}` for a call the rules deny or whose host can't be
-  read, 503 `{"error": "policy ruleset cannot be applied"}` for one they can't be applied to, so a caller can't map the
-  rules one attempt at a time.
-- **A `POST` whose body is past `RAIL_MAX_BODY_MB` is refused unjudged,** 413 `{"error": "request body too large"}`,
-  with a warning logged; it isn't reported.
-- **Answers within 5 s** of the request's arrival. A call not judged by then is logged as a warning: refused at
-  `enforce`, 503, as one the rules can't be applied to; forwarded at `observe` and `none`.
 - **Fails closed when it's down,** with the proxy below: a callout that's down, times out or answers without a decision
   forwards nothing.
 
+What it decides, its answers, its 5 s deadline, and what it does when Rail Center is down are the gateway's, the same on
+both hosts: see [`GATEWAY.md`](../../GATEWAY.md).
+
 ## At startup
 
-It runs as `rail-apigee gateway` (`rail gateway` in its image), its one role. The role has no default: none, or another,
-is a usage error, exit 2. It logs `starting`, with its version, commit and role, then reads every setting, and prints
-every refusal at once and exits 2, so they're all fixed in one round. Then it logs a `setting` line for each one it
-uses, with its value and whether it came from the environment or the default, a secret only as `set` or `unset`. A value
-that weakens something is logged as a warning saying what (`RAIL_DISABLED=true`, an `http://` Rail Center), and so is a
-`RAIL_…` variable nothing reads, as a likely typo. Then it listens: a port it can't listen on exits 2 too. It starts
-fetching the bundle and the signing keys, then logs `serving the ExternalCallout service`. Every line, `starting`
-included, is in the format `RAIL_LOG_FORMAT` names: JSON by default, Cloud Logging's on Cloud Run, or text.
-
-## When Rail Center is down
-
-- **The bundle:** the last usable one is kept for ever, and fetched again with a backoff. Until the first one is held,
-  readiness is NOT_SERVING; a call that arrives anyway waits up to 2 s for it, then is forwarded unjudged, the bundle's
-  failed fetch logged.
-- **The signing keys:** held for at most 900 s after the last good fetch. Past that, a signed ticket reads as a bad
-  signature, and the bundle's `ticket_fallback` decides the call.
-- **Denials:** each 403 is reported without the call waiting, in one attempt, but for a host that can't be read, only
-  logged. A report that fails, or that would be past 64 in flight (16 of them naming no policy), is dropped.
+It runs as `rail-apigee gateway` (`rail gateway` in its image), its one role, starting as
+[`CONFIGURATION.md`](../../CONFIGURATION.md#at-startup) says. It listens on `RAIL_CALLOUT_PORT`, starts fetching the
+bundle and the signing keys, then logs `serving the ExternalCallout service`.
 
 ## Run it beside Apigee
 
@@ -125,22 +103,13 @@ Center on, its thread then has at most 1 s more to stop.
   as `/a/b/mcp`, but its key is another, bound to no server, so the binding fallback applies.
 - **A header with commas:** Apigee splits it on its commas, so a ticket holding one reads as undecodable (seen live),
   and a `host` holding one names no host, denied at `enforce`.
-- **The gateway's memory** (size it for the calls it serves at once):
-  - reading a call's endpoint parses its body into a tree of up to 16 times the body, for a body of small array items;
-  - the bodies within it, their trees and the headers conditions read share 256 MiB; past it, a call is unjudged, 503 at
-    enforce, forwarded at observe and none, a body adopted past it still held, to send on.
+- **The gateway's memory:** see [`GATEWAY.md`](../../GATEWAY.md#what-both-hosts-share); size it for the calls it serves
+  at once.
 
 ## The image
 
-Release `vX.Y.Z` is `ghcr.io/datrail/railguard-apigee:X.Y.Z`, for linux/amd64 and linux/arm64, also tagged `X.Y`, and
-`latest` if it's the highest stable release; a prerelease is tagged only `X.Y.Z-…`. It carries an SBOM and a signed
-provenance attestation, which `gh attestation verify oci://ghcr.io/datrail/railguard-apigee:X.Y.Z --owner datrail`
-checks, and its dependencies' licences in `/THIRD-PARTY-NOTICES`. Its first log line, `starting`, gives the release tag
-and the commit.
-
-`docker build -f crates/rail-apigee/Dockerfile .` builds it, from the repository root: distroless, as uid 10001, serving
-on 8080. The binary is `/usr/local/bin/rail`, the entrypoint, with no default role: run the image with `gateway` (Cloud
-Run's `args`), and for a health check, run `rail probe`, or `rail probe --ready` for readiness.
+`ghcr.io/datrail/railguard-apigee`, released and built as [the images](../../README.md#images) are, serving on 8080: run
+it with `gateway` (Cloud Run's `args`).
 
 ## From source
 

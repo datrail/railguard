@@ -176,6 +176,27 @@ flowchart TD
   classDef cannotApply fill:#ffe0b2,stroke:#ef6c00,color:#7a3e00
 ```
 
-A call the gateway forwards goes on without the agent's `x-rail`, `x-rail-*` and `_` headers. A refusal the gateway
-answers names no policy: 403 `{"error": "denied by policy"}`, 503 `{"error": "policy ruleset cannot be applied"}`, 413
-`{"error": "request body too large"}`.
+## What both hosts share
+
+- **What a call forwarded loses:** the agent's `x-rail`, `x-rail-*` and `_` headers (some upstreams read `_` as `-`).
+  Nothing else changes.
+- **A refusal names no policy,** so a caller can't map the rules one attempt at a time: 403
+  `{"error": "denied by policy"}`, 503 `{"error": "policy ruleset cannot be applied"}`, 413
+  `{"error": "request body too large"}`. A body past `RAIL_MAX_BODY_MB` is refused with a warning logged, and isn't
+  reported.
+- **Session messages aren't judged:** a request other than a `POST` goes on, and so does a session message, since
+  judging it would let a rule bound to one tool close the session.
+- **Time:** a call is answered within 5 s of its arrival, waits included: up to 2 s for a bundle, and up to 2 s for a
+  signed ticket's key. A host's own timeout for the callout must be well above that.
+- **When Rail Center is down:**
+  - **the bundle:** the last usable one is kept for ever, and fetched again with a backoff. Until the first one is held,
+    readiness is NOT_SERVING; a call that arrives anyway waits up to 2 s for it, then is forwarded unjudged, the
+    bundle's failed fetch logged;
+  - **the signing keys:** held for at most 900 s after the last good fetch. Past that, a signed ticket reads as a bad
+    signature, and the bundle's `ticket_fallback` decides the call;
+  - **denials:** each 403 is reported without the call waiting, in one attempt, but for a host that can't be read, only
+    logged. A report that fails, or that would be past 64 in flight (16 of them naming no policy), is dropped.
+- **Memory** (size it for the calls served at once):
+  - reading a call's endpoint parses its body into a tree of up to 16 times the body, for a body of small array items;
+  - the bodies held, their trees and the headers conditions read share 256 MiB per process; past it, a call is unjudged,
+    503 at enforce, forwarded at observe and none, a body adopted past it still held, to send on.

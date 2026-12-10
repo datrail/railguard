@@ -36,7 +36,7 @@ case "$action" in
     # The registry first: the services are deployed from images pushed to it.
     terraform apply -auto-approve -input=false \
       -target=google_artifact_registry_repository.images
-    wiremock=$(sed -n 's/^ *image: \(wiremock\/wiremock:.*\)$/\1/p' "$e2e/compose.yml")
+    wiremock=$(sed -n 's/^ *image: \(wiremock\/wiremock:.*\)$/\1/p' "$e2e/../stubs.yml")
     build_images callout rail-apigee "$wiremock"
     terraform apply -auto-approve -input=false
     echo

@@ -3,15 +3,6 @@
 
 name: railguard-e2e-apigee
 
-x-wiremock: &wiremock
-  # Pinned by digest: a tag is mutable.
-  image: wiremock/wiremock:3.9.1@sha256:8fe02bc3f9b63deb1454d41750dbaf081adf4b3e8c74fd8e31f790bee5647b88
-  healthcheck:
-    test: ["CMD", "curl", "-sf", "http://localhost:8080/__admin/health"]
-    interval: 2s
-    timeout: 3s
-    retries: 15
-
 x-callout: &callout
   build:
     context: ../..
@@ -34,17 +25,11 @@ x-python: &python
   image: railguard-e2e-apigee-python
 
 services:
-  # Serves the bundle, by the token sent, the key set, and takes denials.
   rail-center:
-    <<: *wiremock
-    volumes:
-      - ../gateway/rail-center-mappings:/home/wiremock/mappings:ro
+    extends: {file: ../stubs.yml, service: gateway-rail-center}
 
-  # An MCP server.
   upstream:
-    <<: *wiremock
-    volumes:
-      - ../gateway/upstream-mappings:/home/wiremock/mappings:ro
+    extends: {file: ../stubs.yml, service: gateway-upstream}
 
   callout:
     <<: *callout

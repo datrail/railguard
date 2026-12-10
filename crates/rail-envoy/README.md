@@ -46,16 +46,11 @@ has an `_`.
 
 ## At startup
 
-It runs as `rail-envoy proxy` or `rail-envoy gateway` (`rail proxy`, `rail gateway` in its image), one role per process.
-The role has no default: none, or another, is a usage error, exit 2. It logs `starting`, with its version, commit and
-role, then reads every setting, and prints every refusal at once and exits 2, so they're all fixed in one round. Then it
-logs a `setting` line for each setting it uses, with its value and whether it came from the environment or the default,
-a secret only as `set` or `unset`. A value that weakens something is logged as a warning saying what
-(`RAIL_DISABLED=true`, an `http://` Rail Center), and so is a `RAIL_…` variable nothing reads, as a likely typo. Then it
-listens: a socket or port it can't listen on exits 2 too. A socket left by an earlier run is replaced, and anything else
-at the path refused; the socket is made `0660`, since Envoy runs in its group as another user. It starts fetching the
-ticket and the capture plan, or as the gateway the bundle and the signing keys, then logs `serving Envoy`. Every line,
-`starting` included, is in the format `RAIL_LOG_FORMAT` names: JSON by default, Cloud Logging's on Cloud Run, or text.
+It runs as `rail-envoy proxy` or `rail-envoy gateway` (`rail proxy`, `rail gateway` in its image), one role per process,
+starting as [`CONFIGURATION.md`](../../CONFIGURATION.md#at-startup) says. A socket left by an earlier run is replaced,
+and anything else at the path refused; the socket is made `0660`, since Envoy runs in its group as another user. It
+starts fetching the ticket and the capture plan, or as the gateway the bundle and the signing keys, then logs
+`serving Envoy`.
 
 ## When Rail Center is down
 
@@ -201,13 +196,10 @@ flowchart LR
 
 `rail gateway` judges each `POST` whole, its headers and its body (any other request goes on unjudged, its body never
 gathered), through the same gateway as rail-apigee: the same waits, deadline, posture, fallbacks, denial reports and
-answers.
+answers, in [`GATEWAY.md`](../../GATEWAY.md). Beside them, on Envoy:
 
-- A call allowed goes on without the agent's `x-rail`, `x-rail-*` and `_` headers.
-- One refused gets 403 `{"error": "denied by policy"}`, or 503 `{"error": "policy ruleset cannot be applied"}`.
-- A `POST` past `RAIL_MAX_BODY_MB`, or shorter than its `Content-Length` but not empty, gets 413
-  `{"error": "request body too large"}`.
-- A `POST` sending no body though its `Content-Length` isn't 0 gets 503.
+- a `POST` shorter than its `Content-Length` but not empty gets 413;
+- a `POST` sending no body though its `Content-Length` isn't 0 gets 503.
 
 Envoy's configuration:
 
@@ -284,13 +276,11 @@ keeps them, and an ext_proc stream lasts as long as its request. With Rail Cente
 - **The proxy and ext_proc's full-duplex body mode:** the proxy doesn't send that body back yet, so Envoy answers 500
   and nothing reaches the upstream. Every other body mode, and ext_authz with a body, passes the body whole. The gateway
   supports full duplex.
-- **The gateway's memory** (size it for the calls it serves at once):
+- **The gateway's memory** (size it for the calls it serves at once), beside what
+  [`GATEWAY.md`](../../GATEWAY.md#what-both-hosts-share) says:
   - it holds each `POST`'s body until it's judged, which can take up to about twice `RAIL_MAX_BODY_MB` per call in
     flight;
-  - reading its endpoint parses it into a tree of up to 16 times the body, for a body of small array items;
-  - the bodies within it, their trees and the headers conditions read share 256 MiB; past it, a call is unjudged, 503 at
-    enforce, forwarded at observe and none, a body adopted past it still held, to send on;
-  - a full-duplex body whose later chunk passes that budget is dropped, so 503.
+  - a full-duplex body whose later chunk passes the 256 MiB budget is dropped, so 503.
 - **The proxy's memory:** each ext_authz request, and each ext_proc body message, is held whole, up to
   `RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB`, while it's answered; the bodies kept for capture, up to `RAIL_MAX_BODY_MB` each,
   share 256 MiB, and up to 4096 calls wait for capture's thread.
@@ -305,16 +295,8 @@ keeps them, and an ext_proc stream lasts as long as its request. With Rail Cente
 
 ## The image
 
-Release `vX.Y.Z` is `ghcr.io/datrail/railguard-envoy:X.Y.Z`, for linux/amd64 and linux/arm64, also tagged `X.Y`, and
-`latest` if it's the highest stable release; a prerelease is tagged only `X.Y.Z-…`. It carries an SBOM and a signed
-provenance attestation, which `gh attestation verify oci://ghcr.io/datrail/railguard-envoy:X.Y.Z --owner datrail`
-checks, and its dependencies' licences in `/THIRD-PARTY-NOTICES`. Its first log line, `starting`, gives the release tag
-and the commit.
-
-`docker build -f crates/rail-envoy/Dockerfile .` builds it, from the repository root: distroless, as uid 10001, with
-`/run/rail` a volume to share the socket with Envoy (set `RAIL_EXT_SOCKET=/run/rail/ext.sock`). The binary is
-`/usr/local/bin/rail`, the entrypoint, with no default role: run the image with `proxy` or `gateway`, and for a health
-check, run `rail probe`.
+`ghcr.io/datrail/railguard-envoy`, released and built as [the images](../../README.md#images) are, with `/run/rail` a
+volume to share the socket with Envoy (set `RAIL_EXT_SOCKET=/run/rail/ext.sock`): run it with `proxy` or `gateway`.
 
 ## From source
 
