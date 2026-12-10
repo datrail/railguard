@@ -66,21 +66,11 @@ deployment:
 Every setting it reads, its own and those both hosts share, is in
 [`CONFIGURATION.md`](../../CONFIGURATION.md#the-gateway).
 
-## Health
+## Health and shutdown
 
-It serves `grpc.health.v1` on the same port: `""` is liveness, SERVING while it serves; `rail.Ready` is readiness,
-SERVING once a bundle is held or with Rail Center disabled. Both are NOT_SERVING once it's stopping. A readiness answer
-gives the gateway's state in its metadata, `rail-ready-gateway`: `held`, `none`, `disabled`, or `stopping`.
-
-`rail-apigee probe [--ready]` (`rail probe [--ready]` in its image) asks it, for an exec probe, and exits 0 only on
-SERVING; it waits at most 5 s, so give the probe a longer timeout. It names no role, since the server answers for its
-own, and reads only `RAIL_CALLOUT_PORT`, asking `127.0.0.1` on it. With `--ready` it prints the state after the status,
-e.g. `serving (gateway: held)`.
-
-## Shutdown
-
-On SIGTERM or Ctrl-C it reports NOT_SERVING and drains for at most 5 s, then cuts the connections still open; with Rail
-Center on, its thread then has at most 1 s more to stop.
+As [each host's](../../README.md#health-and-shutdown), on `RAIL_CALLOUT_PORT`: `rail.Ready` is SERVING once a bundle is
+held, its `rail-ready-gateway` `held` or `none`. The probe asks `127.0.0.1` on that port. After the 5 s drain, with Rail
+Center on, its thread has at most 1 s more to stop.
 
 ## Caveats
 

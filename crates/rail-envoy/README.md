@@ -243,29 +243,20 @@ On Cloud Run, as a serverless NEG behind an HTTP/2 backend service, called by an
 Every setting it reads, its own and those both hosts share, is in
 [`CONFIGURATION.md`](../../CONFIGURATION.md#rail-envoy).
 
-## Health
+## Health and shutdown
 
-It serves `grpc.health.v1` on the same listener:
+As [each host's](../../README.md#health-and-shutdown), on `RAIL_EXT_SOCKET` or `RAIL_CALLOUT_PORT`:
 
-- `""`, ext_authz's and ext_proc's service names are liveness, SERVING while it serves;
-- `rail.Ready` is readiness, SERVING while the proxy holds a valid ticket, or the gateway a bundle, or with Rail Center
-  disabled;
-- all are NOT_SERVING once it's stopping;
-- a readiness answer gives the role's state in its metadata:
-  - `rail-ready-proxy`: `valid`, `expired`, `not-found` or `issuer-unreachable` (`x-rail-status`'s words);
-  - `rail-ready-gateway`: `held` or `none`;
-  - either: `disabled`, or `stopping`.
+- ext_authz's and ext_proc's service names are liveness too;
+- `rail.Ready` is SERVING while the proxy holds a valid ticket, or the gateway a bundle;
+- its metadata: `rail-ready-proxy` `valid`, `expired`, `not-found` or `issuer-unreachable` (`x-rail-status`'s words),
+  `rail-ready-gateway` `held` or `none`.
 
-`rail-envoy probe [--ready]` (`rail probe [--ready]` in its image) asks it, for an exec probe, and exits 0 only on
-SERVING; it waits at most 5 s, so give the probe a longer timeout. It names no role, since the server answers for its
-own, and reads only `RAIL_EXT_SOCKET` and `RAIL_CALLOUT_PORT`, asking `127.0.0.1` for a port. With `--ready` it prints
-the state after the status, e.g. `not serving: NOT_SERVING (proxy: expired)`. Use readiness to hold traffic back until a
-ticket is held, never to restart it: a ticket that lapses turns it not ready, and a restart wouldn't bring one.
+Use readiness to hold traffic back until a ticket is held, never to restart it: a ticket that lapses turns it not ready,
+and a restart wouldn't bring one.
 
-## Shutdown
-
-On SIGTERM or Ctrl-C it reports NOT_SERVING and drains for at most 5 s, then cuts the connections still open: Envoy
-keeps them, and an ext_proc stream lasts as long as its request. With Rail Center on:
+The drain cuts the connections still open at 5 s, which matters here: Envoy keeps them, and an ext_proc stream lasts as
+long as its request. With Rail Center on:
 
 - the proxy then counts the calls already handed to capture (at most 4096 waiting, untimed), closes the open window (one
   not capturing isn't sent) and sends the documents waiting, waiting at most 2 s for them, and its capture and Rail

@@ -79,6 +79,24 @@ licences in `/THIRD-PARTY-NOTICES`. Its first log line, `starting`, gives the re
 binary is `/usr/local/bin/rail`, the entrypoint, with no default role: run the image with its role, and for a health
 check, run `rail probe`, or `rail probe --ready` for readiness. Each host's README says what's its own.
 
+## Health and shutdown
+
+Each host serves `grpc.health.v1` on its listener:
+
+- `""`, and the services the host names, are liveness, SERVING while it serves;
+- `rail.Ready` is readiness, SERVING while its role is ready, as the host's README says, or with Rail Center disabled;
+- all are NOT_SERVING once it's stopping;
+- a readiness answer gives the role's state in its metadata, `rail-ready-<role>`: one of the role's own, `disabled`, or
+  `stopping`.
+
+`rail probe [--ready]` (`rail-<host> probe` built from source) asks it, for an exec probe, and exits 0 only on SERVING;
+it waits at most 5 s, so give the probe a longer timeout. It names no role, since the server answers for its own, and
+reads only the host's listener settings, asking `127.0.0.1` for a port. With `--ready` it prints the state after the
+status, e.g. `serving (gateway: held)`.
+
+On SIGTERM or Ctrl-C a host reports NOT_SERVING and drains for at most 5 s, then cuts the connections still open; with
+Rail Center on, its role then has a little longer to stop, as the host's README says.
+
 ## Related
 
 - [datrail-project](https://github.com/datrail/datrail-project#readme) is the entry point to DatRail: how its components
