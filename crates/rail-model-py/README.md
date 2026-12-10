@@ -1,8 +1,8 @@
 # rail-model-py
 
-The rules language as a Python package, `datrail-model`, for any service that writes rules or capture plans, Rail Center
-among them: to check a rule or a plan, and to try one on sample calls, with the very code the hosts run. See the
-[main README](../../README.md) for the system around it, and its [concepts](../../README.md#concepts) for the terms.
+The rules language as a Python package, `datrail-model`, for any service that writes rules or capture plans: to check a
+rule or a plan, and to try one on sample calls, with the very code the hosts run. See the [main README](../../README.md)
+for the system around it, and its [concepts](../../README.md#concepts) for the terms.
 
 It's the Python binding of [`rail-model`](../rail-model/README.md), built with maturin into the `datrail-model` wheel,
 for CPython 3.12 or later.

@@ -3,15 +3,15 @@
 Runs the [apigee stack](../README.md)'s checks against real Apigee, with rail-apigee deployed on Cloud Run. The stack
 itself runs on a stand-in written from Apigee's docs and from what these sessions showed; only real Apigee can show the
 stand-in is right, and answer what its docs don't say. What every live session shares, its needs, steps, auth and
-pitfalls, is in [the gateway's Live sessions](../../gateway/README.md#live-sessions); here the proxies are open too. For
-running rail-apigee, see [its README](../../../crates/rail-apigee/README.md).
+pitfalls, is in [the gateway's Live sessions](../../gateway/README.md#live-sessions); here the Apigee proxies are open
+too. For running rail-apigee, see [its README](../../../crates/rail-apigee/README.md).
 
 Two Terraform roots:
 
-| Root             | Holds                                                                                                                                                                                                                                                      | Lifetime                                          | Cost                                                                           |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `apigee-org`     | the Apigee organisation, its instance, their KMS keys                                                                                                                                                                                                      | applied once per project, never destroyed         | nothing without an environment, apart from the keys (about $0.06 a month each) |
-| `apigee-session` | the environment and its group, the TargetServers, the two proxies from `../apiproxy/`, the load balancer in front of Apigee and its VPC, the image registry, the service accounts, and on Cloud Run rail-apigee and the `rail-center` and `upstream` stubs | one session: `session.sh up` to `session.sh down` | a Base environment, about $0.50 an hour, and the load balancer                 |
+| Root             | Holds                                                                                                                                                                                                                                                             | Lifetime                                          | Cost                                                                           |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `apigee-org`     | the Apigee organisation, its instance, their KMS keys                                                                                                                                                                                                             | applied once per project, never destroyed         | nothing without an environment, apart from the keys (about $0.06 a month each) |
+| `apigee-session` | the environment and its group, the TargetServers, the two Apigee proxies from `../apiproxy/`, the load balancer in front of Apigee and its VPC, the image registry, the service accounts, and on Cloud Run rail-apigee and the `rail-center` and `upstream` stubs | one session: `session.sh up` to `session.sh down` | a Base environment, about $0.50 an hour, and the load balancer                 |
 
 ## Architecture
 
@@ -26,14 +26,14 @@ flowchart LR
   driver -.->|journals| center
 ```
 
-## The proxy bundle
+## The Apigee proxy bundle
 
 `../apiproxy/` is the Apigee proxy both the stand-in and this harness run: `apigee-session` imports it twice, and the
 [stand-in](../apigee_standin.py) reads its policies. `apigee-session/proxy.tf` replaces each `__NAME__` per proxy:
 
 | Placeholder            | File                   | Value                                                                                                                                                                                                    |
 | ---------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `__PROXY_NAME__`       | `rail-mcp.xml`         | the name the proxy is imported under                                                                                                                                                                     |
+| `__PROXY_NAME__`       | `rail-mcp.xml`         | the name the Apigee proxy is imported under                                                                                                                                                              |
 | `__BASE_PATH__`        | `proxies/default.xml`  | the path agents call, such as `/mcp`; part of every endpoint key the callout judges                                                                                                                      |
 | `__TARGET_URL__`       | `targets/default.xml`  | the `upstream` stub's URL                                                                                                                                                                                |
 | `__TIMEOUT_MS__`       | `policies/EC-Rail.xml` | how long to wait for the callout, in milliseconds (`timeout_ms`, 6000 by default); past it, `RF-CalloutFailed` answers 503. Past rail-apigee's 5 s deadline, so rail-apigee's own answer is the one sent |
@@ -79,7 +79,7 @@ on the project covers both roots.
 cd e2e/apigee/live/apigee-session
 cp terraform.tfvars.example terraform.tfvars   # your values
 cd ..
-./session.sh up     # builds and pushes the images, applies, waits for the proxy
+./session.sh up     # builds and pushes the images, applies, waits for the Apigee proxy
 ./session.sh test   # runs the driver against the session
 ./session.sh down   # destroys everything, then checks no environment is left
 ```
@@ -127,12 +127,12 @@ specification, so a change to one needs a live run.
 
 The other hops are [every live session's](../../gateway/README.md#live-sessions).
 
-| Hop              | Auth                                                                                            |
-| ---------------- | ----------------------------------------------------------------------------------------------- |
-| Apigee → callout | an ID token from `EC-Rail`, checked by Cloud Run; invokers: the proxy's service account and you |
+| Hop              | Auth                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------ |
+| Apigee → callout | an ID token from `EC-Rail`, checked by Cloud Run; invokers: the Apigee proxy's service account and you |
 
-- **The callout keeps Cloud Run's IAM check:** Apigee calls it with an ID token of the proxy's service account, as in
-  production. You are an invoker too, to call it by hand.
+- **The callout keeps Cloud Run's IAM check:** Apigee calls it with an ID token of the Apigee proxy's service account,
+  as in production. You are an invoker too, to call it by hand.
 - **The stubs' credentials stay in `Authorization`:** sending an ID token in `X-Serverless-Authorization` instead would
   take product code for a test.
 - **Its logs** are `<prefix>-callout`'s.

@@ -33,9 +33,8 @@ For a request to a protected host, matched on its `:authority`, it sets:
 - `x-rail-upstream: tls`, or `plain` for an `http://` entry, for Envoy to route on;
 - `:authority` to the host and port to connect to: the entry's port, else the agent's, where `:80` counts as none.
 
-Any other request gets none of these. From every request it removes the agent's own `x-rail`, `x-rail-status` and
-`x-rail-upstream` but the one it sets, every other header whose name starts with `x-rail-`, and every header whose name
-has an `_`.
+Any other request gets none of these. From every request it removes each `x-rail` and `x-rail-*` header the agent set,
+and each header whose name has an `_`, then adds its own.
 
 - **Allows every request:** judging is the gateway's.
 - **Presents only its own ticket.** The agent's `x-rail` headers never reach an upstream through it.
@@ -84,6 +83,9 @@ reaches its end, saying why:
 These windows are the last applied plan's length, else 900 s. One cut short isn't posted: by a plan arriving (as at a
 restart), another reason not to capture, the clock stepping back more than a minute, or a stop. A plan refused while
 another is applied is only logged, the one applied capturing on.
+
+Capture logs its faults as [repeats are](../../GATEWAY.md#what-it-logs): a call the catch-all took for its body unread,
+at `warn` per reason, and a recording that panicked, at `error`.
 
 The body read is the one Envoy sends, up to `RAIL_MAX_BODY_MB` (1 MiB by default): ext_authz's (`with_request_body`,
 with `pack_as_bytes: true`, so a body that isn't UTF-8 arrives unchanged), or ext_proc's `BUFFERED` or
@@ -213,9 +215,9 @@ Envoy's configuration:
     listener's `per_connection_buffer_limit_bytes` (1 MiB by default), and answers 413 itself past it. Set
     `request_trailer_mode: SEND` too, or a request with trailers and no body goes on unjudged;
   - **any other body mode** (`STREAMED`, the load balancer's default, `BUFFERED_PARTIAL`, `NONE`, Envoy's), or a stream
-    that doesn't say its mode: a `POST` is refused with 503 and an error line naming it (once per 10 minutes, its
-    repeats at `debug`), since the whole body can't be seen first. A stream in `observability_mode`, whose answers Envoy
-    ignores, ends in a gRPC error instead.
+    that doesn't say its mode: a `POST` is refused with 503 and an error line naming it (gated as
+    [repeats are](../../GATEWAY.md#what-it-logs)), since the whole body can't be seen first. A stream in
+    `observability_mode`, whose answers Envoy ignores, ends in a gRPC error instead.
 - **ext_authz** must send the body: `with_request_body`, with `allow_partial_message: false`. A `POST`'s body Envoy
   flags as cut (`x-envoy-auth-partial-body`) is refused 413, and a `POST` with none, unless its `Content-Length` is 0,
   503: never judged as if whole.
@@ -242,7 +244,10 @@ On Cloud Run, as a serverless NEG behind an HTTP/2 backend service, called by an
 
 ## Configuration
 
-Every setting it reads is in `CONFIGURATION.md`: [those both hosts read](../../CONFIGURATION.md#both-hosts),
+As the proxy it needs `RAIL_EXT_SOCKET` (or `RAIL_CALLOUT_PORT`), `RAIL_CENTER_URL`, `RAIL_PROXY_PROTECTED_HOSTS`,
+`RAIL_HOST_ID` and `RAIL_SANDBOX_NAME`; as the gateway, a listener, `RAIL_CENTER_URL` and `RAIL_GATEWAY_SLUG`; and
+`RAIL_AUTH_TOKEN` under `RAIL_AUTH_MODE=bearer`. Everything else has a default. Every setting it reads is in
+`CONFIGURATION.md`: [those both hosts read](../../CONFIGURATION.md#both-hosts),
 [rail-envoy's](../../CONFIGURATION.md#rail-envoy), and as the gateway
 [the gateway's](../../CONFIGURATION.md#the-gateway).
 
@@ -261,9 +266,14 @@ it not ready, and a restart wouldn't bring one.
 The drain cuts the connections still open at 5 s, which matters here: Envoy keeps them, and an ext_proc stream lasts as
 long as its request. With Rail Center on:
 
-- the proxy then counts the calls already handed to capture (at most 4096 waiting, untimed), closes the open window (one
-  not capturing isn't sent) and sends the documents waiting, waiting at most 2 s for them, and its capture and Rail
-  Center threads have at most 1 s each to stop, so 9 s in all beside counting those calls;
+- the proxy then:
+  1. counts the calls already handed to capture (at most 4096 waiting, untimed);
+  2. closes the open window (one not capturing isn't sent);
+  3. sends the documents waiting, for at most 2 s;
+  4. gives its capture and Rail Center threads at most 1 s each to stop;
+
+  so 9 s in all, beside counting those calls;
+
 - the gateway's Rail Center thread has 1 s, so 6 s.
 
 ## Caveats
@@ -274,8 +284,7 @@ long as its request. With Rail Center on:
 - **The gateway's memory** (size it for the calls it serves at once), beside what
   [`GATEWAY.md`](../../GATEWAY.md#what-both-gateways-share) says:
   - it holds each `POST`'s body until it's judged, which can take up to about twice `RAIL_MAX_BODY_MB` per call in
-    flight;
-  - a full-duplex body whose later chunk passes the 256 MiB budget is dropped, so 503.
+    flight.
 - **The proxy's memory:** each ext_authz request, and each ext_proc body message, is held whole, up to
   `RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB`, while it's answered; the bodies kept for capture, up to `RAIL_MAX_BODY_MB` each,
   share 256 MiB, and up to 4096 calls wait for capture's thread.

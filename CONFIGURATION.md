@@ -8,15 +8,20 @@ to a file keeps its trailing newline. A boolean is `true` or `false`, in any cas
 
 ## At startup
 
-Each host runs one role per process, named on its command line (`rail gateway` or `rail proxy` in its image), with no
-default: none, or another, is a usage error, exit 2. It logs `starting`, with its `version` (the release tag, `dev` from
-source), `revision` (the commit) and `role`, then reads every setting, and prints every refusal at once and exits 2, so
-they're all fixed in one round. Then it logs a `setting` line for each one it uses, with its value and whether it came
-from the environment or the default, a secret only as `set` or `unset`. A value that weakens something is logged as a
-warning saying what (`RAIL_DISABLED=true`, an `http://` Rail Center), and so is a `RAIL_…` variable nothing reads, as a
-likely typo. Then it listens: an address it can't listen on exits 2 too. Then it starts fetching from Rail Center,
-unless `RAIL_DISABLED=true`: if it can't, it exits 1. Every line, `starting` included, is in the format
-`RAIL_LOG_FORMAT` names: JSON by default, Cloud Logging's on Cloud Run, or text.
+Each host runs one role per process, named on its command line (`rail gateway` or `rail proxy` in its image). In order:
+
+1. the role is checked: none, or another, is a usage error, exit 2;
+2. it logs `starting`, with its `version` (the release tag, `sha-<12 hex>` for a manual release run, `dev` from source),
+   `revision` (the commit) and `role`;
+3. it reads every setting, and prints every refusal at once and exits 2, so they're all fixed in one round;
+4. it logs a `setting` line for each one it uses, with its value and whether it came from the environment or the
+   default, a secret only as `set` or `unset`; a warning for a value that weakens something (`RAIL_DISABLED=true`, an
+   `http://` Rail Center), and one for a `RAIL_…` variable nothing reads, as a likely typo;
+5. it listens: an address it can't listen on exits 2;
+6. it starts fetching from Rail Center, unless `RAIL_DISABLED=true`: if it can't, it exits 1.
+
+Every line, `starting` included, is in the format `RAIL_LOG_FORMAT` names: JSON by default, Cloud Logging's on Cloud
+Run, or text.
 
 ## Both hosts
 
@@ -87,13 +92,16 @@ The level of the hosts' own log lines, on stderr.
 - The libraries' lines stay at `warn`: below it they log the wire itself, reqwest's and rustls' included. At `debug`,
   `rail-envoy` logs each request's decision: the host, and for a protected one the header set (`x-rail`, or
   `x-rail-status` with its reason), the route and where it connects; and the headers removed. Never the ticket.
-- What's fetched from Rail Center (the ticket, the capture plan, the bundle, the signing keys) is logged at `info` when
-  another arrives; Rail Center holding no ticket or plan, at `warn`; no answer, an error status, or an answer refused,
-  whole or in part, at `error`, as are call records and denial reports Rail Center fails to take (call records tried
-  once at shutdown, at `warn`). Each such line's repeats are logged at `debug`, and again at its level every 10 minutes
-  while it lasts, with `repeats=` counting those in between; its end is logged once, at `info`. At `debug`, each
-  exchange with Rail Center is logged: the method, the route, the status or why there's none, the bytes read and how
-  long it took; never the credential, the query or a body.
+- What's fetched from Rail Center (the ticket, the capture plan, the bundle, the signing keys), and what's sent to it:
+  - `info`: another one arriving, or a fault ending;
+  - `warn`: Rail Center holding no ticket or plan; call records it fails to take when tried once at shutdown;
+  - `error`: no answer, an error status, or an answer refused, whole or in part; call records and denial reports it
+    fails to take;
+  - `debug`: each exchange: the method, the route, the status or why there's none, the bytes read and how long it took;
+    never the credential, the query or a body.
+
+  A fault's repeats are logged [as the gateway's are](GATEWAY.md#what-it-logs), but its end is logged once, at `info`.
+
 - What the gateway logs of each call, and at which level, is in [`GATEWAY.md`](GATEWAY.md#what-it-logs).
 
 ### `RAIL_LOG_FORMAT`

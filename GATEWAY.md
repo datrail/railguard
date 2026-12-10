@@ -1,10 +1,9 @@
 # The gateway
 
 What the gateway, `rail-apigee` or `rail-envoy` as `rail gateway`, does with each request, in the order it decides. Each
-host first checks what only it can, then hands the call to the steps both share; what else both gateways share follows
-the trees. See the [main README](README.md) for the system around it and the [terms](README.md#concepts) used here
-(enforcement, the fallbacks, gated and open bindings, alert policies), and [`CONFIGURATION.md`](CONFIGURATION.md) for
-the settings named.
+host's own tree runs first, then the two shared trees; after them, what both gateways share. See the
+[main README](README.md) for the system around it and the [terms](README.md#concepts) used here (enforcement, the
+fallbacks, gated and open bindings, alert policies), and [`CONFIGURATION.md`](CONFIGURATION.md) for the settings named.
 
 Outcomes are coloured by what happens to the call: green forwarded, red denied (403), orange the rules can't be applied
 (503), yellow too large (413), grey a gRPC error the host acts on.
@@ -57,7 +56,7 @@ flowchart TD
   disabled{RAIL_DISABLED}
   post{POST?}
   both([Both hosts, below])
-  e1["A gRPC error:<br>the proxy's FaultRule answers 503"]:::grpcError
+  e1["A gRPC error:<br>the Apigee proxy's FaultRule answers 503"]:::grpcError
   r1[413]:::tooLarge
   f1[Forwarded unjudged]:::forwarded
   f2["Forwarded unjudged,<br>its content as it came"]:::forwarded
@@ -206,8 +205,12 @@ flowchart TD
 
 ### Paths
 
-The gateway's endpoint, and the proxy's capture, read a path normalised as RFC 3986 does: an unreserved character's
-escape decoded (`/m%63p` is `/mcp`), every other escape kept, its hex upper case, a `%` beginning none written `%25`.
+The gateway's endpoint, and the proxy's capture, read a path normalised as RFC 3986 does:
+
+- an unreserved character's escape is decoded (`/m%63p` is `/mcp`);
+- every other escape is kept, its hex upper-cased;
+- a `%` that starts no escape is written `%25`.
+
 `%2F` stays an escape: an upstream that decodes it may route `/a%2Fb/mcp` as `/a/b/mcp`, but its key is another, bound
 to no server, so `binding_fallback` decides. A path holding `#` leaves the endpoint unrecognised. What reaches a host
 first, Envoy's normalisation or Apigee's and the load balancer's, is in each host's README.
@@ -221,10 +224,7 @@ Why it answered each call it judges:
   bundle, the bundle holder saying why.
 
 A fault every call meets is logged once at its level, its repeats at `debug`, and again at its level every 10 minutes
-while it lasts, with `repeats=` counting those in between:
+while it lasts, with `repeats=` counting those in between; its end isn't logged:
 
 - at `warn`: a call left unjudged by load (its deadline, the memory budget);
 - at `error`: a call left unjudged by a bug; policy drift; `rail-envoy`'s filter configured so nothing can be judged.
-
-The proxy's capture logs its own the same way: a call the capture plan's catch-all took for its body unread, at `warn`
-per reason, and a recording that panicked, at `error`.

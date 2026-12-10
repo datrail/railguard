@@ -5,9 +5,9 @@ service, keeps the rules, and issues each agent a ticket saying what it knows ab
 rules on the network: a gateway in front of MCP servers judges each call against the rules, and a proxy beside the
 agents attaches their tickets to the calls they make, and records those calls for Rail Center.
 
-It's one Rust workspace for both, and for the rules language they share. The language is also built as a Python package,
-so any service that writes rules or capture plans, Rail Center among them, can check one, and try a plan on sample
-calls, with the code the gateway and the proxy run.
+One Rust workspace holds both hosts and the rules language they share. The language also ships as a Python package,
+`datrail-model`, so a service that writes rules or capture plans can check them, and try a plan on sample calls, with
+the code the hosts run.
 
 ## Concepts
 
@@ -19,15 +19,16 @@ calls, with the code the gateway and the proxy run.
   fallbacks.
 - **Policy:** a condition on the call and its ticket, with an action, `block` or `alert` (an **alert policy** only logs
   that it holds); policies are walked in priority order.
-- **Endpoint key:** what a call names, `<server>#<path>#<method>#<tool>`, e.g. `delivery#/mcp#tools/call#track_package`;
-  the gateway matches it without its first part.
+- **Endpoint key:** what a call names, `<gateway slug>#<path>#<method>#<tool>`, e.g.
+  `edge#/mcp#tools/call#track_package`; the gateway matches it without its slug, its own.
 - **Binding:** an endpoint key's policies: **gated** applies only the policies it names, **open** applies none.
 - **Enforcement:** `none` judges nothing, `observe` judges and logs what it would deny, `enforce` denies.
 - **`binding_fallback`:** for a call naming an endpoint with no binding, or naming nothing readable: `block` denies,
   `pass` walks every enabled policy.
 - **`ticket_fallback`:** for a call without a usable ticket: `block` denies, `pass` judges it without one.
-- **Deny, refuse:** a denial is a 403 from the rules; a refusal is a 503 or a 413 given without a verdict. A call
-  **unjudged** is either forwarded or refused, as each place says.
+- **Deny, refuse:** a denial is a 403 from the rules; a refusal is a 503 or a 413 given without a verdict.
+- **Unjudged:** a call the rules never saw; whether it's forwarded or refused depends on why (see
+  [`GATEWAY.md`](GATEWAY.md)'s trees).
 - **Capture plan:** which calls the proxy records, and what of each, fetched from Rail Center.
 - **Call record:** what the proxy sends Rail Center of the calls a capture plan names, one document per window.
 
@@ -40,7 +41,7 @@ flowchart LR
   envoy -->|MCP call plus x-rail| apigee[Apigee]
   apigee <-->|ExternalCallout| railapigee[rail-apigee]
   apigee -->|allowed call| server[MCP server]
-  envoy -.->|or: MCP call plus x-rail| gwenvoy[Envoy, or GCP's load balancer]
+  envoy -.->|or: MCP call plus x-rail| gwenvoy[Envoy, or GCP's Application Load Balancer]
   gwenvoy <-.->|ext_proc or ext_authz| railenvoygw[rail-envoy as the gateway]
   gwenvoy -.->|allowed call| server
   center[Rail Center] <-->|ticket, capture plan, call records| railenvoy
@@ -55,9 +56,9 @@ flowchart LR
 - **Gateway to MCP server.** A call the rules deny gets rail-apigee's 403 instead; any other is forwarded, with the
   `x-rail` headers removed. Where the MCP servers are behind Envoy, or GCP's Application Load Balancer, rail-envoy is
   the gateway instead (`rail gateway`, dashed), judging each call the same way.
-- **Rail Center to both.** Each host fetches what it needs and keeps it through an outage: the proxy its ticket while
-  it's valid and its capture plan, the gateway its bundle, and the keys tickets are signed with for 900 s. The gateway
-  reports each denial back, so people can see what was stopped and why, and the proxy posts its call records.
+- **Rail Center to both.** Each host fetches what it needs and keeps it through an outage. The proxy keeps its ticket
+  while it's valid, and its capture plan; the gateway keeps its bundle, and the signing keys for up to 900 s. The
+  gateway reports each denial back, and the proxy posts its call records.
 
 Each host's README has its own flow: [rail-apigee](crates/rail-apigee/README.md#architecture) and
 [rail-envoy](crates/rail-envoy/README.md#architecture).
@@ -67,7 +68,7 @@ Each host's README has its own flow: [rail-apigee](crates/rail-apigee/README.md#
 | Path                                                                   | What it is                                                                                                             |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | [`crates/rail-model`](crates/rail-model/README.md)                     | The rules language: reads bundles, tickets and capture plans, judges a call, and writes its call records.              |
-| [`crates/rail-model-py`](crates/rail-model-py/README.md)               | The language as a Python package, `datrail-model`, for Rail Center and RailDash.                                       |
+| [`crates/rail-model-py`](crates/rail-model-py/README.md)               | The language as a Python package, `datrail-model`, for any service that writes rules or plans.                         |
 | [`crates/rail-runtime`](crates/rail-runtime/README.md)                 | What a running host does around the language: its settings, Rail Center, and the gateway's judging of each call.       |
 | [`crates/rail-grpc-host`](crates/rail-grpc-host/README.md)             | What both gRPC hosts share: their command line, the shared settings, listening, the gateway role, health and shutdown. |
 | [`crates/rail-apigee`](crates/rail-apigee/README.md)                   | The gateway, as an Apigee callout.                                                                                     |
@@ -90,7 +91,7 @@ make test-py           # builds the datrail-model wheel and runs its tests; need
 make check             # all three, plus the Python lint
 make fmt-md            # formats the markdown with Prettier; make lint-md checks it; needs npx
 make fmt-vectors       # formats the conformance vectors with Prettier; make lint-vectors checks it; needs npx
-make coverage-vectors  # which of rail-model's lines the vectors reach
+make coverage-vectors  # which of rail-model's lines the vectors reach; needs cargo-llvm-cov
 make proto             # regenerates the Apigee callout's Rust code from its .proto
 ```
 
@@ -105,13 +106,16 @@ A change comes with:
 
 ## Images
 
-Each host ships as an image: `ghcr.io/datrail/railguard-apigee` and `ghcr.io/datrail/railguard-envoy`. Release `vX.Y.Z`
-is tagged `X.Y.Z`, for linux/amd64 and linux/arm64, also `X.Y`, and `latest` if it's the highest stable release; a
-prerelease is tagged only `X.Y.Z-…`. A manual run of the release workflow publishes a commit as `sha-<12 hex>`, to try
-it before a release. Each carries an SBOM and a signed provenance attestation, which
-`gh attestation verify oci://ghcr.io/datrail/railguard-<host>:X.Y.Z --owner datrail` checks, and its dependencies'
-licences in `/THIRD-PARTY-NOTICES`. Its first log line, `starting`, gives its `version`, the release tag (`vX.Y.Z`), and
-its `revision`, the commit.
+Each host ships as an image: `ghcr.io/datrail/railguard-apigee` and `ghcr.io/datrail/railguard-envoy`.
+
+- **Tags:** release `vX.Y.Z` is tagged `X.Y.Z`, for linux/amd64 and linux/arm64, also `X.Y`, and `latest` if it's the
+  highest stable release; a prerelease only `X.Y.Z-…`. A manual run of the release workflow publishes a commit as
+  `sha-<12 hex>`, to try it before a release.
+- **Attestation:** an SBOM and a signed provenance attestation, which
+  `gh attestation verify oci://ghcr.io/datrail/railguard-<host>:X.Y.Z --owner datrail` checks.
+- **Notices:** its dependencies' licences in `/THIRD-PARTY-NOTICES`.
+- **Its build:** its first log line, `starting`, gives its `version`, the release tag (`vX.Y.Z`) or `sha-<12 hex>` for a
+  manual run, and its `revision`, the commit.
 
 `docker build -f crates/rail-<host>/Dockerfile .` builds one, from the repository root: distroless, as uid 10001. The
 binary is `/usr/local/bin/rail`, the entrypoint, with no default role: run the image with its role, and for a health
@@ -122,16 +126,27 @@ check, see [Health and shutdown](#health-and-shutdown). Each host's README says 
 Each host calls Rail Center at `RAIL_CENTER_URL`, with `Authorization: Bearer <RAIL_AUTH_TOKEN>` under
 `RAIL_AUTH_MODE=bearer`, accepting JSON, gzipped or not:
 
-| Route                   | Called by   | Sends                                                                                 | Reads                                                                          |
-| ----------------------- | ----------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `GET /v1/policy-bundle` | the gateway | `?gateway=<RAIL_GATEWAY_SLUG>`                                                        | the bundle                                                                     |
-| `GET /v1/jwks.json`     | the gateway |                                                                                       | the signing keys, a JWK set: each `OKP` `Ed25519` key by its `kid`             |
-| `POST /v1/denials`      | the gateway | a denial: the policy, the endpoint key, the ticket's id, the time, the ticket's state | the status                                                                     |
-| `GET /v1/tickets`       | the proxy   | `?host_id=<RAIL_HOST_ID>&sandbox_name=<RAIL_SANDBOX_NAME>`                            | `host_id` and `tickets`, each a `sandbox_name`, a `token` and its `expires_at` |
-| `GET /v1/capture-plan`  | the proxy   | `?host_id=…&sandbox_name=…`, as above                                                 | the capture plan, or 204 for none                                              |
-| `POST /v1/call-records` | the proxy   | a call record document                                                                | the status                                                                     |
+| Route                   | Called by   | Sends                                                      | Reads                                                                          |
+| ----------------------- | ----------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `GET /v1/policy-bundle` | the gateway | `?gateway=<RAIL_GATEWAY_SLUG>`                             | the bundle                                                                     |
+| `GET /v1/jwks.json`     | the gateway |                                                            | the signing keys, a JWK set: each `OKP` `Ed25519` key by its `kid`             |
+| `POST /v1/denials`      | the gateway | a denial, [its fields below](#a-denial)                    | the status                                                                     |
+| `GET /v1/tickets`       | the proxy   | `?host_id=<RAIL_HOST_ID>&sandbox_name=<RAIL_SANDBOX_NAME>` | `host_id` and `tickets`, each a `sandbox_name`, a `token` and its `expires_at` |
+| `GET /v1/capture-plan`  | the proxy   | `?host_id=…&sandbox_name=…`, as above                      | the capture plan, or 204 for none                                              |
+| `POST /v1/call-records` | the proxy   | a call record document                                     | the status                                                                     |
 
 A body past 10 KiB is sent gzipped, with `Content-Encoding: gzip`.
+
+### A denial
+
+- `policy_id`: the policy that denied; absent where a fallback denied;
+- `endpoint_key`: the endpoint key without its slug, null where the call named no endpoint;
+- `denied_at`: when;
+- `ticket_id`: the ticket's id, absent where there's none;
+- `metadata.endpoint_resolution`: `resolved`, `unrecognised` or `keyless`;
+- `metadata.x-rail-status`: the gateway's reading of the ticket, in `x-rail-status`'s words;
+- `metadata.claimed-x-rail-status`: the `x-rail-status` the caller sent, if one value, never believed;
+- `metadata.fallback`: `ticket` or `binding`, the fallback that denied, if one did.
 
 ## Health and shutdown
 
@@ -144,9 +159,9 @@ Each host serves `grpc.health.v1` on its listener:
   `stopping`.
 
 `rail probe [--ready]` (`rail-<host> probe` built from source) asks it, for an exec probe, and exits 0 only on SERVING;
-it waits at most 5 s, so give the probe a longer timeout. It names no role, since the server answers for its own, and
-reads only the host's listener settings, asking `127.0.0.1` for a port. With `--ready` it prints the state after the
-status, e.g. `serving (gateway: held)` or `not serving: NOT_SERVING (proxy: expired)`.
+it waits at most 5 s, so give the probe a longer timeout. It takes no role: it reads only the listener settings, and
+asks `127.0.0.1` when that's a port. With `--ready` it prints the state after the status, e.g. `serving (gateway: held)`
+or `not serving: NOT_SERVING (proxy: expired)`.
 
 On SIGTERM or Ctrl-C a host reports NOT_SERVING and drains for at most 5 s, then cuts the connections still open; with
 Rail Center on, its role then has more time to stop, as the host's README says.

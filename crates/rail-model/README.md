@@ -1,9 +1,9 @@
 # rail-model
 
-DatRail's rules language. Rail Center publishes the rules as a policy bundle: which calls to which MCP tools are
-allowed, judged on what an agent's ticket says about it. This crate reads bundles, tickets and capture plans, compiles a
-plan and matches calls against it, counts them in windows closed into call record documents, reads which endpoint and
-host a call names, judges the call against the rules, and reads a call's request line, redacted, for capture. See the
+DatRail's rules language. Rail Center publishes the rules as a bundle: which calls to which MCP tools are allowed,
+judged on what an agent's ticket says about it. This crate reads bundles, tickets and capture plans, compiles a plan and
+matches calls against it, counts them in windows closed into call record documents, reads which endpoint and host a call
+names, judges the call against the rules, and reads a call's request line, redacted, for capture. See the
 [main README](../../README.md) for the system around it.
 
 It's one crate, used everywhere a rule is read, so a rule means the same thing where it's written and where it's
@@ -12,9 +12,9 @@ enforced. The conformance cases in [`vectors/`](../../vectors/README.md) define 
 ## Who uses it
 
 - The hosts, through `rail-runtime`: the gateway judges calls against a bundle, the proxy captures them under a plan.
-- Any service that writes rules or plans, Rail Center among them, through the Python package
-  [`rail-model-py`](../rail-model-py/README.md): to check a rule or a plan with the code the hosts run, and to try one
-  on sample calls; RailDash, to try a rule on a sample call.
+- Any service that writes rules or plans, through the Python package [`rail-model-py`](../rail-model-py/README.md): to
+  check a rule or a plan with the code the hosts run, and to try one on sample calls; RailDash, to try a rule on a
+  sample call.
 
 ## Entry points
 
@@ -82,8 +82,12 @@ By module; the terms are the [main README's](../../README.md#concepts), the deta
 ## Authoring rules
 
 Stricter than what a host accepts: `check_condition` and `check_plan` report them, so a rule or a plan is written to
-them, while a host applies one that breaks them. A plan's: one endpoint per entry, none pinned twice, a host `eq`, no
-header condition, no path value the redaction rule changes.
+them, while a host applies one that breaks them.
+
+- **A condition's:** an op this version knows; a path the ticket claims schema holds; an op that can hold for the path;
+  in a capture plan, an `in` with at least one value; nesting no deeper than 32.
+- **A plan's:** one endpoint per entry, none pinned twice, a host `eq`, no header condition, no path value the redaction
+  rule changes.
 
 ## What it doesn't do
 

@@ -1,16 +1,21 @@
 # Conformance vectors
 
-The behaviours of `rail-model`, the reader of the policy bundle and the capture plan, written as data: each case an
-input and what this reader answers. They're for two things:
+The behaviours of `rail-model`, the reader of the bundle and the capture plan, written as data: each case an input and
+what this reader answers. They're for two things:
 
-- **Other implementations,** checked by the same cases: through the `datrail-model` wheel, and any later reader.
+- **Other implementations, and the `datrail-model` wheel,** checked by the same cases.
 - **Reviewing a behaviour as data:** a case is named by its `id`, so a doc or a proposal can point at it, and a change
   to a behaviour shows as the `expect`s it changes.
 
 Run them with `cargo test -p rail-model -- vectors::` (`make coverage-vectors` for what they alone cover);
-[Adding a case](#adding-a-case) says how to add one. `make test-py` runs the `policy/` files, layer 4's conditions,
-layer 3's judging paths, `capture/plan.json`, layer 8's refusals and layer 9's documents (those a simulation takes: no
-call or window dropped, none past the window's span, no byte budget) through the wheel's Python interface.
+[Adding a case](#adding-a-case) says how to add one. `make test-py` runs these through the wheel's Python interface:
+
+- the `policy/` files;
+- layer 3's judging paths and layer 4's conditions;
+- `capture/plan.json`;
+- layer 8's refusals;
+- layer 9's documents a simulation takes: no call or window dropped, none past the window's span, no byte budget.
+
 `gateway_enforcement_conformance_cases.json` is `rail-runtime`'s, of the gateway role, in a format of its own.
 
 ## The format
@@ -33,9 +38,9 @@ order, which no formatter checks: an expected document's in the order the proxy 
 plan contract's. A file is edited as text: a JSON library's load and dump sorts keys if told to (`jq -S`, Python's
 `sort_keys=True`), and rewrites literals (escapes, an exponent's spelling, a number past a double as `Infinity`).
 
-**Whose a behaviour is** follows from where it lives: `bundle`, the policy bundle's language, shared by the gateway's
-policies and the capture plan's matches (a change reaches the gateway's enforcement); or `capture`, capture's own (a
-change reaches only the call records).
+**Whose a behaviour is** follows from where it lives: `bundle`, the bundle's language, shared by the gateway's policies
+and the capture plan's matches (a change reaches the gateway's enforcement); or `capture`, capture's own (a change
+reaches only the call records).
 
 | Where                                                                                                            | Whose     |
 | ---------------------------------------------------------------------------------------------------------------- | --------- |
@@ -56,7 +61,7 @@ the call, and a window writes them.
 | `request_line.json`         | 1. A call's request line                                     | `authority`, `method`, `path` as sent                                                                                  | `host`, `method` and each of `redacted_segments` as read, `path`, `redacted_path`, `segments`, `query` (each name's values), `unmatchable`                                                                                                                                                                                                                                                 |
 | `mcp.json`                  | 2. What a body names as an MCP message                       | `body`; `path` as sent, read as the gateway reads it                                                                   | `mcp`, the reading; `endpoint`, what it and the path resolve to                                                                                                                                                                                                                                                                                                                            |
 | `condition/path.json`       | 3. A path, read for a use, resolved                          | `environment`; `use`: `gateway_policy`, `capture_plan` or `record`; `path`, either spelling; `step_limit`              | the value, or a refusal                                                                                                                                                                                                                                                                                                                                                                    |
-| `condition/condition.json`  | 4. A condition read, compiled for a use, checked             | `condition` as sent; `use`; the file's `ticket_claims_schema`                                                          | `reading`; `compiled`: `evaluable` or a refusal; `problems`, Rail Center's check's, each without its wording                                                                                                                                                                                                                                                                               |
+| `condition/condition.json`  | 4. A condition read, compiled for a use, checked             | `condition` as sent; `use`; the file's `ticket_claims_schema`                                                          | `reading`; `compiled`: `evaluable` or a refusal; `problems`, `check_condition`'s, each without its wording                                                                                                                                                                                                                                                                                 |
 | `condition/op.json`         | 5. An op on a value                                          | `value`; `op`; `operand`, none for no operand; `step_limit`                                                            | a verdict                                                                                                                                                                                                                                                                                                                                                                                  |
 | `capture/entry.json`        | 6. An entry's "and"                                          | `environment`; `match`, an entry's conditions; `step_limit`                                                            | a verdict                                                                                                                                                                                                                                                                                                                                                                                  |
 | `capture/record.json`       | 7. What a record reads of a call                             | `environment`; `record`, as a plan writes it, an entry's and the catch-all's read alike; `step_limit`                  | `context_keys` and `measures`, each reading by its name                                                                                                                                                                                                                                                                                                                                    |
@@ -185,7 +190,7 @@ What changed on the way:
   - a major version other than 2, refused before what the bundle holds, as a Rust test checks.
 - **`policy/judge.json`:** the whole-bundle cases of datrail/gateway's `decide.json` and those of its `fallback.json`.
   Removed: 5 with an action other than block or alert, 2 with an `enabled` missing or not a boolean (this reader refuses
-  the bundle; Rail Center publishes neither), 2 with mode none, where the caller never judges. What changed:
+  the bundle; Rail Center publishes neither), 2 at enforcement `none`, where the caller never judges. What changed:
   - bundles filled in to 2.0, both fallbacks `pass` unless a case is about one, a ticket the claims Rail Center mints
     where a case gives none;
   - `fallback.json`'s `<slug>.<tool>` keys rewritten `<slug>#/mcp#tools/call#<tool>`, its cases with no chain given one
@@ -217,8 +222,8 @@ them, an operand past a double, are refused here as read.
 
 1. Pick the file by its layer (the table above), and give the case a new kebab-case `id`, unique across the files (a
    test checks).
-2. Write its inputs and its `expect` as the file's other cases do: a field the file's reader doesn't know is refused, so
-   a misspelt one fails the run.
+2. Write its inputs and its `expect` as the file's other cases do. In a `FILES` file a field the reader doesn't know is
+   refused, so a misspelt one fails the run; an `OWN_TESTS` file's test ignores it.
 3. A new file goes in `FILES` (`crates/rail-model/src/conformance/mod.rs`), which the runner reads, or, for one with
    tests of its own, `OWN_TESTS` (`crates/rail-model/tests/vectors/mod.rs`).
 4. `make fmt-vectors`, then `cargo test -p rail-model -- vectors::`; `make test-py` too for a file it runs (above).

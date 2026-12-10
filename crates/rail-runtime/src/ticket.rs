@@ -26,7 +26,7 @@ const LIMITS: Limits = Limits {
     max_bytes: 256 * 1024,
 };
 
-/// How this host's ticket is fetched and kept.
+/// How this machine's ticket is fetched and kept.
 #[derive(Clone, Debug)]
 pub struct TicketSettings {
     pub agent: AgentId,
@@ -95,7 +95,7 @@ pub trait TicketSource: Send + Sync + 'static {
     fn agent(&self) -> &AgentId;
 }
 
-/// This host's ticket, fetched from Rail Center.
+/// This machine's ticket, fetched from Rail Center.
 pub struct RailCenterTickets {
     pub client: RailCenterClient,
     pub agent: AgentId,

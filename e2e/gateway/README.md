@@ -27,7 +27,7 @@ self-signed certificate, fake credentials.
 **Needs** a GCP project with billing linked, Owner on it (a narrower set of roles is untested), and `gcloud`,
 `terraform`, `docker` and `curl`. Terraform enables the APIs a session uses; Cloud Logging's is on in a new project.
 Cloud Run runs linux/amd64, so on an arm machine Docker needs amd64 emulation (QEMU, as Docker Desktop has) to build the
-images.
+images. Apigee's harness also needs its organisation applied once, as [its README](../apigee/live/README.md) says.
 
 - **`up`** builds and pushes the images, applies, then waits until a `GET` through the front gets the upstream stub's
   405 six times in a row, 5 s apart, for up to 10 minutes: that answer means the call got through the host to
@@ -36,7 +36,8 @@ images.
   both stubs), in about 3 minutes.
 - **`test`** runs the stack's `driver.py` with `E2E_TARGET=live`, the session's URLs, its certificate and the stubs'
   password, all as `E2E_*` variables; its exit code is the result.
-- **`down`** destroys everything. Billing runs from `up` until `down`, so **always end with `down`**.
+- **`down`** destroys the session's resources; Apigee's organisation, applied once, stays. Billing runs from `up` until
+  `down`, so **always end with `down`**.
 
 | Hop                                | Auth                                                                                              |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------- |
@@ -56,7 +57,7 @@ images.
 - **The host logs at `debug`:**
   `gcloud run services logs read <prefix>-<service> --region <region> --project <project>`.
 - **Exposed during a session:** the front and the stubs, open to anyone. They serve fake bundles and fake MCP answers,
-  and no real credential is used. Nothing is left once `down` has run.
+  and no real credential is used. Nothing of the session is left once `down` has run.
 - **Both `gcloud` logins must be current:** `gcloud auth login`, for `session.sh`, and
   `gcloud auth application-default login`, for Terraform.
 - **The session's state is local:** `terraform.tfstate` and `terraform.tfvars` are what `down` destroys from, so they're

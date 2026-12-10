@@ -813,7 +813,7 @@
     },
     {
       "id": "endpoint-key-of-255-characters-ascii-resolved",
-      "note": "Rail Center's cap, in characters.",
+      "note": "The longest endpoint key a bundle names, in characters.",
       "body": "{\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"tools/call\", \"params\": {\"name\": \"ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\"}}",
       "path": "/mcp",
       "expect": {
@@ -848,7 +848,7 @@
     },
     {
       "id": "endpoint-key-of-255-characters-two-byte-resolved",
-      "note": "Rail Center's cap, in characters.",
+      "note": "The longest endpoint key a bundle names, in characters.",
       "body": "{\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"tools/call\", \"params\": {\"name\": \"ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\"}}",
       "path": "/mcp",
       "expect": {

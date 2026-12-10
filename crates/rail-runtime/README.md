@@ -74,8 +74,8 @@ behave the same. See the [main README](../../README.md) for the system around it
     stops capture, if it runs one, then its threads.
 - **The log:** `logging` writes both hosts' log to stderr as JSON lines, Cloud Logging's on Cloud Run, or as text under
   `RAIL_LOG_FORMAT=text`, each field quoted or a JSON string, with what hides escaped, so a call's text can't forge a
-  line. A fault said at each call (a call site's) goes through a `Gate` and `log_gated!`: said at its level once, its
-  repeats at DEBUG for 10 minutes, then said again with how many repeats (`Gated`).
+  line. A fault said at each call (a call site's) goes through a `Gate` and `log_gated!`, said
+  [as repeats are](../../GATEWAY.md#what-it-logs), with how many repeats (`Gated`).
 
 ## What it doesn't do
 

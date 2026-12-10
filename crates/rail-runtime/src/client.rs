@@ -375,7 +375,7 @@ impl Cause {
     }
 }
 
-/// The query naming `agent` to Rail Center, for its ticket and anything else of its own.
+/// The query naming `agent` to Rail Center, for its ticket and capture plan.
 pub(crate) fn agent_query(agent: &AgentId) -> [(&'static str, &str); 2] {
     [
         ("host_id", agent.host_id.as_str()),

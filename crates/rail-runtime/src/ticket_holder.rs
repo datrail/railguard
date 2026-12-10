@@ -290,7 +290,7 @@ fn fingerprint(token: &str) -> String {
 // A ticket lives at most a day, plus a margin for skew.
 const MAX_LIFETIME: Duration = Duration::from_secs(86_400 + 300);
 
-/// What Rail Center answered: a ticket, or that none exists for this host and sandbox.
+/// What Rail Center answered: a ticket, or that none exists for this machine and sandbox.
 enum TicketAnswer {
     Ticket(OpaqueTicket),
     NoTicket,

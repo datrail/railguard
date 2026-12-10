@@ -100,7 +100,7 @@ struct Report<'a> {
     // Without its slug, per the contract; null where the call named no endpoint.
     endpoint_key: Option<&'a str>,
     denied_at: Timestamp,
-    // The ticket's id, which Rail Center resolves to its agent.
+    // The ticket's id.
     #[serde(skip_serializing_if = "Option::is_none")]
     ticket_id: Option<Uuid>,
     metadata: Metadata,

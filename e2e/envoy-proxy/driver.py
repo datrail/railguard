@@ -209,7 +209,7 @@ def _find_received(marker):
 
 
 def _count_fetches(sandbox, route="/v1/tickets"):
-    """How many fetches of `route` Rail Center got for this host and `sandbox`."""
+    """How many fetches of `route` Rail Center got for this machine and `sandbox`."""
     return sum(
         1
         for entry in _read_journal(_RAIL_CENTER)

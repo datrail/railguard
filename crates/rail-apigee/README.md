@@ -2,8 +2,7 @@
 
 The gateway, for MCP servers behind Apigee. Apigee hands it each request on its way to an MCP server; rail-apigee judges
 the call against Rail Center's rules, using the caller's ticket, and tells Apigee whether to forward it. It reports each
-denial to Rail Center, so people can see what was stopped and why. See the [main README](../../README.md) for the system
-around it.
+denial back to Rail Center. See the [main README](../../README.md) for the system around it.
 
 ## Architecture
 
@@ -60,8 +59,9 @@ deployment's. What it must do, and what's left to the deployment:
 
 ## Configuration
 
-Every setting it reads is in `CONFIGURATION.md`: [those both hosts read](../../CONFIGURATION.md#both-hosts) and
-[the gateway's](../../CONFIGURATION.md#the-gateway).
+It needs `RAIL_CENTER_URL` and `RAIL_GATEWAY_SLUG`, and `RAIL_AUTH_TOKEN` under `RAIL_AUTH_MODE=bearer`; everything else
+has a default. Every setting it reads is in `CONFIGURATION.md`:
+[those both hosts read](../../CONFIGURATION.md#both-hosts) and [the gateway's](../../CONFIGURATION.md#the-gateway).
 
 ## Health and shutdown
 
@@ -72,9 +72,9 @@ most 5 s), with Rail Center on, its thread has at most 1 s more to stop.
 ## Caveats
 
 - **The 4 MiB answer:** Apigee takes a callout's answer of at most 4 MiB, and the answer must echo the body (an empty
-  `content` would remove it). So a request past 4 MiB less 1 KiB is refused unjudged, 413, with a warning naming
-  Apigee's message id, whatever `RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB` allows (seen live: a call just under the cap is
-  forwarded, so Apigee takes an answer up to about 4 MiB).
+  `content` would remove it), up to 1 KiB larger than the request with what it adds. So a request past 4 MiB less 1 KiB
+  is refused unjudged, 413, with a warning naming Apigee's message id, whatever `RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB`
+  allows (seen live: a call just under the cap is forwarded, so Apigee takes an answer up to about 4 MiB).
 - **Apigee's 10 MB request:** Apigee answers a request body past 10 MB itself, 413 `protocol.http.TooBigBody`, before
   the callout (seen live).
 - **Streaming stays off:** it would lift the 10 MB limit, but a streamed request reaches the callout with no content,
@@ -85,8 +85,7 @@ most 5 s), with Rail Center on, its thread has at most 1 s more to stop.
   checked against its `Content-Length`, which may be the compressed one.
 - **The path:** the endpoint is keyed on the path Apigee forwards, normalised as [`GATEWAY.md`](../../GATEWAY.md#paths)
   says. Apigee decodes nothing; GCP's Application Load Balancer in front decodes unreserved escapes, redirects dot
-  segments and refuses a raw `#` (seen live). `%2F` stays an escape: an upstream that decodes it may route `/a%2Fb/mcp`
-  as `/a/b/mcp`, but its key is another, bound to no server, so the binding fallback applies.
+  segments and refuses a raw `#` (seen live).
 - **A header with commas:** Apigee splits it on its commas, so a ticket holding one reads as undecodable (seen live),
   and a `host` holding one names no host, denied at `enforce`.
 - **The gateway's memory:** see [`GATEWAY.md`](../../GATEWAY.md#what-both-gateways-share); size it for the calls it
