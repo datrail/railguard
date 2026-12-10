@@ -22,6 +22,7 @@ mod protected_hosts;
 mod proxy_start;
 mod rail_center;
 mod rail_center_thread;
+mod repeats;
 mod retry;
 mod role;
 mod runtime_thread;

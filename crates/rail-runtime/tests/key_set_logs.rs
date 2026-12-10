@@ -1,5 +1,6 @@
 use reqwest::StatusCode;
-use serde_json::json;
+use serde_json::{Value, json};
+use tracing::Level;
 
 use crate::holder::{TestClock, until};
 use crate::keys::{Answer, Script, answer, failed, key_set, ok, start};
@@ -10,8 +11,17 @@ async fn log_until(
     seconds: u64,
     answers: impl Fn(usize) -> Answer + Send + Sync + 'static,
 ) -> String {
+    log_at_until(Level::INFO, seconds, answers).await
+}
+
+// As `log_until`, at `level` and above.
+async fn log_at_until(
+    level: Level,
+    seconds: u64,
+    answers: impl Fn(usize) -> Answer + Send + Sync + 'static,
+) -> String {
     let logs = Logs::default();
-    let _logging = logs.capture();
+    let _logging = logs.capture_at(level);
     let clock = TestClock::new();
     let script = Script::new(&clock, answers);
 
@@ -36,14 +46,14 @@ async fn the_set_is_logged_when_its_kids_change_and_only_then() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_failure_is_a_warning_while_a_set_is_held_and_an_error_once_none_is() {
+async fn a_failure_is_an_error_naming_the_set_held_if_any() {
     let warm = log_until(300, |n| if n == 0 { ok(&["a"]) } else { failed() }).await;
     let cold = log_until(0, |_| failed()).await;
 
     let warm = lines_with(&warm, "signing key set fetch failed; keeping the one held");
     assert_eq!(warm.len(), 1, "{warm:?}");
     assert!(
-        warm[0].contains("WARN") && warm[0].contains(r#"kids="a""#),
+        warm[0].contains("ERROR") && warm[0].contains(r#"kids="a""#),
         "{}",
         warm[0]
     );
@@ -78,6 +88,23 @@ async fn a_set_past_its_age_is_logged_as_none_held_and_its_return_as_news() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn the_same_set_is_said_at_debug_but_once_at_info_after_a_fault() {
+    // Held at 0, failing at 300, the same set at 305 and 605.
+    let logs = log_at_until(Level::DEBUG, 605, |n| {
+        if n == 1 { failed() } else { ok(&["a"]) }
+    })
+    .await;
+
+    let again = lines_with(&logs, "signing key set fetched again, unchanged");
+    assert!(again.len() == 1 && again[0].contains("INFO"), "{logs}");
+    let unchanged = lines_with(&logs, "signing key set unchanged");
+    assert!(
+        unchanged.len() == 1 && unchanged[0].contains("DEBUG"),
+        "{logs}"
+    );
+}
+
+#[tokio::test(start_paused = true)]
 async fn a_refused_credential_says_so() {
     for (status, shown) in [
         (StatusCode::UNAUTHORIZED, "401 Unauthorized"),
@@ -95,17 +122,23 @@ async fn a_refused_credential_says_so() {
     }
 }
 
+// A key under `kid` that's no point on the curve: `y = 2`.
+fn bad_key(kid: &str) -> Value {
+    json!({"kty": "OKP", "crv": "Ed25519", "kid": kid, "x": format!("Ag{}", "A".repeat(41))})
+}
+
+// A set holding the usable key a, then a bad one under each of `kids`.
+fn with_bad(kids: &[&str]) -> String {
+    let mut set = key_set(&["a"]);
+    let keys = set["keys"].as_array_mut().unwrap();
+    keys.extend(kids.iter().map(|kid| bad_key(kid)));
+    set.to_string()
+}
+
 #[tokio::test(start_paused = true)]
-async fn a_dropped_key_is_warned_of_with_its_kid_and_why_whether_or_not_one_is_left() {
-    // `y = 2` decodes to no point on the curve.
-    let bad =
-        json!({"kty": "OKP", "crv": "Ed25519", "kid": "bad", "x": format!("Ag{}", "A".repeat(41))});
-    let with_good = {
-        let mut set = key_set(&["a"]);
-        set["keys"].as_array_mut().unwrap().push(bad.clone());
-        set.to_string()
-    };
-    let alone = json!({ "keys": [bad] }).to_string();
+async fn a_dropped_key_is_an_error_with_its_kid_and_why_whether_or_not_one_is_left() {
+    let with_good = with_bad(&["bad"]);
+    let alone = json!({ "keys": [bad_key("bad")] }).to_string();
 
     let kept = log_until(0, move |_| answer(StatusCode::OK, with_good.as_bytes())).await;
     let none = log_until(0, move |_| answer(StatusCode::OK, alone.as_bytes())).await;
@@ -114,7 +147,7 @@ async fn a_dropped_key_is_warned_of_with_its_kid_and_why_whether_or_not_one_is_l
         let line = lines_with(logs, "dropping a signing key the fetched set lists");
         assert_eq!(line.len(), 1, "{logs}");
         assert!(
-            line[0].contains("WARN")
+            line[0].contains("ERROR")
                 && line[0].contains(r#"kid="bad""#)
                 && line[0].contains(r#"reason="its x isn't a point on the Ed25519 curve""#),
             "{logs}"
@@ -128,6 +161,47 @@ async fn a_dropped_key_is_warned_of_with_its_kid_and_why_whether_or_not_one_is_l
         lines_with(&none, "fetch failed")[0].contains(r#"reason="the set holds no usable key""#),
         "{none}"
     );
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_same_dropped_key_is_said_once_another_at_once_and_their_end_at_info() {
+    let sets = [
+        with_bad(&["b"]),
+        with_bad(&["b"]),
+        with_bad(&["b", "c"]),
+        with_bad(&[]),
+        with_bad(&["b"]),
+    ];
+    // Fetched at 0, 300, 600, 900 and 1200.
+    let logs = log_until(1200, move |n| answer(StatusCode::OK, sets[n].as_bytes())).await;
+
+    let dropped = lines_with(&logs, "dropping a signing key");
+    let kids: Vec<bool> = dropped
+        .iter()
+        .map(|line| line.contains(r#"kid="c""#))
+        .collect();
+    // b alone, b and c together, then b again once it had ended.
+    assert_eq!(kids, [false, false, true, false], "{logs}");
+    let ended = lines_with(&logs, "drops no key now");
+    assert!(ended.len() == 1 && ended[0].contains("INFO"), "{logs}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_fetch_that_brings_no_set_leaves_the_dropped_keys_as_they_were() {
+    let set = with_bad(&["b"]);
+    // Dropping b at 0, failing at 300, dropping b again at 305.
+    let logs = log_until(305, move |n| match n {
+        1 => answer(StatusCode::SERVICE_UNAVAILABLE, b""),
+        _ => answer(StatusCode::OK, set.as_bytes()),
+    })
+    .await;
+
+    assert_eq!(
+        lines_with(&logs, "dropping a signing key").len(),
+        1,
+        "{logs}"
+    );
+    assert!(!logs.contains("drops no key now"), "{logs}");
 }
 
 #[tokio::test(start_paused = true)]

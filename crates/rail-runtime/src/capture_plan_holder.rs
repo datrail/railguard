@@ -1,5 +1,4 @@
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use rail_model::agent::AgentId;
@@ -14,9 +13,10 @@ use tokio::runtime::Handle;
 use tokio::sync::watch;
 
 use crate::capture_plan::CapturePlanSource;
-use crate::client::{FetchError, Response, Unread, read_ok};
-use crate::holder::{Attempt, Holder, Kind, Step};
+use crate::client::{Cause, FetchError, Response, Unread, read_ok};
+use crate::holder::{Attempt, Health, Holder, Kind, Step};
 use crate::peek::{peek, text};
+use crate::repeats::{Said, log_at};
 use crate::retry::Jitter;
 
 const HASH_PREFIX: &str = "sha256:";
@@ -47,10 +47,7 @@ impl CapturePlanHolder {
             why: NotApplied::NoPlan,
             window_seconds: NO_PLAN_WINDOW_SECONDS,
         }));
-        let kind = CapturePlans {
-            source,
-            reported: AtomicBool::new(false),
-        };
+        let kind = CapturePlans { source };
         Self {
             holder: Holder::start(runtime, kind, initial, refresh_interval, jitter),
         }
@@ -70,8 +67,6 @@ impl CapturePlanHolder {
 
 struct CapturePlans<S> {
     source: S,
-    // Whether an answer was logged yet: the first no plan is said, as a change is.
-    reported: AtomicBool,
 }
 
 // What one answer is: `Refused` blames the plan Rail Center sent, `Failed` the fetch or its body.
@@ -79,10 +74,7 @@ enum Outcome {
     // The plan held: an answer is only unchanged against one.
     Unchanged(Arc<CompiledPlan>),
     Replaced(Arc<CompiledPlan>),
-    // `cleared`: a plan was applied.
-    NoPlan {
-        cleared: bool,
-    },
+    NoPlan,
     Refused {
         unaccepted: UnacceptedPlan,
         refused_hash: String,
@@ -110,7 +102,7 @@ impl<S: CapturePlanSource> Kind for CapturePlans<S> {
         let outcome = read_answer(held.plan(), agent, answer);
         let (next, attempt) = match &outcome {
             Outcome::Replaced(plan) => (Some(Held::Plan(Arc::clone(plan))), Attempt::Succeeded),
-            Outcome::NoPlan { .. } => (
+            Outcome::NoPlan => (
                 not_capturing(held, agent, NotApplied::NoPlan),
                 Attempt::Succeeded,
             ),
@@ -133,12 +125,23 @@ impl<S: CapturePlanSource> Kind for CapturePlans<S> {
         }
     }
 
-    fn report(&self, outcome: Outcome, held: &Held, after_failure: bool, retry: u64) {
-        let current = held.plan();
-        let first = !self.reported.swap(true, Ordering::Relaxed);
+    fn health(&self, outcome: &Outcome, held: &Held) -> Health {
+        let failed = |cause| Health::Failed {
+            cause,
+            holds: held.plan().is_some(),
+        };
         match outcome {
-            // Said once, so a recovery shows without a line every poll.
-            Outcome::Unchanged(plan) if after_failure => tracing::info!(
+            Outcome::Unchanged(_) | Outcome::Replaced(_) => Health::Holding,
+            Outcome::NoPlan => Health::Absent,
+            Outcome::Refused { unaccepted, .. } => failed(Cause::Refused(unaccepted.to_string())),
+            Outcome::Failed(unread) => failed(unread.cause.clone()),
+        }
+    }
+
+    fn report(&self, outcome: Outcome, held: &Held, said: Said, retry: u64) {
+        let current = held.plan();
+        match outcome {
+            Outcome::Unchanged(plan) if said.recovered => tracing::info!(
                 content_hash = %plan.plan().content_hash,
                 "capture plan fetched again, unchanged"
             ),
@@ -162,15 +165,18 @@ impl<S: CapturePlanSource> Kind for CapturePlans<S> {
                     log_refused_entry(entry, refused);
                 }
             }
-            Outcome::NoPlan { cleared } if cleared || first || after_failure => tracing::info!(
+            Outcome::NoPlan => log_at!(
+                said.level,
+                repeats = said.repeats,
                 "Rail Center holds no capture plan for this agent; capturing nothing"
             ),
-            Outcome::NoPlan { .. } => tracing::debug!("still no capture plan for this agent"),
             Outcome::Refused {
                 unaccepted,
                 refused_hash,
-            } => log_refused(current, &unaccepted.to_string(), &refused_hash, retry),
-            Outcome::Failed(Unread { reason, .. }) => log_fetch_failed(current, &reason, retry),
+            } => log_refused(current, &unaccepted.to_string(), &refused_hash, said, retry),
+            Outcome::Failed(Unread { reason, .. }) => {
+                log_fetch_failed(current, &reason, said, retry);
+            }
         }
     }
 }
@@ -193,7 +199,7 @@ fn not_capturing(held: &Held, agent: &AgentId, why: NotApplied) -> Option<Held> 
 fn log_refused_entry(entry: &CompiledEntry, refused: &EntryRefusal) {
     let location = serde_json::to_string(&refused.location).unwrap_or_default();
     let refusal = serde_json::to_value(refused.refusal).unwrap_or_default();
-    tracing::warn!(
+    tracing::error!(
         entry_id = entry.id(),
         location,
         refusal = refusal.as_str().unwrap_or_default(),
@@ -201,34 +207,51 @@ fn log_refused_entry(entry: &CompiledEntry, refused: &EntryRefusal) {
     );
 }
 
-// At `warn`, where the bundle's are at `error`: with no plan the proxy only captures nothing.
-fn log_refused(current: Option<&Arc<CompiledPlan>>, reason: &str, refused_hash: &str, retry: u64) {
+fn log_refused(
+    current: Option<&Arc<CompiledPlan>>,
+    reason: &str,
+    refused_hash: &str,
+    said: Said,
+    retry: u64,
+) {
     match current {
-        Some(current) => tracing::warn!(
+        Some(current) => log_at!(
+            said.level,
             reason,
             refused_hash,
             content_hash = %current.plan().content_hash,
             retry,
+            repeats = said.repeats,
             "refusing the fetched capture plan; keeping the one held"
         ),
-        None => tracing::warn!(
+        None => log_at!(
+            said.level,
             reason,
             refused_hash,
             retry,
+            repeats = said.repeats,
             "refusing the fetched capture plan; none is applied"
         ),
     }
 }
 
-fn log_fetch_failed(current: Option<&Arc<CompiledPlan>>, reason: &str, retry: u64) {
+fn log_fetch_failed(current: Option<&Arc<CompiledPlan>>, reason: &str, said: Said, retry: u64) {
     match current {
-        Some(current) => tracing::warn!(
+        Some(current) => log_at!(
+            said.level,
             reason,
             content_hash = %current.plan().content_hash,
             retry,
+            repeats = said.repeats,
             "capture plan fetch failed; keeping the one held"
         ),
-        None => tracing::warn!(reason, retry, "capture plan fetch failed; none is applied"),
+        None => log_at!(
+            said.level,
+            reason,
+            retry,
+            repeats = said.repeats,
+            "capture plan fetch failed; none is applied"
+        ),
     }
 }
 
@@ -250,9 +273,7 @@ fn read_answer(
         ..
     }) = answer
     {
-        return Outcome::NoPlan {
-            cleared: held.is_some(),
-        };
+        return Outcome::NoPlan;
     }
     let body = match read_ok(answer) {
         Ok(body) => body,

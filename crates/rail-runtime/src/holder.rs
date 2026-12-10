@@ -13,8 +13,10 @@ use tokio::runtime::Handle;
 use tokio::sync::watch;
 use tokio::task::AbortHandle;
 use tokio::time::{Instant, timeout_at};
+use tracing::Level;
 
-use crate::client::Unread;
+use crate::client::{Cause, Unread};
+use crate::repeats::{Repeats, Said, log_at};
 use crate::retry::{Backoff, FLOOR, Jitter, round_to_seconds};
 
 // A day: a ticket lives no longer, and a bundle polled less often is surely a mistake.
@@ -43,9 +45,32 @@ pub(crate) trait Kind: Send + Sync + 'static {
         None
     }
 
-    /// Logs what a step did, once the wait before the next attempt is known, in whole seconds;
-    /// `after_failure` is whether the attempt before it didn't succeed, a panic included.
-    fn report(&self, outcome: Self::Outcome, held: &Self::Held, after_failure: bool, retry: u64);
+    /// What `outcome`, with `held` held after it, says of the kind's state, which decides how its
+    /// line is said.
+    fn health(&self, outcome: &Self::Outcome, held: &Self::Held) -> Health;
+
+    /// Logs what a step did as `said`, once the wait before the next attempt is known, in whole
+    /// seconds.
+    fn report(&self, outcome: Self::Outcome, held: &Self::Held, said: Said, retry: u64);
+}
+
+/// What an outcome says of a kind's state.
+pub(crate) enum Health {
+    /// An answer used, which ends any fault.
+    Holding,
+    /// Rail Center holds none for this agent: said at WARN, its repeats turned down.
+    Absent,
+    /// No answer, an error status, or a payload refused: said at ERROR, its repeats turned down.
+    /// `holds`: whether a usable value is kept through it, so losing it is another fault.
+    Failed { cause: Cause, holds: bool },
+}
+
+// A holder's faults, as its repeats are told.
+#[derive(PartialEq)]
+enum Fault {
+    Absent,
+    Failed { cause: Cause, holds: bool },
+    Panicked,
 }
 
 /// What one attempt decided.
@@ -210,7 +235,7 @@ async fn run<K: Kind>(
 ) {
     let mut progress = publish.subscribe();
     let mut backoff = Backoff::new(jitter);
-    let mut after_failure = false;
+    let mut repeats = Repeats::new();
     loop {
         publish.send_replace(Progress::InFlight);
         let started = Instant::now();
@@ -225,8 +250,11 @@ async fn run<K: Kind>(
                 (Some(step.outcome), step.attempt)
             }
             None => {
+                let said = repeats.fault(Fault::Panicked, Level::ERROR);
                 // Not the panic's message, which may quote what Rail Center sent.
-                tracing::error!(
+                log_at!(
+                    said.level,
+                    repeats = said.repeats,
                     "a {} refresh attempt panicked; keeping what's held",
                     K::WHAT
                 );
@@ -252,11 +280,17 @@ async fn run<K: Kind>(
         let at_most = kind.wait_at_most(&current).unwrap_or(Duration::MAX);
         let wait = scheduled.min(at_most).max(FLOOR);
         if let Some(outcome) = outcome {
-            kind.report(outcome, &current, after_failure, round_to_seconds(wait));
+            let said = match kind.health(&outcome, &current) {
+                Health::Holding => repeats.clear(),
+                Health::Absent => repeats.fault(Fault::Absent, Level::WARN),
+                Health::Failed { cause, holds } => {
+                    repeats.fault(Fault::Failed { cause, holds }, Level::ERROR)
+                }
+            };
+            kind.report(outcome, &current, said, round_to_seconds(wait));
         }
         // Not held across the sleep below.
         drop(current);
-        after_failure = attempted != Attempt::Succeeded;
         publish.send_replace(Progress::NextAt {
             next: Instant::now() + wait,
             started,

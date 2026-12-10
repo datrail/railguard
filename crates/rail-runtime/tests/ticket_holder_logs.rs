@@ -33,8 +33,12 @@ async fn a_panicking_fetch_is_a_failed_attempt_logged_without_its_message() {
     assert_eq!(token(&holder), Ok("a".to_owned()));
     assert_eq!(script.fetched_at(), [0, 450, 455]);
     let logs = logs.text();
+    let panicked = lines_with(
+        &logs,
+        "a ticket refresh attempt panicked; keeping what's held",
+    );
     assert!(
-        logs.contains("a ticket refresh attempt panicked; keeping what's held"),
+        panicked.len() == 1 && panicked[0].contains("ERROR"),
         "{logs}"
     );
     assert!(!logs.contains("a defect in the fetch"), "{logs}");

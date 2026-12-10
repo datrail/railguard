@@ -9,14 +9,18 @@ use time::PrimitiveDateTime;
 use time::macros::format_description;
 use tokio::runtime::Handle;
 
-use crate::client::{FetchError, Response, Unread, read_ok};
+use crate::client::{Cause, FetchError, Response, Unread, read_ok};
 use crate::clock::WallClock;
 use crate::config::Secret;
-use crate::holder::{Attempt, Holder, Kind, Step};
+use crate::holder::{Attempt, Health, Holder, Kind, Step};
 use crate::peek::locate;
+use crate::repeats::{Said, log_at};
 use crate::retry::Jitter;
 use crate::ticket::{OpaqueTicket, TicketSource};
 use crate::xrail::Unavailable;
+
+// A lapsed ticket's cause, as its repeats are told.
+const LAPSED: &str = "a lapsed ticket";
 
 // What the answers so far leave to present.
 #[derive(Default)]
@@ -119,11 +123,30 @@ impl<S: TicketSource> Kind for Tickets<S> {
             .map(|remaining| remaining / 2)
     }
 
-    fn report(&self, outcome: Outcome, held: &Held, _: bool, retry: u64) {
+    // Whether a ticket is kept is the outcome's, read as the answer was.
+    fn health(&self, outcome: &Outcome, _: &Held) -> Health {
+        let lapsed = |holds| Health::Failed {
+            cause: Cause::Refused(LAPSED.to_owned()),
+            holds,
+        };
+        match outcome {
+            Outcome::Acquired | Outcome::Rotated | Outcome::Unchanged => Health::Holding,
+            Outcome::NoTicket { .. } => Health::Absent,
+            Outcome::Failed { unread, kept } => Health::Failed {
+                cause: unread.cause.clone(),
+                holds: *kept,
+            },
+            Outcome::LapsedKept { .. } => lapsed(true),
+            Outcome::Lapsed => lapsed(false),
+        }
+    }
+
+    fn report(&self, outcome: Outcome, held: &Held, said: Said, retry: u64) {
         log(
             &outcome,
             held.ticket().map(|ticket| &**ticket),
             (self.now)(),
+            said,
             retry,
         );
     }
@@ -149,8 +172,7 @@ fn step(
             // A ticket held is kept; only "none" gives way to "unreached".
             let next = previous.ticket().is_none().then_some(Held::Unreached);
             let attempt = Attempt::of(&unread);
-            let reason = unread.reason;
-            (next, attempt, Outcome::Failed { reason, kept })
+            (next, attempt, Outcome::Failed { unread, kept })
         }
         // An already-lapsed ticket never displaces one still good.
         Ok(TicketAnswer::Ticket(ticket)) if !ticket.is_valid(at) && usable(previous) => {
@@ -186,62 +208,74 @@ enum Outcome {
     Rotated,
     Unchanged,
     NoTicket { cleared: bool },
-    Failed { reason: String, kept: bool },
+    Failed { unread: Unread, kept: bool },
     // Not the one held, which is kept.
     LapsedKept { lapsed: String },
     Lapsed,
 }
 
-fn log(outcome: &Outcome, ticket: Option<&OpaqueTicket>, now: SystemTime, retry: u64) {
+fn log(outcome: &Outcome, ticket: Option<&OpaqueTicket>, now: SystemTime, said: Said, retry: u64) {
     let fingerprint = ticket.map(|ticket| fingerprint(ticket.token.expose()));
     let fingerprint = fingerprint.as_deref().unwrap_or("none");
     let expires_in = ticket
         .and_then(|ticket| ticket.expires_at.duration_since(now).ok())
         .unwrap_or_default()
         .as_secs();
+    let Said {
+        level,
+        repeats,
+        recovered,
+    } = said;
     match outcome {
-        Outcome::Acquired => {
-            tracing::info!(fingerprint, expires_in, "ticket acquired");
+        Outcome::Acquired => tracing::info!(fingerprint, expires_in, "ticket acquired"),
+        Outcome::Rotated => tracing::info!(fingerprint, expires_in, "ticket rotated"),
+        Outcome::Unchanged if recovered => {
+            tracing::info!(fingerprint, expires_in, "ticket fetched again, unchanged")
         }
-        Outcome::Rotated => {
-            tracing::info!(fingerprint, expires_in, "ticket rotated");
-        }
-        Outcome::Unchanged => {
-            tracing::debug!(fingerprint, expires_in, "ticket unchanged");
-        }
-        Outcome::NoTicket { cleared } => {
-            tracing::warn!(
-                cleared,
-                retry,
-                "Rail Center holds no ticket for this host and sandbox"
-            );
-        }
-        Outcome::Failed { reason, kept: true } => {
-            tracing::warn!(
-                reason,
-                fingerprint,
-                expires_in,
-                retry,
-                "ticket fetch failed; keeping the one held"
-            );
-        }
+        Outcome::Unchanged => tracing::debug!(fingerprint, expires_in, "ticket unchanged"),
+        Outcome::NoTicket { cleared } => log_at!(
+            level,
+            cleared,
+            retry,
+            repeats,
+            "Rail Center holds no ticket for this host and sandbox"
+        ),
         Outcome::Failed {
+            unread: Unread { reason, .. },
+            kept: true,
+        } => log_at!(
+            level,
             reason,
+            fingerprint,
+            expires_in,
+            retry,
+            repeats,
+            "ticket fetch failed; keeping the one held"
+        ),
+        Outcome::Failed {
+            unread: Unread { reason, .. },
             kept: false,
-        } => {
-            tracing::warn!(reason, retry, "ticket fetch failed; none is held");
-        }
-        Outcome::LapsedKept { lapsed } => {
-            tracing::warn!(
-                lapsed,
-                fingerprint,
-                expires_in,
-                "Rail Center returned a lapsed ticket; keeping the one held"
-            );
-        }
-        Outcome::Lapsed => {
-            tracing::warn!(retry, "Rail Center returned a lapsed ticket; none is valid");
-        }
+        } => log_at!(
+            level,
+            reason,
+            retry,
+            repeats,
+            "ticket fetch failed; none is held"
+        ),
+        Outcome::LapsedKept { lapsed } => log_at!(
+            level,
+            lapsed,
+            fingerprint,
+            expires_in,
+            repeats,
+            "Rail Center returned a lapsed ticket; keeping the one held"
+        ),
+        Outcome::Lapsed => log_at!(
+            level,
+            retry,
+            repeats,
+            "Rail Center returned a lapsed ticket; none is valid"
+        ),
     }
 }
 

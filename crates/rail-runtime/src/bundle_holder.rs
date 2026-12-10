@@ -10,9 +10,10 @@ use serde_json::Value;
 use tokio::runtime::Handle;
 
 use crate::bundle::BundleSource;
-use crate::client::{FetchError, Response, Unread, read_ok};
-use crate::holder::{Attempt, Holder, Kind, Step};
+use crate::client::{Cause, FetchError, Response, Unread, read_ok};
+use crate::holder::{Attempt, Health, Holder, Kind, Step};
 use crate::peek::{peek, text};
+use crate::repeats::{Said, log_at};
 use crate::retry::Jitter;
 
 /// A bundle that passed every check, compiled for judging.
@@ -147,17 +148,29 @@ impl<S: BundleSource> Kind for Bundles<S> {
         }
     }
 
-    fn report(&self, outcome: Outcome, held: &Held, after_failure: bool, retry: u64) {
+    fn health(&self, outcome: &Outcome, held: &Held) -> Health {
+        let failed = |cause| Health::Failed {
+            cause,
+            holds: held.is_some(),
+        };
+        match outcome {
+            Outcome::Unchanged(_) | Outcome::Replaced { .. } => Health::Holding,
+            Outcome::Refused(reason) => failed(Cause::Refused(reason.clone())),
+            Outcome::Failed(unread) => failed(unread.cause.clone()),
+        }
+    }
+
+    fn report(&self, outcome: Outcome, held: &Held, said: Said, retry: u64) {
         let current = held.as_ref();
         match outcome {
-            // Said once, so a recovery shows without a line every poll.
-            Outcome::Unchanged(bundle) if after_failure => tracing::info!(
+            Outcome::Unchanged(bundle) if said.recovered => tracing::info!(
                 content_hash = %bundle.content_hash,
                 "policy bundle fetched again, unchanged"
             ),
-            Outcome::Unchanged(bundle) => {
-                tracing::debug!(content_hash = %bundle.content_hash, "policy bundle unchanged");
-            }
+            Outcome::Unchanged(bundle) => tracing::debug!(
+                content_hash = %bundle.content_hash,
+                "policy bundle unchanged"
+            ),
             Outcome::Replaced {
                 bundle,
                 enabled_policies,
@@ -177,51 +190,58 @@ impl<S: BundleSource> Kind for Bundles<S> {
                     log_posture(bundle.posture);
                 }
                 for field in not_strings {
-                    tracing::warn!(
+                    tracing::error!(
                         field,
                         "the policy bundle's field isn't a string; held as unset, so every signed \
                          ticket that verifies reads wrong_audience"
                     );
                 }
             }
-            Outcome::Refused(reason) => log_refused(current, &reason, retry),
-            Outcome::Failed(Unread { reason, .. }) => log_fetch_failed(current, &reason, retry),
+            Outcome::Refused(reason) => log_refused(current, &reason, said, retry),
+            Outcome::Failed(Unread { reason, .. }) => {
+                log_fetch_failed(current, &reason, said, retry);
+            }
         }
     }
 }
 
-fn log_refused(current: Option<&Arc<HeldBundle>>, reason: &str, retry: u64) {
+fn log_refused(current: Option<&Arc<HeldBundle>>, reason: &str, said: Said, retry: u64) {
     match current {
-        Some(current) => tracing::error!(
+        Some(current) => log_at!(
+            said.level,
             reason = %reason,
             content_hash = %current.content_hash,
             retry,
+            repeats = said.repeats,
             "refusing the fetched policy bundle; keeping the one held"
         ),
-        None => tracing::error!(
+        None => log_at!(
+            said.level,
             reason = %reason,
             retry,
+            repeats = said.repeats,
             "refusing the fetched policy bundle; none is held"
         ),
     }
 }
 
-// An error once nothing is held: only a later fetch ends that state.
-fn log_fetch_failed(current: Option<&Arc<HeldBundle>>, reason: &str, retry: u64) {
+fn log_fetch_failed(current: Option<&Arc<HeldBundle>>, reason: &str, said: Said, retry: u64) {
     match current {
-        Some(current) => tracing::warn!(
+        Some(current) => log_at!(
+            said.level,
             reason = %reason,
             content_hash = %current.content_hash,
             retry,
+            repeats = said.repeats,
             "policy bundle fetch failed; keeping the one held"
         ),
-        None => {
-            tracing::error!(
-                reason = %reason,
-                retry,
-                "policy bundle fetch failed; none is held"
-            );
-        }
+        None => log_at!(
+            said.level,
+            reason = %reason,
+            retry,
+            repeats = said.repeats,
+            "policy bundle fetch failed; none is held"
+        ),
     }
 }
 

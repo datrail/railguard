@@ -233,7 +233,7 @@ pub struct ParsedKeySet {
 }
 
 /// An entry that claims to be an Ed25519 signing key, and isn't usable as one.
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct DroppedKey {
     /// Its `kid` as sent: the string, or the JSON of anything else.
     pub kid: Option<String>,
