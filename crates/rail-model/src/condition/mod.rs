@@ -1,4 +1,4 @@
-//! Conditions: their grammar, Rail Center's check of each, and their evaluation.
+//! Conditions: their grammar, their check against the authoring rules, and their evaluation.
 
 mod check;
 mod environment;

@@ -20,8 +20,8 @@ One module, `apigee`, not re-exported at the root, so its `Request` and `Respons
 header naming its commit. `src/apigee.rs` is generated from it and committed: after changing the `.proto`, run
 `make proto` and commit both.
 
-The generator, `codegen/`, is outside the workspace, so its dependencies stay out of the build; bump its `prost-build`
-and `tonic-prost-build` with the workspace's `prost` and `tonic`, so the code matches what compiles.
+The generator, `codegen/`, is outside the workspace, so its dependencies stay out of the build; bump its `protox` and
+`tonic-prost-build` with the workspace's `prost` and `tonic`, so the code matches what compiles.
 
 ## What it doesn't do
 

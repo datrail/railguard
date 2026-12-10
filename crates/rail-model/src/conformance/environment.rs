@@ -64,7 +64,7 @@ enum BodySpec {
     Unread {
         unread: String,
     },
-    /// `<N bytes>` standing for N bytes of `x`, as the capture design writes a body, padded with
+    /// `<N bytes>` standing for N bytes of `x`, as the worked example writes a body, padded with
     /// spaces, which JSON allows after its value, to `bytes`.
     Shorthand {
         text: String,

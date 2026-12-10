@@ -20,7 +20,7 @@ const LIMITS: Limits = Limits {
 pub(crate) const GATEWAY_SLUG: &str = "RAIL_GATEWAY_SLUG";
 pub(crate) const BUNDLE_REFRESH_SECONDS: &str = "RAIL_GATEWAY_BUNDLE_REFRESH_SECONDS";
 
-// Rail Center's bound on the `gateway` query (`SLUG_MAX_LENGTH`), in characters.
+// Rail Center's bound on the `gateway` query, in characters.
 const MAX_GATEWAY_SLUG_CHARS: usize = 64;
 
 // A rule an operator changes reaches every gateway within a minute.

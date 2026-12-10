@@ -254,7 +254,7 @@
           }
         ]
       },
-      "note": "The capture design's worked example (section 3), but where the proxy departs from it: no error_count, a string's size counts its quotes, and truncated adds values_replaced and values_ambiguous. The entry's destination found nothing, counted in path_unresolved; the catch-all's operation lost to a body unread, not counted, its calls of any kind."
+      "note": "The worked example, but where the proxy departs from it: no error_count, a string's size counts its quotes, and truncated adds values_replaced and values_ambiguous. The entry's destination found nothing, counted in path_unresolved; the catch-all's operation lost to a body unread, not counted, its calls of any kind."
     },
     {
       "id": "a-hashed-key-written-as-its-hash",
@@ -4082,35 +4082,22 @@
           "id": "e3",
           "match": [
             {
-              "path": [
-                "request",
-                "host"
-              ],
+              "path": ["request", "host"],
               "op": "eq",
               "value": "hooks.slack.com"
             },
             {
-              "path": [
-                "request",
-                "method"
-              ],
+              "path": ["request", "method"],
               "op": "eq",
               "value": "POST"
             },
             {
-              "path": [
-                "request",
-                "path"
-              ],
+              "path": ["request", "path"],
               "op": "matches",
               "value": "/services/*"
             },
             {
-              "path": [
-                "request",
-                "body",
-                "tags"
-              ],
+              "path": ["request", "body", "tags"],
               "op": "contains",
               "value": "x"
             }
@@ -4119,11 +4106,7 @@
             "context_keys": [
               {
                 "name": "user",
-                "path": [
-                  "request",
-                  "body",
-                  "user"
-                ],
+                "path": ["request", "body", "user"],
                 "field_type": "string"
               }
             ],

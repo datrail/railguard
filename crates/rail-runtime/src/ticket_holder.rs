@@ -238,7 +238,7 @@ fn log(outcome: &Outcome, ticket: Option<&OpaqueTicket>, now: SystemTime, said: 
             cleared,
             retry,
             repeats,
-            "Rail Center holds no ticket for this host and sandbox"
+            "Rail Center holds no ticket for this machine and sandbox"
         ),
         Outcome::Failed {
             unread: Unread { reason, .. },
@@ -287,10 +287,10 @@ fn fingerprint(token: &str) -> String {
         .collect()
 }
 
-// Rail Center stamps at most a day (`TICKET_TTL_MAX_SECONDS`), plus a margin for skew.
+// A ticket lives at most a day, plus a margin for skew.
 const MAX_LIFETIME: Duration = Duration::from_secs(86_400 + 300);
 
-/// What Rail Center answered: a ticket, or that none exists for this host and sandbox.
+/// What Rail Center answered: a ticket, or that none exists for this machine and sandbox.
 enum TicketAnswer {
     Ticket(OpaqueTicket),
     NoTicket,

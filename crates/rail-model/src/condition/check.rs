@@ -6,7 +6,7 @@ use serde_json::{Map, Value};
 use super::grammar::{ConditionUse, OPS, Op, Path, RequestPath, TicketPath};
 use crate::sanitize::sanitize;
 
-/// Rail Center nests a condition no deeper than this, so it can render it back out.
+/// The authoring rules nest a condition no deeper than this.
 const MAX_AUTHORING_DEPTH: usize = 32;
 
 const EXISTENCE_OPS: [&str; 2] = ["existing", "not_existing"];
@@ -51,7 +51,7 @@ macro_rules! loc {
     };
 }
 
-/// Rail Center's refusal codes, plus `Unreadable`.
+/// The checks' refusal codes, plus `Unreadable`.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ProblemCode {
@@ -158,8 +158,8 @@ fn read_node(value: &Value) -> Result<SchemaNode, String> {
 }
 
 /// Every problem with a condition given as JSON text, for its `use_case`, in the order found:
-/// first as every reader parses it, then as only Rail Center checks it. None means every reader
-/// reads it, and Rail Center would publish it. Only a gateway policy reads `ticket_claims_schema`.
+/// first as every reader parses it, then against the authoring rules. None means every reader
+/// reads it, and it keeps the authoring rules. Only a gateway policy reads `ticket_claims_schema`.
 pub fn check_condition(
     text: &str,
     use_case: ConditionUse,
@@ -201,7 +201,7 @@ pub fn check_condition(
     problems
 }
 
-/// What a reader parsed, for the checks only Rail Center makes.
+/// What a reader parsed, for the authoring rules' checks.
 struct Parsed<'a> {
     /// `None` where the op is missing or unknown.
     op: Option<&'a str>,
@@ -312,8 +312,8 @@ fn check_path(
     None
 }
 
-/// What only Rail Center refuses: a path its schema doesn't hold, an op that can't hold for the
-/// path, an empty `in` in a capture plan, and deep nesting.
+/// What only the authoring rules refuse: a path the schema doesn't hold, an op that can't hold
+/// for the path, an empty `in` in a capture plan, and deep nesting.
 fn check_authoring(
     condition: &Value,
     parsed: Parsed,
@@ -343,7 +343,7 @@ fn check_authoring(
             )),
         }
     }
-    // An empty list holds for nothing: a reader evaluates it, but Rail Center never writes one.
+    // An empty list holds for nothing: a reader evaluates it, but the authoring rules refuse it.
     if parsed.op == Some("in")
         && use_case == ConditionUse::CapturePlan
         && condition["value"].as_array().is_some_and(Vec::is_empty)
@@ -369,7 +369,7 @@ fn check_authoring(
     }
 }
 
-/// The path's kind, or why Rail Center refuses the path.
+/// The path's kind, or why the authoring rules refuse the path.
 fn get_path_kind(
     text: &str,
     path: &Path,
@@ -465,7 +465,7 @@ fn format_kind(kind: Kind) -> &'static str {
     }
 }
 
-/// As Rail Center counts it: the condition is level 1. Iterative, since depth is the point.
+/// The authoring rules' count: the condition is level 1. Iterative, since depth is the point.
 fn get_depth(condition: &Value) -> usize {
     let mut deepest = 0;
     let mut stack = vec![(condition, 1)];

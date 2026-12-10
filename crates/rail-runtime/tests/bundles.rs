@@ -34,7 +34,7 @@ pub fn bundle(content_hash: &str, with: Value) -> Value {
         "bindings": [],
         "binding_fallback": "block",
         "ticket_fallback": "pass",
-        // As while Rail Center signs no tickets.
+        // As where tickets aren't signed.
         "ticket_issuer": null,
         "ticket_audience": null,
     });

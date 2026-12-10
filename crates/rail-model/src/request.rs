@@ -175,7 +175,7 @@ impl Headers {
         let mut headers: BTreeMap<String, Vec<Value>> = BTreeMap::new();
         for (name, value) in lines {
             let parts = headers.entry(name.as_ref().to_lowercase()).or_default();
-            // Differs from Rail Center's `strip` only on control characters a header value can't hold.
+            // Each value trimmed of Unicode whitespace.
             parts.extend(
                 value
                     .as_ref()

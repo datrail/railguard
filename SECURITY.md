@@ -1,11 +1,12 @@
 # Security Policy
 
-RailGuard enforces DatRail's rules on the network. rail-apigee, the gateway, judges each call to an MCP server against
-Rail Center's rules; rail-envoy, the proxy, attaches its own ticket from Rail Center to the agent's calls, and records
-them under Rail Center's capture plan. Two things are worth attacking:
+RailGuard enforces DatRail's rules on the network. The gateway, rail-apigee, or rail-envoy as `rail gateway`, judges
+each call to an MCP server against Rail Center's rules; the proxy, rail-envoy as `rail proxy`, attaches its own ticket
+from Rail Center to the agent's calls, and records them under Rail Center's capture plan. The
+[README's concepts](README.md#concepts) define the terms used here. Two things are worth attacking:
 
-- **A call past the gateway that its rules refuse.** The highest-severity class of report we accept: every other
-  component exists to put a trustworthy ticket and a policy in front of it.
+- **A call past the gateway that its rules deny.** The highest-severity class of report we accept: every other component
+  exists to put a trustworthy ticket and a policy in front of it.
 - **A call attributed to an agent it didn't come from, or a ticket that escapes.** The gateway then enforces the wrong
   policy, and the audit trail records the wrong agent.
 
@@ -29,20 +30,20 @@ whether you've told anyone else.
 We ask for **90 days** before public disclosure, and will usually be much faster. You'll be credited unless you'd rather
 not be. If we disagree that a report is a vulnerability, we'll say so.
 
-## The gateway (rail-apigee)
+## The gateway (rail-apigee, rail-envoy)
 
-Anything that gets a call past rail-apigee that its rules refuse:
+Anything that gets a call past the gateway that its rules deny:
 
 - **a ticket read as what it isn't:** a signed ticket accepted though expired, malformed, or signed with a key Rail
   Center didn't publish, or for another issuer or audience than the bundle names;
 - **a parser disagreement:** the gateway reading a ticket, a bundle or a call differently from Rail Center, or from the
   MCP server behind it, so what's judged isn't what's sent:
   - Apigee splits a header on commas, so a ticket holding one reads as undecodable;
-  - a call repeating `method`, `params`, `params.name` or `params.arguments`, letter case ignored, or holding beside
-    them a key that isn't JSON, like `"\method"`, which a lenient reader may read as any, names nothing, so the binding
-    fallback decides it;
+  - a call repeating `method`, `params`, `params.name` or `params.arguments` (letter case ignored) names nothing, so
+    `binding_fallback` decides it; so does one with a key a lenient reader may take for one of them, such as
+    `"\method"`;
   - a call holding a NUL in a key, its `method` or its tool name, which a reader cutting strings there reads short, is
-    decided by the binding fallback too, while a NUL in any other value is compared as written;
+    decided by `binding_fallback` too; a NUL in any other value is compared as written;
   - a call whose host can't be read, such as none or two `Host` lines, which a rule on one host can't match while the
     MCP server may read one, is denied at `enforce`, logged and not reported; `request.headers.host` reads as
     `request.host`, lowercased and without a port or a trailing dot;
@@ -55,27 +56,40 @@ Anything that gets a call past rail-apigee that its rules refuse:
 - **the denial reports:** anything that suppresses or forges them, since they're the audit trail. Past 64 reports in
   flight, 16 of them naming no policy, a report is dropped and logged; the call stays denied.
 
-A refusal names no policy:
+A denial or a refusal names no policy:
 
 - 403 for a denial, and for a call whose host can't be read;
-- 503 for a call the rules can't be applied to, and at `enforce` for one not judged within 5 s, whose judgement
-  panicked, or past the gateway's 256 MiB memory budget (logged as a warning, a panic as an error), and in any mode for
-  a `POST`'s full-duplex body dropped past that budget;
+- 503 for a call the rules can't be applied to;
+  - at `enforce`, also: not judged within 5 s, judging panicked, or past the gateway's 256 MiB memory budget (logged as
+    a warning, a panic as an error);
+  - whatever the enforcement, also: a `POST`'s full-duplex body dropped past that budget;
 - 413, unjudged, for a `POST`'s body past `RAIL_MAX_BODY_MB`, or cut short (on Envoy: flagged by it, or shorter than its
-  `Content-Length`); on Apigee, also for a request past 4 MiB less 1 KiB.
+  `Content-Length` but not empty); on Apigee, also for a request past 4 MiB less 1 KiB.
 
-Those 256 MiB, one budget per process, bound what the gateway keeps of the calls in flight once gRPC hands them over:
-their bodies, their trees and the headers conditions read, so many large calls at once can't grow it without bound. Not
-the messages gRPC decodes, bounded only per message by `RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB`, nor a first body adopted past
-the budget: kept outside it until judged, unless a later chunk joins it, since the host already holds it and the gateway
-sends it on. A judgement past its deadline keeps what it read charged until its worker stops; meanwhile the gateway
-hands its host the body as a copy, outside the budget (sent on by rail-apigee, and by rail-envoy in full duplex). If the
-callout is down or answers no decision, the reference Apigee proxy refuses the call, 503.
+Those 256 MiB, one budget per process, bound what the gateway keeps of the calls in flight once gRPC hands them over, so
+many large calls at once can't grow it without bound:
 
-**The callout's port.** It receives every header and the body, bearer token included, and logs no header value.
-rail-apigee authenticates no caller, so only Apigee may reach it: a caller could otherwise ask for verdicts, and send
-denial reports under this gateway's name. On Cloud Run, grant `roles/run.invoker` to the Apigee proxy's service account
-alone. Elsewhere, keep it reachable from Apigee only.
+- **inside it:** the calls' bodies, their trees and the headers conditions read;
+- **outside it:** the messages gRPC decodes, bounded only per message by `RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB`;
+- **adopted past it:** a first body message past the budget, which the host already holds: kept outside the budget until
+  judged, unless a later chunk joins it;
+- **past the deadline:** a judgement keeps what it read charged until its worker stops; meanwhile the gateway hands its
+  host the body as a copy, outside the budget (sent on by rail-apigee, and by rail-envoy in full duplex).
+
+If the callout is down or answers no decision, the reference Apigee proxy refuses the call, 503; rail-envoy's gateway
+must be configured to fail closed (`failure_mode_allow: false`, or the extension's `failOpen: false`), so Envoy or GCP's
+Application Load Balancer refuses it; the load balancer's own docs say otherwise for a full-duplex error before the
+first chunk (rail-envoy's [Caveats](crates/rail-envoy/README.md#caveats)).
+
+**The callout's port.** It receives every header and the body, bearer token included, and logs no header value. Neither
+gateway authenticates its caller, so only Apigee, Envoy or the load balancer in front of it may reach it: a caller could
+otherwise ask for verdicts, and send denial reports under this gateway's name.
+
+- rail-apigee on Cloud Run: grant `roles/run.invoker` to the Apigee proxy's service account alone.
+- rail-envoy behind the load balancer: the Service Extension needs the service to allow unauthenticated calls, so its
+  ingress must be internal and load balancing only, as its
+  [README](crates/rail-envoy/README.md#behind-gcps-load-balancer) says.
+- Elsewhere, keep it reachable from Apigee, or Envoy, only.
 
 **Not a report: forwarded unjudged, by design.**
 
@@ -97,21 +111,23 @@ alone. Elsewhere, keep it reachable from Apigee only.
   name, over TLS unless the entry says `http://`; the reference configs check the certificate against that name. An
   entry without a port sends it to whatever port the agent names on that host. A ticket reaching a host the config
   didn't name is a report.
-- **Capture.** A call record carries counts and the values the plan names, read from a call's host, method, path, query
-  and body (up to `RAIL_MAX_BODY_MB`), within bounds on their length and shape, and hashed where the plan says `sha256`.
-  A value not kept is written as a loss, `{"lost": <reason>}`, never hashed: `replaced` past those bounds, `redacted`
-  for a path segment RailMon's rule replaces, `unparseable` for a host that doesn't parse or is past DNS's longest name,
-  `other` for a non-standard method, `ambiguous` for one readers may read differently, `not_text` for a list or an
-  object, `body_unread` where the body wasn't read, `budget` where the step budget ran out first. A value leaving that
-  the plan didn't name, or any other value unhashed where it said to hash, is a report. The bodies kept and their trees
-  share the proxy's 256 MiB budget. At most 4096 calls wait for capture, each holding its body's charge, so a backlog
-  reads later bodies past the budget (counted in `truncated.body_unread`); each request line waiting is bounded by
-  Envoy's header limit. An agent can't grow the proxy's memory through capture without bound.
+- **Capture.**
+  - **What's read:** a call record carries counts and the values the plan names, read from a call's host, method, path,
+    query and body (up to `RAIL_MAX_BODY_MB`), within bounds on their length and shape, and hashed where the plan says
+    `sha256`. A value leaving that the plan didn't name, or any other value unhashed where it said to hash, is a report.
+  - **Losses:** a value not kept is written as `{"lost": <reason>}`, never hashed: `replaced` past those bounds,
+    `redacted` for a path segment RailMon's rule replaces, `unparseable` for a host that doesn't parse or is past DNS's
+    longest name, `other` for a non-standard method, `ambiguous` for one readers may read differently, `not_text` for a
+    list or an object, `body_unread` where the body wasn't read, `budget` where the step budget ran out first.
+  - **Memory:** the bodies kept and their trees share the proxy's 256 MiB budget. At most 4096 calls wait for capture,
+    each holding its body's charge, so a backlog reads later bodies past the budget (counted in
+    `truncated.body_unread`); each request line waiting is bounded by Envoy's header limit. An agent can't grow the
+    proxy's memory through capture without bound.
 - **The socket, or the port.** Whatever can connect to it can ask what rail-envoy would attach to a request, ticket
   included. The socket is made `0660`, for rail-envoy's own user and group; Envoy reaches it by sharing the group: don't
-  put the agent in it. A port (`RAIL_CALLOUT_PORT`) is bound on every interface, so anything that reaches it can read
-  the ticket, the agent included if it shares the pod or network: the proxy should listen on the socket, and a port must
-  be reachable only by Envoy.
+  put the agent in it. A port (`RAIL_CALLOUT_PORT`) is bound on every IPv4 interface, so anything that reaches it can
+  read the ticket, the agent included if it shares the pod or network: the proxy should listen on the socket, and a port
+  must be reachable only by Envoy.
 
 ## Both hosts
 

@@ -91,7 +91,7 @@ pub struct Denial<'a> {
     pub claimed_status: Option<&'a str>,
 }
 
-// The body of `POST /v1/denials`, per Rail Center's `DenialEventRequest`.
+// The body of `POST /v1/denials`, as Rail Center accepts it.
 #[derive(Serialize)]
 struct Report<'a> {
     // Absent, never null, where a fallback denied.
@@ -100,7 +100,6 @@ struct Report<'a> {
     // Without its slug, per the contract; null where the call named no endpoint.
     endpoint_key: Option<&'a str>,
     denied_at: Timestamp,
-    // Rail Center finds the agent and its score from the ticket it stored under this id.
     #[serde(skip_serializing_if = "Option::is_none")]
     ticket_id: Option<Uuid>,
     metadata: Metadata,
@@ -244,7 +243,7 @@ fn build_report(denial: &Denial, now: std::time::SystemTime) -> PostBody {
             ticket_state: denial.ticket.name(),
             claimed_status: denial
                 .claimed_status
-                // The caller's text, which Rail Center stores unbounded and shows on its dashboard.
+                // The caller's text, untrusted: sanitised here.
                 .map(|claimed| sanitize(claimed).to_string()),
             fallback,
         },

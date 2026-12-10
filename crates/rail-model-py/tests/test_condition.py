@@ -68,7 +68,7 @@ def test_reports_a_problem_as_data():
     )
 
 
-def test_reports_what_only_rail_center_refuses():
+def test_reports_what_only_the_authoring_rules_refuse():
     check = check_condition({"path": "ticket.posture.score", "op": "lt", "value": 1})
 
     assert _get_codes(check) == [(("path",), "unknown_path", "authoring")]

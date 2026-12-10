@@ -1,9 +1,9 @@
 # The gateway
 
 What the gateway, `rail-apigee` or `rail-envoy` as `rail gateway`, does with each request, in the order it decides. Each
-host first checks what only it can, then hands the call to the steps both share; what else both gateways share follows
-the trees. See the [main README](README.md) for the system around it, and [`CONFIGURATION.md`](CONFIGURATION.md) for the
-settings named.
+host's own tree runs first, then the two shared trees; after them, what both gateways share. See the
+[main README](README.md) for the system around it and the [terms](README.md#concepts) used here (enforcement, the
+fallbacks, gated and open bindings, alert policies), and [`CONFIGURATION.md`](CONFIGURATION.md) for the settings named.
 
 Outcomes are coloured by what happens to the call: green forwarded, red denied (403), orange the rules can't be applied
 (503), yellow too large (413), grey a gRPC error the host acts on.
@@ -56,7 +56,7 @@ flowchart TD
   disabled{RAIL_DISABLED}
   post{POST?}
   both([Both hosts, below])
-  e1["A gRPC error:<br>the proxy's FaultRule answers 503"]:::grpcError
+  e1["A gRPC error:<br>the Apigee proxy's FaultRule answers 503"]:::grpcError
   r1[413]:::tooLarge
   f1[Forwarded unjudged]:::forwarded
   f2["Forwarded unjudged,<br>its content as it came"]:::forwarded
@@ -179,15 +179,15 @@ flowchart TD
 
 ## What both gateways share
 
-- **What a call the gateway forwards loses:** the agent's `x-rail`, `x-rail-*` and `_` headers (some upstreams read `_`
-  as `-`). Nothing else changes.
-- **A refusal names no policy,** so a caller can't map the rules one attempt at a time: 403
+- **What a call the gateway forwards loses:** the agent's `x-rail` and `x-rail-*` headers, and every header whose name
+  holds `_` (some upstreams read `_` as `-`). Nothing else changes.
+- **A denial or a refusal names no policy,** so a caller can't map the rules one attempt at a time: 403
   `{"error": "denied by policy"}`, 503 `{"error": "policy ruleset cannot be applied"}`, 413
   `{"error": "request body too large"}`.
-- **Session messages aren't judged:** a request other than a `POST` goes on, and so does a session message, since
-  judging it would let a rule bound to one tool close the session.
+- **Not judged:** a request other than a `POST` goes on, and so does a session message, since judging it would let a
+  rule bound to one tool close the session.
 - **Time:** a call is answered within 5 s of its whole body arriving, waits included: up to 2 s for a bundle, and up to
-  2 s for a signed ticket's key. A host's own timeout for the callout must be well above that.
+  2 s for a signed ticket's key. Envoy's or Apigee's timeout for the callout must be at least 6 s.
 - **When Rail Center is down:**
   - **the bundle:** the last usable one is kept for ever, and fetched again with a backoff. Until the first one is held,
     readiness is NOT_SERVING; a call that arrives anyway waits up to 2 s for it, then is forwarded unjudged, the
@@ -198,5 +198,34 @@ flowchart TD
     logged. A report that fails, or that would be past 64 in flight (16 of them naming no policy), is dropped.
 - **Memory** (size it for the calls served at once):
   - reading a call's endpoint parses its body into a tree of up to 16 times the body, for a body of small array items;
-  - the bodies held, their trees and the headers conditions read share 256 MiB per process; past it, a call is unjudged,
-    503 at enforce, forwarded at observe and none, a body adopted past it still held, to send on.
+  - the bodies held, their trees and the headers conditions read share 256 MiB per process;
+  - a tree or headers past it leave the call unjudged: refused (503) at `enforce`, forwarded at `observe` and `none`;
+  - a full-duplex body whose later chunk passes it is refused (503) whatever the enforcement, since its bytes are gone;
+  - a body adopted past it is still held, to send on.
+
+### Paths
+
+The gateway's endpoint, and the proxy's capture, read a path normalised as RFC 3986 does:
+
+- an unreserved character's escape is decoded (`/m%63p` is `/mcp`);
+- every other escape is kept, its hex upper-cased;
+- a `%` that starts no escape is written `%25`.
+
+`%2F` stays an escape: an upstream that decodes it may route `/a%2Fb/mcp` as `/a/b/mcp`, but its key is another, bound
+to no server, so `binding_fallback` decides. A path holding `#` leaves the endpoint unrecognised. What reaches a host
+first, Envoy's normalisation or Apigee's and GCP's Application Load Balancer's, is in each host's README.
+
+### What it logs
+
+Why it answered each call it judges:
+
+- at `warn`: a denial, a would-deny, an alert, a body refused as too large;
+- at `debug`: a call allowed, forwarded unjudged, or refused for a body not read whole; a call forwarded unjudged for no
+  bundle, the bundle holder saying why.
+
+A fault every call meets is logged once at its level, its repeats at `debug`, and again at its level every 10 minutes
+while it lasts, with `repeats=` counting those in between; its end isn't logged:
+
+- at `warn`: a call left unjudged by load (its deadline, the memory budget);
+- at `error`: a call left unjudged by a bug; policy drift, one gate for every policy, so another policy drifting within
+  those 10 minutes is at `debug`; `rail-envoy`'s filter configured so nothing can be judged.

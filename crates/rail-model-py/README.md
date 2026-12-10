@@ -1,45 +1,56 @@
 # rail-model-py
 
-The rules language as a Python package, `datrail-model`, for Rail Center, to check each rule and each capture plan
-before publishing it, and to try a capture plan on sample calls, and for RailDash, to try a rule on a sample call. Both
-then run the very code the gateways enforce rules with, instead of a Python copy that could drift from it. See the
-[main README](../../README.md) for the system around it.
+The rules language as a Python package, `datrail-model`: rules and capture plans checked, and tried on sample calls,
+from Python, with the very code the hosts run. See the [main README](../../README.md) for the system around it, and its
+[concepts](../../README.md#concepts) for the terms.
 
 It's the Python binding of [`rail-model`](../rail-model/README.md), built with maturin into the `datrail-model` wheel,
 for CPython 3.12 or later.
 
 ## Entry points
 
-- **`validate_bundle`** says whether the proxy would apply a policy bundle: its schema version's major, then its shape
-  (an object, never a list);
-- **`check_condition`** reports every problem with a condition, read for a gateway policy or, with
-  `use_case="capture_plan"`, a capture plan entry's match, and whether every reader refuses it or only Rail Center;
-- **`compile_bundle`** and **`judge_sample`** judge a sample call against a bundle and trace the policies evaluated; a
-  refusal names its cause:
+A bundle or a plan to apply is given as JSON text, as a host reads it; one to check, or a condition, as a `dict`.
+
+- **`validate_bundle(json)`** says whether the gateway would apply a bundle (`BundleCheck`): its schema version's major,
+  then its shape (an object, never a list);
+- **`check_condition(condition, *, use_case, ticket_claims_schema)`** reports every problem with a condition
+  (`ConditionCheck`), read for a gateway policy or, with `use_case="capture_plan"`, a capture plan entry's match; a
+  policy's ticket paths are checked against `TICKET_CLAIMS_SCHEMA` by default. Each problem's `scope` says whether every
+  reader refuses it (`enforcement`) or only the [authoring rules](../rail-model/README.md#authoring-rules)
+  (`authoring`);
+- **`compile_bundle(json)`** gives a `CompiledBundle`, or `UnusableBundle` with why;
+  **`judge_sample(bundle, *, endpoint_key, headers, claims, mode, step_limit)`** judges a sample call against it and
+  traces the policies evaluated (`Judgement`, `NotJudged` or `UnreadableSample`); a refusal names its cause:
   - `unknown_op`;
   - `invalid`;
   - `not_for_use` (a path a policy doesn't read);
   - `budget_exceeded`;
   - `past_budget` (the gateway's memory budget, never a sample call's);
-- **`read_ticket`** reads an `x-rail` value into the claims `judge_sample` takes;
-- **`validate_plan`** says whether the proxy would apply a capture plan: its schema version's major, its shape (the plan
-  and each entry an object, never a list) and the proxy's ceilings, then its redaction version;
-- **`check_plan`** reports every problem with a capture plan, located from its root: why the proxy refuses it, alone, if
-  it does; else each entry's conditions as `check_condition` reads them, and the rules only Rail Center keeps (one
-  endpoint per entry, none pinned twice, a host `eq`, no header condition, no path value the redaction rule changes);
-- **`compile_plan`** compiles a plan the proxy would apply, with the entries it refuses (a condition it can't evaluate,
-  and where) and the entries no call can reach (`entries_skipped`);
-- **`simulate_window`** writes the call record document the proxy would send for one window of sample requests, each its
-  request line, its body or why the proxy wouldn't have it, and when it's received; the document as Rail Center reads it
-  from `POST /v1/call-records`, though the proxy drops one whose JSON is past 4 MiB, the most Rail Center takes.
+- **`read_ticket(raw_ticket, *, now, keys, issuer, audience)`** reads an `x-rail` value into the claims `judge_sample`
+  takes (`TicketReading`); `now` is a timezone-aware `datetime`, `keys` each `kid`'s 32-byte Ed25519 public key, for a
+  signed ticket;
+- **`validate_plan(json)`** says whether the proxy would apply a capture plan (`PlanCheck`): its schema version's major,
+  its shape (the plan and each entry an object, never a list) and the proxy's ceilings, then its redaction version;
+- **`check_plan(plan)`** reports every problem with a capture plan, located from its root (`PlanCheckReport`): why the
+  proxy refuses it, alone, if it does; else each entry's conditions as `check_condition` reads them, and the authoring
+  rules;
+- **`compile_plan(json)`** compiles a plan the proxy would apply (`CompiledPlan`), or gives `UnusablePlan` with why; it
+  lists the entries it refuses (a condition it can't evaluate, and where) and counts the entries no call can reach
+  (`entries_skipped`);
+- **`simulate_window(plan, requests, *, start, end, step_limit, ...)`** writes the call record document the proxy would
+  send for one window of `SampleRequest`s, each its request line, its body or why the proxy wouldn't have it
+  (`body_unread`), and when it's received; the document as Rail Center reads it from `POST /v1/call-records`, though the
+  proxy drops one whose JSON is past 4 MiB, the most Rail Center takes.
 
-Each result but the compiled bundle and the document is a frozen dataclass, and fields that don't apply are `None`.
-Where a function returns one of several results, a tag field tells them apart (`kind`, `decision`, `verdict`); a
-compiled bundle is told by its type.
+`step_limit` defaults to `DEFAULT_STEP_LIMIT`, the hosts' own. A bundle or plan that can't be used is a result
+(`UnusableBundle`, `UnusablePlan`), never an exception; an argument of the wrong type or out of range raises `TypeError`
+or `ValueError`. Each result but the compiled bundle and the document is a frozen dataclass, and fields that don't apply
+are `None`. Where a function returns one of several results, a tag field tells them apart (`kind`, `decision`,
+`verdict`); a compiled bundle is told by its type.
 
 ## Install
 
-No wheel is published yet. From a checkout, with a Rust toolchain:
+No wheel is published. From a checkout, with a Rust toolchain:
 
 ```sh
 pip install crates/rail-model-py
@@ -87,13 +98,77 @@ judgement = judge_sample(
 print(judgement.chain.decision)  # denied
 ```
 
+A capture plan, tried on one sample call:
+
+```python
+import json
+from datetime import UTC, datetime
+
+from datrail_model import SampleRequest, compile_plan, simulate_window
+
+plan = compile_plan(
+    json.dumps(
+        {
+            "schema_version": "1.0",
+            "content_hash": "sha256:" + "0" * 64,
+            "generated_at": "2026-12-01T00:00:00Z",
+            "agent": {"host_id": "host-1", "sandbox_name": "sample"},
+            "plan_version": 1,
+            "redaction_version": 1,
+            "window_seconds": 900,
+            "budget": {
+                "max_groups_per_window": 100,
+                "max_steps_per_window": 1000,
+                "on_max_groups": "coarsen_to_catch_all",
+                "max_unsent_windows": 8,
+            },
+            "entries": [
+                {
+                    "id": "search",
+                    "match": [
+                        {"path": ["request", "host"], "op": "eq", "value": "mcp.example.com"},
+                        {"path": ["request", "mcp", "tool"], "op": "eq", "value": "search"},
+                    ],
+                    "record": {
+                        "context_keys": [],
+                        "measures": [
+                            {
+                                "name": "call_count",
+                                "type": "sum",
+                                "function": "is_set",
+                                "paths": [["request"]],
+                            }
+                        ],
+                    },
+                }
+            ],
+            "catch_all": {
+                "id": "catch_all",
+                "record": {
+                    "context_keys": [{"name": "host", "path": ["request", "host"]}],
+                    "measures": [],
+                },
+            },
+        }
+    )
+)
+call = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "search"}}
+document = simulate_window(
+    plan,
+    [SampleRequest(authority="mcp.example.com", method="POST", path="/mcp", body=json.dumps(call))],
+    start=datetime(2026, 12, 1, tzinfo=UTC),
+)
+record = document["records"][0]
+print(record["entry_id"], record["measures"])  # search {'call_count': 1}
+```
+
 ## What it doesn't do
 
-- **No fetching:** it reads what it's given, a bundle, a ticket or a capture plan; Rail Center has them already.
-- **No call body for a rule:** `judge_sample` takes the endpoint key, not the request, for now.
+- **No fetching:** it reads what it's given, a bundle, a ticket or a capture plan.
+- **No call body for a rule:** `judge_sample` takes the endpoint key, not the request.
 - **No gateway's deny of a host that can't be read:** `judge_sample` reads it as `[unparseable]`, and a sample without a
   `host` header reads its host as absent, which a live call never does.
-- **No header lines in a simulated window:** the proxy reads none yet.
+- **No header lines in a simulated window:** the proxy reads none.
 - **No limit of the proxy's on a simulated body:** its cap and its memory budget are the caller's to apply, by giving
   `body_unread` with the length the call declares.
 

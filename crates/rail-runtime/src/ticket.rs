@@ -13,7 +13,7 @@ const HOST_ID: &str = "RAIL_HOST_ID";
 const SANDBOX_NAME: &str = "RAIL_SANDBOX_NAME";
 const TICKET_REFRESH_SECONDS: &str = "RAIL_TICKET_REFRESH_SECONDS";
 
-// Rail Center's bounds on the query (`get_host_tickets`), in characters.
+// Rail Center's bounds on the query, in characters.
 const MAX_HOST_ID_CHARS: usize = 64;
 const MAX_SANDBOX_NAME_CHARS: usize = 255;
 
@@ -26,7 +26,7 @@ const LIMITS: Limits = Limits {
     max_bytes: 256 * 1024,
 };
 
-/// How this host's ticket is fetched and kept.
+/// How this machine's ticket is fetched and kept.
 #[derive(Clone, Debug)]
 pub struct TicketSettings {
     pub agent: AgentId,
@@ -95,7 +95,7 @@ pub trait TicketSource: Send + Sync + 'static {
     fn agent(&self) -> &AgentId;
 }
 
-/// This host's ticket, fetched from Rail Center.
+/// This machine's ticket, fetched from Rail Center.
 pub struct RailCenterTickets {
     pub client: RailCenterClient,
     pub agent: AgentId,

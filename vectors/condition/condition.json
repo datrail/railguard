@@ -1412,7 +1412,7 @@
     },
     {
       "id": "authoring-ticket-path-not-in-the-schema",
-      "note": "Any ticket path is evaluable; only Rail Center refuses one its schema lacks.",
+      "note": "Any ticket path is evaluable; only the authoring rules refuse one the schema lacks.",
       "condition": {
         "path": "ticket.posture.score",
         "op": "existing"
@@ -1508,7 +1508,7 @@
     },
     {
       "id": "authoring-nested-32-levels-accepted",
-      "note": "Rail Center renders a condition no deeper than 32 levels.",
+      "note": "The authoring rules nest a condition no deeper than 32 levels.",
       "condition": {
         "path": "ticket.skills",
         "op": "in",

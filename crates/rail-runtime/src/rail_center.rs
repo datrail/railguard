@@ -11,11 +11,11 @@ pub(crate) const CENTER_ALLOW_HTTP: &str = "RAIL_CENTER_ALLOW_HTTP";
 pub(crate) const AUTH_MODE: &str = "RAIL_AUTH_MODE";
 pub(crate) const AUTH_TOKEN: &str = "RAIL_AUTH_TOKEN";
 
-// What Rail Center mints for a component: the prefix, then `secrets.token_urlsafe(32)`.
+// Rail Center's service token: `rc_svc_`, then 43 URL-safe base64 characters.
 const TOKEN_PREFIX: &str = "rc_svc_";
 const TOKEN_SECRET_CHARS: usize = 43;
 
-// Under uvicorn's default 5 s keep-alive, which Rail Center's server runs with.
+// Under Rail Center's 5 s idle keep-alive.
 const IDLE_TIMEOUT: Duration = Duration::from_secs(4);
 
 #[derive(Debug)]

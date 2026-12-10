@@ -21,7 +21,7 @@ _TIMEOUT_SECONDS = 15
 # http.client sends a body in one call, which the timeout bounds whole.
 UPLOAD_TIMEOUT_SECONDS = 300
 
-# Unsigned base64url JSON, expiring in 2100, in the nested shape Rail Center stores; its skill is
+# Unsigned base64url JSON, expiring in 2100, in the nested shape Rail Center issues; its skill is
 # the full key Rail Center mints, `<slug>#<path>#<method>#<call>`.
 GOOD_TICKET = (
     "eyJpZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYzEiLCAiYWdlbnRfaWQiOiAiNWM4ZjFlND"
@@ -90,7 +90,7 @@ def expect(what, want, got):
         report_fail(f"{what}: wanted {want}, got {'<empty>' if got is None else got}")
 
 
-# What a host was seen to do, which no assertion holds it to yet.
+# What Apigee, Envoy or the load balancer was seen to do, which no assertion holds it to.
 def report_seen(what, seen):
     print(f"  seen  {what}: {seen}")
 

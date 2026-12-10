@@ -74,7 +74,7 @@ mod _native {
     }
 
     /// Every problem with the capture plan, as JSON text: the proxy's refusal alone, if it refuses
-    /// it; else each entry's conditions and Rail Center's own rules.
+    /// it; else each entry's conditions and the authoring rules.
     #[pyfunction]
     fn check_plan(json: &str) -> String {
         write_json(&rail_model::capture::check_plan(json))

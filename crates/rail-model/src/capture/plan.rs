@@ -1,5 +1,5 @@
 //! A capture plan as Rail Center serves it, read as a policy bundle is: its shape, then what the
-//! field reference adds to it. Its values are as Rail Center writes them.
+//! capture plan contract adds to it. Its values are as Rail Center writes them.
 
 use std::collections::HashSet;
 use std::fmt;
@@ -39,7 +39,7 @@ pub struct Plan {
     pub schema_version: SchemaVersion,
     /// Changes with every field but itself and `generated_at`. It orders nothing.
     pub content_hash: String,
-    // `generated_at` goes here: nothing reads it yet, and it needs a date type.
+    // `generated_at` goes here: nothing reads it, and it needs a date type.
     pub agent: AgentId,
     pub plan_version: u64,
     /// The `REDACTION_VERSION` its paths were redacted with.
@@ -209,8 +209,8 @@ pub fn accept_plan(json: &str) -> Result<Plan, UnacceptedPlan> {
     Ok(plan)
 }
 
-/// Reads a plan and checks it against the field reference and the proxy's ceilings; `accept_plan`
-/// adds its `schema_version`'s major and its `redaction_version`.
+/// Reads a plan and checks it against the capture plan contract and the proxy's ceilings;
+/// `accept_plan` adds its `schema_version`'s major and its `redaction_version`.
 pub(crate) fn parse_plan(json: &str) -> Result<Plan, InvalidPlan> {
     let refuse = |why: &str| InvalidPlan(sanitize(why).to_string());
     let plan: Plan = parse_object(json).map_err(|error| refuse(&error.to_string()))?;
