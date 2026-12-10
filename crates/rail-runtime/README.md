@@ -60,8 +60,8 @@ same. See the [main README](../../README.md) for the system around it.
     - besides the oldest, it keeps up to the newest window's plan's `max_unsent_windows` and up to two million records
       and steps, dropping the oldest past either; each drop is counted in the next document.
   - `Capture`, a task on the `CaptureThread`'s runtime, counts the calls the callouts hand over in windows under what
-    the holder holds, each closed window to the reporter, sent at once when the plan goes; with no plan applied, it
-    captures nothing, its windows still sent, empty, once they reach their end. Stopping it counts the calls already
+    the holder holds, each window it closes to the reporter, sent at once only when the plan goes; with no plan applied,
+    it captures nothing, its windows still sent, empty, once they reach their end. Stopping it counts the calls already
     handed over (at most 4096 waiting, untimed), closes the open window (one not capturing isn't sent) and sends the
     windows waiting, waiting up to 2 s for them; dropping it does the same, unawaited.
   - `CaptureSender`, through which the callouts hand calls over:

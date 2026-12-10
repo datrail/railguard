@@ -149,10 +149,11 @@ ticket, a protected host's calls carry `x-rail-status`:
 
 With Rail Center on, the proxy fetches this agent's capture plan (`GET /v1/capture-plan`, every
 `RAIL_CAPTURE_PLAN_REFRESH_SECONDS`) and, while it holds one, counts each call ext_authz or ext_proc sees in windows of
-the plan's length, grouped by the plan's entry taking it and the values its record keeps, such as a tool's repository.
-Each window is posted as a call record document (`POST /v1/call-records`), gzipped past 10 KiB
-(`Content-Encoding: gzip`), retried while Rail Center is down. A call is never delayed by capture: it's handed to
-capture's own thread, and one past the 4096 waiting is dropped and counted.
+the plan's length, grouped by the plan's entry taking it and the values its record keeps, such as a tool's repository. A
+changed plan closes its window, queued to post, and opens the next under the new one. Each window is posted as a call
+record document (`POST /v1/call-records`), gzipped past 10 KiB (`Content-Encoding: gzip`), retried while Rail Center is
+down. A call is never delayed by capture: it's handed to capture's own thread, and one past the 4096 waiting is dropped
+and counted.
 
 - An empty window, with no call recorded or dropped, is posted too, so a quiet agent can be told from capture not
   running. It's sent after the others, one at most waiting; losing it counts no window dropped.
@@ -164,7 +165,7 @@ reaches its end, saying why:
 - `no_plan`: before Rail Center answers, or after a 204;
 - `plan_invalid`, `plan_unknown` or `redaction_mismatch`: a plan refused, with its hash.
 
-These windows are the last applied plan's length, else 900 s. A window cut short isn't posted: by a new plan (as at a
+These windows are the last applied plan's length, else 900 s. One cut short isn't posted: by a new plan (as at a
 restart), another reason not to capture, the clock stepping back over a minute, or a stop. A plan refused while another
 is applied is only logged, the one applied capturing on.
 
