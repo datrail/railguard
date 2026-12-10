@@ -27,7 +27,7 @@ source "$e2e/gateway/live.sh"
 project=$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' terraform.tfvars)
 prefix=$(sed -n 's/^prefix *= *"\(.*\)"/\1/p' terraform.tfvars)
 # The images the local stack pins.
-pinned() { sed -n "s#^ *image: \($1:.*\)\$#\1#p" "$stack/compose.yml"; }
+pinned() { sed -n "s#^ *image: \($1:.*\)\$#\1#p" "$stack/compose.yml" "$e2e/stubs.yml"; }
 
 # The session's traffic extension, by name; anchored, so prefix `rg` misses `rg-2`'s.
 list_extensions() {

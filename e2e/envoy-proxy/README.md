@@ -46,8 +46,7 @@ flowchart LR
 
 ## Running it
 
-`make e2e-envoy-proxy`, or `make e2e-envoy-proxy-images` first to build and pull ahead; `make e2e-down` removes what's
-left.
+`make e2e-envoy-proxy`; the other commands are [e2e's](../README.md#commands).
 
 ## What it proves that the unit suite cannot
 

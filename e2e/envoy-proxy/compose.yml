@@ -3,15 +3,6 @@
 
 name: railguard-e2e-envoy-proxy
 
-x-wiremock: &wiremock
-  # Pinned by digest: a tag is mutable.
-  image: wiremock/wiremock:3.9.1@sha256:8fe02bc3f9b63deb1454d41750dbaf081adf4b3e8c74fd8e31f790bee5647b88
-  healthcheck:
-    test: ["CMD", "curl", "-sf", "http://localhost:8080/__admin/health"]
-    interval: 2s
-    timeout: 3s
-    retries: 15
-
 x-ext: &ext
   build:
     context: ../..
@@ -78,7 +69,7 @@ services:
   # Plain HTTP: upstream.test isn't protected, upstream-plain.test is as http://;
   # upstream-capture.test isn't, and only its calls can match the capture plan's entry.
   upstream:
-    <<: *wiremock
+    extends: {file: ../stubs.yml, service: wiremock}
     volumes:
       - ./upstream-mappings:/home/wiremock/mappings:ro
     networks:
@@ -89,7 +80,7 @@ services:
   # upstream-agent-port.test without one. misresolved.test is protected too, but not in its
   # certificate.
   upstream-tls:
-    <<: *wiremock
+    extends: {file: ../stubs.yml, service: wiremock}
     command:
       - --https-port=8443
       - --https-keystore=/certs/upstream-tls.p12
@@ -107,7 +98,7 @@ services:
 
   # HTTPS on 443, its journal on 8080: upstream-443.test is protected without a port.
   upstream-443:
-    <<: *wiremock
+    extends: {file: ../stubs.yml, service: wiremock}
     command:
       - --https-port=443
       - --https-keystore=/certs/upstream-tls.p12
@@ -124,7 +115,7 @@ services:
         aliases: [upstream-443.test]
 
   rail-center:
-    <<: *wiremock
+    extends: {file: ../stubs.yml, service: wiremock}
     # Its answers name the host asked for, and expire relative to now.
     command: ["--global-response-templating"]
     volumes:

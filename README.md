@@ -51,7 +51,7 @@ Each host's README has its own flow: [rail-apigee](crates/rail-apigee/README.md#
 | [`crates/rail-test-support`](crates/rail-test-support/README.md)       | What the tests share.                                                                                                  |
 | [`e2e`](e2e/README.md)                                                 | End-to-end tests: each host's image in front of the software it plugs into.                                            |
 | [`CONFIGURATION.md`](CONFIGURATION.md)                                 | Every setting both hosts read.                                                                                         |
-| [`GATEWAY.md`](GATEWAY.md)                                             | What the gateway does with each request, as decision trees.                                                            |
+| [`GATEWAY.md`](GATEWAY.md)                                             | What the gateway does with each request, and what both gateways share.                                                 |
 | [`vectors`](vectors/README.md)                                         | The conformance cases that define `rail-model`, one file per layer of the evaluation, and the gateway role.            |
 
 ## Development
@@ -66,6 +66,36 @@ make fmt-vectors  # formats the conformance vectors with Prettier; make lint-vec
 ```
 
 The end-to-end stacks need Docker and run separately; see [`e2e`](e2e/README.md).
+
+## Images
+
+Each host ships as an image: `ghcr.io/datrail/railguard-apigee` and `ghcr.io/datrail/railguard-envoy`. Release `vX.Y.Z`
+is tagged `X.Y.Z`, for linux/amd64 and linux/arm64, also `X.Y`, and `latest` if it's the highest stable release; a
+prerelease is tagged only `X.Y.Z-…`. Each carries an SBOM and a signed provenance attestation, which
+`gh attestation verify oci://ghcr.io/datrail/railguard-<host>:X.Y.Z --owner datrail` checks, and its dependencies'
+licences in `/THIRD-PARTY-NOTICES`. Its first log line, `starting`, gives the release tag and the commit.
+
+`docker build -f crates/rail-<host>/Dockerfile .` builds one, from the repository root: distroless, as uid 10001. The
+binary is `/usr/local/bin/rail`, the entrypoint, with no default role: run the image with its role, and for a health
+check, see [Health and shutdown](#health-and-shutdown). Each host's README says what's its own.
+
+## Health and shutdown
+
+Each host serves `grpc.health.v1` on its listener:
+
+- `""`, and the services the host names, are liveness, SERVING while it serves;
+- `rail.Ready` is readiness, SERVING while its role is ready, as the host's README says, or with Rail Center disabled;
+- all are NOT_SERVING once it's stopping;
+- a readiness answer gives the role's state in its metadata, `rail-ready-<role>`: one of the role's own, `disabled`, or
+  `stopping`.
+
+`rail probe [--ready]` (`rail-<host> probe` built from source) asks it, for an exec probe, and exits 0 only on SERVING;
+it waits at most 5 s, so give the probe a longer timeout. It names no role, since the server answers for its own, and
+reads only the host's listener settings, asking `127.0.0.1` for a port. With `--ready` it prints the state after the
+status, e.g. `serving (gateway: held)` or `not serving: NOT_SERVING (proxy: expired)`.
+
+On SIGTERM or Ctrl-C a host reports NOT_SERVING and drains for at most 5 s, then cuts the connections still open; with
+Rail Center on, its role then has more time to stop, as the host's README says.
 
 ## Related
 

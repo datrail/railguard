@@ -1,4 +1,7 @@
-.PHONY: build test test-py fmt fmt-py fmt-md fmt-vectors lint lint-py lint-md lint-vectors check coverage coverage-vectors proto notices e2e-envoy-proxy-images e2e-envoy-proxy e2e-envoy-gateway-images e2e-envoy-gateway e2e-apigee-images e2e-apigee e2e-down
+# The e2e stacks, each under e2e/.
+E2E_STACKS = envoy-proxy envoy-gateway apigee
+
+.PHONY: build test test-py fmt fmt-py fmt-md fmt-vectors lint lint-py lint-md lint-vectors check coverage coverage-vectors proto notices $(E2E_STACKS:%=e2e-%-images) $(E2E_STACKS:%=e2e-%) e2e-down
 
 build:
 	cargo build --locked
@@ -6,19 +9,22 @@ build:
 test:
 	cargo test --locked
 
+# In the binding's uv environment.
+PY = cd crates/rail-model-py && uv run --locked
+# --only-dev, so ruff runs without building the wheel; on the e2e's Python too, each under its own config.
+RUFF = $(PY) --only-dev ruff
+PY_SOURCES = . ../../e2e
+
+# Rebuilds the wheel, which uv would otherwise reuse from its cache.
 test-py:
-	$(MAKE) -C crates/rail-model-py test
+	$(PY) --reinstall-package datrail-model pytest
 
 fmt:
 	cargo fmt
 
-# The wheel's ruff, on the e2e's Python too.
-E2E_RUFF = cd crates/rail-model-py && uv run --locked --only-dev ruff
-
 fmt-py:
-	$(MAKE) -C crates/rail-model-py fmt
-	$(E2E_RUFF) check --fix ../../e2e
-	$(E2E_RUFF) format ../../e2e
+	$(RUFF) check --fix $(PY_SOURCES)
+	$(RUFF) format $(PY_SOURCES)
 
 # Pinned, so every run formats the same; needs npx.
 PRETTIER = npx --yes prettier@3.6.2
@@ -33,14 +39,12 @@ fmt-vectors:
 # rail-model alone too, so a seam outside the conformance feature shows as dead code.
 lint:
 	cargo fmt --check
-	cargo clippy --locked --all-targets -- -D warnings
-	cargo clippy --locked -p rail-model-py -- -D warnings
+	cargo clippy --locked --workspace --all-targets -- -D warnings
 	cargo clippy --locked -p rail-model --lib -- -D warnings
 
 lint-py:
-	$(MAKE) -C crates/rail-model-py lint
-	$(E2E_RUFF) format --check ../../e2e
-	$(E2E_RUFF) check ../../e2e
+	$(RUFF) format --check $(PY_SOURCES)
+	$(RUFF) check $(PY_SOURCES)
 
 lint-md:
 	$(PRETTIER) --check "**/*.md"
@@ -75,27 +79,13 @@ notices:
 STACK = envoy-proxy
 
 # Builds the stack's images and pulls the others, so the run finds them ready.
-e2e-envoy-proxy-images:
-	docker compose -f e2e/envoy-proxy/compose.yml build
-	docker compose -f e2e/envoy-proxy/compose.yml pull --ignore-buildable
+$(E2E_STACKS:%=e2e-%-images): e2e-%-images:
+	docker compose -f e2e/$*/compose.yml build
+	docker compose -f e2e/$*/compose.yml pull --ignore-buildable
 
 # The result is the driver's exit code.
-e2e-envoy-proxy:
-	docker compose -f e2e/envoy-proxy/compose.yml up --build --force-recreate --abort-on-container-exit --exit-code-from driver
-
-e2e-envoy-gateway-images:
-	docker compose -f e2e/envoy-gateway/compose.yml build
-	docker compose -f e2e/envoy-gateway/compose.yml pull --ignore-buildable
-
-e2e-envoy-gateway:
-	docker compose -f e2e/envoy-gateway/compose.yml up --build --force-recreate --abort-on-container-exit --exit-code-from driver
-
-e2e-apigee-images:
-	docker compose -f e2e/apigee/compose.yml build
-	docker compose -f e2e/apigee/compose.yml pull --ignore-buildable
-
-e2e-apigee:
-	docker compose -f e2e/apigee/compose.yml up --build --force-recreate --abort-on-container-exit --exit-code-from driver
+$(E2E_STACKS:%=e2e-%): e2e-%:
+	docker compose -f e2e/$*/compose.yml up --build --force-recreate --abort-on-container-exit --exit-code-from driver
 
 e2e-down:
 	docker compose -f e2e/$(STACK)/compose.yml down --volumes --remove-orphans

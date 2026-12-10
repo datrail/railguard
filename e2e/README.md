@@ -9,7 +9,7 @@ show Envoy and Apigee take what it answers as we meant, with their configuration
 
 A Docker Compose project: one host's image, built from this checkout as it ships; the software it plugs into; WireMock
 stubs for Rail Center and for the MCP servers; and a driver, which sends calls through it and reads back from each
-stub's request journal what arrived. The stack exits with the driver.
+stub's request journal what arrived. The stack exits with the driver. WireMock's image is pinned in `stubs.yml`.
 
 | Suite                                                | What it tests                                                                                                                    |
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -22,13 +22,9 @@ stub's request journal what arrived. The stack exits with the driver.
 ## Commands
 
 ```sh
-make e2e-envoy-proxy-images    # build rail-envoy's image and pull the others; e2e-envoy-proxy builds them too
-make e2e-envoy-proxy           # the envoy-proxy suite
-make e2e-envoy-gateway-images  # the same for the envoy-gateway suite
-make e2e-envoy-gateway         # the envoy-gateway suite
-make e2e-apigee-images  # build rail-apigee's image and the stand-in's, and pull the others
-make e2e-apigee         # the apigee suite
-make e2e-down           # remove a stack's containers and volumes; STACK=envoy-proxy by default
+make e2e-<stack>-images  # build the stack's images and pull the others; e2e-<stack> builds them too
+make e2e-<stack>         # the stack's suite: envoy-proxy, envoy-gateway or apigee
+make e2e-down            # remove a stack's containers and volumes; STACK=envoy-proxy by default
 ```
 
 They need Docker with Compose v2. CI runs the envoy-proxy, envoy-gateway and apigee suites on each change, one job per
