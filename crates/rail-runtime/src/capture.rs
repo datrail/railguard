@@ -14,11 +14,13 @@ use tokio::sync::mpsc::error::TrySendError;
 use tokio::sync::{mpsc, oneshot};
 use tokio::task::JoinHandle;
 use tokio::time::sleep;
+use tracing::Level;
 
 use crate::call_record::CallRecordReporter;
 use crate::capture_plan_holder::CapturePlanHolder;
 use crate::clock::WallClock;
 use crate::gather::{BodyEnding, RequestGatherer};
+use crate::repeats::{Gate, log_at};
 use crate::runtime_thread::RuntimeThread;
 
 // Calls waiting for the capture task: past it, a call is dropped and counted.
@@ -95,8 +97,8 @@ impl Capture {
             plans: Arc::clone(&plans),
             reporter,
             dropped: Arc::clone(&dropped),
-            said: Vec::new(),
-            panicked: false,
+            body_unread: Default::default(),
+            panicked: Gate::default(),
             now,
         };
         let task = runtime.spawn(task.run(queued, stopped));
@@ -182,10 +184,9 @@ struct Task {
     plans: Arc<CapturePlanHolder>,
     reporter: CallRecordReporter,
     dropped: Arc<AtomicU64>,
-    // The body-unread reasons logged at `warn` so far.
-    said: Vec<BodyUnreadReason>,
-    // Whether a call's recording panicked yet, logged at `error`.
-    panicked: bool,
+    // One per reason, each calling for its own fix.
+    body_unread: [Gate; BodyUnreadReason::ALL.len()],
+    panicked: Gate,
     now: WallClock,
 }
 
@@ -291,26 +292,24 @@ impl Task {
         }
     }
 
-    // At `error` the first time, then at `debug`: one bug on a common path panics on every call.
-    // Not the panic's message, which may quote the call.
-    fn log_panicked(&mut self) {
-        if self.panicked {
-            tracing::debug!("recording a call panicked; dropping it");
-        } else {
-            self.panicked = true;
-            tracing::error!("recording a call panicked; dropping it, and each other that does");
-        }
+    // Gated: one bug on a common path panics on every call. Not the panic's message, which may
+    // quote the call.
+    fn log_panicked(&self) {
+        let said = self.panicked.said(Level::ERROR);
+        log_at!(
+            said.level,
+            repeats = said.repeats,
+            "recording a call panicked; dropping it"
+        );
     }
 
-    // At `warn` the first time each reason is seen, each calling for its own fix; then at `debug`.
-    fn log_body_unread(&mut self, reason: BodyUnreadReason) {
-        let message =
-            "a call an entry could have taken went to the catch-all, its body's values not told";
-        if self.said.contains(&reason) {
-            tracing::debug!(reason = reason.as_str(), message);
-        } else {
-            self.said.push(reason);
-            tracing::warn!(reason = reason.as_str(), "{message}; said once per reason");
-        }
+    fn log_body_unread(&self, reason: BodyUnreadReason) {
+        let said = self.body_unread[reason as usize].said(Level::WARN);
+        log_at!(
+            said.level,
+            reason = reason.as_str(),
+            repeats = said.repeats,
+            "a call an entry could have taken went to the catch-all, its body's values not told"
+        );
     }
 }

@@ -1,6 +1,7 @@
 //! A fault said at its level once, then at DEBUG while it lasts, and at its level again every 10
 //! minutes with the count turned down since; its end is said once, at INFO.
 
+use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
 use tokio::time::Instant;
@@ -10,6 +11,7 @@ use tracing::Level;
 const REPEAT_WINDOW: Duration = Duration::from_secs(600);
 
 /// Logs at a level chosen at run time: `tracing`'s macros take a constant one.
+#[macro_export]
 macro_rules! log_at {
     ($level:expr, $($line:tt)+) => {
         match $level {
@@ -21,7 +23,7 @@ macro_rules! log_at {
         }
     };
 }
-pub(crate) use log_at;
+pub(crate) use crate::log_at;
 
 /// How a line is said.
 #[derive(Clone, Copy, Debug)]
@@ -88,5 +90,33 @@ impl<C: PartialEq> Repeats<C> {
             repeats: None,
             recovered,
         }
+    }
+}
+
+/// One call site's line, said at its level once, then at DEBUG for 10 minutes, and at its level
+/// again with the count turned down since: a fault met by every call says it once.
+pub struct Gate(Mutex<Repeats<()>>);
+
+/// How a gated line is said.
+#[derive(Clone, Copy, Debug)]
+pub struct Gated {
+    pub level: Level,
+    /// The repeats turned down to DEBUG since the line was last said at its level; `None`, so
+    /// left out of the line, when there were none.
+    pub repeats: Option<u64>,
+}
+
+impl Default for Gate {
+    fn default() -> Self {
+        Self(Mutex::new(Repeats::new()))
+    }
+}
+
+impl Gate {
+    /// How to say the site's line, whose level is `level`.
+    pub fn said(&self, level: Level) -> Gated {
+        let mut repeats = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let Said { level, repeats, .. } = repeats.fault((), level);
+        Gated { level, repeats }
     }
 }

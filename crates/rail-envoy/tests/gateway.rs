@@ -658,10 +658,13 @@ async fn ext_authz_judges_the_body_sent_and_never_a_body_cut_short() {
         503,
         r#"{"error": "policy ruleset cannot be applied"}"#.to_owned(),
     ));
-    assert_eq!(
-        check(&socket.path, &[], &[], length(&allowed)).await,
-        cannot_apply
-    );
+    // Twice, said once: every call meets it.
+    for _ in 0..2 {
+        assert_eq!(
+            check(&socket.path, &[], &[], length(&allowed)).await,
+            cannot_apply
+        );
+    }
     // Past gRPC's own 4 MiB default, whole in one message.
     let large = tool_call("allowed", 5 * 1024 * 1024);
     assert!(

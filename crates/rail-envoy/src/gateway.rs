@@ -19,9 +19,12 @@ use envoy_types::pb::envoy::service::ext_proc::v3::{
     TrailersResponse,
 };
 use envoy_types::pb::envoy::r#type::v3::HttpStatus;
-use rail_runtime::{Answer, BodyEnding, Gateway, Gathering, JudgedCall, withheld_headers};
+use rail_runtime::{
+    Answer, BodyEnding, Gate, Gateway, Gathering, JudgedCall, log_at, withheld_headers,
+};
 use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
+use tracing::Level;
 
 use crate::check::{allow, check_lines, take_body, take_http};
 use crate::process::{
@@ -39,6 +42,16 @@ const CHUNK_BYTES: usize = 64 * 1024;
 #[derive(Clone)]
 pub(crate) struct GatewayCallouts {
     pub(crate) gateway: Option<Arc<Gateway>>,
+    pub(crate) faults: Arc<ConfigFaults>,
+}
+
+/// Envoy configured so no call can be judged: met by every call, each said through its gate.
+#[derive(Default)]
+pub(crate) struct ConfigFaults {
+    no_body: Gate,
+    observability: Gate,
+    body_mode: Gate,
+    body_first: Gate,
 }
 
 /// ext_authz: judges a `POST` with the body Envoy sends (`with_request_body`); any other call goes
@@ -58,7 +71,10 @@ impl Authorization for GatewayCallouts {
                 Gathering::Judged(mut call) => {
                     let (body, ending) = take_body(&mut http);
                     if ending == BodyEnding::NotSent {
-                        tracing::error!(
+                        let said = self.faults.no_body.said(Level::ERROR);
+                        log_at!(
+                            said.level,
+                            repeats = said.repeats,
                             "refused unjudged: Envoy sent no body; its ext_authz filter needs with_request_body"
                         );
                     }
@@ -100,6 +116,7 @@ impl ExternalProcessor for GatewayCallouts {
         let mut inbound = request.into_inner();
         let (replies, outbound) = mpsc::channel(16);
         let gateway = self.gateway.clone();
+        let faults = Arc::clone(&self.faults);
         // Several answers can follow one message, so they go through a channel.
         tokio::spawn(async move {
             // Ending the stream OK would tell Envoy to forward the request unjudged.
@@ -112,7 +129,10 @@ impl ExternalProcessor for GatewayCallouts {
                 None => return,
             };
             if first.observability_mode {
-                tracing::error!(
+                let said = faults.observability.said(Level::ERROR);
+                log_at!(
+                    said.level,
+                    repeats = said.repeats,
                     "ext_proc in observability mode: its answers are ignored, so nothing could be enforced"
                 );
                 let refused = Status::failed_precondition(
@@ -123,6 +143,7 @@ impl ExternalProcessor for GatewayCallouts {
             }
             let mut exchange = Exchange {
                 gateway,
+                faults,
                 mode: read_body_mode(&first),
                 stage: Stage::Headers,
             };
@@ -218,6 +239,7 @@ async fn send(replies: &Replies, answers: Answers) -> Option<()> {
 // One request's stream: how Envoy sends its body, and where the request is.
 struct Exchange {
     gateway: Option<Arc<Gateway>>,
+    faults: Arc<ConfigFaults>,
     mode: Option<BodySendMode>,
     stage: Stage,
 }
@@ -284,8 +306,11 @@ impl Exchange {
             }
             mode => {
                 let mode = mode.map_or("unknown", |mode| mode.as_str_name());
-                tracing::error!(
+                let said = self.faults.body_mode.said(Level::ERROR);
+                log_at!(
+                    said.level,
                     mode,
+                    repeats = said.repeats,
                     "refused unjudged: ext_proc must send the body BUFFERED or FULL_DUPLEX_STREAMED"
                 );
                 self.refuse(Answer::CannotApply)
@@ -301,7 +326,12 @@ impl Exchange {
                 Answers::Now(vec![pass_body(body, self.mode)])
             }
             Stage::Headers => {
-                tracing::error!("refused unjudged: ext_proc sent a body before its headers");
+                let said = self.faults.body_first.said(Level::ERROR);
+                log_at!(
+                    said.level,
+                    repeats = said.repeats,
+                    "refused unjudged: ext_proc sent a body before its headers"
+                );
                 self.refuse(Answer::CannotApply)
             }
             Stage::Gathering(mut pending) => {

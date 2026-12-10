@@ -54,6 +54,7 @@ pub use rail_center::{
     CenterUrl, RailCenterSettings, read_disabled, read_rail_center, read_rail_center_with,
 };
 pub use rail_center_thread::RailCenterThread;
+pub use repeats::{Gate, Gated};
 pub use retry::Jitter;
 pub use role::RoleStop;
 pub use ticket::{
