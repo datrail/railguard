@@ -9,8 +9,7 @@ show Envoy and Apigee take what it answers as we meant, with their configuration
 
 A Docker Compose project: one host's image, built from this checkout as it ships; the software it plugs into; WireMock
 stubs for Rail Center and for the MCP servers; and a driver, which sends calls through it and reads back from each
-stub's request journal what arrived. The stack exits with the driver. Each stub extends one in `stubs.yml`, where
-WireMock's image is pinned, and the gateway stacks' two stubs are defined there whole.
+stub's request journal what arrived. The stack exits with the driver. WireMock's image is pinned in `stubs.yml`.
 
 | Suite                                                | What it tests                                                                                                                    |
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |

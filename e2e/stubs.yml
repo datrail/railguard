@@ -1,4 +1,4 @@
-# The WireMock stubs the e2e stacks extend, so the image is pinned in one place.
+# The WireMock service every e2e stub extends, so its image is pinned in one place.
 
 services:
   wiremock:
@@ -9,15 +9,3 @@ services:
       interval: 2s
       timeout: 3s
       retries: 15
-
-  # The gateway stacks' Rail Center: serves the bundle, by the token sent, the key set, and takes denials.
-  gateway-rail-center:
-    extends: {service: wiremock}
-    volumes:
-      - ./gateway/rail-center-mappings:/home/wiremock/mappings:ro
-
-  # The gateway stacks' MCP server.
-  gateway-upstream:
-    extends: {service: wiremock}
-    volumes:
-      - ./gateway/upstream-mappings:/home/wiremock/mappings:ro

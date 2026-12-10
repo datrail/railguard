@@ -7,6 +7,7 @@ through each Envoy listener. See [the stacks](../README.md).
   a good one forwarded with only the agent's headers, a ticket sent twice, a claimed status, the query kept out of the
   endpoint key, a body that isn't UTF-8), and what the drivers share: the reporting, the stubs' journals, and MCP calls.
   Each driver mounts it beside itself.
+- `stubs.yml`: the Rail Center and MCP server stubs, on the mappings below, which both gateway stacks extend.
 - `rail-center-mappings/`: the bundle (to the service token only), the signing keys, and the denials route.
 - `upstream-mappings/`: the MCP server.
 - `stub.Dockerfile`: either stub with its mappings baked in, for the live harnesses on Cloud Run.

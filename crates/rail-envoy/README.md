@@ -54,9 +54,10 @@ starts fetching the ticket and the capture plan, or as the gateway the bundle an
 
 ## When Rail Center is down
 
-The ticket held is kept while it's valid, and fetched again with a backoff. It's refreshed at half its remaining life,
-or after `RAIL_TICKET_REFRESH_SECONDS`, whichever comes first, so a short one is replaced before it lapses. Without a
-valid ticket, a protected host's calls carry `x-rail-status`:
+As the gateway, see [`GATEWAY.md`](../../GATEWAY.md#what-both-gateways-share). As the proxy, the ticket held is kept
+while it's valid, and fetched again with a backoff. It's refreshed at half its remaining life, or after
+`RAIL_TICKET_REFRESH_SECONDS`, whichever comes first, so a short one is replaced before it lapses. Without a valid
+ticket, a protected host's calls carry `x-rail-status`:
 
 - `issuer-unreachable`: no answer yet, or the last one was a failure or a refusal, not "none", and none is held;
 - `expired`: the ticket held lapsed with no valid one to replace it;
@@ -221,7 +222,7 @@ Envoy's configuration:
   server. A stream that fails before its call is answered, such as with a buffered body past
   `RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB`, ends in an error, never as if answered.
 - **Time:** Envoy's `message_timeout` (ext_proc) or `timeout` (ext_authz), both 200 ms by default, must be at least 6 s:
-  a call can wait 2 s for a bundle and 2 s for a key, within the gateway's 5 s.
+  above the gateway's 5 s, waits included ([`GATEWAY.md`](../../GATEWAY.md#what-both-gateways-share)).
 - **Every request header reported:** no `forward_rules` or `allowed_headers`, or a rule reading a header can't see it.
 
 [`e2e/envoy-gateway/envoy.yaml`](../../e2e/envoy-gateway/envoy.yaml) is a working example of each.
@@ -277,7 +278,7 @@ keeps them, and an ext_proc stream lasts as long as its request. With Rail Cente
   and nothing reaches the upstream. Every other body mode, and ext_authz with a body, passes the body whole. The gateway
   supports full duplex.
 - **The gateway's memory** (size it for the calls it serves at once), beside what
-  [`GATEWAY.md`](../../GATEWAY.md#what-both-hosts-share) says:
+  [`GATEWAY.md`](../../GATEWAY.md#what-both-gateways-share) says:
   - it holds each `POST`'s body until it's judged, which can take up to about twice `RAIL_MAX_BODY_MB` per call in
     flight;
   - a full-duplex body whose later chunk passes the 256 MiB budget is dropped, so 503.

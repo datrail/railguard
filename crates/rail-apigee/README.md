@@ -25,8 +25,7 @@ flowchart LR
 Apigee's ExternalCallout service, over TCP on `RAIL_CALLOUT_PORT`. It judges each `POST` against the policy bundle held,
 and answers with what Apigee should change:
 
-- the received context, with every `x-rail` and `x-rail-*` header removed, and every name holding `_` (some upstreams
-  read it as `-`);
+- the received context, with every `x-rail` and `x-rail-*` header removed, and every name holding `_`;
 - the flow variable `rail.decision` set to `allow` or `refuse`, plus `rail.status` and `rail.body` for a refusal.
 
 The proxy (below) acts on them.
@@ -74,8 +73,9 @@ SERVING once a bundle is held or with Rail Center disabled. Both are NOT_SERVING
 gives the gateway's state in its metadata, `rail-ready-gateway`: `held`, `none`, `disabled`, or `stopping`.
 
 `rail-apigee probe [--ready]` (`rail probe [--ready]` in its image) asks it, for an exec probe, and exits 0 only on
-SERVING. It names no role, since the server answers for its own, and reads only `RAIL_CALLOUT_PORT`, asking `127.0.0.1`
-on it. With `--ready` it prints the state after the status, e.g. `serving (gateway: held)`.
+SERVING; it waits at most 5 s, so give the probe a longer timeout. It names no role, since the server answers for its
+own, and reads only `RAIL_CALLOUT_PORT`, asking `127.0.0.1` on it. With `--ready` it prints the state after the status,
+e.g. `serving (gateway: held)`.
 
 ## Shutdown
 
@@ -103,8 +103,8 @@ Center on, its thread then has at most 1 s more to stop.
   as `/a/b/mcp`, but its key is another, bound to no server, so the binding fallback applies.
 - **A header with commas:** Apigee splits it on its commas, so a ticket holding one reads as undecodable (seen live),
   and a `host` holding one names no host, denied at `enforce`.
-- **The gateway's memory:** see [`GATEWAY.md`](../../GATEWAY.md#what-both-hosts-share); size it for the calls it serves
-  at once.
+- **The gateway's memory:** see [`GATEWAY.md`](../../GATEWAY.md#what-both-gateways-share); size it for the calls it
+  serves at once.
 
 ## The image
 

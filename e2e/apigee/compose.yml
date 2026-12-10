@@ -26,10 +26,10 @@ x-python: &python
 
 services:
   rail-center:
-    extends: {file: ../stubs.yml, service: gateway-rail-center}
+    extends: {file: ../gateway/stubs.yml, service: rail-center}
 
   upstream:
-    extends: {file: ../stubs.yml, service: gateway-upstream}
+    extends: {file: ../gateway/stubs.yml, service: upstream}
 
   callout:
     <<: *callout

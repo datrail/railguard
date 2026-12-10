@@ -1,0 +1,14 @@
+# The gateway stacks' two stubs.
+
+services:
+  # Serves the bundle, by the token sent, the key set, and takes denials.
+  rail-center:
+    extends: {file: ../stubs.yml, service: wiremock}
+    volumes:
+      - ./rail-center-mappings:/home/wiremock/mappings:ro
+
+  # An MCP server.
+  upstream:
+    extends: {file: ../stubs.yml, service: wiremock}
+    volumes:
+      - ./upstream-mappings:/home/wiremock/mappings:ro

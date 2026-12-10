@@ -5,10 +5,10 @@ name: railguard-e2e-envoy-gateway
 
 services:
   rail-center:
-    extends: {file: ../stubs.yml, service: gateway-rail-center}
+    extends: {file: ../gateway/stubs.yml, service: rail-center}
 
   upstream:
-    extends: {file: ../stubs.yml, service: gateway-upstream}
+    extends: {file: ../gateway/stubs.yml, service: upstream}
 
   # On a port, as on Cloud Run.
   gateway:
