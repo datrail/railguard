@@ -245,7 +245,7 @@ Every setting it reads, its own and those both hosts share, is in
 
 ## Health and shutdown
 
-As [each host's](../../README.md#health-and-shutdown), on `RAIL_EXT_SOCKET` or `RAIL_CALLOUT_PORT`:
+As [for both hosts](../../README.md#health-and-shutdown), on `RAIL_EXT_SOCKET` or `RAIL_CALLOUT_PORT`:
 
 - ext_authz's and ext_proc's service names are liveness too;
 - `rail.Ready` is SERVING while the proxy holds a valid ticket, or the gateway a bundle;

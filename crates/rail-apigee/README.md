@@ -68,9 +68,9 @@ Every setting it reads, its own and those both hosts share, is in
 
 ## Health and shutdown
 
-As [each host's](../../README.md#health-and-shutdown), on `RAIL_CALLOUT_PORT`: `rail.Ready` is SERVING once a bundle is
-held, its `rail-ready-gateway` `held` or `none`. The probe asks `127.0.0.1` on that port. After the 5 s drain, with Rail
-Center on, its thread has at most 1 s more to stop.
+As [for both hosts](../../README.md#health-and-shutdown), on `RAIL_CALLOUT_PORT`: liveness is `""` alone, and
+`rail.Ready` is SERVING once a bundle is held, its `rail-ready-gateway` reading `held` or `none`. After the drain (at
+most 5 s), with Rail Center on, its thread has at most 1 s more to stop.
 
 ## Caveats
 

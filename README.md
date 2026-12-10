@@ -77,7 +77,7 @@ licences in `/THIRD-PARTY-NOTICES`. Its first log line, `starting`, gives the re
 
 `docker build -f crates/rail-<host>/Dockerfile .` builds one, from the repository root: distroless, as uid 10001. The
 binary is `/usr/local/bin/rail`, the entrypoint, with no default role: run the image with its role, and for a health
-check, run `rail probe`, or `rail probe --ready` for readiness. Each host's README says what's its own.
+check, see [Health and shutdown](#health-and-shutdown). Each host's README says what's its own.
 
 ## Health and shutdown
 
@@ -92,10 +92,10 @@ Each host serves `grpc.health.v1` on its listener:
 `rail probe [--ready]` (`rail-<host> probe` built from source) asks it, for an exec probe, and exits 0 only on SERVING;
 it waits at most 5 s, so give the probe a longer timeout. It names no role, since the server answers for its own, and
 reads only the host's listener settings, asking `127.0.0.1` for a port. With `--ready` it prints the state after the
-status, e.g. `serving (gateway: held)`.
+status, e.g. `serving (gateway: held)` or `not serving: NOT_SERVING (proxy: expired)`.
 
 On SIGTERM or Ctrl-C a host reports NOT_SERVING and drains for at most 5 s, then cuts the connections still open; with
-Rail Center on, its role then has a little longer to stop, as the host's README says.
+Rail Center on, its role then has more time to stop, as the host's README says.
 
 ## Related
 
