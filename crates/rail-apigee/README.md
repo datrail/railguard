@@ -74,7 +74,7 @@ most 5 s), with Rail Center on, its thread has at most 1 s more to stop.
 - **The 4 MiB answer:** Apigee takes a callout's answer of at most 4 MiB, and the answer must echo the body (an empty
   `content` would remove it), up to 1 KiB larger than the request with what it adds. So a request past 4 MiB less 1 KiB
   is refused unjudged, 413, with a warning naming Apigee's message id, whatever `RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB`
-  allows (seen live: a call just under the cap is forwarded, so Apigee takes an answer up to about 4 MiB).
+  allows (seen live).
 - **Apigee's 10 MB request:** Apigee answers a request body past 10 MB itself, 413 `protocol.http.TooBigBody`, before
   the callout (seen live).
 - **Streaming stays off:** it would lift the 10 MB limit, but a streamed request reaches the callout with no content,

@@ -134,7 +134,8 @@ The other hops are [every live session's](../../gateway/README.md#live-sessions)
 - **The callout keeps Cloud Run's IAM check:** Apigee calls it with an ID token of the Apigee proxy's service account,
   as in production. You are an invoker too, to call it by hand.
 - **The stubs' credentials stay in `Authorization`:** sending an ID token in `X-Serverless-Authorization` instead would
-  take product code for a test.
+  take product code for a test; and with `RAIL_AUTH_MODE=none` Cloud Run would still refuse the callout's calls, and the
+  stub could no longer pick a bundle by credential.
 - **Its logs** are `<prefix>-callout`'s.
 - **The load balancer's certificate is self-signed** for its IP: a Google-managed one needs a DNS name.
 

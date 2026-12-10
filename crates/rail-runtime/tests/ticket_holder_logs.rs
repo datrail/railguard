@@ -155,9 +155,9 @@ async fn each_answer_is_logged_for_what_it_did_to_the_ticket_held() {
              fingerprint=\"{}\"",
             fingerprint("b")
         ),
-        "Rail Center holds no ticket for this host and sandbox cleared=true".to_owned(),
+        "Rail Center holds no ticket for this machine and sandbox cleared=true".to_owned(),
         "ticket fetch failed; none is held".to_owned(),
-        "Rail Center holds no ticket for this host and sandbox cleared=false".to_owned(),
+        "Rail Center holds no ticket for this machine and sandbox cleared=false".to_owned(),
         "Rail Center returned a lapsed ticket; none is valid".to_owned(),
         // A lapsed ticket held is replaced, not acquired anew.
         format!("ticket rotated fingerprint=\"{}\"", fingerprint("d")),

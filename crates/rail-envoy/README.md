@@ -25,6 +25,9 @@ flowchart LR
 ```
 
 ext_authz and ext_proc over a unix socket, `RAIL_EXT_SOCKET`, or TCP, `RAIL_CALLOUT_PORT`: exactly one must be set.
+
+## As the proxy
+
 Whatever reaches it can ask for the ticket, so the proxy belongs on the socket; a port must be reachable only by Envoy.
 For a request to a protected host, matched on its `:authority`, it sets:
 

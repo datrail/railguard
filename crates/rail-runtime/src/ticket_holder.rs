@@ -238,7 +238,7 @@ fn log(outcome: &Outcome, ticket: Option<&OpaqueTicket>, now: SystemTime, said: 
             cleared,
             retry,
             repeats,
-            "Rail Center holds no ticket for this host and sandbox"
+            "Rail Center holds no ticket for this machine and sandbox"
         ),
         Outcome::Failed {
             unread: Unread { reason, .. },

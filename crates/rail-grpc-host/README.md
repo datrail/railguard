@@ -22,8 +22,7 @@ around it.
   Envoy) or a port, on every IPv4 interface;
 - **`read_server`** reads the settings every host reads alike into a `Server`, in the startup line's order: the log's
   format and level, the listener as the host reads it (`read_callout_port` for a port), the largest gRPC message and the
-  largest body, which must be below the message (`BodyBound::Message`) or is described with a lower limit of the host's
-  own (`BodyBound::Host`);
+  largest body, bounded by the message (`BodyBound::Message`) or by a lower limit of the host's (`BodyBound::Host`);
 - **`serve_role`** serves a host's role as its `Serving` says (the line it logs, its own services):
   1. it sets the log level, logs the settings, handles SIGTERM and binds the listener; one it can't bind exits 2, as a
      refused configuration does;
