@@ -22,7 +22,8 @@ pub struct PlanProblem {
     /// Where in the plan, from its root; empty for the whole plan.
     pub location: Vec<LocationSegment>,
     pub code: PlanProblemCode,
-    /// `Enforcement`: the proxy refuses the plan, or the entry. `Authoring`: only the authoring rules do.
+    /// `Enforcement`: the proxy refuses the plan, or the entry. `Authoring`: only the authoring
+    /// rules do.
     pub scope: ProblemScope,
     /// The operand shape a condition's op takes, for its `OperandShape` only.
     pub expected_shape: Option<OperandShape>,

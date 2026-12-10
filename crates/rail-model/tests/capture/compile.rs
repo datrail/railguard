@@ -32,8 +32,8 @@ fn get_plan(plans: &Value, case: &Case) -> Value {
     plan
 }
 
-// `check_condition` checks a condition as the proxy compiles it: the first an entry refuses is the first
-// every reader refuses, or whose op this one doesn't know.
+// `check_condition` checks a condition as the proxy compiles it: the first an entry refuses is
+// the first every reader refuses, or whose op this one doesn't know.
 #[test]
 fn test_refuses_the_conditions_check_condition_says_every_reader_refuses() {
     let vectors: Vectors = serde_json::from_str(VECTORS).unwrap();

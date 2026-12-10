@@ -209,8 +209,8 @@ pub fn accept_plan(json: &str) -> Result<Plan, UnacceptedPlan> {
     Ok(plan)
 }
 
-/// Reads a plan and checks it against the capture plan contract and the proxy's ceilings; `accept_plan`
-/// adds its `schema_version`'s major and its `redaction_version`.
+/// Reads a plan and checks it against the capture plan contract and the proxy's ceilings;
+/// `accept_plan` adds its `schema_version`'s major and its `redaction_version`.
 pub(crate) fn parse_plan(json: &str) -> Result<Plan, InvalidPlan> {
     let refuse = |why: &str| InvalidPlan(sanitize(why).to_string());
     let plan: Plan = parse_object(json).map_err(|error| refuse(&error.to_string()))?;

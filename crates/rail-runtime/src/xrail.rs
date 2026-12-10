@@ -50,7 +50,7 @@ impl Route {
 /// Why no ticket is presented, as `x-rail-status` says it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Unavailable {
-    /// Rail Center answered that this host and sandbox have no ticket.
+    /// Rail Center answered that this machine and sandbox have no ticket.
     NotFound,
     /// The ticket held lapsed with no valid one to replace it.
     Expired,

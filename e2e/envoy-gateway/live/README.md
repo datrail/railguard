@@ -1,13 +1,13 @@
 # The load balancer live harness
 
 Runs the [envoy-gateway stack](../README.md)'s checks through GCP's global external Application Load Balancer, which
-calls rail-envoy's gateway on Cloud Run through a traffic extension, in full duplex. The stack runs a real Envoy in the
-load balancer's place; only the load balancer can show it calls the gateway the same way, and answer what its docs don't
-say. What every live session shares, its needs, steps, auth and pitfalls, is in
+calls rail-envoy's gateway on Cloud Run through a Service Extension (a traffic extension), in full duplex. The stack
+runs a real Envoy in the load balancer's place; only the load balancer can show it calls the gateway the same way, and
+answer what its docs don't say. What every live session shares, its needs, steps, auth and pitfalls, is in
 [the gateway's Live sessions](../../gateway/README.md#live-sessions). For running the gateway, see
 [rail-envoy's README](../../../crates/rail-envoy/README.md#behind-gcps-load-balancer).
 
-One Terraform root, this folder: the load balancer in front of the `upstream` stub, the traffic extension, the image
+One Terraform root, this folder: the load balancer in front of the `upstream` stub, the Service Extension, the image
 registry, the service accounts, and on Cloud Run the gateway and the `rail-center` and `upstream` stubs.
 
 ## Architecture
@@ -67,14 +67,14 @@ cp terraform.tfvars.example terraform.tfvars   # your values
 - a 5 MiB call is refused 413 by the gateway (`RAIL_MAX_BODY_MB=4`), and nothing reaches `upstream`;
 - a call through `streamed` is answered 503, and nothing reaches `upstream`;
 - a call through `no-gateway` is answered with a 5xx, and nothing reaches `upstream`;
-- a call without a ticket whose body comes 8 s after its headers, past `timeout_ms`, is refused, 403 or a 5xx, and
-  nothing reaches `upstream`: an error before the first body chunk, which Google's docs say fails open.
+- a call without a ticket whose body comes 8 s after its headers, past `timeout_ms`, is denied (403) or refused (5xx),
+  and nothing reaches `upstream`: an error before the first body chunk, which Google's docs say fails open.
 
 After the driver, `session.sh` prints the gateway's lines at WARNING or above from the run: the `streamed` refusal names
 the mode the load balancer said it sends, or `unknown` if it sent no `protocol_config`, or a mode this version doesn't
 know. It's logged once per 10 minutes, so a run soon after another may wait 2 minutes and find none.
 
-## What sessions showed
+## What it proves that the stack cannot
 
 What the gateway's design left to check on GCP:
 

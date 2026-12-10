@@ -33,7 +33,7 @@ Runs the host without Rail Center: nothing is fetched from it and nothing report
 - **Accepted:** a boolean.
 - **Read by:** both hosts.
 - Both hosts are then ready at once.
-  - `rail-apigee` allows every call it can answer.
+  - `rail-apigee` forwards every call it can answer, unjudged.
   - `rail-envoy`'s proxy still routes the protected hosts, but sets neither `x-rail` nor `x-rail-status`, and captures
     nothing.
   - `rail-envoy`'s gateway forwards every call, with `x-rail`, `x-rail-*` and `_` headers removed.
@@ -137,7 +137,7 @@ The TCP port the callout and its health checks are served on, on every IPv4 inte
 
 - **Default:** `8080` in `rail-apigee`; none in `rail-envoy`, which needs exactly one of it and `RAIL_EXT_SOCKET`.
 - **Accepted:** `1` to `65535`.
-- **Read by:** both hosts; it's what `rail probe` judges to ask the server (with `RAIL_EXT_SOCKET` in `rail-envoy`).
+- **Read by:** both hosts; `rail probe` reads it to find the server (with `RAIL_EXT_SOCKET` in `rail-envoy`).
 - Whatever reaches it reaches the callout: in `rail-envoy`'s proxy role, that's the ticket, so only Envoy may reach it.
 
 ### `RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB`
@@ -168,9 +168,8 @@ The largest request body judged or captured, in MiB, as sent (an encoded body is
 - **Read by:** both hosts, `rail-envoy` in either role.
 - **In the gateways, past it, a `POST` is refused unjudged,** 413 `{"error": "request body too large"}`, with a warning
   logged, and isn't reported; with `RAIL_DISABLED=true`, nothing is judged, and this isn't applied.
-  - Apigee's own limits come first: past 4 MiB less 1 KiB rail-apigee refuses a request (above), and past 10 MB Apigee
-    answers 413 itself ([caveats](crates/rail-apigee/README.md#caveats)), so a value of 4 or more is logged with the
-    limit in force.
+  - Apigee's own limits come first: rail-apigee's cap (above), and past 10 MB Apigee answers 413 itself
+    ([caveats](crates/rail-apigee/README.md#caveats)), so a value of 4 or more is logged with the limit in force.
   - In `rail-envoy`, a `POST`'s body streamed in full duplex is refused as soon as it's past it.
 - **In `rail-envoy`'s proxy, past it, a body isn't read:** the call is forwarded as ever, and captured with its body
   counted as past the cap (`truncated.body_unread.past_cap`). Envoy's limits go above it, as its README

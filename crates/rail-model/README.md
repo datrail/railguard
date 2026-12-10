@@ -12,9 +12,8 @@ enforced. The conformance cases in [`vectors/`](../../vectors/README.md) define 
 ## Who uses it
 
 - The hosts, through `rail-runtime`: the gateway judges calls against a bundle, the proxy captures them under a plan.
-- Any service that writes rules or plans, through the Python package [`rail-model-py`](../rail-model-py/README.md): to
-  check a rule or a plan with the code the hosts run, and to try one on sample calls; RailDash, to try a rule on a
-  sample call.
+- From Python, through [`rail-model-py`](../rail-model-py/README.md): rules and plans checked with the code the hosts
+  run, and tried on sample calls; RailDash tries a rule on a sample call.
 
 ## Entry points
 
@@ -47,7 +46,7 @@ By module; the terms are the [main README's](../../README.md#concepts), the deta
 - **`authority`:** **`parse_authority`** reads a host and port from an `:authority`, spelled one way wherever a host is
   compared.
 - **`body`:** **`BodyBuffer`** keeps a body as it arrives, up to a cap and within a **`ByteBudget`** every kept body
-  shares, as a **`RequestBody`**, read once into a JSON tree (**`json`**) and an MCP reading (**`mcp`**); **`BodyRead`**
+  shares, as a **`RequestBody`**, read once into a JSON tree (**`tree`**) and an MCP reading (**`mcp`**); **`BodyRead`**
   is a body as a reader has it, kept whole or unread and why (**`Unread`**); **`keep_whole`** keeps a sample's body as a
   reader with no cap would.
 - **`capture`:**
@@ -84,8 +83,9 @@ By module; the terms are the [main README's](../../README.md#concepts), the deta
 Stricter than what a host accepts: `check_condition` and `check_plan` report them, so a rule or a plan is written to
 them, while a host applies one that breaks them.
 
-- **A condition's:** an op this version knows; a path the ticket claims schema holds; an op that can hold for the path;
-  in a capture plan, an `in` with at least one value; nesting no deeper than 32.
+- **A condition's:** an op this version knows; a path the ticket claims schema holds; a header name lowercase and not
+  empty; an op that can hold for the path; in a capture plan, an `in` with at least one value; nesting no deeper
+  than 32.
 - **A plan's:** one endpoint per entry, none pinned twice, a host `eq`, no header condition, no path value the redaction
   rule changes.
 

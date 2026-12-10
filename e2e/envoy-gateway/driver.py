@@ -1,7 +1,7 @@
 """Checks rail-envoy's gateway behind Envoy, through each way Envoy calls it: ext_proc full duplex
-(as GCP's load balancer does), ext_proc buffered and ext_authz with the body; then what only Envoy
-shows: the body sent back whole, the cap, a body mode refused, a body held back past the
-extension's timeout, and a gateway nothing can reach.
+(as GCP's Application Load Balancer does), ext_proc buffered and ext_authz with the body; then
+what only Envoy shows: the body sent back whole, the cap, a body mode refused, a body held back
+past the extension's timeout, and a gateway nothing can reach.
 With E2E_TARGET=live (live/session.sh test), through GCP's load balancer, in full duplex only, a
 traffic extension chain picked by header; the load balancer fails closed without a gateway, as
 Envoy does.

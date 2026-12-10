@@ -1,8 +1,8 @@
 # rail-runtime
 
 What a running host does around the rules language: it reads the host's settings, talks to Rail Center, and keeps what
-it fetched usable while Rail Center can't be reached. Both hosts, the gateway and the proxy, are built on it, so they
-behave the same. See the [main README](../../README.md) for the system around it.
+it fetched usable while Rail Center can't be reached. Both hosts, in both roles, are built on it, so they behave the
+same. See the [main README](../../README.md) for the system around it.
 
 ## Entry points
 
@@ -36,13 +36,12 @@ behave the same. See the [main README](../../README.md) for the system around it
   - `DenialReporter` reports every denial except one for a host that can't be read (only logged), without the call
     waiting, gzipped past 10 KiB.
   - `is_withheld_header` and `withheld_headers`: the agent's headers a forwarded call loses.
-- **The request:** a **`RequestGatherer`** reads a request once from its header lines and its body. The body ends
-  (`BodyEnding`) as one of:
+- **The request:** a **`RequestGatherer`** reads a request once from its header lines and its body. The host says how
+  the body ended (`BodyEnding`: whole, maybe cut, cut short, not sent); it's then read as one of:
   - whole, within its cap and the memory budget;
-  - whole past the budget, adopted by the gateway's gatherer: kept outside the budget, to send on, only its tree
-    refused;
-  - unread: not sent, cut short (of its declared length, or where its host may have cut it), or past the cap or the
-    budget.
+  - a first body message adopted past the budget by the gateway's gatherer: kept outside the budget, to send on, only
+    its tree refused;
+  - unread: not sent, cut short (of its declared length, or where Envoy may have cut it), or past the cap or the budget.
 
   The budget is one per process (256 MiB), made by `start_gateway` or `start_proxy`, as each process runs one role: the
   body, its tree and the headers conditions read are each charged to it. The gatherer `Capture` uses keeps no header

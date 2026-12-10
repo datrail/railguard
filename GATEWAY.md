@@ -187,7 +187,7 @@ flowchart TD
 - **Not judged:** a request other than a `POST` goes on, and so does a session message, since judging it would let a
   rule bound to one tool close the session.
 - **Time:** a call is answered within 5 s of its whole body arriving, waits included: up to 2 s for a bundle, and up to
-  2 s for a signed ticket's key. A host's own timeout for the callout must be at least 6 s.
+  2 s for a signed ticket's key. Envoy's or Apigee's timeout for the callout must be at least 6 s.
 - **When Rail Center is down:**
   - **the bundle:** the last usable one is kept for ever, and fetched again with a backoff. Until the first one is held,
     readiness is NOT_SERVING; a call that arrives anyway waits up to 2 s for it, then is forwarded unjudged, the
@@ -213,14 +213,14 @@ The gateway's endpoint, and the proxy's capture, read a path normalised as RFC 3
 
 `%2F` stays an escape: an upstream that decodes it may route `/a%2Fb/mcp` as `/a/b/mcp`, but its key is another, bound
 to no server, so `binding_fallback` decides. A path holding `#` leaves the endpoint unrecognised. What reaches a host
-first, Envoy's normalisation or Apigee's and the load balancer's, is in each host's README.
+first, Envoy's normalisation or Apigee's and GCP's Application Load Balancer's, is in each host's README.
 
 ### What it logs
 
 Why it answered each call it judges:
 
 - at `warn`: a denial, a would-deny, an alert, a body refused as too large;
-- at `debug`: a call allowed, forwarded unjudged, or refused for a body not read whole; a call left unjudged for no
+- at `debug`: a call allowed, forwarded unjudged, or refused for a body not read whole; a call forwarded unjudged for no
   bundle, the bundle holder saying why.
 
 A fault every call meets is logged once at its level, its repeats at `debug`, and again at its level every 10 minutes

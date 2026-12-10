@@ -90,7 +90,7 @@ def expect(what, want, got):
         report_fail(f"{what}: wanted {want}, got {'<empty>' if got is None else got}")
 
 
-# What a host was seen to do, which no assertion holds it to.
+# What Apigee, Envoy or the load balancer was seen to do, which no assertion holds it to.
 def report_seen(what, seen):
     print(f"  seen  {what}: {seen}")
 

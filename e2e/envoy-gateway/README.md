@@ -20,22 +20,23 @@ flowchart LR
 
 `compose.yml` holds:
 
-- `rail-center` and `upstream`, extending [`../gateway/stubs.yml`](../gateway/README.md), as the apigee stack does;
+- `rail-center` and `upstream`, extending `../gateway/stubs.yml` ([the gateway stacks'](../gateway/README.md)), as the
+  apigee stack does;
 - `gateway`, rail-envoy as `rail gateway` on port 8080, as on Cloud Run, with `RAIL_MAX_BODY_MB=4`;
 - `envoy`, with `envoy.yaml`'s listeners: 10000 ext_proc `FULL_DUPLEX_STREAMED`, 10001 ext_proc `BUFFERED`, 10002
   ext_authz with the body, 10003 ext_proc `STREAMED` (refused), and 10004 a gateway nothing can reach;
-- `driver.py`, which runs [`../gateway/gateway_cases.py`](../gateway/README.md) through the first three, then this
-  stack's own cases.
+- `driver.py`, which runs `../gateway/gateway_cases.py` ([the gateway stacks'](../gateway/README.md)) through the first
+  three, then this stack's own cases.
 
 ## What it proves that the unit suite cannot
 
 - **Envoy takes the gateway's answers as meant,** in each mode: the headers it removes are gone at `upstream`, its
-  refusals reach the agent as sent, and a 3 MiB body sent back in full duplex arrives byte for byte.
+  answers reach the agent as sent, and a 3 MiB body sent back in full duplex arrives byte for byte.
 - **The cap through Envoy:** a 5 MiB call is refused 413 by the gateway in every mode, and nothing reaches `upstream`.
 - **The modes it refuses:** Envoy's default, `STREAMED`, is answered 503.
 - **Failing closed:** with `failure_mode_allow: false`, a gateway nothing can reach lets nothing through.
 - **A body held back:** a call without a ticket whose body comes 8 s after its headers, past the 6 s `message_timeout`,
-  is refused, never forwarded; Envoy waits for it in full duplex, so the gateway judges it, 403.
+  is denied, 403, never forwarded: Envoy waits for it in full duplex, so the gateway judges it.
 
 ## Easy to get wrong
 
@@ -49,3 +50,5 @@ flowchart LR
 
 - **The load balancer itself:** [the live harness](live/README.md), paid and run by hand.
 - **An encoded body:** not decoded; no case sends one.
+- **The drain and SIGTERM:** the hosts' own tests (`crates/rail-envoy/tests/shutdown.rs`,
+  `crates/rail-apigee/tests/serve.rs`).

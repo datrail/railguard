@@ -40,8 +40,8 @@ Anything that gets a call past the gateway that its rules deny:
   MCP server behind it, so what's judged isn't what's sent:
   - Apigee splits a header on commas, so a ticket holding one reads as undecodable;
   - a call repeating `method`, `params`, `params.name` or `params.arguments` (letter case ignored) names nothing, so
-    `binding_fallback` decides it; so does one holding beside them a key that isn't JSON, like `"\method"`, which a
-    lenient reader may take for any of them;
+    `binding_fallback` decides it; so does one with a key a lenient reader may take for one of them, such as
+    `"\method"`;
   - a call holding a NUL in a key, its `method` or its tool name, which a reader cutting strings there reads short, is
     decided by `binding_fallback` too; a NUL in any other value is compared as written;
   - a call whose host can't be read, such as none or two `Host` lines, which a rule on one host can't match while the
@@ -64,25 +64,26 @@ A denial or a refusal names no policy:
     a warning, a panic as an error);
   - whatever the enforcement, also: a `POST`'s full-duplex body dropped past that budget;
 - 413, unjudged, for a `POST`'s body past `RAIL_MAX_BODY_MB`, or cut short (on Envoy: flagged by it, or shorter than its
-  `Content-Length`); on Apigee, also for a request past 4 MiB less 1 KiB.
+  `Content-Length` but not empty); on Apigee, also for a request past 4 MiB less 1 KiB.
 
 Those 256 MiB, one budget per process, bound what the gateway keeps of the calls in flight once gRPC hands them over, so
 many large calls at once can't grow it without bound:
 
 - **inside it:** the calls' bodies, their trees and the headers conditions read;
-- **outside it:** the messages gRPC decodes, bounded only per message by `RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB`; a body that
-  arrived whole but past the budget: the host already holds it, so it stays outside the budget until judged, unless a
-  later chunk joins it;
+- **outside it:** the messages gRPC decodes, bounded only per message by `RAIL_CALLOUT_GRPC_MAX_MESSAGE_MB`;
+- **adopted past it:** a first body message past the budget, which the host already holds: kept outside the budget until
+  judged, unless a later chunk joins it;
 - **past the deadline:** a judgement keeps what it read charged until its worker stops; meanwhile the gateway hands its
   host the body as a copy, outside the budget (sent on by rail-apigee, and by rail-envoy in full duplex).
 
 If the callout is down or answers no decision, the reference Apigee proxy refuses the call, 503; rail-envoy's gateway
 must be configured to fail closed (`failure_mode_allow: false`, or the extension's `failOpen: false`), so Envoy or GCP's
-Application Load Balancer refuses it.
+Application Load Balancer refuses it; the load balancer's own docs say otherwise for a full-duplex error before the
+first chunk (rail-envoy's [Caveats](crates/rail-envoy/README.md#caveats)).
 
 **The callout's port.** It receives every header and the body, bearer token included, and logs no header value. Neither
-gateway authenticates its caller, so only its host may reach it: a caller could otherwise ask for verdicts, and send
-denial reports under this gateway's name.
+gateway authenticates its caller, so only Apigee, Envoy or the load balancer in front of it may reach it: a caller could
+otherwise ask for verdicts, and send denial reports under this gateway's name.
 
 - rail-apigee on Cloud Run: grant `roles/run.invoker` to the Apigee proxy's service account alone.
 - rail-envoy behind the load balancer: the Service Extension needs the service to allow unauthenticated calls, so its

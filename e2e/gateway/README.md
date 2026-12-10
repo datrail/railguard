@@ -3,8 +3,8 @@
 What the stacks testing a gateway share: the apigee stack, through the Apigee stand-in, and the envoy-gateway stack,
 through each Envoy listener; and what their live sessions share. See [the stacks](../README.md).
 
-- `gateway_cases.py`: the cases every host's gateway passes alike, through an MCP URL (a call without a ticket refused,
-  a good one forwarded with only the agent's headers, a ticket sent twice, a claimed status, the query kept out of the
+- `gateway_cases.py`: the cases every host's gateway passes alike, through an MCP URL (a call without a ticket denied, a
+  good one forwarded with only the agent's headers, a ticket sent twice, a claimed status, the query kept out of the
   endpoint key, a body that isn't UTF-8), and what the drivers share: the reporting, the stubs' journals, and MCP calls.
   Each driver mounts it beside itself.
 - `stubs.yml`: the Rail Center and MCP server stubs, on the mappings below, which both gateway stacks extend.
@@ -17,9 +17,9 @@ through each Envoy listener; and what their live sessions share. See [the stacks
 ## Live sessions
 
 Both live harnesses, [the Apigee one](../apigee/live/README.md) and
-[the load balancer one](../envoy-gateway/live/README.md), run the stack's driver against real GCP: the host and both
-stubs on Cloud Run, behind what fronts the host in production, all of it lasting one session, `session.sh up` to
-`session.sh down`. A session costs money while it's up, so it's run by hand, never in CI.
+[GCP's Application Load Balancer one](../envoy-gateway/live/README.md), run the stack's driver against real GCP: the
+host and both stubs on Cloud Run, behind what fronts the host in production, all of it lasting one session,
+`session.sh up` to `session.sh down`. A session costs money while it's up, so it's run by hand, never in CI.
 
 **A test harness, not a deployment template.** It takes shortcuts a production setup shouldn't: open stubs, a
 self-signed certificate, fake credentials.

@@ -1,8 +1,8 @@
 # rail-model-py
 
-The rules language as a Python package, `datrail-model`, for any service that writes rules or capture plans: to check a
-rule or a plan, and to try one on sample calls, with the very code the hosts run. See the [main README](../../README.md)
-for the system around it, and its [concepts](../../README.md#concepts) for the terms.
+The rules language as a Python package, `datrail-model`: rules and capture plans checked, and tried on sample calls,
+from Python, with the very code the hosts run. See the [main README](../../README.md) for the system around it, and its
+[concepts](../../README.md#concepts) for the terms.
 
 It's the Python binding of [`rail-model`](../rail-model/README.md), built with maturin into the `datrail-model` wheel,
 for CPython 3.12 or later.
@@ -14,10 +14,10 @@ A bundle or a plan to apply is given as JSON text, as a host reads it; one to ch
 - **`validate_bundle(json)`** says whether the gateway would apply a bundle (`BundleCheck`): its schema version's major,
   then its shape (an object, never a list);
 - **`check_condition(condition, *, use_case, ticket_claims_schema)`** reports every problem with a condition
-  (`ConditionCheck`), read for a gateway policy or, with `use_case="capture_plan"`, a capture plan entry's match, each
-  problem's `scope` saying whether every reader refuses it (`enforcement`) or only the
-  [authoring rules](../rail-model/README.md#authoring-rules) (`authoring`); a policy's ticket paths are checked against
-  `TICKET_CLAIMS_SCHEMA` by default;
+  (`ConditionCheck`), read for a gateway policy or, with `use_case="capture_plan"`, a capture plan entry's match; a
+  policy's ticket paths are checked against `TICKET_CLAIMS_SCHEMA` by default. Each problem's `scope` says whether every
+  reader refuses it (`enforcement`) or only the [authoring rules](../rail-model/README.md#authoring-rules)
+  (`authoring`);
 - **`compile_bundle(json)`** gives a `CompiledBundle`, or `UnusableBundle` with why;
   **`judge_sample(bundle, *, endpoint_key, headers, claims, mode, step_limit)`** judges a sample call against it and
   traces the policies evaluated (`Judgement`, `NotJudged` or `UnreadableSample`); a refusal names its cause:

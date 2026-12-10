@@ -22,14 +22,14 @@ flowchart LR
 
 `compose.yml` holds:
 
-- `rail-center` and `upstream`, extending [`../gateway/stubs.yml`](../gateway/README.md), as the envoy-gateway stack
-  does;
+- `rail-center` and `upstream`, extending `../gateway/stubs.yml` ([the gateway stacks'](../gateway/README.md)), as the
+  envoy-gateway stack does;
 - `callout`, rail-apigee enrolled with the stub; and `callout-unreachable`, on port 9100 with a Rail Center it can't
   reach, which must still start;
-- `apigee`, the stand-in, with two proxies: `/mcp`, judged by `callout`, and `/no-callout`, whose callout never
+- `apigee`, the stand-in, with two Apigee proxies: `/mcp`, judged by `callout`, and `/no-callout`, whose callout never
   resolves;
 - `driver.py`, which asserts what reached each stub, from their request journals: the gateway's cases every host passes
-  alike, in [`../gateway/gateway_cases.py`](../gateway/README.md), then Apigee's own.
+  alike, in `../gateway/gateway_cases.py` ([the gateway stacks'](../gateway/README.md)), then Apigee's own.
 
 ## The tree
 
@@ -62,8 +62,8 @@ flowchart LR
 - **A denial is reported after the caller is answered,** so the driver waits for each one; asserting at once would race
   it.
 - **`upstream` is stateful:** every call after `initialize` carries its session id. Session messages are forwarded
-  unjudged, so a refusal must stop the `tools/call` itself.
-- **A refusal naming no policy omits `policy_id`:** the driver matches its absence, not a `null`.
+  unjudged, so a denial must stop the `tools/call` itself.
+- **A denial naming no policy omits `policy_id`:** the driver matches its absence, not a `null`.
 - **A request no stub matched fails the run,** which no count of matched requests would show; each reset sweeps for them
   first, so the last sweep covers the whole run.
 

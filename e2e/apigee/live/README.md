@@ -8,10 +8,10 @@ too. For running rail-apigee, see [its README](../../../crates/rail-apigee/READM
 
 Two Terraform roots:
 
-| Root             | Holds                                                                                                                                                                                                                                                             | Lifetime                                          | Cost                                                                           |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `apigee-org`     | the Apigee organisation, its instance, their KMS keys                                                                                                                                                                                                             | applied once per project, never destroyed         | nothing without an environment, apart from the keys (about $0.06 a month each) |
-| `apigee-session` | the environment and its group, the TargetServers, the two Apigee proxies from `../apiproxy/`, the load balancer in front of Apigee and its VPC, the image registry, the service accounts, and on Cloud Run rail-apigee and the `rail-center` and `upstream` stubs | one session: `session.sh up` to `session.sh down` | a Base environment, about $0.50 an hour, and the load balancer                 |
+| Root             | Holds                                                                                                                                                                                                                                                                           | Lifetime                                          | Cost                                                                           |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `apigee-org`     | the Apigee organisation, its instance, their KMS keys                                                                                                                                                                                                                           | applied once per project, never destroyed         | nothing without an environment, apart from the keys (about $0.06 a month each) |
+| `apigee-session` | the environment and its group, the TargetServers, the two Apigee proxies from `../apiproxy/`, GCP's Application Load Balancer in front of Apigee and its VPC, the image registry, the service accounts, and on Cloud Run rail-apigee and the `rail-center` and `upstream` stubs | one session: `session.sh up` to `session.sh down` | a Base environment, about $0.50 an hour, and the load balancer                 |
 
 ## Architecture
 
@@ -26,7 +26,7 @@ flowchart LR
   driver -.->|journals| center
 ```
 
-## The Apigee proxy bundle
+## The Apigee proxy
 
 `../apiproxy/` is the Apigee proxy both the stand-in and this harness run: `apigee-session` imports it twice, and the
 [stand-in](../apigee_standin.py) reads its policies. `apigee-session/proxy.tf` replaces each `__NAME__` per proxy:
@@ -87,8 +87,8 @@ cd ..
 - **Cost:** mostly the Base environment, about $0.50 an hour; the load balancer and three always-on Cloud Run instances
   add a few cents. `down` fails if any environment is left in the organisation.
 - **Time:** a first `up` takes roughly 8 to 25 minutes, most of it the environment attaching to the instance, plus
-  rail-apigee's release build for linux/amd64 (8 with the build cached). `up` again redeploys the bundle too, if it
-  changed, so a fix can be tried in the same session.
+  rail-apigee's release build for linux/amd64 (8 with the build cached). `up` again redeploys the Apigee proxy too, if
+  it changed, so a fix can be tried in the same session.
 - **`up` waits** through `mcp`; just after its first 405, the load balancer still answers some 502s. If the wait times
   out, an Apigee fault in the last answer names what is wrong.
 
@@ -107,7 +107,7 @@ cases of rail-apigee on its own (Cloud Run wants an ID token for those):
     one answered 413 by Apigee itself (rail-apigee's README,
     ["Caveats"](../../../crates/rail-apigee/README.md#caveats));
 - `no-callout` answers 503 with `RF-CalloutFailed`'s body, and nothing reaches `upstream`;
-- an operator's policy faulting before `EC-Rail` keeps its own error, on both proxies. The policy,
+- an operator's policy faulting before `EC-Rail` keeps its own error, on both Apigee proxies. The policy,
   `../RF-E2E-OperatorFault.xml`, is test only: the session adds it in front of `EC-Rail`, on header
   `x-e2e-operator-fault`.
 

@@ -281,7 +281,7 @@ impl Reporter {
             why,
             queued = self.queue.len(),
             windows_dropped = self.windows_dropped,
-            "dropping a call record window; Rail Center reads it as missing"
+            "dropping a call record window"
         );
     }
 

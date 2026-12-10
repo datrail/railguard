@@ -59,15 +59,16 @@ deployment's. What it must do, and what's left to the deployment:
 
 ## Configuration
 
-It needs `RAIL_CENTER_URL` and `RAIL_GATEWAY_SLUG`, and `RAIL_AUTH_TOKEN` under `RAIL_AUTH_MODE=bearer`; everything else
-has a default. Every setting it reads is in `CONFIGURATION.md`:
+Unless `RAIL_DISABLED=true`, it needs `RAIL_CENTER_URL` and `RAIL_GATEWAY_SLUG`, and `RAIL_AUTH_TOKEN` under
+`RAIL_AUTH_MODE=bearer`; everything else has a default. Every setting it reads is in `CONFIGURATION.md`:
 [those both hosts read](../../CONFIGURATION.md#both-hosts) and [the gateway's](../../CONFIGURATION.md#the-gateway).
 
 ## Health and shutdown
 
 As [for both hosts](../../README.md#health-and-shutdown), on `RAIL_CALLOUT_PORT`: liveness is `""` alone, and
 `rail.Ready` is SERVING once a bundle is held, its `rail-ready-gateway` reading `held` or `none`. After the drain (at
-most 5 s), with Rail Center on, its thread has at most 1 s more to stop.
+most 5 s), with Rail Center on, its thread has at most 1 s more to stop. For an exec probe, `rail probe --ready`, with a
+timeout above 5 s.
 
 ## Caveats
 

@@ -312,8 +312,8 @@ fn check_path(
     None
 }
 
-/// What only the authoring rules refuse: a path the schema doesn't hold, an op that can't hold for the
-/// path, an empty `in` in a capture plan, and deep nesting.
+/// What only the authoring rules refuse: a path the schema doesn't hold, an op that can't hold
+/// for the path, an empty `in` in a capture plan, and deep nesting.
 fn check_authoring(
     condition: &Value,
     parsed: Parsed,
