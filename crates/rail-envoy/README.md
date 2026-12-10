@@ -219,8 +219,9 @@ Envoy's configuration:
     listener's `per_connection_buffer_limit_bytes` (1 MiB by default), and answers 413 itself past it. Set
     `request_trailer_mode: SEND` too, or a request with trailers and no body goes on unjudged;
   - **any other body mode** (`STREAMED`, the load balancer's default, `BUFFERED_PARTIAL`, `NONE`, Envoy's), or a stream
-    that doesn't say its mode: a `POST` is refused with 503 and an error line naming it, since the whole body can't be
-    seen first. A stream in `observability_mode`, whose answers Envoy ignores, ends in a gRPC error instead.
+    that doesn't say its mode: a `POST` is refused with 503 and an error line naming it (once per 10 minutes, its
+    repeats at `debug`), since the whole body can't be seen first. A stream in `observability_mode`, whose answers Envoy
+    ignores, ends in a gRPC error instead.
 - **ext_authz** must send the body: `with_request_body`, with `allow_partial_message: false`. A `POST`'s body Envoy
   flags as cut (`x-envoy-auth-partial-body`) is refused 413, and a `POST` with none, unless its `Content-Length` is 0,
   503: never judged as if whole.

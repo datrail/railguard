@@ -79,7 +79,7 @@ certificate and the stubs' password, all as `E2E_*` variables; its exit code is 
 
 After the driver, `session.sh` prints the gateway's lines at WARNING or above from the run: the `streamed` refusal names
 the mode the load balancer said it sends, or `unknown` if it sent no `protocol_config`, or a mode this version doesn't
-know.
+know. It's logged once per 10 minutes, so a run soon after another may wait 2 minutes and find none.
 
 ## What sessions showed
 

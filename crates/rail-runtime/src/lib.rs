@@ -30,7 +30,6 @@ mod ticket;
 mod ticket_holder;
 mod xrail;
 
-// For the exported macros, so a caller needs no `tracing` of its own.
 pub use bundle::{BundleSettings, BundleSource, RailCenterBundles, read_bundle_settings};
 pub use bundle_holder::{BundleHolder, HeldBundle, Posture};
 pub use call_record::{CallRecordReporter, CallRecordSink, RailCenterCallRecords};
@@ -55,13 +54,14 @@ pub use rail_center::{
     CenterUrl, RailCenterSettings, read_disabled, read_rail_center, read_rail_center_with,
 };
 pub use rail_center_thread::RailCenterThread;
-pub use repeats::Gate;
+pub use repeats::{Gate, Gated};
 pub use retry::Jitter;
 pub use role::RoleStop;
 pub use ticket::{
     OpaqueTicket, RailCenterTickets, TicketSettings, TicketSource, read_ticket_settings,
 };
 pub use ticket_holder::TicketHolder;
+// For the exported macros, so they need no `tracing` of the caller's own.
 #[doc(hidden)]
 pub use tracing as __tracing;
 pub use xrail::{

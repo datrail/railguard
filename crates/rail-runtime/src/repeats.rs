@@ -11,6 +11,7 @@ use tracing::Level;
 const REPEAT_WINDOW: Duration = Duration::from_secs(600);
 
 /// Logs at a level chosen at run time: `tracing`'s macros take a constant one.
+#[doc(hidden)]
 #[macro_export]
 macro_rules! log_at {
     ($level:expr, $($line:tt)+) => {
