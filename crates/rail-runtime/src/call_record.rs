@@ -151,8 +151,8 @@ struct Reporter {
     repeats: Repeats<Option<Cause>>,
     random: SystemRandom,
     queue: VecDeque<Queued>,
-    // An empty window, sent once the queue is empty: so a quiet agent's windows tell Rail Center
-    // capture runs, never crowding out calls. Replaced by a newer one until it's written.
+    // An empty window, sent once the queue is empty: so a quiet agent can be told from capture not
+    // running, never crowding out calls. Replaced by a newer one until it's written.
     empty: Option<Queued>,
     // Where the document in flight waits.
     sending: Option<Lane>,

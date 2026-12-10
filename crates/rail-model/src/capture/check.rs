@@ -1,6 +1,5 @@
-//! Every problem with a capture plan, as Rail Center checks one before publishing it: the proxy's
-//! refusal alone, if it refuses it; else each entry's conditions and Rail Center's own rules for
-//! what a plan holds, which the proxy doesn't check.
+//! Every problem with a capture plan: the proxy's refusal alone, if it refuses it; else each
+//! entry's conditions and the authoring rules for what a plan holds, stricter than the proxy's.
 
 use std::collections::HashMap;
 
@@ -23,7 +22,7 @@ pub struct PlanProblem {
     /// Where in the plan, from its root; empty for the whole plan.
     pub location: Vec<LocationSegment>,
     pub code: PlanProblemCode,
-    /// `Enforcement`: the proxy refuses the plan, or the entry. `Authoring`: only Rail Center does.
+    /// `Enforcement`: the proxy refuses the plan, or the entry. `Authoring`: only the authoring rules do.
     pub scope: ProblemScope,
     /// The operand shape a condition's op takes, for its `OperandShape` only.
     pub expected_shape: Option<OperandShape>,

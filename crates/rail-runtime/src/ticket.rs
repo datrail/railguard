@@ -13,7 +13,7 @@ const HOST_ID: &str = "RAIL_HOST_ID";
 const SANDBOX_NAME: &str = "RAIL_SANDBOX_NAME";
 const TICKET_REFRESH_SECONDS: &str = "RAIL_TICKET_REFRESH_SECONDS";
 
-// Rail Center's bounds on the query (`get_host_tickets`), in characters.
+// Rail Center's bounds on the query, in characters.
 const MAX_HOST_ID_CHARS: usize = 64;
 const MAX_SANDBOX_NAME_CHARS: usize = 255;
 

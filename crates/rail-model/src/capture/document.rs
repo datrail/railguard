@@ -1,5 +1,5 @@
-//! The call record document a window becomes, serialize-only, its fields in the field reference's
-//! order.
+//! The call record document a window becomes, serialize-only, its fields in the capture plan
+//! contract's order.
 
 use std::time::SystemTime;
 

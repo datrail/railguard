@@ -3,8 +3,8 @@
 shows: the body sent back whole, the cap, a body mode refused, a body held back past the
 extension's timeout, and a gateway nothing can reach.
 With E2E_TARGET=live (live/session.sh test), through GCP's load balancer, in full duplex only, a
-traffic extension chain picked by header; what the load balancer does without a gateway is seen,
-not asserted.
+traffic extension chain picked by header; the load balancer fails closed without a gateway, as
+Envoy does.
 
 The cases every host passes alike are in gateway_cases.py.
 """

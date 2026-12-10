@@ -22,7 +22,7 @@ use crate::retry::Jitter;
 const HASH_PREFIX: &str = "sha256:";
 const HASH_HEX_DIGITS: usize = 64;
 
-// The windows' length while no plan was ever applied, as the field reference has it.
+// The windows' length while no plan was ever applied, as the capture plan contract has it.
 const NO_PLAN_WINDOW_SECONDS: u32 = 900;
 
 /// Keeps the capture plan applied through Rail Center failures and plans refused, for ever, until

@@ -139,7 +139,7 @@ impl RailCenterClient {
     pub fn new(settings: &RailCenterSettings) -> Result<Self, String> {
         let mut headers = HeaderMap::new();
         headers.insert(ACCEPT, HeaderValue::from_static("application/json"));
-        // Rail Center's frontend may compress of its own accord; gzip is decoded here, capped.
+        // A response may arrive gzipped; it's decoded here, capped.
         headers.insert(ACCEPT_ENCODING, HeaderValue::from_static("gzip, identity"));
         // A cache's stale answer would keep a withdrawn key or a changed policy in force.
         headers.insert(CACHE_CONTROL, HeaderValue::from_static("no-cache"));

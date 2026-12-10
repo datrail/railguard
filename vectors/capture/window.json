@@ -254,7 +254,7 @@
           }
         ]
       },
-      "note": "The capture design's worked example (section 3), but where the proxy departs from it: no error_count, a string's size counts its quotes, and truncated adds values_replaced and values_ambiguous. The entry's destination found nothing, counted in path_unresolved; the catch-all's operation lost to a body unread, not counted, its calls of any kind."
+      "note": "The worked example, but where the proxy departs from it: no error_count, a string's size counts its quotes, and truncated adds values_replaced and values_ambiguous. The entry's destination found nothing, counted in path_unresolved; the catch-all's operation lost to a body unread, not counted, its calls of any kind."
     },
     {
       "id": "a-hashed-key-written-as-its-hash",

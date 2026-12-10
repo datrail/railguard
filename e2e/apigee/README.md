@@ -3,8 +3,8 @@
 Checks rail-apigee as Apigee would use it, without paying for Apigee: first rail-apigee on its own (health, readiness, a
 call judged), then behind a stand-in that does what an Apigee proxy running `apiproxy/` does with its answers. The cases
 include what runs on real Apigee found it doing, such as splitting a header on its commas, so the stand-in is held to
-it. [`live/`](live/README.md) runs the same driver against real Apigee, to check the stand-in is right. See
-[the stacks](../README.md) for what they share.
+it. [`live/`](live/README.md) runs the same driver against real Apigee, to check the stand-in is right.
+`make e2e-apigee` runs it; [the stacks](../README.md#commands) have the other commands, and what they share.
 
 ## Architecture
 
@@ -22,9 +22,8 @@ flowchart LR
 
 `compose.yml` holds:
 
-- `rail-center`, a WireMock stub serving the bundle (to the service token only), the signing keys, and taking denials
-  (`../gateway/rail-center-mappings`);
-- `upstream`, a WireMock MCP server (`../gateway/upstream-mappings`);
+- `rail-center` and `upstream`, extending [`../gateway/stubs.yml`](../gateway/README.md), as the envoy-gateway stack
+  does;
 - `callout`, rail-apigee enrolled with the stub; and `callout-unreachable`, on port 9100 with a Rail Center it can't
   reach, which must still start;
 - `apigee`, the stand-in, with two proxies: `/mcp`, judged by `callout`, and `/no-callout`, whose callout never
@@ -36,16 +35,12 @@ flowchart LR
 
 - `apiproxy/` is the Apigee proxy rail-apigee's README describes
   ([Run it beside Apigee](../../crates/rail-apigee/README.md#run-it-beside-apigee)), with its placeholders.
-  `RF-E2E-OperatorFault.xml` is a test-only policy, faulting before the callout, to check an operator's own fault keeps
+- `RF-E2E-OperatorFault.xml` is a test-only policy, faulting before the callout, to check an operator's own fault keeps
   its error.
 - `apigee_standin.py`, each of its rules naming its source, and `driver.py` run on Python with gRPC
   (`python.Dockerfile`): the ExternalCallout stubs generated from the vendored `.proto`, the packages pinned by hash
   (`requirements.txt`).
 - The stubs' answers are in [`../gateway/`](../gateway/README.md), shared with the envoy-gateway stack.
-
-## Running it
-
-`make e2e-apigee`; the other commands are [e2e's](../README.md#commands).
 
 ## What it proves that the unit suite cannot
 
@@ -53,7 +48,7 @@ flowchart LR
   with a Rail Center it can't reach.
 - **Its answers as Apigee applies them:** the `x-rail` and `_` headers it removes are gone at `upstream`, `RF-Refuse`
   answers its status and body, and the rest of the call arrives as sent.
-- **The proxy bundle,** `apiproxy/`, does what rail-apigee needs: a callout that never resolves answers 503, and nothing
+- **The Apigee proxy,** `apiproxy/`, does what rail-apigee needs: a callout that never resolves answers 503, and nothing
   reaches `upstream`; an operator's own fault keeps its error.
 - **Apigee's ways, as seen live:** a header split on its commas, the query kept out of the endpoint key, the 4 MiB
   answer, and the 413 past 10 MB.
@@ -75,6 +70,6 @@ flowchart LR
 ## Not covered here
 
 - **Real Apigee:** [`live/`](live/README.md), by hand.
-- **Signed tickets:** no case sends one.
-- **The drain and SIGTERM:** `rail-apigee`'s own tests run them, and `rail-envoy`'s, through `rail-grpc-host`.
+- **The drain and SIGTERM:** the hosts' own tests (`crates/rail-envoy/tests/shutdown.rs`,
+  `crates/rail-apigee/tests/serve.rs`).
 - **Load:** no case measures throughput or the concurrency limit.

@@ -287,7 +287,7 @@ fn fingerprint(token: &str) -> String {
         .collect()
 }
 
-// Rail Center stamps at most a day (`TICKET_TTL_MAX_SECONDS`), plus a margin for skew.
+// A ticket lives at most a day, plus a margin for skew.
 const MAX_LIFETIME: Duration = Duration::from_secs(86_400 + 300);
 
 /// What Rail Center answered: a ticket, or that none exists for this host and sandbox.

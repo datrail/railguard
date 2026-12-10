@@ -1,9 +1,9 @@
 # rail-apigee
 
 The gateway, for MCP servers behind Apigee. Apigee hands it each request on its way to an MCP server; rail-apigee judges
-the call against Rail Center's rules, using the caller's ticket, and tells Apigee to forward it or to refuse it. It
-reports each denial to Rail Center, so people can see what was stopped and why. See the [main README](../../README.md)
-for the system around it.
+the call against Rail Center's rules, using the caller's ticket, and tells Apigee whether to forward it. It reports each
+denial to Rail Center, so people can see what was stopped and why. See the [main README](../../README.md) for the system
+around it.
 
 ## Architecture
 
@@ -13,26 +13,23 @@ flowchart LR
   subgraph proxy[Apigee proxy]
     ec[EC-Rail] --> decision{rail.decision}
     decision -->|refuse| refuse[RF-Refuse]
-        decision -->|none| failed[RF-CalloutFailed, 503]
+    decision -->|none| failed[RF-CalloutFailed, 503]
     ec -->|failed| failed
   end
   ec <-->|ExternalCallout over gRPC| callout[rail-apigee]
   decision -->|allow| server[MCP server]
-  center[Rail Center] -->|policy bundle, signing keys| callout
-    callout -->|denials| center
+  center[Rail Center] -->|bundle, signing keys| callout
+  callout -->|denials| center
 ```
 
-Apigee's ExternalCallout service, over TCP on `RAIL_CALLOUT_PORT`. It judges each `POST` against the policy bundle held,
-and answers with what Apigee should change:
+Apigee's ExternalCallout service, over TCP on `RAIL_CALLOUT_PORT`. It judges each `POST` against the bundle held, and
+answers with what Apigee should change:
 
 - the received context, with every `x-rail` and `x-rail-*` header removed, and every name holding `_`;
 - the flow variable `rail.decision` set to `allow` or `refuse`, plus `rail.status` and `rail.body` for a refusal.
 
-The proxy (below) acts on them.
-
-- **Changes only its own.** Nothing else in the context changes: Apigee applies only what the answer's maps hold.
-- **Fails closed when it's down,** with the proxy below: a callout that's down, times out or answers without a decision
-  forwards nothing.
+The Apigee proxy ([below](#run-it-beside-apigee)) acts on them, and fails closed. Nothing else in the context changes:
+Apigee applies only what the answer's maps hold.
 
 What it decides, its answers, its 5 s deadline, and what it does when Rail Center is down are the gateway's, the same on
 both hosts: see [`GATEWAY.md`](../../GATEWAY.md).
@@ -40,20 +37,20 @@ both hosts: see [`GATEWAY.md`](../../GATEWAY.md).
 ## At startup
 
 It runs as `rail-apigee gateway` (`rail gateway` in its image), its one role, starting as
-[`CONFIGURATION.md`](../../CONFIGURATION.md#at-startup) says. It listens on `RAIL_CALLOUT_PORT`, starts fetching the
-bundle and the signing keys, then logs `serving the ExternalCallout service`.
+[`CONFIGURATION.md`](../../CONFIGURATION.md#at-startup) says. It listens on `RAIL_CALLOUT_PORT` (8080 by default),
+starts fetching the bundle and the signing keys, then logs `serving the ExternalCallout service`.
 
 ## Run it beside Apigee
 
-`e2e/apigee/apiproxy/` is a proxy that does what rail-apigee needs; [the apigee stack](../../e2e/apigee/README.md) runs
-it on a stand-in for Apigee. Its `__…__` placeholders are the deployment's. What it must do, and what's left to the
-deployment:
+`e2e/apigee/apiproxy/` is an Apigee proxy that does what rail-apigee needs;
+[the apigee stack](../../e2e/apigee/README.md) runs it on a stand-in for Apigee. Its `__…__` placeholders are the
+deployment's. What it must do, and what's left to the deployment:
 
 - **`EC-Rail`**, an ExternalCallout policy in the request PreFlow, sending the request's headers and content
   (`with.request.headers` and `with.request.content`), and nothing of the response. Request streaming stays off (see
-  Caveats).
-- **`TimeoutMs` well above 5000**, rail-apigee's deadline for a call, which starts once the request has arrived, so its
-  answer arrives first; the stand-in uses 6000.
+  [Caveats](#caveats)).
+- **`TimeoutMs` at least 6000**, above rail-apigee's 5 s deadline for a call, which starts once the request has arrived,
+  so its answer arrives first.
 - **`RF-Refuse`** when `rail.decision` is `refuse`: a RaiseFault answering `rail.status` with `rail.body`.
 - **Failing closed:** a FaultRule on `externalcallout.EC-Rail.failed`, and a step on `rail.decision = null`, both
   raising `RF-CalloutFailed`'s 503, so a callout that's down, times out, or answers without a decision forwards nothing.
@@ -63,8 +60,8 @@ deployment:
 
 ## Configuration
 
-Every setting it reads, its own and those both hosts share, is in
-[`CONFIGURATION.md`](../../CONFIGURATION.md#the-gateway).
+Every setting it reads is in `CONFIGURATION.md`: [those both hosts read](../../CONFIGURATION.md#both-hosts) and
+[the gateway's](../../CONFIGURATION.md#the-gateway).
 
 ## Health and shutdown
 
@@ -86,9 +83,8 @@ most 5 s), with Rail Center on, its thread has at most 1 s more to stop.
   and forwarded, as replaced (seen live).
 - **A compressed body:** Apigee decompresses it before the callout, so it's judged as sent (seen live), and no body is
   checked against its `Content-Length`, which may be the compressed one.
-- **The path:** the endpoint is keyed on the path Apigee forwards, normalised as RFC 3986 does: an unreserved
-  character's escape decoded (`/m%63p` is `/mcp`), every other escape kept, its hex upper case, a `%` beginning none
-  written `%25`. Apigee decodes nothing; Google's load balancer in front decodes unreserved escapes, redirects dot
+- **The path:** the endpoint is keyed on the path Apigee forwards, normalised as [`GATEWAY.md`](../../GATEWAY.md#paths)
+  says. Apigee decodes nothing; GCP's Application Load Balancer in front decodes unreserved escapes, redirects dot
   segments and refuses a raw `#` (seen live). `%2F` stays an escape: an upstream that decodes it may route `/a%2Fb/mcp`
   as `/a/b/mcp`, but its key is another, bound to no server, so the binding fallback applies.
 - **A header with commas:** Apigee splits it on its commas, so a ticket holding one reads as undecodable (seen live),
@@ -98,8 +94,8 @@ most 5 s), with Rail Center on, its thread has at most 1 s more to stop.
 
 ## The image
 
-`ghcr.io/datrail/railguard-apigee`, released and built as [the images](../../README.md#images) are, serving on 8080: run
-it with `gateway` (Cloud Run's `args`).
+`ghcr.io/datrail/railguard-apigee`, released and built as [the images](../../README.md#images) are: run it with
+`gateway` (Cloud Run's `args`).
 
 ## From source
 

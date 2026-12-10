@@ -179,7 +179,7 @@
           "alerts": []
         }
       },
-      "note": "**Do not fall back to the whole chain when narrowing empties it.** Rail Center has a fallback of exactly that shape and it belongs to the publishing side alone: it drops a binding whose policies are all absent or disabled before the bundle is written. Copying it here makes the two sides disagree — deny there, allow here."
+      "note": "**Do not fall back to the whole chain when narrowing empties it.** A published bundle has no binding whose policies are all absent or disabled; a reader must not widen an emptied binding to the whole chain."
     },
     {
       "id": "a-binding-naming-only-a-disabled-policy-narrows-to-nothing-too",

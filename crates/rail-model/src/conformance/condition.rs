@@ -1,4 +1,4 @@
-//! Layer 4: a condition as sent, read, compiled for a use, and checked as Rail Center checks it.
+//! Layer 4: a condition as sent, read, compiled for a use, and checked against the authoring rules.
 
 use serde::Deserialize;
 use serde_json::value::RawValue;

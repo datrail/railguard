@@ -142,8 +142,8 @@ impl<S: KeySource> Kind for Keys<S> {
 
     fn step(&self, held: &Self::Held, answer: Self::Answer) -> Step<Self::Held, Outcome> {
         let (keys, dropped) = match read_answer(answer) {
-            // Rail Center publishes none while it signs nothing: an answer, but never one that
-            // erases a set held.
+            // An empty set, as where nothing is signed: an answer, but never one that erases a set
+            // held.
             Ok(ParsedKeySet { keys, dropped })
                 if keys.is_empty()
                     && dropped.is_empty()

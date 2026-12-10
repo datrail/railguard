@@ -3,7 +3,8 @@
 Checks that rail-envoy, behind a real Envoy, attaches tickets as it should: for each state a ticket can be in (held, not
 found, expired, Rail Center down, disabled), and for each kind of protected host, the right headers reach the right
 upstream, and nothing reaches the wrong one. It also checks the configurations rail-envoy's README recommends, and that
-Envoy fails open as described when rail-envoy is down. See [the stacks](../README.md) for what they share.
+Envoy fails open as described when rail-envoy is down. `make e2e-envoy-proxy` runs it;
+[the stacks](../README.md#commands) have the other commands, and what they share.
 
 ## Architecture
 
@@ -23,6 +24,8 @@ flowchart LR
 
 `compose.yml` holds:
 
+- `certs`, which writes the test CA and the TLS upstreams' keystore (`certs.sh`) at each start, then stays up, since a
+  container that exits stops the stack;
 - `rail-center`, a WireMock stub answering by sandbox name (`rail-center/mappings`): `ext`'s sandbox alone gets a
   capture plan (`rail-center/__files/capture-plan.json`, windows a minute long), and it keeps the call record documents
   posted, for the driver to read;
@@ -38,15 +41,12 @@ flowchart LR
 ## The tree
 
 - `envoy-ext-authz.yaml` and `envoy-ext-proc.yaml` are the working examples rail-envoy's README points to
-  ([Run it beside Envoy](../../crates/rail-envoy/README.md#run-it-beside-envoy)), sending the body as it recommends.
+  ([Run the proxy beside Envoy](../../crates/rail-envoy/README.md#run-the-proxy-beside-envoy)), sending the body as it
+  recommends.
 - `envoy-variants.yaml` is one Envoy with a listener per config the examples don't show: both callouts in one chain,
   ext_authz's `encode_raw_headers` without the body, and each ext_proc body mode, each failing closed.
-- `certs.sh` makes the TLS upstreams a test CA and key at each start, for that run only.
+- `certs.sh` makes the TLS upstreams a test CA and key, for that run only.
 - `rail-center/` and `upstream-mappings/` are the stubs' answers.
-
-## Running it
-
-`make e2e-envoy-proxy`; the other commands are [e2e's](../README.md#commands).
 
 ## What it proves that the unit suite cannot
 
@@ -66,7 +66,7 @@ flowchart LR
 
 - **The first ticket fetch is in flight** as the stack comes up, so the driver waits for each extension's.
 - **The full-duplex body mode is expected to fail** (`xfail`), and only as known, a 500 with nothing received:
-  rail-envoy doesn't send that body back yet. A pass fails the run, so the case is updated when it's fixed.
+  rail-envoy doesn't send that body back. A pass fails the run, so the case changes with rail-envoy.
 - **A window's document is sent once it closes,** at the next minute, so the driver waits up to a minute and a half for
   the capture cases'. Every call through `ext` is captured, but only `upstream-capture.test`'s can match the plan's
   entry, so only theirs count a body unread; the driver checks the documents' window-wide counts against them.
@@ -76,8 +76,7 @@ flowchart LR
 ## Not covered here
 
 - **Judging:** the proxy role judges nothing; [`envoy-gateway`](../envoy-gateway/README.md) covers the gateway.
-- **Signed tickets:** no case sends one.
-- **The drain and SIGTERM:** `rail-envoy`'s own tests (`tests/shutdown.rs`), and `rail-apigee`'s, through
-  `rail-grpc-host`.
+- **The drain and SIGTERM:** the hosts' own tests (`crates/rail-envoy/tests/shutdown.rs`,
+  `crates/rail-apigee/tests/serve.rs`).
 - **Capture's own rules:** what a document holds, its retries, and a body cut short of its length are `rail-model`'s,
   `rail-runtime`'s and `rail-envoy`'s own tests (`tests/capture.rs`); the stack checks what crosses Envoy.

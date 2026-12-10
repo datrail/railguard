@@ -6,8 +6,30 @@ rules on the network: a gateway in front of MCP servers judges each call against
 agents attaches their tickets to the calls they make, and records those calls for Rail Center.
 
 It's one Rust workspace for both, and for the rules language they share. The language is also built as a Python package,
-so Rail Center can check a rule or a capture plan, and try a plan on sample calls, with the code the gateway and the
-proxy run.
+so any service that writes rules or capture plans, Rail Center among them, can check one, and try a plan on sample
+calls, with the code the gateway and the proxy run.
+
+## Concepts
+
+- **Host:** a binary, `rail-apigee` or `rail-envoy`, each serving one **role** per process: the **gateway**, in front of
+  MCP servers, or the **proxy**, beside the agents (`rail-envoy` only).
+- **Ticket:** what Rail Center says about an agent, sent in `x-rail`: base64 JSON claims, or a JWT signed with Ed25519,
+  checked against Rail Center's signing keys.
+- **Bundle:** a gateway's rules, fetched from Rail Center: its policies, its bindings, its enforcement and its two
+  fallbacks.
+- **Policy:** a condition on the call and its ticket, with an action, `block` or `alert` (an **alert policy** only logs
+  that it holds); policies are walked in priority order.
+- **Endpoint key:** what a call names, `<server>#<path>#<method>#<tool>`, e.g. `delivery#/mcp#tools/call#track_package`;
+  the gateway matches it without its first part.
+- **Binding:** an endpoint key's policies: **gated** applies only the policies it names, **open** applies none.
+- **Enforcement:** `none` judges nothing, `observe` judges and logs what it would deny, `enforce` denies.
+- **`binding_fallback`:** for a call naming an endpoint with no binding, or naming nothing readable: `block` denies,
+  `pass` walks every enabled policy.
+- **`ticket_fallback`:** for a call without a usable ticket: `block` denies, `pass` judges it without one.
+- **Deny, refuse:** a denial is a 403 from the rules; a refusal is a 503 or a 413 given without a verdict. A call
+  **unjudged** is either forwarded or refused, as each place says.
+- **Capture plan:** which calls the proxy records, and what of each, fetched from Rail Center.
+- **Call record:** what the proxy sends Rail Center of the calls a capture plan names, one document per window.
 
 ## Architecture
 
@@ -18,18 +40,21 @@ flowchart LR
   envoy -->|MCP call plus x-rail| apigee[Apigee]
   apigee <-->|ExternalCallout| railapigee[rail-apigee]
   apigee -->|allowed call| server[MCP server]
+  envoy -.->|or: MCP call plus x-rail| gwenvoy[Envoy, or GCP's load balancer]
+  gwenvoy <-.->|ext_proc or ext_authz| railenvoygw[rail-envoy as the gateway]
+  gwenvoy -.->|allowed call| server
   center[Rail Center] <-->|ticket, capture plan, call records| railenvoy
-  center -->|policy bundle, signing keys| railapigee
+  center -->|bundle, signing keys| railapigee
   railapigee -->|denials| center
 ```
 
 - **Agent to proxy.** The agent's own calls, which rail-envoy doesn't trust: it removes any `x-rail` header the agent
-  set, so an agent can't present a ticket of its own making, and adds this host's ticket for a protected MCP server.
+  set, so an agent can't present a ticket of its own making, and adds this machine's ticket for a protected MCP server.
 - **Proxy to gateway.** The call with its ticket in `x-rail`. rail-apigee checks a signed ticket against Rail Center's
   keys; an unsigned one is read as it is, so it's only as good as the path from the proxy.
-- **Gateway to MCP server.** A call the rules deny gets rail-apigee's refusal instead; any other is forwarded, with the
+- **Gateway to MCP server.** A call the rules deny gets rail-apigee's 403 instead; any other is forwarded, with the
   `x-rail` headers removed. Where the MCP servers are behind Envoy, or GCP's Application Load Balancer, rail-envoy is
-  the gateway instead (`rail gateway`), judging each call the same way.
+  the gateway instead (`rail gateway`, dashed), judging each call the same way.
 - **Rail Center to both.** Each host fetches what it needs and keeps it through an outage: the proxy its ticket while
   it's valid and its capture plan, the gateway its bundle, and the keys tickets are signed with for 900 s. The gateway
   reports each denial back, so people can see what was stopped and why, and the proxy posts its call records.
@@ -50,34 +75,63 @@ Each host's README has its own flow: [rail-apigee](crates/rail-apigee/README.md#
 | [`crates/rail-envoy`](crates/rail-envoy/README.md)                     | The proxy, and the gateway, as an Envoy extension.                                                                     |
 | [`crates/rail-test-support`](crates/rail-test-support/README.md)       | What the tests share.                                                                                                  |
 | [`e2e`](e2e/README.md)                                                 | End-to-end tests: each host's image in front of the software it plugs into.                                            |
-| [`CONFIGURATION.md`](CONFIGURATION.md)                                 | Every setting both hosts read.                                                                                         |
+| [`e2e/apigee/apiproxy`](e2e/apigee/README.md)                          | The reference Apigee proxy, which calls rail-apigee: deployable as it is.                                              |
+| [`CONFIGURATION.md`](CONFIGURATION.md)                                 | Every setting both hosts read, and what a host does at startup.                                                        |
 | [`GATEWAY.md`](GATEWAY.md)                                             | What the gateway does with each request, and what both gateways share.                                                 |
+| [`SECURITY.md`](SECURITY.md)                                           | What's worth attacking, what's a vulnerability, and how to report one.                                                 |
 | [`vectors`](vectors/README.md)                                         | The conformance cases that define `rail-model`, one file per layer of the evaluation, and the gateway role.            |
 
 ## Development
 
 ```sh
-make lint         # rustfmt and clippy
-make test         # the Rust tests
-make test-py      # builds the datrail-model wheel and runs its tests; needs uv
-make check        # all three, plus the Python lint
-make fmt-md       # formats the markdown with Prettier; make lint-md checks it; needs npx
-make fmt-vectors  # formats the conformance vectors with Prettier; make lint-vectors checks it; needs npx
+make lint              # rustfmt and clippy
+make test              # the Rust tests
+make test-py           # builds the datrail-model wheel and runs its tests; needs uv
+make check             # all three, plus the Python lint
+make fmt-md            # formats the markdown with Prettier; make lint-md checks it; needs npx
+make fmt-vectors       # formats the conformance vectors with Prettier; make lint-vectors checks it; needs npx
+make coverage-vectors  # which of rail-model's lines the vectors reach
+make proto             # regenerates the Apigee callout's Rust code from its .proto
 ```
 
-The end-to-end stacks need Docker and run separately; see [`e2e`](e2e/README.md).
+The end-to-end stacks need Docker and run separately: [their commands](e2e/README.md#commands). Mutation testing is
+`cargo mutants --test-workspace true`, since crates are tested through others.
+
+A change comes with:
+
+- tests through the crate's public interface, one row per code path;
+- for `rail-model`'s behaviour, the vectors first, then the code;
+- `make check` and `make lint-md` passing.
 
 ## Images
 
 Each host ships as an image: `ghcr.io/datrail/railguard-apigee` and `ghcr.io/datrail/railguard-envoy`. Release `vX.Y.Z`
 is tagged `X.Y.Z`, for linux/amd64 and linux/arm64, also `X.Y`, and `latest` if it's the highest stable release; a
-prerelease is tagged only `X.Y.Z-…`. Each carries an SBOM and a signed provenance attestation, which
+prerelease is tagged only `X.Y.Z-…`. A manual run of the release workflow publishes a commit as `sha-<12 hex>`, to try
+it before a release. Each carries an SBOM and a signed provenance attestation, which
 `gh attestation verify oci://ghcr.io/datrail/railguard-<host>:X.Y.Z --owner datrail` checks, and its dependencies'
-licences in `/THIRD-PARTY-NOTICES`. Its first log line, `starting`, gives the release tag and the commit.
+licences in `/THIRD-PARTY-NOTICES`. Its first log line, `starting`, gives its `version`, the release tag (`vX.Y.Z`), and
+its `revision`, the commit.
 
 `docker build -f crates/rail-<host>/Dockerfile .` builds one, from the repository root: distroless, as uid 10001. The
 binary is `/usr/local/bin/rail`, the entrypoint, with no default role: run the image with its role, and for a health
 check, see [Health and shutdown](#health-and-shutdown). Each host's README says what's its own.
+
+## Rail Center's routes
+
+Each host calls Rail Center at `RAIL_CENTER_URL`, with `Authorization: Bearer <RAIL_AUTH_TOKEN>` under
+`RAIL_AUTH_MODE=bearer`, accepting JSON, gzipped or not:
+
+| Route                   | Called by   | Sends                                                                                 | Reads                                                                          |
+| ----------------------- | ----------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `GET /v1/policy-bundle` | the gateway | `?gateway=<RAIL_GATEWAY_SLUG>`                                                        | the bundle                                                                     |
+| `GET /v1/jwks.json`     | the gateway |                                                                                       | the signing keys, a JWK set: each `OKP` `Ed25519` key by its `kid`             |
+| `POST /v1/denials`      | the gateway | a denial: the policy, the endpoint key, the ticket's id, the time, the ticket's state | the status                                                                     |
+| `GET /v1/tickets`       | the proxy   | `?host_id=<RAIL_HOST_ID>&sandbox_name=<RAIL_SANDBOX_NAME>`                            | `host_id` and `tickets`, each a `sandbox_name`, a `token` and its `expires_at` |
+| `GET /v1/capture-plan`  | the proxy   | `?host_id=…&sandbox_name=…`, as above                                                 | the capture plan, or 204 for none                                              |
+| `POST /v1/call-records` | the proxy   | a call record document                                                                | the status                                                                     |
+
+A body past 10 KiB is sent gzipped, with `Content-Encoding: gzip`.
 
 ## Health and shutdown
 

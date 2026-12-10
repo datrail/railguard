@@ -9,13 +9,14 @@ to a file keeps its trailing newline. A boolean is `true` or `false`, in any cas
 ## At startup
 
 Each host runs one role per process, named on its command line (`rail gateway` or `rail proxy` in its image), with no
-default: none, or another, is a usage error, exit 2. It logs `starting`, with its version, commit and role, then reads
-every setting, and prints every refusal at once and exits 2, so they're all fixed in one round. Then it logs a `setting`
-line for each one it uses, with its value and whether it came from the environment or the default, a secret only as
-`set` or `unset`. A value that weakens something is logged as a warning saying what (`RAIL_DISABLED=true`, an `http://`
-Rail Center), and so is a `RAIL_…` variable nothing reads, as a likely typo. Then it listens: an address it can't listen
-on exits 2 too. Every line, `starting` included, is in the format `RAIL_LOG_FORMAT` names: JSON by default, Cloud
-Logging's on Cloud Run, or text.
+default: none, or another, is a usage error, exit 2. It logs `starting`, with its `version` (the release tag, `dev` from
+source), `revision` (the commit) and `role`, then reads every setting, and prints every refusal at once and exits 2, so
+they're all fixed in one round. Then it logs a `setting` line for each one it uses, with its value and whether it came
+from the environment or the default, a secret only as `set` or `unset`. A value that weakens something is logged as a
+warning saying what (`RAIL_DISABLED=true`, an `http://` Rail Center), and so is a `RAIL_…` variable nothing reads, as a
+likely typo. Then it listens: an address it can't listen on exits 2 too. Then it starts fetching from Rail Center,
+unless `RAIL_DISABLED=true`: if it can't, it exits 1. Every line, `starting` included, is in the format
+`RAIL_LOG_FORMAT` names: JSON by default, Cloud Logging's on Cloud Run, or text.
 
 ## Both hosts
 
@@ -46,8 +47,7 @@ Where Rail Center is: the base URL each route, such as `/v1/policy-bundle`, is a
   in the clear.
 - A host other URL parsers would read differently (`0x7f.1`, which is `127.0.0.1`) is refused, so the host reached is
   the one read in the value. A refusal never quotes the value, which may hold a credential.
-- A call record document or a denial report past 10 KiB is posted gzipped, with `Content-Encoding: gzip`; a smaller one
-  as it is.
+- The routes called are in the [README](README.md#rail-centers-routes).
 
 ### `RAIL_CENTER_ALLOW_HTTP`
 
@@ -94,12 +94,7 @@ The level of the hosts' own log lines, on stderr.
   while it lasts, with `repeats=` counting those in between; its end is logged once, at `info`. At `debug`, each
   exchange with Rail Center is logged: the method, the route, the status or why there's none, the bytes read and how
   long it took; never the credential, the query or a body.
-- The gateway logs why it answered each call it judges: a denial, a would-deny, an alert or a body refused as too large
-  at `warn`; a call allowed, forwarded unjudged, or refused for a body not read whole at `debug`. A fault met by every
-  call is logged once and its repeats as above, with no end line: a call left unjudged by load (its deadline, the memory
-  budget) at `warn`, or by a bug at `error`; policy drift, a recording that panicked, and `rail-envoy`'s filter
-  configured so nothing can be judged, at `error`; a call that went to the capture plan's catch-all for its body unread,
-  at `warn` per reason. A call left unjudged for no bundle is logged at `debug`, the bundle holder saying why.
+- What the gateway logs of each call, and at which level, is in [`GATEWAY.md`](GATEWAY.md#what-it-logs).
 
 ### `RAIL_LOG_FORMAT`
 
@@ -117,18 +112,20 @@ How each log line is written, on stderr.
   number or a bool bare.
   - `json` names the level `level` (`ERROR`, `WARN`, `INFO`, `DEBUG`, `TRACE`);
   - `gcp` names it `severity`, as Cloud Logging reads it (`WARN` as `WARNING`, `TRACE` as `DEBUG`).
+- In every format, a field is cut at 1024 characters, but not the message.
 - In either JSON format:
   - hidden characters and `\` are escaped as in `text`, `"` is left to JSON;
-  - a field is cut at 1024 characters, but not the message;
   - a field named `message`, `timestamp`, `level`, `severity`, `target`, or one Cloud Logging reads (`time`,
     `timestampSeconds`, `timestampNanos`, `httpRequest`, or under `logging.googleapis.com/`), or already starting
     `field.`, is written `field.<name>`.
-- Each refusal is an `ERROR` line of its own, `invalid configuration` with the reason in `refusal`, and a usage error is
-  one too, `invalid arguments` with the reason in `reason`.
+  - each refusal is an `ERROR` line of its own, `invalid configuration` with the reason in `refusal`, and a usage error
+    is one too, `invalid arguments` with the reason in `reason`.
+- In `text`, the refusals are printed as one block, and a usage error as it is.
 
 ### `RAIL_CALLOUT_PORT`
 
-The TCP port the callout and its health checks are served on, on every interface; `rail probe` asks `127.0.0.1`.
+The TCP port the callout and its health checks are served on, on every IPv4 interface (`0.0.0.0`); `rail probe` asks
+`127.0.0.1`.
 
 - **Default:** `8080` in `rail-apigee`; none in `rail-envoy`, which needs exactly one of it and `RAIL_EXT_SOCKET`.
 - **Accepted:** `1` to `65535`.
@@ -144,9 +141,8 @@ message, which holds a whole buffered body.
 - **Accepted:** `1` to `100`, a whole number of MiB; the maximum is high enough that no limit a deployment already sets
   is refused.
 - **Read by:** both hosts, `rail-envoy` in either role.
-- **In `rail-apigee`, past 4 MiB less 1 KiB, a request is refused unjudged** (413, with a warning logged), whatever this
-  allows: Apigee takes a callout's answer of at most 4 MiB, and the answer echoes the body. An answer may be up to 1 KiB
-  larger than the request.
+- **In `rail-apigee`, past 4 MiB less 1 KiB, a request is refused unjudged** (413), whatever this allows: its
+  [caveats](crates/rail-apigee/README.md#caveats) say why.
 - **In `rail-envoy`, a message past it** fails its stream while the call is unanswered, so Envoy applies its failure
   mode:
   - closed (`failure_mode_allow: false`), as the gateway must, it refuses the call;
@@ -165,7 +161,8 @@ The largest request body judged or captured, in MiB, as sent (an encoded body is
 - **In the gateways, past it, a `POST` is refused unjudged,** 413 `{"error": "request body too large"}`, with a warning
   logged, and isn't reported; with `RAIL_DISABLED=true`, nothing is judged, and this isn't applied.
   - Apigee's own limits come first: past 4 MiB less 1 KiB rail-apigee refuses a request (above), and past 10 MB Apigee
-    answers 413 itself, so a value of 4 or more is logged with the limit in force.
+    answers 413 itself ([caveats](crates/rail-apigee/README.md#caveats)), so a value of 4 or more is logged with the
+    limit in force.
   - In `rail-envoy`, a `POST`'s body streamed in full duplex is refused as soon as it's past it.
 - **In `rail-envoy`'s proxy, past it, a body isn't read:** the call is forwarded as ever, and captured with its body
   counted as past the cap (`truncated.body_unread.past_cap`). Envoy's limits go above it, as its README
@@ -177,7 +174,7 @@ Read by `rail-apigee`, and by `rail-envoy` as the gateway (`rail gateway`).
 
 ### `RAIL_GATEWAY_SLUG`
 
-Which gateway this is in Rail Center, and so whose policy bundle it fetches.
+Which gateway this is in Rail Center, and so whose bundle it fetches.
 
 - **Required** unless `RAIL_DISABLED=true`.
 - **Accepted:** ASCII letters, digits, `-` and `_`, up to 64 characters, as Rail Center's slugs are; another it would
@@ -229,7 +226,7 @@ The hosts the ticket is attached for, and how a request to each is routed.
 
 ### `RAIL_HOST_ID`
 
-Which host this proxy is in Rail Center, for the ticket and capture plan fetches.
+Which machine this proxy runs on, as Rail Center names it, for the ticket and capture plan fetches.
 
 - **Required** unless `RAIL_DISABLED=true`.
 - **Accepted:** up to 64 characters, Rail Center's bound.
@@ -250,9 +247,10 @@ The longest a valid ticket goes without being fetched again.
 - **Default:** `3600`.
 - **Accepted:** `5` to `86400`, whole seconds: a ticket lives no longer than a day.
 - **Read by:** `rail-envoy` as the proxy (`rail proxy`).
-- A ticket is fetched again at half its remaining life when that comes sooner, so a short one is replaced before it
-  lapses. The waits are scaled as the bundle's are (`RAIL_GATEWAY_BUNDLE_REFRESH_SECONDS`), and every answer but a valid
-  ticket is backed off, a refusal too, since a ticket lapses and must be replaced in time.
+- A ticket is fetched again sooner as it nears its expiry, as rail-envoy's
+  [README](crates/rail-envoy/README.md#when-rail-center-is-down) says. The waits are scaled as the bundle's are
+  (`RAIL_GATEWAY_BUNDLE_REFRESH_SECONDS`), and every answer but a valid ticket is backed off, a refusal too, since a
+  ticket lapses and must be replaced in time.
 
 ### `RAIL_CAPTURE_PLAN_REFRESH_SECONDS`
 
@@ -263,6 +261,5 @@ How often the proxy's capture plan is fetched again, which says which calls it r
 - **Read by:** `rail-envoy` as the proxy (`rail proxy`).
 - The waits are scaled as the bundle's are (`RAIL_GATEWAY_BUNDLE_REFRESH_SECONDS`). The plan held is kept through
   failures and plans refused, until Rail Center sends another the proxy applies, or says there's none (a 204); while
-  none is applied, a refusal is backed off as a failure is, and the proxy reports why, in windows of the last plan
-  applied's length, else 900 s (`no_plan`, or the refused plan's `plan_invalid`, `plan_unknown` or
-  `redaction_mismatch`).
+  none is applied, a refusal is backed off as a failure is. What the proxy sends meanwhile is in rail-envoy's
+  [capture](crates/rail-envoy/README.md#capture).

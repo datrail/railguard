@@ -5,7 +5,7 @@ the ticket Rail Center issued, so the server's gateway can judge the call, and s
 removes any such header the agent set itself, so an agent can't present a ticket of its own making.
 
 It's also the gateway, for MCP servers behind Envoy, or behind GCP's Application Load Balancer, which calls it through a
-Service Extension: it judges each MCP `POST` against the policy bundle, as rail-apigee does on Apigee (see
+Service Extension: it judges each MCP `POST` against the bundle, as rail-apigee does on Apigee (see
 [As the gateway](#as-the-gateway)). See the [main README](../../README.md) for the system around it.
 
 ## Architecture
@@ -37,10 +37,9 @@ Any other request gets none of these. From every request it removes the agent's 
 `x-rail-upstream` but the one it sets, every other header whose name starts with `x-rail-`, and every header whose name
 has an `_`.
 
-- **Allows every request.** It doesn't judge calls yet: the gateway does.
+- **Allows every request:** judging is the gateway's.
 - **Presents only its own ticket.** The agent's `x-rail` headers never reach an upstream through it.
-- **The ticket never affects liveness,** only readiness. Without one, it fails closed by design, and a restart wouldn't
-  help.
+- **The ticket never affects liveness,** only readiness: a restart wouldn't bring one.
 - **Never logs the ticket,** only a fingerprint showing that it rotated.
 - **Captures what the agent calls,** under the plan Rail Center serves (see [Capture](#capture)), never changing a call.
 
@@ -61,7 +60,7 @@ ticket, a protected host's calls carry `x-rail-status`:
 
 - `issuer-unreachable`: no answer yet, or the last one was a failure or a refusal, not "none", and none is held;
 - `expired`: the ticket held lapsed with no valid one to replace it;
-- `not-found`: Rail Center answered that this host and sandbox have no ticket.
+- `not-found`: Rail Center answered that this machine and sandbox have no ticket.
 
 ## Capture
 
@@ -69,24 +68,29 @@ With Rail Center on, the proxy fetches this agent's capture plan (`GET /v1/captu
 `RAIL_CAPTURE_PLAN_REFRESH_SECONDS`) and, while it holds one, counts each call ext_authz or ext_proc sees in windows of
 the plan's length, grouped by the plan's entry taking it and the values its record keeps, such as a tool's repository.
 Each window is posted as a call record document (`POST /v1/call-records`), gzipped past 10 KiB
-(`Content-Encoding: gzip`), retried while Rail Center is down. An empty window, with no call recorded or dropped, is
-posted too, so Rail Center tells a quiet agent from capture not running: after the others, one at most waiting, losing
-it counting no window dropped. One whose JSON is past 4 MiB, the most Rail Center takes, is dropped and counted in the
-next document. A call is never delayed by it: it's handed to capture's own thread, and one past the 4096 waiting is
-dropped and counted.
+(`Content-Encoding: gzip`), retried while Rail Center is down. A call is never delayed by capture: it's handed to
+capture's own thread, and one past the 4096 waiting is dropped and counted.
+
+- An empty window, with no call recorded or dropped, is posted too, so a quiet agent can be told from capture not
+  running. It's sent after the others, one at most waiting; losing it counts no window dropped.
+- A document whose JSON is past 4 MiB, the most Rail Center takes, is dropped and counted in the next document.
 
 While no plan is applied, it captures nothing, but still posts, as an empty window, a document for each window that
-reaches its end, saying why: `no_plan` before Rail Center answers or after a 204, or a refused plan's `plan_invalid`,
-`plan_unknown` or `redaction_mismatch` with its hash. Its windows are the last plan applied's length, else 900 s; one
-cut short (by a plan arriving, as at a restart, another reason not to capture, the clock stepping back more than a
-minute, or a stop) isn't posted. A plan refused while another is applied only logs it, the one applied capturing on.
+reaches its end, saying why:
+
+- `no_plan`: before Rail Center answers, or after a 204;
+- `plan_invalid`, `plan_unknown` or `redaction_mismatch`: a plan refused, with its hash.
+
+These windows are the last applied plan's length, else 900 s. One cut short isn't posted: by a plan arriving (as at a
+restart), another reason not to capture, the clock stepping back more than a minute, or a stop. A plan refused while
+another is applied is only logged, the one applied capturing on.
 
 The body read is the one Envoy sends, up to `RAIL_MAX_BODY_MB` (1 MiB by default): ext_authz's (`with_request_body`,
 with `pack_as_bytes: true`, so a body that isn't UTF-8 arrives unchanged), or ext_proc's `BUFFERED` or
 `BUFFERED_PARTIAL` body message, as [recommended](#the-body-for-capture). A body not sent, cut short, past the cap, or
 past the 256 MiB every body kept shares isn't read: the call is still counted, under the catch-all where an entry would
 have read its body, and the document counts it in `truncated.body_unread`. ext_proc's `NONE`, or no mode named, sends no
-body, and its streamed modes' bodies aren't kept yet. A body is cut short:
+body, and its streamed modes' bodies aren't kept. A body is cut short:
 
 - with ext_authz, of its `Content-Length`, or when Envoy's `x-envoy-auth-partial-body` is `true`. It stays `false` when
   Envoy stops at `max_request_bytes`, so a chunked body cut there is told only by passing the cap: set
@@ -96,11 +100,12 @@ body, and its streamed modes' bodies aren't kept yet. A body is cut short:
 - with ext_proc, when its stream ends before its body is sent.
 
 A body without a `Content-Length` past the cap, chunked or over HTTP/2, is sized as what Envoy sent, about
-`max_request_bytes` or the buffer limit: a size over its whole body, `["request", "body"]`, is then a lower bound.
+`max_request_bytes` or the buffer limit: a capture entry's size over the whole body (`["request", "body"]`) then reads a
+lower bound.
 
-## Run it beside Envoy
+## Run the proxy beside Envoy
 
-Envoy's configuration is the customer's, so we can only recommend it. rail-envoy needs at least:
+Envoy's configuration is the customer's, so we can only recommend it. The proxy needs at least:
 
 - ext_authz or ext_proc on the request headers, over the unix socket;
 - either fail closed (`failure_mode_allow: false`), or fail open with Envoy removing `x-rail`, `x-rail-*` and `_`
@@ -161,13 +166,12 @@ the stream's `initial_stream_window_size` (16 MiB by default), not the listener'
 
 `BUFFERED_PARTIAL` drops `Content-Length` without `allow_content_length_header`, so the upstream gets the body chunked;
 without `request_trailer_mode: SEND`, a request with trailers and no body is counted as cut short. ext_proc's other
-modes send no body capture reads yet.
+modes send no body capture reads.
 
 ### The path
 
-Capture, and the gateway's endpoint, read a path normalised as RFC 3986 does: an unreserved character's escape decoded
-(`/m%63p` is `/mcp`), every other escape kept, its hex upper case, a `%` beginning none written `%25`. Recommended on
-the connection manager:
+Capture, and the gateway's endpoint, read a path normalised as [`GATEWAY.md`](../../GATEWAY.md#paths) says. Recommended
+on the connection manager:
 
 ```yaml
 # The upstream gets the path normalised: unreserved escapes decoded, dot segments resolved.
@@ -196,16 +200,13 @@ flowchart LR
 ```
 
 `rail gateway` judges each `POST` whole, its headers and its body (any other request goes on unjudged, its body never
-gathered), through the same gateway as rail-apigee: the same waits, deadline, posture, fallbacks, denial reports and
-answers, in [`GATEWAY.md`](../../GATEWAY.md). Beside them, on Envoy:
-
-- a `POST` shorter than its `Content-Length` but not empty gets 413;
-- a `POST` sending no body though its `Content-Length` isn't 0 gets 503.
+gathered), through the same gateway as rail-apigee: the same waits, deadline, enforcement, fallbacks, denial reports and
+answers, in [`GATEWAY.md`](../../GATEWAY.md), with Envoy's own checks in [its tree](../../GATEWAY.md#rail-envoy).
 
 Envoy's configuration:
 
 - **ext_proc** must send the request's headers, and its body `FULL_DUPLEX_STREAMED` or `BUFFERED`:
-  - **full duplex** (GCP's load balancer): a `POST`'s answers are held until its body ends, by its last chunk or the
+  - **full duplex** (the load balancer's): a `POST`'s answers are held until its body ends, by its last chunk or the
     trailers (`request_trailer_mode: SEND`); then the headers are answered, the body sent back in chunks of at most 64
     KiB, and the trailers. A `POST`'s streamed body is refused as soon as it's past the cap or the memory budget;
   - **buffered:** the headers are answered at once, and the one body message judged; Envoy holds the body up to the
@@ -225,7 +226,8 @@ Envoy's configuration:
   above the gateway's 5 s, waits included ([`GATEWAY.md`](../../GATEWAY.md#what-both-gateways-share)).
 - **Every request header reported:** no `forward_rules` or `allowed_headers`, or a rule reading a header can't see it.
 
-[`e2e/envoy-gateway/envoy.yaml`](../../e2e/envoy-gateway/envoy.yaml) is a working example of each.
+[`e2e/envoy-gateway/envoy.yaml`](../../e2e/envoy-gateway/envoy.yaml) is a working example of each, and its `streamed`
+listener shows a body mode refused.
 
 ### Behind GCP's load balancer
 
@@ -240,8 +242,9 @@ On Cloud Run, as a serverless NEG behind an HTTP/2 backend service, called by an
 
 ## Configuration
 
-Every setting it reads, its own and those both hosts share, is in
-[`CONFIGURATION.md`](../../CONFIGURATION.md#rail-envoy).
+Every setting it reads is in `CONFIGURATION.md`: [those both hosts read](../../CONFIGURATION.md#both-hosts),
+[rail-envoy's](../../CONFIGURATION.md#rail-envoy), and as the gateway
+[the gateway's](../../CONFIGURATION.md#the-gateway).
 
 ## Health and shutdown
 
@@ -252,8 +255,8 @@ As [for both hosts](../../README.md#health-and-shutdown), on `RAIL_EXT_SOCKET` o
 - its metadata: `rail-ready-proxy` `valid`, `expired`, `not-found` or `issuer-unreachable` (`x-rail-status`'s words),
   `rail-ready-gateway` `held` or `none`.
 
-Use readiness to hold traffic back until a ticket is held, never to restart it: a ticket that lapses turns it not ready,
-and a restart wouldn't bring one.
+As the proxy, use readiness to hold traffic back until a ticket is held, never to restart it: a ticket that lapses turns
+it not ready, and a restart wouldn't bring one.
 
 The drain cuts the connections still open at 5 s, which matters here: Envoy keeps them, and an ext_proc stream lasts as
 long as its request. With Rail Center on:
@@ -265,8 +268,8 @@ long as its request. With Rail Center on:
 
 ## Caveats
 
-- **The proxy and ext_proc's full-duplex body mode:** the proxy doesn't send that body back yet, so Envoy answers 500
-  and nothing reaches the upstream. Every other body mode, and ext_authz with a body, passes the body whole. The gateway
+- **The proxy and ext_proc's full-duplex body mode:** the proxy doesn't send that body back, so Envoy answers 500 and
+  nothing reaches the upstream. Every other body mode, and ext_authz with a body, passes the body whole. The gateway
   supports full duplex.
 - **The gateway's memory** (size it for the calls it serves at once), beside what
   [`GATEWAY.md`](../../GATEWAY.md#what-both-gateways-share) says:
@@ -278,8 +281,8 @@ long as its request. With Rail Center on:
   share 256 MiB, and up to 4096 calls wait for capture's thread.
 - **An encoded body isn't decoded:** a `Content-Encoding: gzip` call reads as naming no endpoint, so under
   `binding_fallback: pass` it escapes every rule on `request.endpoint_key`, and the proxy captures it as a body that
-  isn't JSON. Apigee decompresses before its callout; Envoy and GCP's load balancer don't.
-- **GCP's load balancer, failing open:** its docs say a full-duplex extension fails open on errors before the first body
+  isn't JSON. Apigee decompresses before its callout; Envoy and the load balancer don't.
+- **The load balancer, failing open:** its docs say a full-duplex extension fails open on errors before the first body
   chunk. With a gateway it can't reach, it fails closed, answering 500
   ([the live harness](../../e2e/envoy-gateway/live/README.md)), and a body held back past the extension's timeout is
   waited for and judged; a gateway failing its stream after accepting it is untested.

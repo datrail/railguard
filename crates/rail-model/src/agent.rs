@@ -8,5 +8,5 @@ use serde::{Deserialize, Serialize};
 pub struct AgentId {
     pub host_id: String,
     pub sandbox_name: String,
-    // `agent_key` goes here: a capture plan may carry it, and Rail Center doesn't send it yet.
+    // A capture plan may carry `agent_key`, which no reader reads.
 }

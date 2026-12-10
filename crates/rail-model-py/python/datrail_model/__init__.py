@@ -65,7 +65,7 @@ __all__ = [
 ]
 
 
-# Rail Center's `_TICKET_SCHEMA`; read at call time, so a library can replace it.
+# The ticket claims Rail Center issues; read at call time, so a library can replace it.
 TICKET_CLAIMS_SCHEMA: dict[str, Any] = {
     "id": "string",
     "agent_id": "string",
@@ -173,7 +173,7 @@ class ConditionProblem:
 
 @dataclass(frozen=True)
 class ConditionCheck:
-    # Empty when every reader reads the condition and Rail Center would publish it.
+    # Empty when every reader reads the condition and it keeps the authoring rules.
     problems: tuple[ConditionProblem, ...]
 
 
@@ -207,7 +207,7 @@ class PlanProblem:
             "redactable_path_value",
         ]
     )
-    # `enforcement`: the proxy refuses it, the plan or the entry. `authoring`: only Rail Center.
+    # `enforcement`: the proxy refuses it, the plan or the entry. `authoring`: the authoring rules.
     scope: Literal["enforcement", "authoring"]
     # The operand shape a condition's op takes; `None` unless `operand_shape`.
     expected_shape: Literal["number", "list", "scalar", "string"] | None
@@ -216,8 +216,8 @@ class PlanProblem:
 
 @dataclass(frozen=True)
 class PlanCheckReport:
-    # Empty when the proxy applies the plan whole, its hash and agent aside, and Rail Center would
-    # publish it.
+    # Empty when the proxy applies the plan whole, its hash and agent aside, and it keeps the
+    # authoring rules.
     problems: tuple[PlanProblem, ...]
 
 
@@ -279,7 +279,7 @@ def compile_bundle(json: str) -> CompiledBundle | UnusableBundle:
 def validate_plan(json: str) -> PlanCheck:
     """Whether the proxy would apply a capture plan: its schema version's major, its shape (the
     plan and each entry an object, never a list) and the proxy's ceilings, then its redaction
-    version. Its hash and agent are Rail Center's own."""
+    version. Its hash and agent are its writer's."""
     problem = _native.validate_plan(json)
     return PlanCheck(usable=problem is None, problem=problem)
 
@@ -287,8 +287,8 @@ def validate_plan(json: str) -> PlanCheck:
 def check_plan(plan: Mapping[str, Any]) -> PlanCheckReport:
     """Every problem with a capture plan, as found: why the proxy refuses it, alone, if it does;
     else, entry by entry, each condition as `check_condition` reads it for a plan's match and the
-    rules only Rail Center keeps (one endpoint per entry, none pinned twice, a host `eq`, no header
-    condition, no path value the redaction rule changes).
+    authoring rules, stricter than the proxy's (one endpoint per entry, none pinned twice, a host
+    `eq`, no header condition, no path value the redaction rule changes).
 
     Odd input is reported as `check_condition` reports it: infinity or NaN as `unwritable_number`
     where it is, the rest still checked; nesting too deep, or a number JSON can't write, as
@@ -403,7 +403,7 @@ def check_condition(
     ticket_claims_schema: Mapping[str, Any] | None = None,
 ) -> ConditionCheck:
     """Every problem with a condition, read for a gateway policy or a capture plan entry's match, as
-    found: first as a reader parses it, then as Rail Center alone checks it.
+    found: first as a reader parses it, then against the authoring rules, stricter than a host's.
 
     `ticket_claims_schema` defaults to `TICKET_CLAIMS_SCHEMA`, and only a gateway policy reads it. A
     malformed one, or another `use_case`, raises `ValueError`.

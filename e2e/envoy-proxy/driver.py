@@ -348,7 +348,7 @@ _CAPTURE_CASES = [
     ("envoy-ext-proc:15001", "ext_proc BUFFERED_PARTIAL, past the cap", _build_tool_call("proc-past", "x" * _LARGE), False, ("unread", "past_cap")),
     ("envoy-ext-proc:15001", "ext_proc BUFFERED_PARTIAL, past the cap, chunked", _build_tool_call("proc-past", "x" * _LARGE), True, ("unread", "past_cap")),
     ("envoy-ext-proc:15001", "ext_proc BUFFERED_PARTIAL, not JSON", b"not json {", False, ("unread", "not_json")),
-    # Without the body: ext_authz not asked for it, ext_proc's streamed mode not read yet.
+    # Without the body: ext_authz not asked for it, ext_proc's streamed mode not read.
     ("envoy-variants:15002", "ext_authz without the body", _build_tool_call("authz-unsent"), False, ("unread", "not_sent")),
     ("envoy-variants:15013", "ext_proc STREAMED", _build_tool_call("proc-unsent"), False, ("unread", "not_sent")),
 ]

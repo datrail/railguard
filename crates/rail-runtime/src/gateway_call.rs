@@ -37,8 +37,8 @@ pub const GATEWAY_MAX_BODY_MB: usize = 15;
 /// How the gateway handles each call.
 #[derive(Clone, Copy, Debug)]
 pub struct GatewaySettings {
-    /// From the call's arrival to its answer, the waits included. Any caller can spend both waits,
-    /// 4 s, so a deadline not well past that answers its calls unjudged.
+    /// From the whole body's arrival to the call's answer, the waits included. Any caller can spend
+    /// both waits, 4 s, so a deadline not well past that answers its calls unjudged.
     pub deadline: Duration,
     /// How many calls are judged at once, each on a thread of its own.
     pub max_concurrent_judgements: NonZeroUsize,

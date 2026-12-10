@@ -22,7 +22,7 @@ pub struct Bundle {
     pub schema_version: SchemaVersion,
     /// Changes with every field but itself and `generated_at`. It orders nothing.
     pub content_hash: String,
-    // `generated_at` goes here: nothing reads it yet, and it needs a date type.
+    // `generated_at` goes here: nothing reads it, and it needs a date type.
     pub enforcement: Enforcement,
     /// In evaluation order, as `accept_bundle` leaves it, including the disabled ones Rail Center
     /// publishes.
@@ -44,7 +44,7 @@ pub struct Bundle {
 /// accepts no signed ticket.
 #[derive(Debug, Default, PartialEq)]
 pub enum TicketClaim {
-    /// Absent, as before `2.1`, or `null`, while Rail Center signs no tickets.
+    /// Absent, as before `2.1`, or `null`, where tickets aren't signed.
     #[default]
     Unset,
     Exactly(String),
