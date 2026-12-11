@@ -340,7 +340,8 @@ def _split(body):
 
 
 # (Through, as `envoy:port`, what Envoy sends rail-envoy, the body, how it's sent, and
-# how capture reads it: ("e1", the repository its record is keyed by) or ("unread", why))
+# how capture reads it: ("e1", the repository its record is keyed by), ("catch-all", None) for a body
+# read that the entry doesn't take, or ("unread", why))
 # fmt: off
 _CAPTURE_CASES = [
     ("envoy-ext-authz:15001", "ext_authz, whole", _build_tool_call("authz-whole"), _WHOLE, ("e1", "authz-whole")),
@@ -351,8 +352,10 @@ _CAPTURE_CASES = [
     ("envoy-ext-proc:15001", "ext_proc BUFFERED_PARTIAL, chunked", _build_tool_call("proc-chunked"), _CHUNKED, ("e1", "proc-chunked")),
     ("envoy-ext-proc:15001", "ext_proc BUFFERED_PARTIAL, past the cap", _build_tool_call("proc-past", "x" * _LARGE), _WHOLE, ("unread", "past_cap")),
     ("envoy-ext-proc:15001", "ext_proc BUFFERED_PARTIAL, past the cap, chunked", _build_tool_call("proc-past", "x" * _LARGE), _CHUNKED, ("unread", "past_cap")),
-    # Its message doesn't end the request, as the trailers follow, so it may be cut short.
+    # Its message doesn't end the request, as the trailers follow, so it's counted cut short.
     ("envoy-ext-proc:15001", "ext_proc BUFFERED_PARTIAL, chunked, with trailers", _build_tool_call("proc-trailed"), _TRAILED, ("unread", "cut_short")),
+    # No body message, the trailers ending the call: its empty body read whole.
+    ("envoy-ext-proc:15001", "ext_proc BUFFERED_PARTIAL, trailers and no body", b"", _TRAILED, ("catch-all", None)),
     ("envoy-ext-proc:15001", "ext_proc BUFFERED_PARTIAL, not JSON", b"not json {", _WHOLE, ("unread", "not_json")),
     # Without the body: ext_authz not asked for it, ext_proc's streamed mode not read.
     ("envoy-variants:15002", "ext_authz without the body", _build_tool_call("authz-unsent"), _WHOLE, ("unread", "not_sent")),
@@ -379,8 +382,8 @@ def _send_captured(via, what, body, sent):
     marker = str(uuid.uuid4())
     try:
         if sent != _WHOLE:
-            trailers = sent == _TRAILED
-            status, answer = _upload(via, marker, _split(body), trailers, host=_CAPTURED_HOST)
+            parts = _split(body)
+            status, answer = _upload(via, marker, parts, sent == _TRAILED, host=_CAPTURED_HOST)
         else:
             headers = {"Host": _CAPTURED_HOST, "Content-Type": "application/json", _MARKER: marker}
             status, answer = _post(via, headers, body)
@@ -392,7 +395,7 @@ def _send_captured(via, what, body, sent):
     ]
     sizes = [size for size, _ in crossed]
     kept = via not in _RECOMMENDED or [length for _, length in crossed] == [
-        None if sent != _WHOLE else str(len(body))
+        str(len(body)) if sent == _WHOLE else None
     ]
     ok = status == 200 and _is_answer(answer) and sizes == [len(body)] and kept
     _report(ok, f"{via} capture, {what}: {status}, received (bytes, length) {crossed}")
@@ -443,13 +446,15 @@ def _check_capture():
     passed = True
     for via, what, body, sent, _ in _CAPTURE_CASES:
         passed = _send_captured(via, what, body, sent) and passed
-    records, unread = {}, {}
+    records, catch_all, unread = {}, 0, {}
     for _, _, body, _, (kind, value) in _CAPTURE_CASES:
         if kind == "e1":
             records[value] = (1, len(body))
         else:
+            catch_all += 1
+        if kind == "unread":
             unread[value] = unread.get(value, 0) + 1
-    expected = (records, sum(unread.values()), len(_CAPTURE_CASES), unread)
+    expected = (records, catch_all, len(_CAPTURE_CASES), unread)
     # The last call's window closes at the next boundary, and its document is sent then.
     until = (time.time() // _WINDOW_SECONDS + 1) * _WINDOW_SECONDS + _SEND_SECONDS
     while True:

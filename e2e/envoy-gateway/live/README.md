@@ -112,6 +112,7 @@ The other hops are [every live session's](../../gateway/README.md#live-sessions)
 
 ## Not covered here
 
+- **Trailers:** untried through the load balancer; the stack covers them.
 - **ext_proc buffered and ext_authz:** the load balancer's traffic extension calls in full duplex or streamed only; the
   stack covers the others.
 - **A production setup:** see [rail-envoy's README](../../../crates/rail-envoy/README.md#behind-gcps-load-balancer).

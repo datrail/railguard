@@ -21,7 +21,7 @@ static_resources:
                 # As rail-envoy's README recommends: the upstream gets the path normalised.
                 normalize_path: true
                 path_with_escaped_slashes_action: KEEP_UNCHANGED
-                # The agent's trailers, which Envoy drops over HTTP/1 by default.
+                # The agent's trailers, dropped over HTTP/1 by default: kept, as over HTTP/2.
                 http_protocol_options: { enable_trailers: true }
                 # Some upstreams read `_` as `-`, so `x_rail` could pass for `x-rail`.
                 common_http_protocol_options:

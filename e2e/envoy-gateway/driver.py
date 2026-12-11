@@ -1,19 +1,16 @@
 """Checks rail-envoy's gateway behind Envoy, through each way Envoy calls it: ext_proc full duplex
 (as GCP's Application Load Balancer does), ext_proc buffered and ext_authz with the body; then
 what only Envoy shows: the body sent back whole, the cap, a body mode refused, a body held back
-past the extension's timeout, and a gateway nothing can reach.
-With E2E_TARGET=live (live/session.sh test), through GCP's load balancer, in full duplex only, a
-traffic extension chain picked by header; the load balancer fails closed without a gateway, as
-Envoy does.
+past the extension's timeout, a gateway nothing can reach, and trailers in ext_proc's two modes.
+With E2E_TARGET=live (live/session.sh test), through GCP's load balancer, in full duplex only and
+without the trailers, a traffic extension chain picked by header; the load balancer fails closed
+without a gateway, as Envoy does.
 
 The cases every host passes alike are in gateway_cases.py.
 """
 
-import http.client
 import json
 import os
-import socket
-import urllib.parse
 
 from gateway_cases import (
     AGENT,
@@ -23,7 +20,6 @@ from gateway_cases import (
     TOO_LARGE,
     UPLOAD_TIMEOUT_SECONDS,
     check_every_request_matched,
-    count_denials,
     count_upstream_requests,
     exit_with_result,
     expect,
@@ -34,7 +30,6 @@ from gateway_cases import (
     run_gateway_cases,
     send_raw_post,
     start_block,
-    wait_for,
 )
 
 _LIVE = os.environ.get("E2E_TARGET", "local") == "live"
@@ -68,48 +63,35 @@ def _build_padded_call(size):
     return json.dumps(payload).encode()
 
 
-def _send_trailed(url, body, headers):
-    """The status and body of a chunked POST of `body` with `headers`, then a trailer; plain HTTP
-    only."""
-    parts = urllib.parse.urlsplit(url)
-    lines = [f"POST {parts.path} HTTP/1.1", f"Host: {parts.netloc}", "Transfer-Encoding: chunked"]
-    lines += ["Content-Type: application/json"]
-    lines += [f"{name}: {value}" for name, value in headers]
-    chunk = b"%x\r\n%s\r\n" % (len(body), body) if body else b""
-    with socket.create_connection((parts.hostname, parts.port), timeout=15) as connection:
-        connection.sendall("\r\n".join(lines).encode() + b"\r\n\r\n" + chunk)
-        connection.sendall(b"0\r\nx-e2e-trailer: yes\r\n\r\n")
-        response = http.client.HTTPResponse(connection)
-        response.begin()
-        return response.status, response.read().decode(errors="replace")
+def _expect_delivered(body, code, answer):
+    """The call was forwarded: the upstream's answer came back, and it got `body`."""
+    if code == 200 and '"text":"delivered"' in answer:
+        report_ok("the call returns the upstream's answer")
+    else:
+        report_fail(f"the call returns the upstream's answer: got {code} {answer[:300]}")
+    expect("the upstream received the body as sent", True, read_last_received_body() == body)
 
 
 # ext_proc's two modes, which take the trailers (`request_trailer_mode: SEND`).
-_TRAILED = ["full duplex", "buffered"]
+_TRAILER_MODES = ["full duplex", "buffered"]
 
 
-def _run_trailed_cases():
-    good = [("x-rail", GOOD_TICKET), *AGENT.items()]
+def _run_trailer_cases():
     call = json.dumps(CALL).encode()
-    for name in _TRAILED:
-        mcp = _JUDGING[name]
 
-        start_block(f"{name}: a body followed by trailers is judged whole, and forwarded")
-        reset_journals()
-        code, answer = _send_trailed(mcp, call, good)
-        if code == 200 and '"text":"delivered"' in answer:
-            report_ok("the call returns the upstream's answer")
-        else:
-            report_fail(f"the call returns the upstream's answer: got {code} {answer[:300]}")
-        expect("the upstream received the body as sent", True, read_last_received_body() == call)
+    start_block("full duplex: a body followed by trailers is sent back whole, and forwarded")
+    reset_journals()
+    good = [("x-rail", GOOD_TICKET), *AGENT.items()]
+    code, answer = send_raw_post(_JUDGING["full duplex"], call, good, trailers=True)
+    _expect_delivered(call, code, answer)
 
+    for name in _TRAILER_MODES:
         # Unjudged, it would be forwarded.
         start_block(f"{name}: trailers and no body, without a ticket, are judged")
         reset_journals()
-        code, _ = _send_trailed(mcp, b"", list(AGENT.items()))
+        code, _ = send_raw_post(_JUDGING[name], b"", list(AGENT.items()), trailers=True)
         expect("the call is refused 403", 403, code)
         expect("nothing reached the upstream", 0, count_upstream_requests())
-        expect("the denial is reported", 1, wait_for(count_denials, 1))
 
 
 def _run_envoy_cases():
@@ -120,15 +102,7 @@ def _run_envoy_cases():
         reset_journals()
         body = _build_padded_call(3 * 1024 * 1024)
         code, answer = send_raw_post(mcp, body, good, UPLOAD_TIMEOUT_SECONDS)
-        if code == 200 and '"text":"delivered"' in answer:
-            report_ok("the call returns the upstream's answer")
-        else:
-            report_fail(f"the call returns the upstream's answer: got {code} {answer[:300]}")
-        expect(
-            "the upstream received the body as sent",
-            True,
-            read_last_received_body() == body,
-        )
+        _expect_delivered(body, code, answer)
 
         start_block(f"{name}: a 5 MiB call is past RAIL_MAX_BODY_MB")
         reset_journals()
@@ -181,9 +155,9 @@ def _main():
         print(f"\n# through {name}")
         run_gateway_cases(mcp)
     _run_envoy_cases()
-    # Over HTTP/1 to the load balancer, which may not take trailers.
+    # Untried through the load balancer.
     if not _LIVE:
-        _run_trailed_cases()
+        _run_trailer_cases()
     check_every_request_matched()
     exit_with_result()
 

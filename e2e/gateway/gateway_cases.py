@@ -246,10 +246,10 @@ def read_last_received_body():
         return None
 
 
-def send_raw_post(url, body, headers, timeout=_TIMEOUT_SECONDS, pause=0):
+def send_raw_post(url, body, headers, timeout=_TIMEOUT_SECONDS, pause=0, trailers=False):
     """The status and body of a POST of `body` (bytes) with `headers`, a list of (name, value)
-    pairs, so a header can repeat, the body sent `pause` seconds after them; (None, "") if
-    nothing answered."""
+    pairs, so a header can repeat, the body sent `pause` seconds after them, chunked then a
+    trailer if `trailers`; (None, "") if nothing answered."""
     parts = urllib.parse.urlsplit(url)
     if parts.scheme == "https":
         connection = http.client.HTTPSConnection(parts.netloc, timeout=timeout, context=_TLS)
@@ -259,10 +259,17 @@ def send_raw_post(url, body, headers, timeout=_TIMEOUT_SECONDS, pause=0):
         connection.putrequest("POST", parts.path + (f"?{parts.query}" if parts.query else ""))
         for name, value in [*_MCP_HEADERS.items(), *headers]:
             connection.putheader(name, value)
-        connection.putheader("Content-Length", str(len(body)))
+        if trailers:
+            connection.putheader("Transfer-Encoding", "chunked")
+        else:
+            connection.putheader("Content-Length", str(len(body)))
         connection.endheaders()
         time.sleep(pause)
-        connection.send(body)
+        if trailers:
+            chunk = b"%x\r\n%s\r\n" % (len(body), body) if body else b""
+            connection.send(chunk + b"0\r\nx-e2e-trailer: yes\r\n\r\n")
+        else:
+            connection.send(body)
         response = connection.getresponse()
         return response.status, response.read().decode(errors="replace")
     except (OSError, http.client.HTTPException):
