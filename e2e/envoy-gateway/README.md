@@ -33,6 +33,8 @@ flowchart LR
 - **Envoy takes the gateway's answers as meant,** in each mode: the headers it removes are gone at `upstream`, its
   answers reach the agent as sent, and a 3 MiB body sent back in full duplex arrives byte for byte.
 - **The cap through Envoy:** a 5 MiB call is refused 413 by the gateway in every mode, and nothing reaches `upstream`.
+- **Trailers:** in ext_proc's two modes, trailers with no body are judged, so a call without a ticket is denied; in full
+  duplex, a body followed by trailers is sent back whole and forwarded.
 - **The modes it refuses:** Envoy's default, `STREAMED`, is answered 503.
 - **Failing closed:** with `failure_mode_allow: false`, a gateway nothing can reach lets nothing through.
 - **A body held back:** a call without a ticket whose body comes 8 s after its headers, past the 6 s `message_timeout`,
@@ -43,6 +45,8 @@ flowchart LR
 - **Envoy's own limits come first:** a buffered body, or one for ext_authz, is held up to the listener's
   `per_connection_buffer_limit_bytes` (1 MiB by default), and Envoy answers 413 itself past it; the listeners raise it,
   so the gateway's cap is what's tested.
+- **Envoy drops an agent's trailers over HTTP/1** unless the connection manager sets
+  `http_protocol_options: {enable_trailers: true}`; the ext_proc listeners do, so the gateway gets them.
 - **The timeouts:** Envoy's 200 ms defaults (`message_timeout`, ext_authz's `timeout`) would fail any call waiting for a
   bundle; the listeners use 6 s, above the gateway's 5 s deadline.
 

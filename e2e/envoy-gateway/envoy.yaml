@@ -17,6 +17,8 @@ static_resources:
                 # As rail-envoy's README recommends: the upstream gets the path normalised.
                 normalize_path: true
                 path_with_escaped_slashes_action: KEEP_UNCHANGED
+                # The agent's trailers, which Envoy drops over HTTP/1 by default.
+                http_protocol_options: { enable_trailers: true }
                 access_log:
                   - name: envoy.access_loggers.stdout
                     typed_config:
@@ -69,6 +71,8 @@ static_resources:
                 # As rail-envoy's README recommends: the upstream gets the path normalised.
                 normalize_path: true
                 path_with_escaped_slashes_action: KEEP_UNCHANGED
+                # The agent's trailers, which Envoy drops over HTTP/1 by default.
+                http_protocol_options: { enable_trailers: true }
                 access_log:
                   - name: envoy.access_loggers.stdout
                     typed_config:
