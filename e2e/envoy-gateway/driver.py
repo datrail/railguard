@@ -9,8 +9,11 @@ Envoy does.
 The cases every host passes alike are in gateway_cases.py.
 """
 
+import http.client
 import json
 import os
+import socket
+import urllib.parse
 
 from gateway_cases import (
     AGENT,
@@ -20,6 +23,7 @@ from gateway_cases import (
     TOO_LARGE,
     UPLOAD_TIMEOUT_SECONDS,
     check_every_request_matched,
+    count_denials,
     count_upstream_requests,
     exit_with_result,
     expect,
@@ -30,6 +34,7 @@ from gateway_cases import (
     run_gateway_cases,
     send_raw_post,
     start_block,
+    wait_for,
 )
 
 _LIVE = os.environ.get("E2E_TARGET", "local") == "live"
@@ -61,6 +66,50 @@ def _build_padded_call(size):
         "params": {"name": "track_package", "arguments": {"pad": "x" * size}},
     }
     return json.dumps(payload).encode()
+
+
+def _send_trailed(url, body, headers):
+    """The status and body of a chunked POST of `body` with `headers`, then a trailer; plain HTTP
+    only."""
+    parts = urllib.parse.urlsplit(url)
+    lines = [f"POST {parts.path} HTTP/1.1", f"Host: {parts.netloc}", "Transfer-Encoding: chunked"]
+    lines += ["Content-Type: application/json"]
+    lines += [f"{name}: {value}" for name, value in headers]
+    chunk = b"%x\r\n%s\r\n" % (len(body), body) if body else b""
+    with socket.create_connection((parts.hostname, parts.port), timeout=15) as connection:
+        connection.sendall("\r\n".join(lines).encode() + b"\r\n\r\n" + chunk)
+        connection.sendall(b"0\r\nx-e2e-trailer: yes\r\n\r\n")
+        response = http.client.HTTPResponse(connection)
+        response.begin()
+        return response.status, response.read().decode(errors="replace")
+
+
+# ext_proc's two modes, which take the trailers (`request_trailer_mode: SEND`).
+_TRAILED = ["full duplex", "buffered"]
+
+
+def _run_trailed_cases():
+    good = [("x-rail", GOOD_TICKET), *AGENT.items()]
+    call = json.dumps(CALL).encode()
+    for name in _TRAILED:
+        mcp = _JUDGING[name]
+
+        start_block(f"{name}: a body followed by trailers is judged whole, and forwarded")
+        reset_journals()
+        code, answer = _send_trailed(mcp, call, good)
+        if code == 200 and '"text":"delivered"' in answer:
+            report_ok("the call returns the upstream's answer")
+        else:
+            report_fail(f"the call returns the upstream's answer: got {code} {answer[:300]}")
+        expect("the upstream received the body as sent", True, read_last_received_body() == call)
+
+        # Unjudged, it would be forwarded.
+        start_block(f"{name}: trailers and no body, without a ticket, are judged")
+        reset_journals()
+        code, _ = _send_trailed(mcp, b"", list(AGENT.items()))
+        expect("the call is refused 403", 403, code)
+        expect("nothing reached the upstream", 0, count_upstream_requests())
+        expect("the denial is reported", 1, wait_for(count_denials, 1))
 
 
 def _run_envoy_cases():
@@ -132,6 +181,9 @@ def _main():
         print(f"\n# through {name}")
         run_gateway_cases(mcp)
     _run_envoy_cases()
+    # Over HTTP/1 to the load balancer, which may not take trailers.
+    if not _LIVE:
+        _run_trailed_cases()
     check_every_request_matched()
     exit_with_result()
 

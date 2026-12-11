@@ -329,28 +329,34 @@ def _build_tool_call(repo, content=""):
 _LARGE = 3 * _MIB
 
 
+# How a capture case's body is sent: with its `Content-Length`, chunked, or chunked then a trailer.
+_WHOLE, _CHUNKED, _TRAILED = "whole", "chunked", "trailed"
+
+
 def _split(body):
     """`body` as three chunks."""
     third = len(body) // 3 + 1
     return [body[start : start + third] for start in range(0, len(body), third)]
 
 
-# (Through, as `envoy:port`, what Envoy sends rail-envoy, the body, whether it's sent chunked, and
+# (Through, as `envoy:port`, what Envoy sends rail-envoy, the body, how it's sent, and
 # how capture reads it: ("e1", the repository its record is keyed by) or ("unread", why))
 # fmt: off
 _CAPTURE_CASES = [
-    ("envoy-ext-authz:15001", "ext_authz, whole", _build_tool_call("authz-whole"), False, ("e1", "authz-whole")),
-    ("envoy-ext-authz:15001", "ext_authz, chunked", _build_tool_call("authz-chunked"), True, ("e1", "authz-chunked")),
-    ("envoy-ext-authz:15001", "ext_authz, past the cap", _build_tool_call("authz-past", "x" * _LARGE), False, ("unread", "past_cap")),
-    ("envoy-ext-authz:15001", "ext_authz, not JSON", b"not json {", False, ("unread", "not_json")),
-    ("envoy-ext-proc:15001", "ext_proc BUFFERED_PARTIAL, whole", _build_tool_call("proc-whole"), False, ("e1", "proc-whole")),
-    ("envoy-ext-proc:15001", "ext_proc BUFFERED_PARTIAL, chunked", _build_tool_call("proc-chunked"), True, ("e1", "proc-chunked")),
-    ("envoy-ext-proc:15001", "ext_proc BUFFERED_PARTIAL, past the cap", _build_tool_call("proc-past", "x" * _LARGE), False, ("unread", "past_cap")),
-    ("envoy-ext-proc:15001", "ext_proc BUFFERED_PARTIAL, past the cap, chunked", _build_tool_call("proc-past", "x" * _LARGE), True, ("unread", "past_cap")),
-    ("envoy-ext-proc:15001", "ext_proc BUFFERED_PARTIAL, not JSON", b"not json {", False, ("unread", "not_json")),
+    ("envoy-ext-authz:15001", "ext_authz, whole", _build_tool_call("authz-whole"), _WHOLE, ("e1", "authz-whole")),
+    ("envoy-ext-authz:15001", "ext_authz, chunked", _build_tool_call("authz-chunked"), _CHUNKED, ("e1", "authz-chunked")),
+    ("envoy-ext-authz:15001", "ext_authz, past the cap", _build_tool_call("authz-past", "x" * _LARGE), _WHOLE, ("unread", "past_cap")),
+    ("envoy-ext-authz:15001", "ext_authz, not JSON", b"not json {", _WHOLE, ("unread", "not_json")),
+    ("envoy-ext-proc:15001", "ext_proc BUFFERED_PARTIAL, whole", _build_tool_call("proc-whole"), _WHOLE, ("e1", "proc-whole")),
+    ("envoy-ext-proc:15001", "ext_proc BUFFERED_PARTIAL, chunked", _build_tool_call("proc-chunked"), _CHUNKED, ("e1", "proc-chunked")),
+    ("envoy-ext-proc:15001", "ext_proc BUFFERED_PARTIAL, past the cap", _build_tool_call("proc-past", "x" * _LARGE), _WHOLE, ("unread", "past_cap")),
+    ("envoy-ext-proc:15001", "ext_proc BUFFERED_PARTIAL, past the cap, chunked", _build_tool_call("proc-past", "x" * _LARGE), _CHUNKED, ("unread", "past_cap")),
+    # Its message doesn't end the request, as the trailers follow, so it may be cut short.
+    ("envoy-ext-proc:15001", "ext_proc BUFFERED_PARTIAL, chunked, with trailers", _build_tool_call("proc-trailed"), _TRAILED, ("unread", "cut_short")),
+    ("envoy-ext-proc:15001", "ext_proc BUFFERED_PARTIAL, not JSON", b"not json {", _WHOLE, ("unread", "not_json")),
     # Without the body: ext_authz not asked for it, ext_proc's streamed mode not read.
-    ("envoy-variants:15002", "ext_authz without the body", _build_tool_call("authz-unsent"), False, ("unread", "not_sent")),
-    ("envoy-variants:15013", "ext_proc STREAMED", _build_tool_call("proc-unsent"), False, ("unread", "not_sent")),
+    ("envoy-variants:15002", "ext_authz without the body", _build_tool_call("authz-unsent"), _WHOLE, ("unread", "not_sent")),
+    ("envoy-variants:15013", "ext_proc STREAMED", _build_tool_call("proc-unsent"), _WHOLE, ("unread", "not_sent")),
 ]
 # fmt: on
 
@@ -367,13 +373,14 @@ def _find_by_marker(journal, marker):
 _RECOMMENDED = ["envoy-ext-authz:15001", "envoy-ext-proc:15001"]
 
 
-def _send_captured(via, what, body, chunked):
+def _send_captured(via, what, body, sent):
     """`body` crosses whole, its `Content-Length` kept by the recommended configurations, and the
     upstream's answer comes back."""
     marker = str(uuid.uuid4())
     try:
-        if chunked:
-            status, answer = _upload(via, marker, _split(body), False, host=_CAPTURED_HOST)
+        if sent != _WHOLE:
+            trailers = sent == _TRAILED
+            status, answer = _upload(via, marker, _split(body), trailers, host=_CAPTURED_HOST)
         else:
             headers = {"Host": _CAPTURED_HOST, "Content-Type": "application/json", _MARKER: marker}
             status, answer = _post(via, headers, body)
@@ -385,7 +392,7 @@ def _send_captured(via, what, body, chunked):
     ]
     sizes = [size for size, _ in crossed]
     kept = via not in _RECOMMENDED or [length for _, length in crossed] == [
-        None if chunked else str(len(body))
+        None if sent != _WHOLE else str(len(body))
     ]
     ok = status == 200 and _is_answer(answer) and sizes == [len(body)] and kept
     _report(ok, f"{via} capture, {what}: {status}, received (bytes, length) {crossed}")
@@ -434,8 +441,8 @@ def _check_capture():
     their windows close: each body read whole within the cap, else counted unread, and why."""
     _wait_for_fetch("e2e-sandbox", "/v1/capture-plan")
     passed = True
-    for via, what, body, chunked, _ in _CAPTURE_CASES:
-        passed = _send_captured(via, what, body, chunked) and passed
+    for via, what, body, sent, _ in _CAPTURE_CASES:
+        passed = _send_captured(via, what, body, sent) and passed
     records, unread = {}, {}
     for _, _, body, _, (kind, value) in _CAPTURE_CASES:
         if kind == "e1":

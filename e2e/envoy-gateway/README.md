@@ -33,6 +33,8 @@ flowchart LR
 - **Envoy takes the gateway's answers as meant,** in each mode: the headers it removes are gone at `upstream`, its
   answers reach the agent as sent, and a 3 MiB body sent back in full duplex arrives byte for byte.
 - **The cap through Envoy:** a 5 MiB call is refused 413 by the gateway in every mode, and nothing reaches `upstream`.
+- **Trailers:** in ext_proc's two modes, a body followed by trailers is judged whole and forwarded, and trailers with no
+  body are judged, so a call without a ticket is denied.
 - **The modes it refuses:** Envoy's default, `STREAMED`, is answered 503.
 - **Failing closed:** with `failure_mode_allow: false`, a gateway nothing can reach lets nothing through.
 - **A body held back:** a call without a ticket whose body comes 8 s after its headers, past the 6 s `message_timeout`,

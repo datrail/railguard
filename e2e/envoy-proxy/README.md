@@ -60,7 +60,8 @@ flowchart LR
 - **A body crosses whole,** in each body mode, with the agent's trailers or past ext_authz's `max_request_bytes`, and
   the agent gets the upstream's answer; under the recommended configurations, with its `Content-Length`.
 - **Capture reads what Envoy sends,** under both callouts: Rail Center gets documents counting each call, a body within
-  the cap read whole or chunked, and one past it, not JSON, or not sent, counted unread and why.
+  the cap read whole or chunked, and one past it, not JSON, not sent, or chunked and followed by trailers, counted
+  unread and why.
 
 ## Easy to get wrong
 
