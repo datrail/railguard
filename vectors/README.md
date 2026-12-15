@@ -22,8 +22,8 @@ Run them with `cargo test -p rail-model -- vectors::` (`make coverage-vectors` f
 
 Every file holds `cases`, each:
 
-- **`id`:** a kebab-case slug saying what the case checks, unique across the files; never renamed, so a case whose
-  meaning changes gets a new one.
+- **`id`:** a kebab-case slug saying what the case checks, unique across the files. A case whose meaning changes gets a
+  new id; an id is renamed only together with everything that cites it.
 - **`note`,** where the `id` can't say all: why the answer is what it is, or an input spelled out that the file can't
   show (bytes that aren't UTF-8).
 - **its inputs, then `expect`,** the whole of what this reader answers: a case states this implementation's answer only;

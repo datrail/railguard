@@ -84,7 +84,7 @@ struct UnverifiedTicket {
     signature: Vec<u8>,
 }
 
-/// Decodes an `x-rail` header from its values: none, or one empty, is `Absent`, and two are
+/// Decodes an `x-rail` header from its values: none, or one empty, is `Absent`; more than one is
 /// `Undecodable`, since hosts collapse repeated headers differently.
 pub fn decode_ticket<'a>(values: impl IntoIterator<Item = &'a str>) -> DecodedTicket {
     let mut values = values.into_iter();

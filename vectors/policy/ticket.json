@@ -366,6 +366,20 @@
       "state": "malformed"
     },
     {
+      "id": "a-fractional-exp-is-malformed",
+      "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9.eyJhZ2VudF9pZCI6ImFhYWFhYWFhLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBmMCIsInNraWxscyI6WyJmaW5yZXRhaWwub3JkZXJzIl0sImV4cCI6MTc4NTMyNjQwMC41LCJuYmYiOjE3ODUyNDAwMDAsImp0aSI6ImYwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsImlzcyI6Imh0dHBzOi8vcmFpbC1jZW50ZXIuZXhhbXBsZS90ZW5hbnRzLzAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhYSIsImF1ZCI6IjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhYSIsImlkIjoiMTAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAxIiwic2FuZGJveF9pZCI6InNhbmRib3gtMSIsInNhbmRib3hfdHlwZSI6Imt1YmVybmV0ZXMiLCJlbnZpcm9ubWVudF9maW5nZXJwcmludCI6ImZpbmdlcnByaW50LTEiLCJhbGlnbm1lbnQiOnsiYmFzZWxpbmUiOnsiaWQiOiIzMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDMiLCJsYWJlbCI6InByb2QifSwiZHJpZnRlZCI6W119LCJwb3N0dXJlIjp7Im92ZXJhbGwiOnsic2NvcmUiOjkyLjAsImxldmVsIjoibG93In0sImNhdGVnb3JpZXMiOnsiaWRlbnRpdHkiOnsic2NvcmUiOjkuNSwiY2FwcGVkIjpmYWxzZX0sImRhdGFfcmVhY2giOnsic2NvcmUiOm51bGwsImNhcHBlZCI6ZmFsc2V9fX19.FmV9_pmjwYFMUc03Crgsh6qIZvZbc5dKcr-NxBClxkeqXKNl18mwED8NHvR3LcFNBfoClx07RxU05JLE3xRDDw",
+      "now_in_seconds": 1785240000,
+      "state": "malformed",
+      "added": true
+    },
+    {
+      "id": "the-signature-is-checked-before-the-payload-is-read-a-forged-payload-that-is-not-json-is-bad-signature",
+      "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9.bm90IGpzb24.4_20otAMHGvPakbyph5vrO1ALQepq6o90btsdbY2VpIR3I0_SZpt5nYHjsfi8RmtTLckblfJnEad2Rn7GaznBQ",
+      "now_in_seconds": 1785240000,
+      "state": "bad_signature",
+      "added": true
+    },
+    {
       "id": "an-unsigned-ticket-is-bad-signature",
       "header": "eyJhZ2VudF9pZCI6ImFhYWFhYWFhLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBmMCIsInBvc3R1cmUiOnsib3ZlcmFsbCI6eyJzY29yZSI6OTIuMCwibGV2ZWwiOiJsb3cifX0sInNraWxscyI6WyJmaW5yZXRhaWwub3JkZXJzIl0sImV4cCI6MTc4NTMyNjQwMH0=",
       "now_in_seconds": 1785240000,
@@ -424,6 +438,13 @@
       "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9.eyJhZ2VudF9pZCI6ImFhYWFhYWFhLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBmMCIsInNraWxscyI6WyJmaW5yZXRhaWwub3JkZXJzIl0sImV4cCI6MTc4NTMyNjQwMCwibmJmIjoxNzg1MjQwMDAwLCJqdGkiOiJmMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJpc3MiOiJodHRwczovL3JhaWwtY2VudGVyLmV4YW1wbGUvdGVuYW50cy8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCJhdWQiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCJpZCI6IjEwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsInNhbmRib3hfaWQiOiJzYW5kYm94LTEiLCJzYW5kYm94X3R5cGUiOiJrdWJlcm5ldGVzIiwiZW52aXJvbm1lbnRfZmluZ2VycHJpbnQiOiJmaW5nZXJwcmludC0xIiwiYWxpZ25tZW50Ijp7ImJhc2VsaW5lIjp7ImlkIjoiMzAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAzIiwibGFiZWwiOiJwcm9kIn0sImRyaWZ0ZWQiOltdfSwicG9zdHVyZSI6eyJvdmVyYWxsIjp7InNjb3JlIjo5Mi4wLCJsZXZlbCI6ImxvdyJ9LCJjYXRlZ29yaWVzIjp7ImlkZW50aXR5Ijp7InNjb3JlIjo5LjUsImNhcHBlZCI6ZmFsc2V9LCJkYXRhX3JlYWNoIjp7InNjb3JlIjpudWxsLCJjYXBwZWQiOmZhbHNlfX19fQ.HaNdyXCLYIcyNuPlT0JSErOqdGIxG-BNYnalZerQhU0iyN2x1UTORpqj21hPtRSm26StJ3Ysb6eP8ER3Gt6y",
       "now_in_seconds": 1785240000,
       "state": "bad_signature",
+      "added": true
+    },
+    {
+      "id": "an-empty-payload-part-is-undecodable",
+      "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9..HaNdyXCLYIcyNuPlT0JSErOqdGIxG-BNYnalZerQhU0iyN2x1UTORpqj21hPtRSm26StJ3Ysb6eP8ER3Gt6yDg",
+      "now_in_seconds": 1785240000,
+      "state": "undecodable",
       "added": true
     },
     {
@@ -520,6 +541,55 @@
     {
       "id": "an-exp-that-is-a-boolean-is-malformed",
       "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9.eyJhZ2VudF9pZCI6ImFhYWFhYWFhLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBmMCIsInNraWxscyI6WyJmaW5yZXRhaWwub3JkZXJzIl0sImV4cCI6dHJ1ZSwibmJmIjoxNzg1MjQwMDAwLCJqdGkiOiJmMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJpc3MiOiJodHRwczovL3JhaWwtY2VudGVyLmV4YW1wbGUvdGVuYW50cy8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCJhdWQiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCJpZCI6IjEwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsInNhbmRib3hfaWQiOiJzYW5kYm94LTEiLCJzYW5kYm94X3R5cGUiOiJrdWJlcm5ldGVzIiwiZW52aXJvbm1lbnRfZmluZ2VycHJpbnQiOiJmaW5nZXJwcmludC0xIiwiYWxpZ25tZW50Ijp7ImJhc2VsaW5lIjp7ImlkIjoiMzAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAzIiwibGFiZWwiOiJwcm9kIn0sImRyaWZ0ZWQiOltdfSwicG9zdHVyZSI6eyJvdmVyYWxsIjp7InNjb3JlIjo5Mi4wLCJsZXZlbCI6ImxvdyJ9LCJjYXRlZ29yaWVzIjp7ImlkZW50aXR5Ijp7InNjb3JlIjo5LjUsImNhcHBlZCI6ZmFsc2V9LCJkYXRhX3JlYWNoIjp7InNjb3JlIjpudWxsLCJjYXBwZWQiOmZhbHNlfX19fQ.nZCib03cEZVWmjsRYm4WQTDzrY3b0wifGgKsEl9YHkjydHksNvVsvuUe9BEfvUh3N1BV9mkKigMRbCvHXN_ADg",
+      "now_in_seconds": 1785240000,
+      "state": "malformed",
+      "added": true
+    },
+    {
+      "id": "a-ticket-missing-a-claim-other-than-exp-and-nbf-is-still-valid",
+      "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9.eyJza2lsbHMiOlsiZmlucmV0YWlsLm9yZGVycyJdLCJleHAiOjE3ODUzMjY0MDAsIm5iZiI6MTc4NTI0MDAwMCwianRpIjoiZjAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAxIiwiaXNzIjoiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwiYXVkIjoiMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwiaWQiOiIxMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJzYW5kYm94X2lkIjoic2FuZGJveC0xIiwic2FuZGJveF90eXBlIjoia3ViZXJuZXRlcyIsImVudmlyb25tZW50X2ZpbmdlcnByaW50IjoiZmluZ2VycHJpbnQtMSIsImFsaWdubWVudCI6eyJiYXNlbGluZSI6eyJpZCI6IjMwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMyIsImxhYmVsIjoicHJvZCJ9LCJkcmlmdGVkIjpbXX0sInBvc3R1cmUiOnsib3ZlcmFsbCI6eyJzY29yZSI6OTIuMCwibGV2ZWwiOiJsb3cifSwiY2F0ZWdvcmllcyI6eyJpZGVudGl0eSI6eyJzY29yZSI6OS41LCJjYXBwZWQiOmZhbHNlfSwiZGF0YV9yZWFjaCI6eyJzY29yZSI6bnVsbCwiY2FwcGVkIjpmYWxzZX19fX0.RAZgYCgrCjDhBD_F6jMDi9BYc2pQiCeNI0u_mA5jGhS8suz_LFU1NZteFxo9v2yCeT5m0ImtlotxqVysqeYaDw",
+      "now_in_seconds": 1785240000,
+      "state": "valid",
+      "token": {
+        "skills": ["finretail.orders"],
+        "exp": 1785326400,
+        "nbf": 1785240000,
+        "jti": "f0000000-0000-4000-8000-000000000001",
+        "iss": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
+        "aud": "00000000-0000-4000-8000-0000000000aa",
+        "id": "10000000-0000-4000-8000-000000000001",
+        "sandbox_id": "sandbox-1",
+        "sandbox_type": "kubernetes",
+        "environment_fingerprint": "fingerprint-1",
+        "alignment": {
+          "baseline": {
+            "id": "30000000-0000-4000-8000-000000000003",
+            "label": "prod"
+          },
+          "drifted": []
+        },
+        "posture": {
+          "overall": {
+            "score": 92.0,
+            "level": "low"
+          },
+          "categories": {
+            "identity": {
+              "score": 9.5,
+              "capped": false
+            },
+            "data_reach": {
+              "score": null,
+              "capped": false
+            }
+          }
+        }
+      },
+      "added": true
+    },
+    {
+      "id": "an-nbf-that-is-a-boolean-is-malformed",
+      "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9.eyJhZ2VudF9pZCI6ImFhYWFhYWFhLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBmMCIsInNraWxscyI6WyJmaW5yZXRhaWwub3JkZXJzIl0sImV4cCI6MTc4NTMyNjQwMCwibmJmIjp0cnVlLCJqdGkiOiJmMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJpc3MiOiJodHRwczovL3JhaWwtY2VudGVyLmV4YW1wbGUvdGVuYW50cy8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCJhdWQiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCJpZCI6IjEwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDAwMSIsInNhbmRib3hfaWQiOiJzYW5kYm94LTEiLCJzYW5kYm94X3R5cGUiOiJrdWJlcm5ldGVzIiwiZW52aXJvbm1lbnRfZmluZ2VycHJpbnQiOiJmaW5nZXJwcmludC0xIiwiYWxpZ25tZW50Ijp7ImJhc2VsaW5lIjp7ImlkIjoiMzAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAzIiwibGFiZWwiOiJwcm9kIn0sImRyaWZ0ZWQiOltdfSwicG9zdHVyZSI6eyJvdmVyYWxsIjp7InNjb3JlIjo5Mi4wLCJsZXZlbCI6ImxvdyJ9LCJjYXRlZ29yaWVzIjp7ImlkZW50aXR5Ijp7InNjb3JlIjo5LjUsImNhcHBlZCI6ZmFsc2V9LCJkYXRhX3JlYWNoIjp7InNjb3JlIjpudWxsLCJjYXBwZWQiOmZhbHNlfX19fQ.c57s81to946_M03AeeRfGCoLKc0mRFnBqphnZNCvKQr6dXj7eLyunxZ7HCqDgEhJCeZ8elcoWKROitB8V6ceCA",
       "now_in_seconds": 1785240000,
       "state": "malformed",
       "added": true

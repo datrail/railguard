@@ -317,6 +317,7 @@ mod _native {
             issuer: Some(&issuer),
             audience: Some(&audience),
         };
+        // One header line, or none.
         let state = parse_ticket(raw_ticket, &config, now_epoch_seconds);
         let name = state.name();
         let claims = match state {

@@ -35,7 +35,7 @@ fn test_refuses_a_signature_for_a_weak_key() {
 
 // Hosts collapse repeated headers differently, so two values read alike whatever they hold.
 #[test]
-fn test_reads_a_header_by_how_many_values_it_has() {
+fn test_reads_a_header_of_more_than_one_value_as_undecodable() {
     let keys = HashMap::new();
     let config = TicketConfig {
         keys: &keys,
@@ -43,9 +43,14 @@ fn test_reads_a_header_by_how_many_values_it_has() {
         audience: None,
     };
     let read = |values: &[&str]| parse_ticket(values.iter().copied(), &config, 0);
+    let header = URL_SAFE_NO_PAD.encode(json!({"alg": "EdDSA", "kid": "k"}).to_string());
+    let payload = URL_SAFE_NO_PAD.encode(json!({"exp": 60, "nbf": 0}).to_string());
+    let signature = URL_SAFE_NO_PAD.encode([0; 64]);
+    let ticket = format!("{header}.{payload}.{signature}");
+    // Alone, it decodes: read without a key, it's a bad signature.
+    assert_eq!(read(&[&ticket]), TicketState::BadSignature);
 
-    assert_eq!(read(&[]), TicketState::Absent);
-    assert_eq!(read(&[""]), TicketState::Absent);
+    assert_eq!(read(&[&ticket, &ticket]), TicketState::Undecodable);
+    assert_eq!(read(&["", &ticket]), TicketState::Undecodable);
     assert_eq!(read(&["", ""]), TicketState::Undecodable);
-    assert_eq!(read(&["a.b.c", "a.b.c"]), TicketState::Undecodable);
 }

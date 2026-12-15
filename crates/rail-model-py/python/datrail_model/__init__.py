@@ -595,7 +595,7 @@ def read_ticket(
 
     `keys` maps each `kid` to its 32-byte Ed25519 public key. `issuer` and `audience` are the
     tenant's, as its bundle names them; an empty one accepts no ticket. It reads one header line; a
-    repeated header reads `undecodable` at the gateway, whatever its values.
+    header sent more than once reads `undecodable`, whatever its values.
     """
     if not isinstance(now, datetime):
         raise TypeError(f"now must be a datetime, not {type(now).__name__}")
@@ -603,9 +603,6 @@ def read_ticket(
         raise ValueError("now must be timezone-aware")
     if not isinstance(keys, Mapping):
         raise TypeError(f"keys must be a mapping, not {type(keys).__name__}")
-    for name, value in (("issuer", issuer), ("audience", audience)):
-        if not isinstance(value, str):
-            raise TypeError(f"{name} must be a str, not {type(value).__name__}")
     reading = json.loads(
         _native.read_ticket(
             raw_ticket,

@@ -21,7 +21,7 @@ _TIMEOUT_SECONDS = 15
 # http.client sends a body in one call, which the timeout bounds whole.
 UPLOAD_TIMEOUT_SECONDS = 300
 
-# Signed with the JWT vectors' key, `vector-key-1`, for the tenant the bundle stub names, expiring in
+# Signed with the ticket vectors' key, `vector-key-1`, for the tenant the bundle stub names, expiring in
 # 2100; in the nested shape Rail Center issues, its skill the full key Rail Center mints,
 # `<slug>#<path>#<method>#<call>`.
 GOOD_TICKET = (
