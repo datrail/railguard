@@ -394,16 +394,16 @@ def test_judges_the_claims_read_from_a_ticket():
     compiled = _compile_bundle(
         [_build_policy(1, {"path": "ticket.posture.overall.score", "op": "lt", "value": 95})]
     )
-    jwt = json.loads((_VECTORS / "policy" / "jwt_ticket.json").read_text())
+    tickets = json.loads((_VECTORS / "policy" / "ticket.json").read_text())
     # Its score is 92.
-    valid = "jwt-a-ticket-signed-with-a-key-the-reader-holds-for-its-tenant-is-valid"
-    (case,) = [case for case in jwt["cases"] if case["id"] == valid]
+    valid = "a-ticket-signed-with-a-key-the-reader-holds-for-its-tenant-is-valid"
+    (case,) = [case for case in tickets["cases"] if case["id"] == valid]
     reading = read_ticket(
         case["header"],
         now=datetime.fromtimestamp(case["now_in_seconds"], UTC),
-        keys={jwt["kid"]: base64.urlsafe_b64decode(jwt["public_key"] + "=")},
-        issuer=jwt["issuer"],
-        audience=jwt["audience"],
+        keys={tickets["kid"]: base64.urlsafe_b64decode(tickets["public_key"] + "=")},
+        issuer=tickets["issuer"],
+        audience=tickets["audience"],
     )
 
     judgement = judge_sample(compiled, endpoint_key="keyless", claims=reading.claims)

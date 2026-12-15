@@ -38,10 +38,7 @@ pub fn valid(claims: Value) -> TicketState {
     let Value::Object(claims) = claims else {
         panic!("{claims}")
     };
-    TicketState::Valid(Box::new(Ticket {
-        exp_epoch_seconds: 1_893_456_000,
-        claims,
-    }))
+    TicketState::Valid(Box::new(Ticket { claims }))
 }
 
 // Records each report, and answers once `release` lets it.

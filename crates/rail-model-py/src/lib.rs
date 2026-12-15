@@ -317,7 +317,7 @@ mod _native {
             issuer: Some(&issuer),
             audience: Some(&audience),
         };
-        let state = parse_ticket(raw_ticket.unwrap_or(""), &config, now_epoch_seconds);
+        let state = parse_ticket(raw_ticket, &config, now_epoch_seconds);
         let name = state.name();
         let claims = match state {
             TicketState::Valid(ticket) => Some(ticket.claims),

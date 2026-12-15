@@ -594,8 +594,8 @@ def read_ticket(
     """Classifies an `x-rail` value as the gateway does; one with no `.` reads `bad_signature`.
 
     `keys` maps each `kid` to its 32-byte Ed25519 public key. `issuer` and `audience` are the
-    tenant's, as its bundle names them; an empty one accepts no ticket. A repeated header is the
-    caller's to read as `undecodable`.
+    tenant's, as its bundle names them; an empty one accepts no ticket. It reads one header line; a
+    repeated header reads `undecodable` at the gateway, whatever its values.
     """
     if not isinstance(now, datetime):
         raise TypeError(f"now must be a datetime, not {type(now).__name__}")

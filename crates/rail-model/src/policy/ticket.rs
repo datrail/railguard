@@ -19,7 +19,7 @@ const BASE64: GeneralPurpose = GeneralPurpose::new(
         .with_decode_allow_trailing_bits(true),
 );
 
-/// How an `x-rail` value classifies. Only `Valid` carries claims.
+/// How an `x-rail` header reads. Only `Valid` carries claims.
 #[derive(Debug, PartialEq)]
 pub enum TicketState {
     Absent,
@@ -48,8 +48,6 @@ impl TicketState {
 
 #[derive(Debug, PartialEq)]
 pub struct Ticket {
-    /// The ticket is dead at this instant, since the epoch.
-    pub exp_epoch_seconds: i64,
     /// The payload as sent, which rules read. Only `exp`, `nbf`, `iss` and `aud` are checked, so
     /// Rail Center can add or drop any other claim.
     pub claims: Map<String, Value>,
@@ -66,9 +64,11 @@ pub struct TicketConfig<'a> {
     pub audience: Option<&'a str>,
 }
 
-/// An `x-rail` value decoded, its signature and claims not yet checked: owned, so it can travel
+/// An `x-rail` header decoded, its signature and claims not yet checked: owned, so it can travel
 /// with a call to wherever it's judged. No `Debug`, which would print the ticket.
-pub enum DecodedTicket {
+pub struct DecodedTicket(Decoded);
+
+enum Decoded {
     /// Its parts decoded and its header checked.
     Unverified(UnverifiedTicket),
     /// Already what it reads as.
@@ -76,9 +76,7 @@ pub enum DecodedTicket {
 }
 
 /// A ticket's parts, decoded, its signature not yet checked.
-// Unexported on purpose, so only this crate builds or reads one; `pub(crate)` would trip
-// `private_interfaces` on `DecodedTicket`.
-pub struct UnverifiedTicket {
+struct UnverifiedTicket {
     /// The first two parts exactly as received, which the signature covers.
     signed: String,
     kid: Option<String>,
@@ -86,11 +84,22 @@ pub struct UnverifiedTicket {
     signature: Vec<u8>,
 }
 
-/// Decodes a signed ticket. A value with no `.` isn't one, so it reads `BadSignature` unread: an
-/// unsigned ticket would let anything reaching the gateway claim any agent. The caller reads a
-/// missing header as `Absent`, and a repeated one as `Undecodable`.
-pub fn decode_ticket(value: &str) -> DecodedTicket {
-    let read = DecodedTicket::Read;
+/// Decodes an `x-rail` header from its values: none, or one empty, is `Absent`, and two are
+/// `Undecodable`, since hosts collapse repeated headers differently.
+pub fn decode_ticket<'a>(values: impl IntoIterator<Item = &'a str>) -> DecodedTicket {
+    let mut values = values.into_iter();
+    let decoded = match (values.next(), values.next()) {
+        (None, _) => Decoded::Read(TicketState::Absent),
+        (Some(value), None) => decode_value(value),
+        (Some(_), Some(_)) => Decoded::Read(TicketState::Undecodable),
+    };
+    DecodedTicket(decoded)
+}
+
+/// A value with no `.` isn't a signed ticket, so it reads `BadSignature` unread: an unsigned
+/// ticket would let anything reaching the gateway claim any agent.
+fn decode_value(value: &str) -> Decoded {
+    let read = Decoded::Read;
     if value.is_empty() {
         return read(TicketState::Absent);
     }
@@ -121,7 +130,7 @@ pub fn decode_ticket(value: &str) -> DecodedTicket {
     if header["alg"] != "EdDSA" || header.get("crit").is_some() {
         return read(TicketState::BadSignature);
     }
-    DecodedTicket::Unverified(UnverifiedTicket {
+    Decoded::Unverified(UnverifiedTicket {
         signed: signed.to_owned(),
         kid: header["kid"].as_str().map(str::to_owned),
         payload,
@@ -132,24 +141,28 @@ pub fn decode_ticket(value: &str) -> DecodedTicket {
 impl DecodedTicket {
     /// The key a ticket names, if it names one as a string.
     pub fn kid(&self) -> Option<&str> {
-        match self {
-            Self::Unverified(ticket) => ticket.kid.as_deref(),
-            Self::Read(_) => None,
+        match &self.0 {
+            Decoded::Unverified(ticket) => ticket.kid.as_deref(),
+            Decoded::Read(_) => None,
         }
     }
 
     /// The checks left: the signature, then the claims; the first failure wins.
     pub fn verify(self, config: &TicketConfig, now_epoch_seconds: i64) -> TicketState {
-        match self {
-            Self::Unverified(ticket) => ticket.verify(config, now_epoch_seconds),
-            Self::Read(state) => state,
+        match self.0 {
+            Decoded::Unverified(ticket) => ticket.verify(config, now_epoch_seconds),
+            Decoded::Read(state) => state,
         }
     }
 }
 
 /// Reads a ticket: `decode_ticket`, then `verify`.
-pub fn parse_ticket(value: &str, config: &TicketConfig, now_epoch_seconds: i64) -> TicketState {
-    decode_ticket(value).verify(config, now_epoch_seconds)
+pub fn parse_ticket<'a>(
+    values: impl IntoIterator<Item = &'a str>,
+    config: &TicketConfig,
+    now_epoch_seconds: i64,
+) -> TicketState {
+    decode_ticket(values).verify(config, now_epoch_seconds)
 }
 
 /// A payload's claims, with the instants every ticket must carry.
@@ -220,10 +233,7 @@ impl UnverifiedTicket {
         if now_epoch_seconds >= exp_epoch_seconds {
             return TicketState::Expired;
         }
-        TicketState::Valid(Box::new(Ticket {
-            exp_epoch_seconds,
-            claims,
-        }))
+        TicketState::Valid(Box::new(Ticket { claims }))
     }
 }
 

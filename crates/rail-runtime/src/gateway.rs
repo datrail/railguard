@@ -242,15 +242,9 @@ pub(crate) fn judge_call(unit: Unit, report: &dyn Fn(&Denial)) -> Answer {
     }
 }
 
-/// The call's `x-rail`, decoded: none is absent, and two are undecodable, since hosts collapse
-/// repeated headers differently.
+/// The call's `x-rail`, decoded from every line that carries it.
 pub(crate) fn decode_x_rail(call: &ObservedRequest) -> DecodedTicket {
-    let mut values = values(call, XRAIL);
-    match (values.next(), values.next()) {
-        (None, _) => DecodedTicket::Read(TicketState::Absent),
-        (Some(value), None) => decode_ticket(value),
-        (Some(_), Some(_)) => DecodedTicket::Read(TicketState::Undecodable),
-    }
+    decode_ticket(values(call, XRAIL))
 }
 
 fn values<'a>(call: &'a ObservedRequest, header: &'a str) -> impl Iterator<Item = &'a str> {

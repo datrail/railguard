@@ -29,7 +29,7 @@ Every file holds `cases`, each:
 - **its inputs, then `expect`,** the whole of what this reader answers: a case states this implementation's answer only;
   where another answers otherwise is the contract's to say. These ported files keep their sources' fields, their answers
   in named fields, as the layers table says, not under `expect`: `authority.json`, `redaction.json`,
-  `policy/bundle.json` and `policy/jwt_ticket.json`.
+  `policy/bundle.json` and `policy/ticket.json`.
 
 A file may also hold the inputs its cases share. In a ported file, `added` marks a case that is this reader's own.
 
@@ -72,7 +72,7 @@ the call, and a window writes them.
 | `redaction.json`           | A path redacted                                              | `path`                                                                                                                 | `redacted`                                                                                                                                                                                                                                                                                                                                                                                 |
 | `policy/bundle.json`       | A bundle read                                                | `bundle`                                                                                                               | `usable`; a usable one's `chain`, its enabled policies in evaluation order, and their `chain_priorities`                                                                                                                                                                                                                                                                                   |
 | `policy/judge.json`        | A call judged against a bundle: the fallbacks, then the walk | `bundle`, `mode`, `endpoint`, `ticket`, `headers`                                                                      | `expect.fallbacks`, those that deny, in the order asked; `expect.chain`, the walk's verdict                                                                                                                                                                                                                                                                                                |
-| `policy/jwt_ticket.json`   | A ticket read                                                | `header`, `now_in_seconds`; `reader`, in place of the file's                                                           | `state`; a valid one's `token` and `exp_in_seconds`                                                                                                                                                                                                                                                                                                                                        |
+| `policy/ticket.json`       | A ticket read                                                | `header`, `now_in_seconds`; `reader`, in place of the file's                                                           | `state`; a valid one's `token`                                                                                                                                                                                                                                                                                                                                                             |
 | `capture/plan.json`        | A capture plan read                                          | `patch` on the file's `plan`, none for the plan as written                                                             | `refusal`, why the proxy doesn't apply it (`other_major`, `invalid_plan` or `other_redaction`, checked in that order), none where it does; `conditions`, the first entry's as read where the proxy applies it: `valid`, `unknown` or `invalid`, each checked when compiled; `problems`, `check_plan`'s for a plan the proxy applies (each its `location` and `code`), none where not given |
 
 Times are Unix seconds. A value's whole number below 2^53 is written as an integer (`1`, never `1.0`), from 2^53 as a
@@ -196,7 +196,7 @@ What changed on the way:
     inert alert;
   - an `endpoint` is `keyless`, `unrecognised` or `{"resolved": key}`, the key without its slug;
   - a chain is `null` where a fallback denies at enforce; a refusal names the policy it was reached at.
-- **`policy/jwt_ticket.json`:** the file's headers verbatim, the ticket's reading asserted, not the source's decision; a
+- **`policy/ticket.json`:** the file's headers verbatim, the ticket's reading asserted, not the source's decision; a
   valid case's token is the payload as sent; an `added` case that verifies is signed with the same key, whose seed the
   source publishes. The file's reader is its `kid` and `public_key`, the key it holds, and its `issuer` and `audience`;
   a case's `reader` replaces it: `holds_keys` false is an empty key set, a `null` issuer or audience one not configured.

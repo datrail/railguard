@@ -7,7 +7,7 @@ use rail_model::policy::{TicketConfig, TicketState, parse_ticket};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-const VECTORS: &str = include_str!("../../../../vectors/policy/jwt_ticket.json");
+const VECTORS: &str = include_str!("../../../../vectors/policy/ticket.json");
 
 #[derive(Deserialize)]
 struct Case {
@@ -17,7 +17,6 @@ struct Case {
     state: String,
     /// The expected payload, where it is valid.
     token: Option<Value>,
-    exp_in_seconds: Option<i64>,
     /// Replaces the file's reader.
     reader: Option<Reader>,
 }
@@ -46,8 +45,7 @@ fn check_case(case: &Case, state: &TicketState) -> Option<String> {
     if let TicketState::Valid(ticket) = state
         && (Some(_read_numbers_as_doubles(Value::Object(
             ticket.claims.clone(),
-        ))) != case.token.clone().map(_read_numbers_as_doubles)
-            || Some(ticket.exp_epoch_seconds) != case.exp_in_seconds)
+        ))) != case.token.clone().map(_read_numbers_as_doubles))
     {
         return Some(format!("{}: wrong ticket", case.id));
     }
@@ -68,7 +66,7 @@ fn _read_numbers_as_doubles(value: Value) -> Value {
 }
 
 #[test]
-fn test_jwt_vectors() {
+fn test_ticket_vectors() {
     let vectors: Vectors = serde_json::from_str(VECTORS).unwrap();
     assert!(!vectors.cases.is_empty());
     let key: [u8; 32] = URL_SAFE_NO_PAD
@@ -94,7 +92,7 @@ fn test_jwt_vectors() {
                     audience: reader.audience.as_deref(),
                 },
             };
-            let state = parse_ticket(&case.header, &config, case.now_in_seconds);
+            let state = parse_ticket([case.header.as_str()], &config, case.now_in_seconds);
             check_case(case, &state)
         })
         .collect();

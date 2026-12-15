@@ -27,5 +27,25 @@ fn test_refuses_a_signature_for_a_weak_key() {
     let signature = URL_SAFE_NO_PAD.encode(signature);
 
     let ticket = format!("{header}.{payload}.{signature}");
-    assert_eq!(parse_ticket(&ticket, &config, 0), TicketState::BadSignature);
+    assert_eq!(
+        parse_ticket([ticket.as_str()], &config, 0),
+        TicketState::BadSignature
+    );
+}
+
+// Hosts collapse repeated headers differently, so two values read alike whatever they hold.
+#[test]
+fn test_reads_a_header_by_how_many_values_it_has() {
+    let keys = HashMap::new();
+    let config = TicketConfig {
+        keys: &keys,
+        issuer: None,
+        audience: None,
+    };
+    let read = |values: &[&str]| parse_ticket(values.iter().copied(), &config, 0);
+
+    assert_eq!(read(&[]), TicketState::Absent);
+    assert_eq!(read(&[""]), TicketState::Absent);
+    assert_eq!(read(&["", ""]), TicketState::Undecodable);
+    assert_eq!(read(&["a.b.c", "a.b.c"]), TicketState::Undecodable);
 }

@@ -8,8 +8,8 @@ import pytest
 from datrail_model import TicketReading, read_ticket
 
 _VECTORS = Path(__file__).parents[3] / "vectors"
-_JWT = json.loads((_VECTORS / "policy" / "jwt_ticket.json").read_text())
-_JWT_KEY = base64.urlsafe_b64decode(_JWT["public_key"] + "=")
+_TICKETS = json.loads((_VECTORS / "policy" / "ticket.json").read_text())
+_KEY = base64.urlsafe_b64decode(_TICKETS["public_key"] + "=")
 
 
 def _get_time(seconds):
@@ -19,9 +19,9 @@ def _get_time(seconds):
 def _read(raw_ticket, **arguments):
     # The reader by default: the vector key held, for the vector tenant.
     defaults = {
-        "keys": {_JWT["kid"]: _JWT_KEY},
-        "issuer": _JWT["issuer"],
-        "audience": _JWT["audience"],
+        "keys": {_TICKETS["kid"]: _KEY},
+        "issuer": _TICKETS["issuer"],
+        "audience": _TICKETS["audience"],
     }
     return read_ticket(raw_ticket, **{**defaults, **arguments})
 
@@ -33,7 +33,7 @@ def _read_case(case, now):
     return _read(
         case["header"],
         now=now,
-        keys={_JWT["kid"]: _JWT_KEY} if reader["holds_keys"] else {},
+        keys={_TICKETS["kid"]: _KEY} if reader["holds_keys"] else {},
         # The wheel takes a string; an empty one is the reader's "not configured", as `null` is.
         issuer=reader["issuer"] or "",
         audience=reader["audience"] or "",
@@ -41,7 +41,7 @@ def _read_case(case, now):
 
 
 def _read_vector_ticket(case_id, now):
-    (case,) = [case for case in _JWT["cases"] if case["id"] == case_id]
+    (case,) = [case for case in _TICKETS["cases"] if case["id"] == case_id]
     return _read_case(case, now)
 
 
@@ -52,11 +52,11 @@ def _check_case(case, reading):
 
 
 def test_has_cases():
-    assert _JWT["cases"]
+    assert _TICKETS["cases"]
 
 
-@pytest.mark.parametrize("case", _JWT["cases"], ids=lambda case: case["id"])
-def test_jwt_vectors(case):
+@pytest.mark.parametrize("case", _TICKETS["cases"], ids=lambda case: case["id"])
+def test_ticket_vectors(case):
     reading = _read_case(case, _get_time(case["now_in_seconds"]))
 
     _check_case(case, reading)
@@ -68,9 +68,9 @@ def test_reads_no_header_as_absent():
 
 def test_reads_now_floored_to_whole_seconds():
     # Its `exp` is 1785326400.
-    valid = "jwt-a-ticket-signed-with-a-key-the-reader-holds-for-its-tenant-is-valid"
+    valid = "a-ticket-signed-with-a-key-the-reader-holds-for-its-tenant-is-valid"
     # Its `exp` and `nbf` are 0.
-    at_zero = "jwt-an-exp-of-zero-is-expired-not-malformed"
+    at_zero = "an-exp-of-zero-is-expired-not-malformed"
 
     assert _read_vector_ticket(valid, _get_time(1785326399.9)).state == "valid"
     assert _read_vector_ticket(valid, _get_time(1785326400)).state == "expired"

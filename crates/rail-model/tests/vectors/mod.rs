@@ -19,7 +19,7 @@ const OWN_TESTS: [&str; 5] = [
     "authority.json",
     "policy/bundle.json",
     "policy/judge.json",
-    "policy/jwt_ticket.json",
+    "policy/ticket.json",
     "capture/plan.json",
 ];
 
