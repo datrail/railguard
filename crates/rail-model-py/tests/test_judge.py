@@ -396,7 +396,8 @@ def test_judges_the_claims_read_from_a_ticket():
     )
     jwt = json.loads((_VECTORS / "policy" / "jwt_ticket.json").read_text())
     # Its score is 92.
-    case = jwt["cases"][0]
+    valid = "jwt-a-ticket-signed-with-a-key-the-reader-holds-for-its-tenant-is-valid"
+    (case,) = [case for case in jwt["cases"] if case["id"] == valid]
     reading = read_ticket(
         case["header"],
         now=datetime.fromtimestamp(case["now_in_seconds"], UTC),

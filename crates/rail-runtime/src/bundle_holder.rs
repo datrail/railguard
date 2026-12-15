@@ -24,10 +24,10 @@ pub struct HeldBundle {
     pub content_hash: String,
     pub schema_version: SchemaVersion,
     pub posture: Posture,
-    /// The `iss` a signed ticket for this tenant carries: without it and `ticket_audience`, none
-    /// is accepted.
+    /// The `iss` a ticket for this tenant carries: without it and `ticket_audience`, none is
+    /// accepted.
     pub ticket_issuer: Option<String>,
-    /// The `aud` a signed ticket for this tenant carries.
+    /// The `aud` a ticket for this tenant carries.
     pub ticket_audience: Option<String>,
 }
 
@@ -192,8 +192,8 @@ impl<S: BundleSource> Kind for Bundles<S> {
                 for field in not_strings {
                     tracing::error!(
                         field,
-                        "the policy bundle's field isn't a string; held as unset, so every signed \
-                         ticket that verifies reads wrong_audience"
+                        "the policy bundle's field isn't a string; held as unset, so every ticket \
+                         that verifies reads wrong_audience"
                     );
                 }
             }

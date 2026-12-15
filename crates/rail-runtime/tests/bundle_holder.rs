@@ -9,6 +9,7 @@ use tokio::time::Instant;
 use crate::bundles::{MINUTE, Script, answer, bundle, failed, held_hash, ok, start};
 use crate::common::{self, Reply, client, response, serve};
 use crate::holder::{HOUR, TestClock, until};
+use crate::keys;
 use crate::scripted::Answering;
 
 const LIMIT: Duration = Duration::from_secs(2);
@@ -119,9 +120,9 @@ async fn the_backoff_stops_at_320_s_or_the_interval_if_shorter() {
 
 #[tokio::test(start_paused = true)]
 async fn the_issuer_and_audience_are_held_only_as_strings() {
-    let named = json!({"ticket_issuer": "https://rc/tenants/t", "ticket_audience": "t"});
+    let named = json!({"ticket_issuer": keys::ISSUER, "ticket_audience": keys::AUDIENCE});
     for (label, with, held) in [
-        ("named", named, (Some("https://rc/tenants/t"), Some("t"))),
+        ("named", named, (Some(keys::ISSUER), Some(keys::AUDIENCE))),
         ("null", json!({}), (None, None)),
         (
             "not a string",

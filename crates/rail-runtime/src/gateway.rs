@@ -67,7 +67,7 @@ pub(crate) struct Unit {
     /// The call's `x-rail`, decoded once where it arrived.
     pub(crate) ticket: DecodedTicket,
     pub(crate) bundle: Arc<HeldBundle>,
-    /// Verifies a signed ticket, with the bundle's issuer and audience. None held reads
+    /// Verifies the ticket, with the bundle's issuer and audience. None held reads
     /// `bad_signature`.
     pub(crate) keys: Option<Arc<KeySet>>,
     pub(crate) now_epoch_seconds: i64,

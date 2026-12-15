@@ -86,7 +86,7 @@ flowchart TD
   cap{"Body past RAIL_MAX_BODY_MB?"}
   subgraph deadline["Within 5 s from the bundle wait on, the judging below included"]
     bundle{"A bundle held,<br>waiting up to 2 s?"}
-    key["Read x-rail; wait up to 2 s for its key,<br>if the bundle names an issuer and an audience<br>and enforcement isn't none"]
+    key["Read x-rail; wait up to 2 s for the key it names,<br>if the bundle names an issuer and an audience<br>and enforcement isn't none"]
     slot["Wait for a free judging slot"]
     session{"A session message?<br>initialize, ping, tools/list, prompts/list,<br>resources/list, resources/templates/list, notifications/…"}
     mode{enforcement}
@@ -186,16 +186,17 @@ flowchart TD
   `{"error": "request body too large"}`.
 - **Not judged:** a request other than a `POST` goes on, and so does a session message, since judging it would let a
   rule bound to one tool close the session.
-- **Tickets:** only a signed one is valid. An unsigned one reads as a bad signature, as a forged one does, and the
-  bundle's `ticket_fallback` decides the call.
+- **Tickets:** only a signed one, for the issuer and audience the bundle names, is valid; a bundle naming neither
+  accepts none. An unsigned one reads as a bad signature, as a forged one does, and the bundle's `ticket_fallback`
+  decides the call.
 - **Time:** a call is answered within 5 s of its whole body arriving, waits included: up to 2 s for a bundle, and up to
   2 s for a ticket's key. Envoy's or Apigee's timeout for the callout must be at least 6 s.
 - **When Rail Center is down:**
   - **the bundle:** the last usable one is kept for ever, and fetched again with a backoff. Until the first one is held,
     readiness is NOT_SERVING; a call that arrives anyway waits up to 2 s for it, then is forwarded unjudged, the
     bundle's failed fetch logged;
-  - **the signing keys:** held for at most 900 s after the last good fetch. Past that, every ticket reads as a bad
-    signature, and the bundle's `ticket_fallback` decides the call;
+  - **the signing keys:** held for at most 900 s after the last good fetch. Past that, every ticket that decodes reads
+    as a bad signature, and the bundle's `ticket_fallback` decides the call;
   - **denials:** each 403 is reported without the call waiting, in one attempt, but for a host that can't be read, only
     logged. A report that fails, or that would be past 64 in flight (16 of them naming no policy), is dropped.
 - **Memory** (size it for the calls served at once):

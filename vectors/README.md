@@ -27,7 +27,7 @@ Every file holds `cases`, each:
 - **`note`,** where the `id` can't say all: why the answer is what it is, or an input spelled out that the file can't
   show (bytes that aren't UTF-8).
 - **its inputs, then `expect`,** the whole of what this reader answers: a case states this implementation's answer only;
-  where another answers otherwise is the contract's to say. Four ported files keep their sources' fields, their answers
+  where another answers otherwise is the contract's to say. These ported files keep their sources' fields, their answers
   in named fields, as the layers table says, not under `expect`: `authority.json`, `redaction.json`,
   `policy/bundle.json` and `policy/jwt_ticket.json`.
 
@@ -197,12 +197,12 @@ What changed on the way:
   - an `endpoint` is `keyless`, `unrecognised` or `{"resolved": key}`, the key without its slug;
   - a chain is `null` where a fallback denies at enforce; a refusal names the policy it was reached at.
 - **`policy/jwt_ticket.json`:** the file's headers verbatim, the ticket's reading asserted, not the source's decision; a
-  valid case's token is the payload as sent; an `added` case is signed with the same key, whose seed the source
-  publishes. The file's reader is its `kid` and `public_key`, the key it holds, and its `issuer` and `audience`; a
-  case's `reader` replaces it: `holds_keys` false is an empty key set, a `null` issuer or audience one not configured. A
-  value with no `.` is unsigned and reads `bad_signature`, as the source's reader requiring signatures does; its case at
-  a reader not requiring them is removed. Some `added` cases check how a payload is read: an `exp`'s forms, JSON's edge
-  cases, a part's base64. The keys sign nothing but test tickets.
+  valid case's token is the payload as sent; an `added` case that verifies is signed with the same key, whose seed the
+  source publishes. The file's reader is its `kid` and `public_key`, the key it holds, and its `issuer` and `audience`;
+  a case's `reader` replaces it: `holds_keys` false is an empty key set, a `null` issuer or audience one not configured.
+  A value with no `.` is unsigned and reads `bad_signature`, as the source's reader requiring signatures does; its case
+  at a reader not requiring them is removed. Some `added` cases check how a payload is read: an `exp`'s forms, JSON's
+  edge cases, a part's base64. The keys sign nothing but test tickets.
 - **`capture/plan.json`:** the worked example, a record's `measure` named `measures`, its paths under `request`, its
   catch-all's keys each a name and a path; each case that plan with its RFC 6902 `patch` applied (add, remove, replace).
   A field the reader doesn't know is passed over. The plan and each entry are read only from an object, a list refused.

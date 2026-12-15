@@ -55,12 +55,12 @@ pub struct Ticket {
     pub claims: Map<String, Value>,
 }
 
-/// What a reader needs to accept a signed ticket, borrowed, so it's built for each call.
+/// What a reader needs to accept a ticket, borrowed, so it's built for each call.
 #[derive(Debug)]
 pub struct SignedTicketConfig<'a> {
     /// By `kid`.
     pub keys: &'a HashMap<String, VerifyingKey>,
-    /// `None` or empty where not held, which accepts no signed ticket.
+    /// `None` or empty where not held, which accepts no ticket.
     pub issuer: Option<&'a str>,
     /// As `issuer`.
     pub audience: Option<&'a str>,
@@ -88,61 +88,13 @@ pub struct SignedTicket {
 /// unsigned ticket would let anything reaching the gateway claim any agent. The caller reads a
 /// missing header as `Absent`, and a repeated one as `Undecodable`.
 pub fn decode_ticket(value: &str) -> DecodedTicket {
-    if value.contains('.') {
-        return decode_signed(value);
-    }
-    if value.is_empty() {
-        return DecodedTicket::Read(TicketState::Absent);
-    }
-    DecodedTicket::Read(TicketState::BadSignature)
-}
-
-impl DecodedTicket {
-    /// The key a signed ticket names, if it names one as a string.
-    pub fn kid(&self) -> Option<&str> {
-        match self {
-            Self::Signed(ticket) => ticket.kid.as_deref(),
-            Self::Read(_) => None,
-        }
-    }
-
-    /// The checks left: the signature, then the claims; the first failure wins.
-    pub fn verify(self, config: &SignedTicketConfig, now_epoch_seconds: i64) -> TicketState {
-        match self {
-            Self::Signed(ticket) => ticket.verify(config, now_epoch_seconds),
-            Self::Read(state) => state,
-        }
-    }
-}
-
-/// Reads a ticket: `decode_ticket`, then `verify`.
-pub fn parse_ticket(
-    value: &str,
-    config: &SignedTicketConfig,
-    now_epoch_seconds: i64,
-) -> TicketState {
-    decode_ticket(value).verify(config, now_epoch_seconds)
-}
-
-/// The payload: JSON, an object, with an `exp`.
-fn read_claims(payload: &[u8]) -> Result<Ticket, TicketState> {
-    let Some(payload) = read_json(payload) else {
-        return Err(TicketState::Undecodable);
-    };
-    let Value::Object(claims) = payload else {
-        return Err(TicketState::Malformed);
-    };
-    let Some(exp_epoch_seconds) = claims.get("exp").and_then(read_seconds) else {
-        return Err(TicketState::Malformed);
-    };
-    Ok(Ticket {
-        exp_epoch_seconds,
-        claims,
-    })
-}
-
-fn decode_signed(value: &str) -> DecodedTicket {
     let read = DecodedTicket::Read;
+    if value.is_empty() {
+        return read(TicketState::Absent);
+    }
+    if !value.contains('.') {
+        return read(TicketState::BadSignature);
+    }
     let parts: Vec<&str> = value.split('.').collect();
     let [header, payload, signature] = parts[..] else {
         return read(TicketState::Undecodable);
@@ -175,6 +127,52 @@ fn decode_signed(value: &str) -> DecodedTicket {
     })
 }
 
+impl DecodedTicket {
+    /// The key a ticket names, if it names one as a string.
+    pub fn kid(&self) -> Option<&str> {
+        match self {
+            Self::Signed(ticket) => ticket.kid.as_deref(),
+            Self::Read(_) => None,
+        }
+    }
+
+    /// The checks left: the signature, then the claims; the first failure wins.
+    pub fn verify(self, config: &SignedTicketConfig, now_epoch_seconds: i64) -> TicketState {
+        match self {
+            Self::Signed(ticket) => ticket.verify(config, now_epoch_seconds),
+            Self::Read(state) => state,
+        }
+    }
+}
+
+/// Reads a ticket: `decode_ticket`, then `verify`.
+pub fn parse_ticket(
+    value: &str,
+    config: &SignedTicketConfig,
+    now_epoch_seconds: i64,
+) -> TicketState {
+    decode_ticket(value).verify(config, now_epoch_seconds)
+}
+
+/// The payload: JSON, an object, with an `exp` and an `nbf`; the ticket and its `nbf`.
+fn read_claims(payload: &[u8]) -> Result<(Ticket, i64), TicketState> {
+    let Some(payload) = read_json(payload) else {
+        return Err(TicketState::Undecodable);
+    };
+    let Value::Object(claims) = payload else {
+        return Err(TicketState::Malformed);
+    };
+    let read = |name| claims.get(name).and_then(read_seconds);
+    let (Some(exp_epoch_seconds), Some(nbf_epoch_seconds)) = (read("exp"), read("nbf")) else {
+        return Err(TicketState::Malformed);
+    };
+    let ticket = Ticket {
+        exp_epoch_seconds,
+        claims,
+    };
+    Ok((ticket, nbf_epoch_seconds))
+}
+
 impl SignedTicket {
     fn verify(self, config: &SignedTicketConfig, now_epoch_seconds: i64) -> TicketState {
         let Some(key) = self.kid.as_deref().and_then(|kid| config.keys.get(kid)) else {
@@ -192,12 +190,9 @@ impl SignedTicket {
         }
 
         // The payload unread until the signature holds.
-        let ticket = match read_claims(&self.payload) {
-            Ok(ticket) => ticket,
+        let (ticket, nbf_epoch_seconds) = match read_claims(&self.payload) {
+            Ok(read) => read,
             Err(state) => return state,
-        };
-        let Some(nbf_epoch_seconds) = ticket.claims.get("nbf").and_then(read_seconds) else {
-            return TicketState::Malformed;
         };
 
         // Genuine, so not `BadSignature`, but with nothing to compare against it isn't for us either.
@@ -213,11 +208,14 @@ impl SignedTicket {
         {
             return TicketState::WrongAudience;
         }
-        check_expiry(ticket, now_epoch_seconds)
+        if now_epoch_seconds >= ticket.exp_epoch_seconds {
+            return TicketState::Expired;
+        }
+        TicketState::Valid(Box::new(ticket))
     }
 }
 
-/// A key set as read: the keys to verify signed tickets with, and the entries meant as keys that
+/// A key set as read: the keys to verify tickets with, and the entries meant as keys that
 /// can't be.
 #[derive(Debug, PartialEq)]
 pub struct ParsedKeySet {
@@ -342,11 +340,4 @@ fn read_seconds(value: &Value) -> Option<i64> {
         return None;
     }
     Some(seconds as i64)
-}
-
-fn check_expiry(ticket: Ticket, now_epoch_seconds: i64) -> TicketState {
-    if now_epoch_seconds >= ticket.exp_epoch_seconds {
-        return TicketState::Expired;
-    }
-    TicketState::Valid(Box::new(ticket))
 }

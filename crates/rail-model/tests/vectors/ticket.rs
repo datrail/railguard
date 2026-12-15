@@ -7,7 +7,7 @@ use rail_model::policy::{SignedTicketConfig, TicketState, parse_ticket};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-const JWT_VECTORS: &str = include_str!("../../../../vectors/policy/jwt_ticket.json");
+const VECTORS: &str = include_str!("../../../../vectors/policy/jwt_ticket.json");
 
 #[derive(Deserialize)]
 struct Case {
@@ -30,7 +30,7 @@ struct Reader {
 }
 
 #[derive(Deserialize)]
-struct JwtVectors {
+struct Vectors {
     kid: String,
     public_key: String,
     issuer: String,
@@ -69,7 +69,7 @@ fn _read_numbers_as_doubles(value: Value) -> Value {
 
 #[test]
 fn test_jwt_vectors() {
-    let vectors: JwtVectors = serde_json::from_str(JWT_VECTORS).unwrap();
+    let vectors: Vectors = serde_json::from_str(VECTORS).unwrap();
     assert!(!vectors.cases.is_empty());
     let key: [u8; 32] = URL_SAFE_NO_PAD
         .decode(&vectors.public_key)

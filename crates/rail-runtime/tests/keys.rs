@@ -16,6 +16,9 @@ pub use crate::scripted::{Answer, Script, answer, failed};
 
 // The JWT vectors' key.
 const X: &str = "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg";
+// The JWT vectors' tenant.
+pub const ISSUER: &str = "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa";
+pub const AUDIENCE: &str = "00000000-0000-4000-8000-0000000000aa";
 
 pub const LIMIT: Duration = Duration::from_secs(2);
 

@@ -16,15 +16,24 @@ def _get_time(seconds):
     return datetime.fromtimestamp(seconds, UTC)
 
 
-def _read_vector_ticket(case_id, now):
-    (case,) = [case for case in _JWT["cases"] if case["id"] == case_id]
+def _read_case(case, now):
+    reader = case.get("reader") or {
+        "holds_keys": True,
+        "issuer": _JWT["issuer"],
+        "audience": _JWT["audience"],
+    }
     return read_ticket(
         case["header"],
         now=now,
-        keys={_JWT["kid"]: _JWT_KEY},
-        issuer=_JWT["issuer"],
-        audience=_JWT["audience"],
+        keys={_JWT["kid"]: _JWT_KEY} if reader["holds_keys"] else None,
+        issuer=reader["issuer"],
+        audience=reader["audience"],
     )
+
+
+def _read_vector_ticket(case_id, now):
+    (case,) = [case for case in _JWT["cases"] if case["id"] == case_id]
+    return _read_case(case, now)
 
 
 def _check_case(case, reading):
@@ -39,19 +48,7 @@ def test_has_cases():
 
 @pytest.mark.parametrize("case", _JWT["cases"], ids=lambda case: case["id"])
 def test_jwt_vectors(case):
-    reader = case.get("reader") or {
-        "holds_keys": True,
-        "issuer": _JWT["issuer"],
-        "audience": _JWT["audience"],
-    }
-
-    reading = read_ticket(
-        case["header"],
-        now=_get_time(case["now_in_seconds"]),
-        keys={_JWT["kid"]: _JWT_KEY} if reader["holds_keys"] else None,
-        issuer=reader["issuer"],
-        audience=reader["audience"],
-    )
+    reading = _read_case(case, _get_time(case["now_in_seconds"]))
 
     _check_case(case, reading)
 

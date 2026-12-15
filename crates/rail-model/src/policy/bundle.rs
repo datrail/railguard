@@ -32,24 +32,25 @@ pub struct Bundle {
     pub binding_fallback: Fallback,
     /// For a call with no usable ticket, asked first: `block` denies, `pass` goes on without it.
     pub ticket_fallback: Fallback,
-    /// The `iss` a signed ticket for this tenant carries (`2.1`).
+    /// The `iss` a ticket for this tenant carries (`2.1`).
     #[serde(default, deserialize_with = "read_ticket_claim")]
     pub ticket_issuer: TicketClaim,
-    /// The `aud` a signed ticket for this tenant carries (`2.1`).
+    /// The `aud` a ticket for this tenant carries (`2.1`).
     #[serde(default, deserialize_with = "read_ticket_claim")]
     pub ticket_audience: TicketClaim,
 }
 
-/// What a signed ticket's `iss` or `aud` must be, as the bundle names it. Without both, a reader
-/// accepts no signed ticket.
+/// What a ticket's `iss` or `aud` must be, as the bundle names it. Without both, a reader accepts
+/// no ticket.
 #[derive(Debug, Default, PartialEq)]
 pub enum TicketClaim {
-    /// Absent, as before `2.1`, or `null`, where tickets aren't signed.
+    /// Absent, as before `2.1`, or `null`: no ticket is accepted.
     #[default]
     Unset,
     Exactly(String),
-    /// Not a string: read as unset, not refused, since that only refuses signed tickets, where
-    /// refusing the bundle would keep every other change out. The caller logs it as an error.
+    /// Not a string: read as unset, not refused, since that only refuses tickets, which the ticket
+    /// fallback then decides, where refusing the bundle would keep every other change out. The
+    /// caller logs it as an error.
     NotAString,
 }
 

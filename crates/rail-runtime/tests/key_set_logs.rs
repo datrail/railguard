@@ -60,7 +60,7 @@ async fn a_failure_is_an_error_naming_the_set_held_if_any() {
     assert!(warm[0].contains("retry=5"), "{}", warm[0]);
     let cold = lines_with(
         &cold,
-        "signing key set fetch failed; none is held, so every signed ticket reads bad_signature",
+        "signing key set fetch failed; none is held, so no ticket is accepted",
     );
     assert_eq!(cold.len(), 1, "{cold:?}");
     assert!(cold[0].contains("ERROR"), "{}", cold[0]);
