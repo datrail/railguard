@@ -1,5 +1,19 @@
 {
-  "_comment": "Conformance cases for the gateway role: one held bundle, one call, and what the caller and Rail Center get. Taken from datrail/gateway's gateway-core/tests/core_support.py, ENFORCEMENT_CASES, at d6ae488 (master), dumped losslessly: `bundle` is the object the case hands to validate_bundle, null where none is held; `key_set` the JWKS tickets are checked against, null where the gateway holds none; `request` the call as sent, `x_rail` and `x_rail_status` each header's values as sent and `headers` every other header as (name, value) pairs. `expect.status` is the refusal's, null where the call is forwarded, with its body in `refusal_body`; `expect.report` is the denial report less `denied_at`, null where none is sent. Tickets are judged at any time from 1700000000 (their `nbf`) to before 4102444800 (their `exp`). Removed: 3 with a 1.x bundle (`v1, no ticket, the chain's rule decides`, `v1, a flat claim`, `v1, a v2 condition is uninterpretable`), since only 2.0 and later is read; 1 whose bundle has no `ticket_fallback` (`no usable ticket, the fallback is block when the bundle names none`), which Rail Center always publishes and this reader refuses with the bundle. A case marked `retargeted` has its input moved, as the field says; one marked `differs` is answered otherwise by the gateway, and its expectation is this reader's. Checked when dumped, before the changes above: datrail/gateway passed all 89 cases from the file alone. Added since: `unrecognised repeated key, endpoint rule`, `unrecognised key not json, endpoint rule`, `unrecognised key holding a nul, endpoint rule`, `unrecognised key holding a nul that doesn't decode, endpoint rule`, `unrecognised method holding a nul, block`, `x-rail repeated, the same ticket twice`, `x-rail repeated, an empty line beside a ticket`, `no usable ticket, block (one empty x-rail)`, `no usable ticket, block (an empty key set)`. Tickets that verify are signed with `vector-key-1`, the key of `policy/ticket.json`, held in the case's `key_set`. A value with no `.` reads `bad_signature`, so the source's `no usable ticket, block, a valid ticket is judged` is `no usable ticket, block (unsigned)` here, and `no usable ticket, block (undecodable)` is given a ticket of three parts. This file is now the source.",
+  "_comment": "Conformance cases for the gateway role: one held bundle, one call, and what the caller and Rail Center get. Taken from datrail/gateway's gateway-core/tests/core_support.py, ENFORCEMENT_CASES, at d6ae488 (master), dumped losslessly: `bundle` is the object the case hands to validate_bundle, null where none is held; `key_set` the JWKS tickets are checked against, a name in `key_sets` or a set written whole, null where the gateway holds none; `request` the call as sent, `x_rail` and `x_rail_status` each header's values as sent and `headers` every other header as (name, value) pairs. `expect.status` is the refusal's, null where the call is forwarded, with its body in `refusal_body`; `expect.report` is the denial report less `denied_at`, null where none is sent. Tickets are judged at any time from 1700000000 (their `nbf`) to before 4102444800 (their `exp`). Removed: 3 with a 1.x bundle (`v1, no ticket, the chain's rule decides`, `v1, a flat claim`, `v1, a v2 condition is uninterpretable`), since only 2.0 and later is read; 1 whose bundle has no `ticket_fallback` (`no usable ticket, the fallback is block when the bundle names none`), which Rail Center always publishes and this reader refuses with the bundle. A case marked `retargeted` has its input moved, as the field says; one marked `differs` is answered otherwise by the gateway, and its expectation is this reader's. Checked when dumped, before the changes above: datrail/gateway passed all 89 cases from the file alone. Added since: `unrecognised repeated key, endpoint rule`, `unrecognised key not json, endpoint rule`, `unrecognised key holding a nul, endpoint rule`, `unrecognised key holding a nul that doesn't decode, endpoint rule`, `unrecognised method holding a nul, block`, `x-rail repeated, the same ticket twice`, `x-rail repeated, an empty line beside a ticket`, `no usable ticket, block (one empty x-rail)`, `no usable ticket, block (an empty key set)`. Tickets that verify are signed with `vector-key-1`, the key of `policy/ticket.json`, the set of that name in `key_sets`. A value with no `.` reads `bad_signature`, so the source's `no usable ticket, block, a valid ticket is judged` is `no usable ticket, block (unsigned)` here, and `no usable ticket, block (undecodable)` is given a ticket of three parts. This file is now the source.",
+  "key_sets": {
+    "vector-key-1": {
+      "keys": [
+        {
+          "kty": "OKP",
+          "crv": "Ed25519",
+          "kid": "vector-key-1",
+          "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+          "use": "sig",
+          "alg": "EdDSA"
+        }
+      ]
+    }
+  },
   "cases": [
     {
       "name": "denied",
@@ -161,18 +175,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -345,18 +348,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -395,18 +387,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -438,18 +419,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -499,18 +469,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -542,18 +501,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -929,18 +877,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -991,18 +928,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -1091,18 +1017,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -1146,18 +1061,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -1196,18 +1100,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -1259,18 +1152,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -1315,18 +1197,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -1377,18 +1248,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -1439,18 +1299,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -1502,18 +1351,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -1564,18 +1402,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -1626,18 +1453,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -1676,18 +1492,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -1738,18 +1543,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -1801,18 +1595,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -1864,18 +1647,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -2403,18 +2175,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -2466,18 +2227,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -2529,18 +2279,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -2593,18 +2332,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -2657,18 +2385,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -2721,18 +2438,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -2785,18 +2491,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -2847,18 +2542,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -2909,18 +2593,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -2971,18 +2644,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -3033,18 +2695,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -3095,18 +2746,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -3157,18 +2797,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -3219,18 +2848,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -3281,18 +2899,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -3343,18 +2950,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -3504,18 +3100,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -3554,18 +3139,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -3643,18 +3217,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -3732,18 +3295,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -3775,18 +3327,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -3823,18 +3364,7 @@
         "binding_fallback": "pass",
         "ticket_fallback": "block"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -4031,18 +3561,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -4087,18 +3606,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -4150,18 +3658,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -4206,18 +3703,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -4262,18 +3748,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -4339,18 +3814,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -4406,18 +3870,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -4476,18 +3929,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -4550,18 +3992,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -4624,18 +4055,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -4701,18 +4121,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -4778,18 +4187,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -4841,18 +4239,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -4904,18 +4291,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -4967,18 +4343,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",

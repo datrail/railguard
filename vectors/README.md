@@ -16,7 +16,8 @@ Run them with `cargo test -p rail-model -- vectors::` (`make coverage-vectors` f
 - layer 8's refusals;
 - layer 9's documents a simulation takes: no call or window dropped, none past the window's span, no byte budget.
 
-`gateway_enforcement_conformance_cases.json` is `rail-runtime`'s, of the gateway role, in a format of its own.
+`gateway_enforcement_conformance_cases.json` is `rail-runtime`'s, of the gateway role, in a format of its own. Its
+`key_sets` are named key sets; a case's `key_set` is a name, a set written whole, or `null` for none held.
 
 ## The format
 
