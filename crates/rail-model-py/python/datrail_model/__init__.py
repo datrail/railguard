@@ -603,6 +603,9 @@ def read_ticket(
         raise ValueError("now must be timezone-aware")
     if not isinstance(keys, Mapping):
         raise TypeError(f"keys must be a mapping, not {type(keys).__name__}")
+    for name, value in (("issuer", issuer), ("audience", audience)):
+        if not isinstance(value, str):
+            raise TypeError(f"{name} must be a str, not {type(value).__name__}")
     reading = json.loads(
         _native.read_ticket(
             raw_ticket,

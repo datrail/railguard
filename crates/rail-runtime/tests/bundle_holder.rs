@@ -120,7 +120,7 @@ async fn the_backoff_stops_at_320_s_or_the_interval_if_shorter() {
 
 #[tokio::test(start_paused = true)]
 async fn the_issuer_and_audience_are_held_only_as_strings() {
-    let named = json!({"ticket_issuer": keys::ISSUER, "ticket_audience": keys::AUDIENCE});
+    let named = keys::build_tenant();
     for (label, with, held) in [
         ("named", named, (Some(keys::ISSUER), Some(keys::AUDIENCE))),
         ("null", json!({}), (None, None)),

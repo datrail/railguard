@@ -186,8 +186,8 @@ flowchart TD
   `{"error": "request body too large"}`.
 - **Not judged:** a request other than a `POST` goes on, and so does a session message, since judging it would let a
   rule bound to one tool close the session.
-- **Tickets:** only a signed one, for the issuer and audience the bundle names, is valid; a bundle naming neither
-  accepts none. An unsigned one reads as a bad signature, as a forged one does, and the bundle's `ticket_fallback`
+- **Tickets:** only a signed one, for the issuer and audience the bundle names, is valid; a bundle that doesn't name
+  both accepts none. An unsigned one reads as a bad signature, as a forged one does, and the bundle's `ticket_fallback`
   decides the call.
 - **Time:** a call is answered within 5 s of its whole body arriving, waits included: up to 2 s for a bundle, and up to
   2 s for a ticket's key. Envoy's or Apigee's timeout for the callout must be at least 6 s.

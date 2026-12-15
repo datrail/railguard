@@ -1,9 +1,11 @@
+use std::time::Duration;
+
 use reqwest::StatusCode;
 use serde_json::{Value, json};
 use tracing::Level;
 
 use crate::holder::{TestClock, until};
-use crate::keys::{Answer, Script, answer, failed, key_set, ok, start};
+use crate::keys::{AgingClock, Answer, Script, answer, failed, key_set, ok, start, start_aging};
 use crate::logs::{Logs, lines_with};
 
 // The log of a key set holder answered with `answers(n)`, up to `seconds`.
@@ -233,4 +235,29 @@ async fn an_empty_set_is_said_once_at_warn_and_never_as_a_failure() {
     assert_eq!(said.len(), 1, "{logs}");
     assert!(said[0].contains("WARN"), "{logs}");
     assert!(!logs.contains("fetch failed"), "{logs}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_empty_set_after_the_one_held_ages_out_is_said_at_warn() {
+    let logs = Logs::default();
+    let _logging = logs.capture_at(Level::INFO);
+    let clock = TestClock::new();
+    let aging = AgingClock::new(&clock);
+    let script = Script::new(&clock, |n| {
+        if n == 0 {
+            ok(&["a"])
+        } else {
+            answer(StatusCode::OK, b"{\"keys\": []}")
+        }
+    });
+
+    let _holder = start_aging(&aging, &script);
+    until(&clock, 10).await;
+    aging.skip(Duration::from_secs(900));
+    until(&clock, 300).await;
+
+    let logs = logs.text();
+    let said = lines_with(&logs, "publishes no signing keys");
+    assert_eq!(said.len(), 1, "{logs}");
+    assert!(said[0].contains("WARN"), "{logs}");
 }

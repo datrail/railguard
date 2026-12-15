@@ -200,9 +200,9 @@ What changed on the way:
   valid case's token is the payload as sent; an `added` case that verifies is signed with the same key, whose seed the
   source publishes. The file's reader is its `kid` and `public_key`, the key it holds, and its `issuer` and `audience`;
   a case's `reader` replaces it: `holds_keys` false is an empty key set, a `null` issuer or audience one not configured.
-  A value with no `.` is unsigned and reads `bad_signature`, as the source's reader requiring signatures does; its case
-  at a reader not requiring them is removed. Some `added` cases check how a payload is read: an `exp`'s forms, JSON's
-  edge cases, a part's base64. The keys sign nothing but test tickets.
+  A value with no `.` reads `bad_signature`; the source's case for a reader not requiring signatures is removed. Some
+  `added` cases check how a payload is read: an `exp`'s forms, JSON's edge cases, a part's base64. The keys sign nothing
+  but test tickets.
 - **`capture/plan.json`:** the worked example, a record's `measure` named `measures`, its paths under `request`, its
   catch-all's keys each a name and a path; each case that plan with its RFC 6902 `patch` applied (add, remove, replace).
   A field the reader doesn't know is passed over. The plan and each entry are read only from an object, a list refused.

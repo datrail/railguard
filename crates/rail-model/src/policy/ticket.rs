@@ -76,6 +76,8 @@ pub enum DecodedTicket {
 }
 
 /// A ticket's parts, decoded, its signature not yet checked.
+// Unexported on purpose, so only this crate builds or reads one; `pub(crate)` would trip
+// `private_interfaces` on `DecodedTicket`.
 pub struct UnverifiedTicket {
     /// The first two parts exactly as received, which the signature covers.
     signed: String,
@@ -150,8 +152,15 @@ pub fn parse_ticket(value: &str, config: &TicketConfig, now_epoch_seconds: i64) 
     decode_ticket(value).verify(config, now_epoch_seconds)
 }
 
-/// The payload: JSON, an object, with an `exp` and an `nbf`; the ticket and its `nbf`.
-fn read_claims(payload: &[u8]) -> Result<(Ticket, i64), TicketState> {
+/// A payload's claims, with the instants every ticket must carry.
+struct Claims {
+    claims: Map<String, Value>,
+    exp_epoch_seconds: i64,
+    nbf_epoch_seconds: i64,
+}
+
+/// The payload: JSON, an object, with an `exp` and an `nbf`.
+fn read_claims(payload: &[u8]) -> Result<Claims, TicketState> {
     let Some(payload) = read_json(payload) else {
         return Err(TicketState::Undecodable);
     };
@@ -162,11 +171,11 @@ fn read_claims(payload: &[u8]) -> Result<(Ticket, i64), TicketState> {
     let (Some(exp_epoch_seconds), Some(nbf_epoch_seconds)) = (read("exp"), read("nbf")) else {
         return Err(TicketState::Malformed);
     };
-    let ticket = Ticket {
-        exp_epoch_seconds,
+    Ok(Claims {
         claims,
-    };
-    Ok((ticket, nbf_epoch_seconds))
+        exp_epoch_seconds,
+        nbf_epoch_seconds,
+    })
 }
 
 impl UnverifiedTicket {
@@ -186,7 +195,11 @@ impl UnverifiedTicket {
         }
 
         // The payload unread until the signature holds.
-        let (ticket, nbf_epoch_seconds) = match read_claims(&self.payload) {
+        let Claims {
+            claims,
+            exp_epoch_seconds,
+            nbf_epoch_seconds,
+        } = match read_claims(&self.payload) {
             Ok(read) => read,
             Err(state) => return state,
         };
@@ -199,15 +212,18 @@ impl UnverifiedTicket {
             return TicketState::WrongAudience;
         };
         if now_epoch_seconds < nbf_epoch_seconds - NBF_ALLOWANCE_IN_SECONDS
-            || ticket.claims.get("iss").and_then(Value::as_str) != Some(issuer)
-            || ticket.claims.get("aud").and_then(Value::as_str) != Some(audience)
+            || claims.get("iss").and_then(Value::as_str) != Some(issuer)
+            || claims.get("aud").and_then(Value::as_str) != Some(audience)
         {
             return TicketState::WrongAudience;
         }
-        if now_epoch_seconds >= ticket.exp_epoch_seconds {
+        if now_epoch_seconds >= exp_epoch_seconds {
             return TicketState::Expired;
         }
-        TicketState::Valid(Box::new(ticket))
+        TicketState::Valid(Box::new(Ticket {
+            exp_epoch_seconds,
+            claims,
+        }))
     }
 }
 

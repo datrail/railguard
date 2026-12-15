@@ -48,9 +48,9 @@ pub enum TicketClaim {
     #[default]
     Unset,
     Exactly(String),
-    /// Not a string: read as unset, not refused, since that only refuses tickets, which the ticket
-    /// fallback then decides, where refusing the bundle would keep every other change out. The
-    /// caller logs it as an error.
+    /// Not a string: read as unset rather than refusing the bundle. Unset only refuses tickets,
+    /// which the ticket fallback then decides; refusing the bundle would keep every other change
+    /// out. The caller logs it as an error.
     NotAString,
 }
 

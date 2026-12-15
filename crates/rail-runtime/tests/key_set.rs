@@ -93,7 +93,7 @@ async fn no_usable_answer_replaces_the_set_held_nor_holds_one_first() {
     }
 }
 
-// Rail Center publishes none while it signs nothing: held, on the period, but never over a set.
+// An empty set is Rail Center publishing no keys: held, on the period, but never over a set.
 #[tokio::test(start_paused = true)]
 async fn an_empty_set_is_held_when_none_is_and_replaces_none() {
     let clock = TestClock::new();

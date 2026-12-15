@@ -54,8 +54,8 @@ flowchart LR
 
 - **Agent to proxy.** The agent's own calls, which rail-envoy doesn't trust: it removes any `x-rail` header the agent
   set, so an agent can't present a ticket of its own making, and adds this machine's ticket for a protected MCP server.
-- **Proxy to gateway.** The call with its ticket in `x-rail`. rail-apigee checks the ticket against Rail Center's keys;
-  one that isn't signed reads as a bad signature, as a forged one does.
+- **Proxy to gateway.** The call with its ticket in `x-rail`. rail-apigee checks the ticket against Rail Center's keys
+  and the bundle's issuer and audience.
 - **Gateway to MCP server.** A call the rules deny gets rail-apigee's 403 instead, one it refuses a 503 or 413; any
   other is forwarded, with the `x-rail` headers removed. Where the MCP servers are behind Envoy, or GCP's Application
   Load Balancer, rail-envoy is the gateway instead (`rail gateway`, dashed), judging each call the same way.

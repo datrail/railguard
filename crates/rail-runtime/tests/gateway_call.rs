@@ -20,15 +20,13 @@ use crate::sink::Sink;
 
 // Signed, naming the key `new`, and signed by nobody: only the key it names is read here.
 const NAMING_NEW: &str = "eyJhbGciOiAiRWREU0EiLCAia2lkIjogIm5ldyJ9.e30.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
-// An unsigned ticket's form, which names no key.
-const UNSIGNED: &str = "eyJleHAiOiAxODAwMDAwMDAwfQ";
 // As `NAMING_NEW`, but `alg: none`.
 const NAMING_NEW_UNSIGNABLE: &str = "eyJhbGciOiAibm9uZSIsICJraWQiOiAibmV3In0.e30.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
-// The issuer and audience the tickets here are for.
-fn build_tenant() -> serde_json::Value {
-    json!({"ticket_issuer": keys::ISSUER, "ticket_audience": keys::AUDIENCE})
-}
+// Signed under `old` for the vector tenant, their `exp` 11 s past the test clock's start and a
+// second later.
+const EXPIRING_WHEN_JUDGED: &str = "eyJhbGciOiAiRWREU0EiLCAia2lkIjogIm9sZCJ9.eyJleHAiOiAxODAwMDAwMDExLCAibmJmIjogMTcwMDAwMDAwMCwgImlzcyI6ICJodHRwczovL3JhaWwtY2VudGVyLmV4YW1wbGUvdGVuYW50cy8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCAiYXVkIjogIjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhYSJ9.jzfTQAs-Gd89aNrqcaP4VKxyNv8PdztVsebnX9BEjoubzjy-EQAyJnYFlzlBtwMlEEpSc2bTi5RPOlH-Bd9QBg";
+const EXPIRING_A_SECOND_LATER: &str = "eyJhbGciOiAiRWREU0EiLCAia2lkIjogIm9sZCJ9.eyJleHAiOiAxODAwMDAwMDEyLCAibmJmIjogMTcwMDAwMDAwMCwgImlzcyI6ICJodHRwczovL3JhaWwtY2VudGVyLmV4YW1wbGUvdGVuYW50cy8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCAiYXVkIjogIjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhYSJ9.Z4x45Igqkm0Lefql5uRACscUbSNFuEP6T5FuhRKjgS3a3bDj846ZouOx6bjpdi9ZhtrnsmTROBBfTGFL6SQEDA";
 
 // A gateway on `bundles`, its reports, and the key source it fetches from.
 struct Started {
@@ -250,7 +248,7 @@ async fn a_body_kept_past_the_budget_is_unjudged_and_sent_back() {
 
 #[tokio::test(start_paused = true)]
 async fn a_key_not_held_is_waited_for_only_where_the_bundle_can_accept_a_ticket() {
-    let tenant = build_tenant();
+    let tenant = keys::build_tenant();
     let issuer_only = json!({"ticket_issuer": keys::ISSUER});
     let empty = json!({"ticket_issuer": "", "ticket_audience": ""});
     // The key never arrives, so it's waited for 2 s.
@@ -260,7 +258,6 @@ async fn a_key_not_held_is_waited_for_only_where_the_bundle_can_accept_a_ticket(
         (issuer_only, Some(NAMING_NEW), 1, 0),
         (empty, Some(NAMING_NEW), 1, 0),
         (tenant.clone(), Some(NAMING_NEW_UNSIGNABLE), 1, 0),
-        (tenant.clone(), Some(UNSIGNED), 1, 0),
         (tenant, None, 1, 0),
     ] {
         let clock = TestClock::new();
@@ -366,19 +363,12 @@ async fn a_call_with_no_verdict_by_its_deadline_is_refused_at_enforce() {
 
 #[tokio::test(start_paused = true)]
 async fn a_ticket_is_read_at_the_wall_clocks_time() {
-    // Signed under `old` for `build_tenant()`, their `exp` the time judged and a second later.
     for (x_rail, answered) in [
-        (
-            "eyJhbGciOiAiRWREU0EiLCAia2lkIjogIm9sZCJ9.eyJleHAiOiAxODAwMDAwMDExLCAibmJmIjogMTcwMDAwMDAwMCwgImlzcyI6ICJodHRwczovL3JhaWwtY2VudGVyLmV4YW1wbGUvdGVuYW50cy8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCAiYXVkIjogIjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhYSJ9.jzfTQAs-Gd89aNrqcaP4VKxyNv8PdztVsebnX9BEjoubzjy-EQAyJnYFlzlBtwMlEEpSc2bTi5RPOlH-Bd9QBg",
-            Answer::Deny,
-        ),
-        (
-            "eyJhbGciOiAiRWREU0EiLCAia2lkIjogIm9sZCJ9.eyJleHAiOiAxODAwMDAwMDEyLCAibmJmIjogMTcwMDAwMDAwMCwgImlzcyI6ICJodHRwczovL3JhaWwtY2VudGVyLmV4YW1wbGUvdGVuYW50cy8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCAiYXVkIjogIjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhYSJ9.Z4x45Igqkm0Lefql5uRACscUbSNFuEP6T5FuhRKjgS3a3bDj846ZouOx6bjpdi9ZhtrnsmTROBBfTGFL6SQEDA",
-            Answer::Forward,
-        ),
+        (EXPIRING_WHEN_JUDGED, Answer::Deny),
+        (EXPIRING_A_SECOND_LATER, Answer::Forward),
     ] {
         let clock = TestClock::new();
-        let bundle = bundles::denying_unticketed(build_tenant());
+        let bundle = bundles::denying_unticketed(keys::build_tenant());
         let started = start(
             &clock,
             Script::new(&clock, move |_| bundles::ok(&bundle)),
