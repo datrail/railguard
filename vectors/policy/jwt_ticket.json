@@ -383,6 +383,13 @@
       "state": "malformed"
     },
     {
+      "id": "jwt-an-unsigned-ticket-is-bad-signature",
+      "header": "eyJhZ2VudF9pZCI6ImFhYWFhYWFhLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBmMCIsInBvc3R1cmUiOnsib3ZlcmFsbCI6eyJzY29yZSI6OTIuMCwibGV2ZWwiOiJsb3cifX0sInNraWxscyI6WyJmaW5yZXRhaWwub3JkZXJzIl0sImV4cCI6MTc4NTMyNjQwMH0=",
+      "now_in_seconds": 1785240000,
+      "state": "bad_signature",
+      "note": "No `.`, so not a signed ticket: refused unread, whatever its payload claims."
+    },
+    {
       "id": "jwt-the-signature-is-checked-before-the-payload-is-read-a-forged-payload-that-is-not-json-is-bad-signature",
       "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9.bm90IGpzb24.4_20otAMHGvPakbyph5vrO1ALQepq6o90btsdbY2VpIR3I0_SZpt5nYHjsfi8RmtTLckblfJnEad2Rn7GaznBQ",
       "now_in_seconds": 1785240000,
@@ -562,6 +569,234 @@
         "issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "audience": ""
       },
+      "added": true
+    },
+    {
+      "id": "jwt-a-value-with-no-dot-that-is-not-base64-is-bad-signature-not-undecodable",
+      "header": "!!!not base64!!!",
+      "now_in_seconds": 1785240000,
+      "state": "bad_signature",
+      "note": "A value with no `.` is refused before any decoding.",
+      "added": true
+    },
+    {
+      "id": "jwt-a-whole-number-exp-written-with-a-fraction-is-the-same-wire-value",
+      "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9.eyJhZ2VudF9pZCI6ImFhYWFhYWFhLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBmMCIsInNraWxscyI6WyJmaW5yZXRhaWwub3JkZXJzIl0sImV4cCI6MTc4NTMyNjQwMC4wLCJuYmYiOjE3ODUyNDAwMDAsImlzcyI6Imh0dHBzOi8vcmFpbC1jZW50ZXIuZXhhbXBsZS90ZW5hbnRzLzAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhYSIsImF1ZCI6IjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhYSJ9.QH9HVklKgpWWXidRdQFSXPzVvvjlZi8s8rWZJVkPJnnuOgXYU-hfWibYzhob7f8zLg8WpFR3VQ2g_8i99LIaAg",
+      "now_in_seconds": 1785240000,
+      "state": "valid",
+      "token": {
+        "agent_id": "aaaaaaaa-0000-4000-8000-0000000000f0",
+        "skills": ["finretail.orders"],
+        "exp": 1785326400.0,
+        "nbf": 1785240000,
+        "iss": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
+        "aud": "00000000-0000-4000-8000-0000000000aa"
+      },
+      "exp_in_seconds": 1785326400,
+      "added": true
+    },
+    {
+      "id": "jwt-exp-as-a-string-is-malformed",
+      "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9.eyJhZ2VudF9pZCI6ImFhYWFhYWFhLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBmMCIsInNraWxscyI6WyJmaW5yZXRhaWwub3JkZXJzIl0sImV4cCI6IjE3ODUzMjY0MDAiLCJuYmYiOjE3ODUyNDAwMDAsImlzcyI6Imh0dHBzOi8vcmFpbC1jZW50ZXIuZXhhbXBsZS90ZW5hbnRzLzAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhYSIsImF1ZCI6IjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhYSJ9.bvh1Ojgu37LlwOuwayVOyvm-lk_0DU4CbEvckswoLuwq8klvJkKN7hZtKvRhssFFAxYrES-9PtgThMlZTvgIAQ",
+      "now_in_seconds": 1785240000,
+      "state": "malformed",
+      "added": true
+    },
+    {
+      "id": "jwt-an-exp-past-the-largest-safe-integer-is-malformed",
+      "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9.eyJhZ2VudF9pZCI6ImFhYWFhYWFhLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBmMCIsInNraWxscyI6WyJmaW5yZXRhaWwub3JkZXJzIl0sImV4cCI6OTAwNzE5OTI1NDc0MDk5MiwibmJmIjoxNzg1MjQwMDAwLCJpc3MiOiJodHRwczovL3JhaWwtY2VudGVyLmV4YW1wbGUvdGVuYW50cy8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCJhdWQiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.Mvri4B7nvd_hbZltMf4zx3mKJRnRHA_xQxGFbE7IXqd4yVnq2SQB_aDE9SLD6O8tpva9vfQelSs29ZFYFjOWDA",
+      "now_in_seconds": 1785240000,
+      "state": "malformed",
+      "note": "Past 2^53 a double no longer separates whole seconds.",
+      "added": true
+    },
+    {
+      "id": "jwt-an-exp-at-the-largest-safe-integer-is-read",
+      "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9.eyJhZ2VudF9pZCI6ImFhYWFhYWFhLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBmMCIsInNraWxscyI6WyJmaW5yZXRhaWwub3JkZXJzIl0sImV4cCI6OTAwNzE5OTI1NDc0MDk5MSwibmJmIjoxNzg1MjQwMDAwLCJpc3MiOiJodHRwczovL3JhaWwtY2VudGVyLmV4YW1wbGUvdGVuYW50cy8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCJhdWQiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.npyqdSqpotWgJahGjYb3E60IJL333I0QckmcLqbh9Ozfp9q29NHFtr0MfmVNu-0gMRzVuOZJT2--ZL44qsjbCA",
+      "now_in_seconds": 1785240000,
+      "state": "valid",
+      "token": {
+        "agent_id": "aaaaaaaa-0000-4000-8000-0000000000f0",
+        "skills": ["finretail.orders"],
+        "exp": 9007199254740991,
+        "nbf": 1785240000,
+        "iss": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
+        "aud": "00000000-0000-4000-8000-0000000000aa"
+      },
+      "exp_in_seconds": 9007199254740991,
+      "added": true
+    },
+    {
+      "id": "jwt-an-exp-past-the-negative-end-of-the-safe-range-is-malformed",
+      "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9.eyJhZ2VudF9pZCI6ImFhYWFhYWFhLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBmMCIsInNraWxscyI6WyJmaW5yZXRhaWwub3JkZXJzIl0sImV4cCI6LTkwMDcxOTkyNTQ3NDA5OTIsIm5iZiI6MTc4NTI0MDAwMCwiaXNzIjoiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwiYXVkIjoiMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIn0.WOtaU5JUWFzy92fgkO2UCqCQ8_AgdUHcRcU5qmoLJ6OrQam_Z5USqP3lD2ENvt5g1mLpkbEmy5-Dh1jXp1HNCQ",
+      "now_in_seconds": 1785240000,
+      "state": "malformed",
+      "added": true
+    },
+    {
+      "id": "jwt-an-exp-of-zero-is-expired-not-malformed",
+      "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9.eyJhZ2VudF9pZCI6ImFhYWFhYWFhLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBmMCIsInNraWxscyI6WyJmaW5yZXRhaWwub3JkZXJzIl0sImV4cCI6MCwibmJmIjowLCJpc3MiOiJodHRwczovL3JhaWwtY2VudGVyLmV4YW1wbGUvdGVuYW50cy8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCJhdWQiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.ZTLrOWXZ7XZcIjbt5KcrGkPKfJOrNLafendlSS1zJRUwKNKUCs3Z1gffXiRRHbleJWaLJtQ_8KmKZTFccuCmCQ",
+      "now_in_seconds": 1785240000,
+      "state": "expired",
+      "note": "The one value where testing `exp is None` and testing its truth diverge.",
+      "added": true
+    },
+    {
+      "id": "jwt-an-exp-that-overflows-a-double-is-undecodable",
+      "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9.eyJhZ2VudF9pZCI6ImFhYWFhYWFhLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBmMCIsInNraWxscyI6WyJmaW5yZXRhaWwub3JkZXJzIl0sImV4cCI6MWU0MDAsIm5iZiI6MTc4NTI0MDAwMCwiaXNzIjoiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwiYXVkIjoiMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIn0.eNucEvij2umlJ0rI-X-rPwg5eaWFmX3A5DMALvdFKQwrM7ja3KYa6Gc5rAXXkSwX9TlpNNq161X83v5Znyz-AA",
+      "now_in_seconds": 1785240000,
+      "state": "undecodable",
+      "note": "No number past a double is held, so the payload is undecodable.",
+      "added": true
+    },
+    {
+      "id": "jwt-a-duplicate-key-takes-the-last-value",
+      "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9.eyJhZ2VudF9pZCI6ImFhYWFhYWFhLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBmMCIsInNraWxscyI6WyJmaW5yZXRhaWwub3JkZXJzIl0sImV4cCI6MTc4NTMyNjQwMCwibmJmIjoxNzg1MjQwMDAwLCJpc3MiOiJodHRwczovL3JhaWwtY2VudGVyLmV4YW1wbGUvdGVuYW50cy8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCJhdWQiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCJleHAiOjF9.wbxQp6y611iHRLsNXnOE14YDOD2zo3Wk4txf5tydjMm2hkd3ToacBPoshe89OrFo08_waXXyVc_003iM9eSMCA",
+      "now_in_seconds": 1785240000,
+      "state": "expired",
+      "note": "Unspecified by RFC 8259. A first-wins reading would honour an expiry the sender wrote over.",
+      "added": true
+    },
+    {
+      "id": "jwt-a-nan-literal-is-not-json",
+      "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9.eyJhZ2VudF9pZCI6ImFhYWFhYWFhLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBmMCIsInNraWxscyI6WyJmaW5yZXRhaWwub3JkZXJzIl0sImV4cCI6MTc4NTMyNjQwMCwibmJmIjoxNzg1MjQwMDAwLCJpc3MiOiJodHRwczovL3JhaWwtY2VudGVyLmV4YW1wbGUvdGVuYW50cy8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCJhdWQiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCJwb3N0dXJlIjp7Im92ZXJhbGwiOnsic2NvcmUiOk5hTn19fQ.uw22QHFfDnD6zRdWY2tS2dpA-1snlC9gI8amGDCTjMg05AVkkNWXyWEI7W3lTzhnynaEMZTetDfxSnOdCFkkBg",
+      "now_in_seconds": 1785240000,
+      "state": "undecodable",
+      "added": true
+    },
+    {
+      "id": "jwt-invalid-utf-8-inside-a-string-is-undecodable",
+      "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9.eyJhZ2VudF9pZCI6ImH_Iiwic2tpbGxzIjpbImZpbnJldGFpbC5vcmRlcnMiXSwiZXhwIjoxNzg1MzI2NDAwLCJuYmYiOjE3ODUyNDAwMDAsImlzcyI6Imh0dHBzOi8vcmFpbC1jZW50ZXIuZXhhbXBsZS90ZW5hbnRzLzAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhYSIsImF1ZCI6IjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhYSJ9.hCZUv1EqMXqtlN00OStsK9adnLenEHo0DtE3zMSGEyXeR2k17dPLhOWt_Oe-gKP2vnFK0Yp_N48i-3G1Pk1gAQ",
+      "now_in_seconds": 1785240000,
+      "state": "undecodable",
+      "note": "The agent id holds the byte 0xFF. Bytes not UTF-8 are refused, never read as U+FFFD.",
+      "added": true
+    },
+    {
+      "id": "jwt-a-lone-surrogate-is-not-utf-8",
+      "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9.eyJhZ2VudF9pZCI6ImHtoIAiLCJza2lsbHMiOlsiZmlucmV0YWlsLm9yZGVycyJdLCJleHAiOjE3ODUzMjY0MDAsIm5iZiI6MTc4NTI0MDAwMCwiaXNzIjoiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwiYXVkIjoiMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIn0.IKVJfFon7sKcB-JmlPfuOOOJ4BYCgO3DprgQAOF_9ZRJ3t3SgFZ4wL-MsgnZNmNSUgKMnqUneg1H9PEvEnFoDw",
+      "now_in_seconds": 1785240000,
+      "state": "undecodable",
+      "note": "The agent id holds the bytes ED A0 80, an encoded U+D800.",
+      "added": true
+    },
+    {
+      "id": "jwt-a-raw-control-character-inside-a-string-is-not-json",
+      "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9.eyJhZ2VudF9pZCI6ImEBYiIsInNraWxscyI6WyJmaW5yZXRhaWwub3JkZXJzIl0sImV4cCI6MTc4NTMyNjQwMCwibmJmIjoxNzg1MjQwMDAwLCJpc3MiOiJodHRwczovL3JhaWwtY2VudGVyLmV4YW1wbGUvdGVuYW50cy8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCJhdWQiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.O78WdO6PmGWeP2-v2wYGYfFt85QsgyDu8ziFA6ocGAEZr43AV-NJYX7TewoXCyLBExEtr8YacVatvn-J9NIKBQ",
+      "now_in_seconds": 1785240000,
+      "state": "undecodable",
+      "note": "The agent id holds a raw U+0001; RFC 8259 requires escaping below U+0020.",
+      "added": true
+    },
+    {
+      "id": "jwt-two-payloads-run-together-are-not-json",
+      "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9.eyJhZ2VudF9pZCI6ImFhYWFhYWFhLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBmMCIsInNraWxscyI6WyJmaW5yZXRhaWwub3JkZXJzIl0sImV4cCI6MTc4NTMyNjQwMCwibmJmIjoxNzg1MjQwMDAwLCJpc3MiOiJodHRwczovL3JhaWwtY2VudGVyLmV4YW1wbGUvdGVuYW50cy8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCJhdWQiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifXsiYWdlbnRfaWQiOiJiIn0.Rb1IWY6i0orYTEnOsEKtk-GpJaBRDLiilL4nwM2MCbrzAy5Ih7blHWiEvndCRnxvgsAscL08epMsAlhbmfSmCg",
+      "now_in_seconds": 1785240000,
+      "state": "undecodable",
+      "added": true
+    },
+    {
+      "id": "jwt-one-leading-byte-order-mark-is-dropped-and-the-ticket-reads",
+      "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9.77u_eyJhZ2VudF9pZCI6ImFhYWFhYWFhLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBmMCIsInNraWxscyI6WyJmaW5yZXRhaWwub3JkZXJzIl0sImV4cCI6MTc4NTMyNjQwMCwibmJmIjoxNzg1MjQwMDAwLCJpc3MiOiJodHRwczovL3JhaWwtY2VudGVyLmV4YW1wbGUvdGVuYW50cy8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCJhdWQiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.oS0b_Eoc1kCnGaYQMg3MYIyxIf7rtCbFvFxu-RW8omSUZ4eYCNNmewMLWYs3EXHN8Rf_R9ol-VdlnPYGt3PTAQ",
+      "now_in_seconds": 1785240000,
+      "state": "valid",
+      "note": "The payload starts with a byte order mark, which is dropped.",
+      "token": {
+        "agent_id": "aaaaaaaa-0000-4000-8000-0000000000f0",
+        "skills": ["finretail.orders"],
+        "exp": 1785326400,
+        "nbf": 1785240000,
+        "iss": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
+        "aud": "00000000-0000-4000-8000-0000000000aa"
+      },
+      "exp_in_seconds": 1785326400,
+      "added": true
+    },
+    {
+      "id": "jwt-a-doubled-byte-order-mark-is-not-json",
+      "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9.77u_77u_eyJhZ2VudF9pZCI6ImFhYWFhYWFhLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBmMCIsInNraWxscyI6WyJmaW5yZXRhaWwub3JkZXJzIl0sImV4cCI6MTc4NTMyNjQwMCwibmJmIjoxNzg1MjQwMDAwLCJpc3MiOiJodHRwczovL3JhaWwtY2VudGVyLmV4YW1wbGUvdGVuYW50cy8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCJhdWQiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.WbFWZelNtgbbz6YjDH_wPz0pjOEFxg2SNE62YVmPnO_ktDjz5-T9JzZWMda5PT_DqIuYkWhuplt6XOGxWet_Cw",
+      "now_in_seconds": 1785240000,
+      "state": "undecodable",
+      "note": "Exactly one mark is dropped. The second is an ordinary U+FEFF.",
+      "added": true
+    },
+    {
+      "id": "jwt-an-integer-past-what-a-double-separates-narrows-to-a-double",
+      "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9.eyJhZ2VudF9pZCI6ImFhYWFhYWFhLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBmMCIsInNraWxscyI6WyJmaW5yZXRhaWwub3JkZXJzIl0sImV4cCI6MTc4NTMyNjQwMCwibmJmIjoxNzg1MjQwMDAwLCJpc3MiOiJodHRwczovL3JhaWwtY2VudGVyLmV4YW1wbGUvdGVuYW50cy8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCJhdWQiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCJwb3N0dXJlIjp7Im92ZXJhbGwiOnsic2NvcmUiOjkwMDcxOTkyNTQ3NDA5OTN9fX0.djwjtGGqMEcdIUpD97YYymXGxW8qRQ4KxbOCyV1W9_CBreAgLD73QgjQbvEb0Eoap2ZlR1qVFxgIyiUs3n5WDA",
+      "now_in_seconds": 1785240000,
+      "state": "valid",
+      "note": "9007199254740993 and 9007199254740992 are two integers and one double. Left unnarrowed, two readers would answer an eq rule differently.",
+      "token": {
+        "agent_id": "aaaaaaaa-0000-4000-8000-0000000000f0",
+        "skills": ["finretail.orders"],
+        "exp": 1785326400,
+        "nbf": 1785240000,
+        "iss": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
+        "aud": "00000000-0000-4000-8000-0000000000aa",
+        "posture": {
+          "overall": {
+            "score": 9007199254740993
+          }
+        }
+      },
+      "exp_in_seconds": 1785326400,
+      "added": true
+    },
+    {
+      "id": "jwt-a-trailing-newline-on-the-header-is-not-trimmed-away",
+      "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9.eyJhZ2VudF9pZCI6ImFhYWFhYWFhLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBmMCIsInNraWxscyI6WyJmaW5yZXRhaWwub3JkZXJzIl0sImV4cCI6MTc4NTMyNjQwMCwibmJmIjoxNzg1MjQwMDAwLCJpc3MiOiJodHRwczovL3JhaWwtY2VudGVyLmV4YW1wbGUvdGVuYW50cy8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCJhdWQiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.1_zD4-dHr-Dwfc-ruSPi6Uh6ODki28LnjENZ80mP7AOLGUn7gv3HJtfgESYbOyGiVMXSw8pAt0X2rLZP1-JNCw\n",
+      "now_in_seconds": 1785240000,
+      "state": "undecodable",
+      "note": "Whitespace is outside the alphabet; trimming the header would turn this back into a usable ticket.",
+      "added": true
+    },
+    {
+      "id": "jwt-a-part-one-past-a-multiple-of-four-is-undecodable",
+      "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9.eyJhZ2VudF9pZCI6ImFhYWFhYWFhLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBmMCIsInNraWxscyI6WyJmaW5yZXRhaWwub3JkZXJzIl0sImV4cCI6MTc4NTMyNjQwMCwibmJmIjoxNzg1MjQwMDAwLCJpc3MiOiJodHRwczovL3JhaWwtY2VudGVyLmV4YW1wbGUvdGVuYW50cy8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCJhdWQiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiICB9A.XK8datQ1ztNgym_oRAfPN9anqYx231vu38oi1yj323aI1XxQdGvEisbK3VGRiQLZGFy6j0ZBgAfwsjgd1j-fCw",
+      "now_in_seconds": 1785240000,
+      "state": "undecodable",
+      "note": "A lenient decoder discards the stray character and hands back a whole ticket.",
+      "added": true
+    },
+    {
+      "id": "jwt-a-leading-equals-sign-in-a-part-is-undecodable",
+      "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9.=eyJhZ2VudF9pZCI6ImFhYWFhYWFhLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBmMCIsInNraWxscyI6WyJmaW5yZXRhaWwub3JkZXJzIl0sImV4cCI6MTc4NTMyNjQwMCwibmJmIjoxNzg1MjQwMDAwLCJpc3MiOiJodHRwczovL3JhaWwtY2VudGVyLmV4YW1wbGUvdGVuYW50cy8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCJhdWQiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.kUZihYJQzbi9iVoQClO3PYgV5hPz77MNQXogrPXhSmzcbNsYQKG3z8ci6awivTSwdO2VmGPK7M5Jy7OVzG4KCQ",
+      "now_in_seconds": 1785240000,
+      "state": "undecodable",
+      "note": "Padding comes off the end and nowhere else.",
+      "added": true
+    },
+    {
+      "id": "jwt-a-part-padded-past-what-it-needs-still-decodes",
+      "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9.eyJhZ2VudF9pZCI6ImFhYWFhYWFhLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBmMCIsInNraWxscyI6WyJmaW5yZXRhaWwub3JkZXJzIl0sImV4cCI6MTc4NTMyNjQwMCwibmJmIjoxNzg1MjQwMDAwLCJpc3MiOiJodHRwczovL3JhaWwtY2VudGVyLmV4YW1wbGUvdGVuYW50cy8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCJhdWQiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ===.aayepC4hgF8LuYPZc1MusZbjP5YL8MCkv51OXr5__zWIjhtvg6jQsgUByCdzGZa-DlCzRpvw5n_ehrKJa-2kAQ",
+      "now_in_seconds": 1785240000,
+      "state": "valid",
+      "token": {
+        "agent_id": "aaaaaaaa-0000-4000-8000-0000000000f0",
+        "skills": ["finretail.orders"],
+        "exp": 1785326400,
+        "nbf": 1785240000,
+        "iss": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
+        "aud": "00000000-0000-4000-8000-0000000000aa"
+      },
+      "exp_in_seconds": 1785326400,
+      "added": true
+    },
+    {
+      "id": "jwt-non-zero-trailing-bits-are-accepted",
+      "header": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCIsImtpZCI6InZlY3Rvci1rZXktMSJ9.eyJhZ2VudF9pZCI6ImFhYWFhYWFhLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBmMCIsInNraWxscyI6WyJmaW5yZXRhaWwub3JkZXJzIl0sImV4cCI6MTc4NTMyNjQwMCwibmJmIjoxNzg1MjQwMDAwLCJpc3MiOiJodHRwczovL3JhaWwtY2VudGVyLmV4YW1wbGUvdGVuYW50cy8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCJhdWQiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifR.98dLxc_xLuDw-mbNLXGjFgPSnWk8DCCC1slQegbNAo-qvkGUHMVzOVcwRf11LBJYWbkLM1c18C60w2HmWaRkBQ",
+      "now_in_seconds": 1785240000,
+      "state": "valid",
+      "note": "A strict decoder refuses the bits past the last whole byte.",
+      "token": {
+        "agent_id": "aaaaaaaa-0000-4000-8000-0000000000f0",
+        "skills": ["finretail.orders"],
+        "exp": 1785326400,
+        "nbf": 1785240000,
+        "iss": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
+        "aud": "00000000-0000-4000-8000-0000000000aa"
+      },
+      "exp_in_seconds": 1785326400,
       "added": true
     }
   ]

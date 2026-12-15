@@ -38,4 +38,4 @@ stack, and prints the stack's logs when one fails.
 - **What arrived, not what was sent:** each driver asserts on the stubs' journals, so a header a host meant to remove,
   but that Envoy or Apigee kept, fails the run.
 - **Every image is pinned by digest,** so a run tests what the last one did.
-- **Tickets are unsigned:** no case, in any stack or live session, sends a signed one.
+- **Tickets are signed** with the vectors' key, `vector-key-1`, which the Rail Center stub publishes.

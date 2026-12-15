@@ -50,8 +50,8 @@ impl TicketState {
 pub struct Ticket {
     /// The ticket is dead at this instant, since the epoch.
     pub exp_epoch_seconds: i64,
-    /// The payload as sent, which rules read. Only `exp`, and on a signed ticket `nbf`, `iss` and
-    /// `aud`, is checked, so Rail Center can add or drop any other claim.
+    /// The payload as sent, which rules read. Only `exp`, `nbf`, `iss` and `aud` are checked, so
+    /// Rail Center can add or drop any other claim.
     pub claims: Map<String, Value>,
 }
 
@@ -69,9 +69,7 @@ pub struct SignedTicketConfig<'a> {
 /// An `x-rail` value decoded, its signature and claims not yet checked: owned, so it can travel
 /// with a call to wherever it's judged. No `Debug`, which would print the ticket.
 pub enum DecodedTicket {
-    /// Unsigned, its payload read: only its expiry is left to check.
-    Unsigned(Ticket),
-    /// Signed, its parts decoded and its header checked.
+    /// Its parts decoded and its header checked.
     Signed(SignedTicket),
     /// Already what it reads as.
     Read(TicketState),
@@ -86,9 +84,9 @@ pub struct SignedTicket {
     signature: Vec<u8>,
 }
 
-/// Decodes either kind of ticket. A `.` is outside both base64 alphabets, so only a signed
-/// ticket holds one. The caller reads a missing header as `Absent`, and a repeated one as
-/// `Undecodable`.
+/// Decodes a signed ticket. A value with no `.` isn't one, so it reads `BadSignature` unread: an
+/// unsigned ticket would let anything reaching the gateway claim any agent. The caller reads a
+/// missing header as `Absent`, and a repeated one as `Undecodable`.
 pub fn decode_ticket(value: &str) -> DecodedTicket {
     if value.contains('.') {
         return decode_signed(value);
@@ -96,10 +94,7 @@ pub fn decode_ticket(value: &str) -> DecodedTicket {
     if value.is_empty() {
         return DecodedTicket::Read(TicketState::Absent);
     }
-    decode_base64(value)
-        .ok_or(TicketState::Undecodable)
-        .and_then(|payload| read_claims(&payload))
-        .map_or_else(DecodedTicket::Read, DecodedTicket::Unsigned)
+    DecodedTicket::Read(TicketState::BadSignature)
 }
 
 impl DecodedTicket {
@@ -107,21 +102,20 @@ impl DecodedTicket {
     pub fn kid(&self) -> Option<&str> {
         match self {
             Self::Signed(ticket) => ticket.kid.as_deref(),
-            Self::Unsigned { .. } | Self::Read(_) => None,
+            Self::Read(_) => None,
         }
     }
 
-    /// The checks left: for a signed ticket the signature, then its claims; the first failure wins.
+    /// The checks left: the signature, then the claims; the first failure wins.
     pub fn verify(self, config: &SignedTicketConfig, now_epoch_seconds: i64) -> TicketState {
         match self {
-            Self::Unsigned(ticket) => check_expiry(ticket, now_epoch_seconds),
             Self::Signed(ticket) => ticket.verify(config, now_epoch_seconds),
             Self::Read(state) => state,
         }
     }
 }
 
-/// Reads either kind of ticket: `decode_ticket`, then `verify`.
+/// Reads a ticket: `decode_ticket`, then `verify`.
 pub fn parse_ticket(
     value: &str,
     config: &SignedTicketConfig,
@@ -130,7 +124,7 @@ pub fn parse_ticket(
     decode_ticket(value).verify(config, now_epoch_seconds)
 }
 
-/// Either kind's payload: JSON, an object, with an `exp`.
+/// The payload: JSON, an object, with an `exp`.
 fn read_claims(payload: &[u8]) -> Result<Ticket, TicketState> {
     let Some(payload) = read_json(payload) else {
         return Err(TicketState::Undecodable);

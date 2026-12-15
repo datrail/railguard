@@ -591,7 +591,7 @@ def read_ticket(
     issuer: str | None = None,
     audience: str | None = None,
 ) -> TicketReading:
-    """Classifies an `x-rail` value as the gateway does: a signed ticket if it holds a `.`.
+    """Classifies an `x-rail` value as the gateway does; one with no `.` reads `bad_signature`.
 
     `keys` maps each `kid` to its 32-byte Ed25519 public key. A repeated header is the caller's
     to read as `undecodable`.

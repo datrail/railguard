@@ -8,7 +8,6 @@ import pytest
 from datrail_model import TicketReading, read_ticket
 
 _VECTORS = Path(__file__).parents[3] / "vectors"
-_BASE64 = json.loads((_VECTORS / "policy" / "base64_ticket.json").read_text())
 _JWT = json.loads((_VECTORS / "policy" / "jwt_ticket.json").read_text())
 _JWT_KEY = base64.urlsafe_b64decode(_JWT["public_key"] + "=")
 
@@ -17,8 +16,15 @@ def _get_time(seconds):
     return datetime.fromtimestamp(seconds, UTC)
 
 
-def _encode_ticket(claims):
-    return base64.urlsafe_b64encode(json.dumps(claims).encode()).decode()
+def _read_vector_ticket(case_id, now):
+    (case,) = [case for case in _JWT["cases"] if case["id"] == case_id]
+    return read_ticket(
+        case["header"],
+        now=now,
+        keys={_JWT["kid"]: _JWT_KEY},
+        issuer=_JWT["issuer"],
+        audience=_JWT["audience"],
+    )
 
 
 def _check_case(case, reading):
@@ -28,15 +34,7 @@ def _check_case(case, reading):
 
 
 def test_has_cases():
-    assert _BASE64["cases"]
     assert _JWT["cases"]
-
-
-@pytest.mark.parametrize("case", _BASE64["cases"], ids=lambda case: case["id"])
-def test_base64_vectors(case):
-    reading = read_ticket(case["header"], now=_get_time(case["now_in_seconds"]))
-
-    _check_case(case, reading)
 
 
 @pytest.mark.parametrize("case", _JWT["cases"], ids=lambda case: case["id"])
@@ -63,15 +61,18 @@ def test_reads_no_header_as_absent():
 
 
 def test_reads_now_floored_to_whole_seconds():
-    ticket = _encode_ticket({"exp": 100})
+    # Its `exp` is 1785326400.
+    valid = "jwt-a-ticket-signed-with-a-key-the-reader-holds-for-its-tenant-is-valid"
+    # Its `exp` and `nbf` are 0.
+    at_zero = "jwt-an-exp-of-zero-is-expired-not-malformed"
 
-    assert read_ticket(ticket, now=_get_time(99.9)).state == "valid"
-    assert read_ticket(ticket, now=_get_time(100)).state == "expired"
+    assert _read_vector_ticket(valid, _get_time(1785326399.9)).state == "valid"
+    assert _read_vector_ticket(valid, _get_time(1785326400)).state == "expired"
     # Floored, not truncated: -0.5 is -1, before `exp`.
-    assert read_ticket(_encode_ticket({"exp": 0}), now=_get_time(-0.5)).state == "valid"
+    assert _read_vector_ticket(at_zero, _get_time(-0.5)).state == "valid"
     # The same instant, in another zone.
     east = timezone(timedelta(hours=5))
-    assert read_ticket(ticket, now=_get_time(100).astimezone(east)).state == "expired"
+    assert _read_vector_ticket(valid, _get_time(1785326400).astimezone(east)).state == "expired"
 
 
 def test_raises_on_a_naive_now():

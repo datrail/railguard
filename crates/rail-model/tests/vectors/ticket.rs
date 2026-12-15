@@ -7,13 +7,7 @@ use rail_model::policy::{SignedTicketConfig, TicketState, parse_ticket};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-const BASE64_VECTORS: &str = include_str!("../../../../vectors/policy/base64_ticket.json");
 const JWT_VECTORS: &str = include_str!("../../../../vectors/policy/jwt_ticket.json");
-
-#[derive(Deserialize)]
-struct Vectors {
-    cases: Vec<Case>,
-}
 
 #[derive(Deserialize)]
 struct Case {
@@ -24,7 +18,7 @@ struct Case {
     /// The expected payload, where it is valid.
     token: Option<Value>,
     exp_in_seconds: Option<i64>,
-    /// Replaces the file's reader, for a JWT case.
+    /// Replaces the file's reader.
     reader: Option<Reader>,
 }
 
@@ -71,28 +65,6 @@ fn _read_numbers_as_doubles(value: Value) -> Value {
             .collect(),
         value => value,
     }
-}
-
-#[test]
-fn test_base64_vectors() {
-    let vectors: Vectors = serde_json::from_str(BASE64_VECTORS).unwrap();
-    assert!(!vectors.cases.is_empty());
-
-    let no_keys = HashMap::new();
-    let config = SignedTicketConfig {
-        keys: &no_keys,
-        issuer: None,
-        audience: None,
-    };
-    let failures: Vec<String> = vectors
-        .cases
-        .iter()
-        .filter_map(|case| {
-            let state = parse_ticket(&case.header, &config, case.now_in_seconds);
-            check_case(case, &state)
-        })
-        .collect();
-    assert!(failures.is_empty(), "\n{}", failures.join("\n"));
 }
 
 #[test]
