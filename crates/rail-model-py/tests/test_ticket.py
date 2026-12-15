@@ -25,9 +25,10 @@ def _read_case(case, now):
     return read_ticket(
         case["header"],
         now=now,
-        keys={_JWT["kid"]: _JWT_KEY} if reader["holds_keys"] else None,
-        issuer=reader["issuer"],
-        audience=reader["audience"],
+        keys={_JWT["kid"]: _JWT_KEY} if reader["holds_keys"] else {},
+        # The wheel takes a string; an empty one is the reader's "not configured", as `null` is.
+        issuer=reader["issuer"] or "",
+        audience=reader["audience"] or "",
     )
 
 
@@ -53,8 +54,15 @@ def test_jwt_vectors(case):
     _check_case(case, reading)
 
 
+def _read_header(raw_ticket, **arguments):
+    return read_ticket(
+        raw_ticket,
+        **{"keys": {}, "issuer": _JWT["issuer"], "audience": _JWT["audience"], **arguments},
+    )
+
+
 def test_reads_no_header_as_absent():
-    assert read_ticket(None, now=_get_time(0)) == TicketReading(state="absent", claims=None)
+    assert _read_header(None, now=_get_time(0)) == TicketReading(state="absent", claims=None)
 
 
 def test_reads_now_floored_to_whole_seconds():
@@ -74,7 +82,7 @@ def test_reads_now_floored_to_whole_seconds():
 
 def test_raises_on_a_naive_now():
     with pytest.raises(ValueError, match="timezone-aware"):
-        read_ticket(None, now=datetime(2026, 1, 1))
+        _read_header(None, now=datetime(2026, 1, 1))
 
 
 # Little-endian `y = 2`, for which no point is on the curve.
@@ -83,7 +91,7 @@ def test_raises_on_a_naive_now():
 )
 def test_raises_on_a_key_that_is_not_ed25519(key):
     with pytest.raises(ValueError, match="not an Ed25519 public key"):
-        read_ticket(None, now=_get_time(0), keys={"k": key})
+        _read_header(None, now=_get_time(0), keys={"k": key})
 
 
 @pytest.mark.parametrize(
@@ -99,4 +107,4 @@ def test_raises_on_a_key_that_is_not_ed25519(key):
 )
 def test_raises_on_the_wrong_type(arguments):
     with pytest.raises(TypeError):
-        read_ticket(None, **arguments)
+        _read_header(None, **arguments)

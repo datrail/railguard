@@ -57,7 +57,7 @@ pub struct Ticket {
 
 /// What a reader needs to accept a ticket, borrowed, so it's built for each call.
 #[derive(Debug)]
-pub struct SignedTicketConfig<'a> {
+pub struct TicketConfig<'a> {
     /// By `kid`.
     pub keys: &'a HashMap<String, VerifyingKey>,
     /// `None` or empty where not held, which accepts no ticket.
@@ -70,13 +70,13 @@ pub struct SignedTicketConfig<'a> {
 /// with a call to wherever it's judged. No `Debug`, which would print the ticket.
 pub enum DecodedTicket {
     /// Its parts decoded and its header checked.
-    Signed(SignedTicket),
+    Unverified(UnverifiedTicket),
     /// Already what it reads as.
     Read(TicketState),
 }
 
-/// A signed ticket's parts, decoded, its signature not yet checked.
-pub struct SignedTicket {
+/// A ticket's parts, decoded, its signature not yet checked.
+pub struct UnverifiedTicket {
     /// The first two parts exactly as received, which the signature covers.
     signed: String,
     kid: Option<String>,
@@ -119,7 +119,7 @@ pub fn decode_ticket(value: &str) -> DecodedTicket {
     if header["alg"] != "EdDSA" || header.get("crit").is_some() {
         return read(TicketState::BadSignature);
     }
-    DecodedTicket::Signed(SignedTicket {
+    DecodedTicket::Unverified(UnverifiedTicket {
         signed: signed.to_owned(),
         kid: header["kid"].as_str().map(str::to_owned),
         payload,
@@ -131,26 +131,22 @@ impl DecodedTicket {
     /// The key a ticket names, if it names one as a string.
     pub fn kid(&self) -> Option<&str> {
         match self {
-            Self::Signed(ticket) => ticket.kid.as_deref(),
+            Self::Unverified(ticket) => ticket.kid.as_deref(),
             Self::Read(_) => None,
         }
     }
 
     /// The checks left: the signature, then the claims; the first failure wins.
-    pub fn verify(self, config: &SignedTicketConfig, now_epoch_seconds: i64) -> TicketState {
+    pub fn verify(self, config: &TicketConfig, now_epoch_seconds: i64) -> TicketState {
         match self {
-            Self::Signed(ticket) => ticket.verify(config, now_epoch_seconds),
+            Self::Unverified(ticket) => ticket.verify(config, now_epoch_seconds),
             Self::Read(state) => state,
         }
     }
 }
 
 /// Reads a ticket: `decode_ticket`, then `verify`.
-pub fn parse_ticket(
-    value: &str,
-    config: &SignedTicketConfig,
-    now_epoch_seconds: i64,
-) -> TicketState {
+pub fn parse_ticket(value: &str, config: &TicketConfig, now_epoch_seconds: i64) -> TicketState {
     decode_ticket(value).verify(config, now_epoch_seconds)
 }
 
@@ -173,8 +169,8 @@ fn read_claims(payload: &[u8]) -> Result<(Ticket, i64), TicketState> {
     Ok((ticket, nbf_epoch_seconds))
 }
 
-impl SignedTicket {
-    fn verify(self, config: &SignedTicketConfig, now_epoch_seconds: i64) -> TicketState {
+impl UnverifiedTicket {
+    fn verify(self, config: &TicketConfig, now_epoch_seconds: i64) -> TicketState {
         let Some(key) = self.kid.as_deref().and_then(|kid| config.keys.get(kid)) else {
             return TicketState::BadSignature;
         };

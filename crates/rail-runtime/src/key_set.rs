@@ -193,8 +193,9 @@ impl<S: KeySource> Kind for Keys<S> {
             self.report_dropped(dropped);
         }
         match outcome.read {
+            // Said once, as a change: every ticketed call then falls to the ticket fallback.
             Ok((set, true)) if set.keys.is_empty() => {
-                tracing::info!("Rail Center publishes no signing keys, so no ticket is accepted")
+                tracing::warn!("Rail Center publishes no signing keys, so no ticket is accepted")
             }
             Ok((set, true)) => tracing::info!(
                 kids = %format_kids(&set.keys),

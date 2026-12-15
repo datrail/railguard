@@ -226,11 +226,11 @@ async fn a_new_key_under_a_kid_held_is_news() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn an_empty_set_is_said_once_at_info_and_never_as_a_failure() {
+async fn an_empty_set_is_said_once_at_warn_and_never_as_a_failure() {
     let logs = log_until(300, |_| answer(StatusCode::OK, b"{\"keys\": []}")).await;
 
     let said = lines_with(&logs, "publishes no signing keys");
     assert_eq!(said.len(), 1, "{logs}");
-    assert!(said[0].contains("INFO"), "{logs}");
+    assert!(said[0].contains("WARN"), "{logs}");
     assert!(!logs.contains("fetch failed"), "{logs}");
 }

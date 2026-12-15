@@ -20,8 +20,8 @@ mod _native {
     };
     use rail_model::endpoint::Endpoint;
     use rail_model::policy::{
-        Decision, EnforcementMode, FallbackDenial, JudgingMode, SignedTicketConfig, TicketState,
-        Tracer, accept_bundle, judge_traced, parse_ticket,
+        Decision, EnforcementMode, FallbackDenial, JudgingMode, TicketConfig, TicketState, Tracer,
+        accept_bundle, judge_traced, parse_ticket,
     };
     use rail_model::request::{Headers, ObservedRequest};
     use rail_model::sanitize::sanitize;
@@ -296,8 +296,8 @@ mod _native {
         raw_ticket: Option<&str>,
         now_epoch_seconds: i64,
         keys: HashMap<String, Bound<'_, PyBytes>>,
-        issuer: Option<String>,
-        audience: Option<String>,
+        issuer: String,
+        audience: String,
     ) -> PyResult<String> {
         let keys: HashMap<String, VerifyingKey> = keys
             .into_iter()
@@ -312,10 +312,10 @@ mod _native {
                 Ok((kid, key))
             })
             .collect::<PyResult<_>>()?;
-        let config = SignedTicketConfig {
+        let config = TicketConfig {
             keys: &keys,
-            issuer: issuer.as_deref(),
-            audience: audience.as_deref(),
+            issuer: Some(&issuer),
+            audience: Some(&audience),
         };
         let state = parse_ticket(raw_ticket.unwrap_or(""), &config, now_epoch_seconds);
         let name = state.name();

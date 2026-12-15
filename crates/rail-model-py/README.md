@@ -27,8 +27,8 @@ A bundle or a plan to apply is given as JSON text, as a host reads it; one to ch
   - `budget_exceeded`;
   - `past_budget` (the gateway's memory budget, never a sample call's);
 - **`read_ticket(raw_ticket, *, now, keys, issuer, audience)`** reads an `x-rail` value into the claims `judge_sample`
-  takes (`TicketReading`); `now` is a timezone-aware `datetime`, `keys` each `kid`'s 32-byte Ed25519 public key; an
-  unsigned ticket reads `bad_signature`;
+  takes (`TicketReading`); `now` is a timezone-aware `datetime`, `keys` each `kid`'s 32-byte Ed25519 public key,
+  `issuer` and `audience` the tenant's, an empty one accepting no ticket; an unsigned ticket reads `bad_signature`;
 - **`validate_plan(json)`** says whether the proxy would apply a capture plan (`PlanCheck`): its schema version's major,
   its shape (the plan and each entry an object, never a list) and the proxy's ceilings, then its redaction version;
 - **`check_plan(plan)`** reports every problem with a capture plan, located from its root (`PlanCheckReport`): why the

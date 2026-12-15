@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use ed25519_dalek::VerifyingKey;
-use rail_model::policy::{SignedTicketConfig, TicketState, parse_ticket};
+use rail_model::policy::{TicketConfig, TicketState, parse_ticket};
 use serde_json::json;
 
 // With the identity point as the key, `[s]B = R + [k]A` holds for `R` the identity and `s` zero,
@@ -14,7 +14,7 @@ fn test_refuses_a_signature_for_a_weak_key() {
     identity[0] = 1;
     let key = VerifyingKey::from_bytes(&identity).unwrap();
     let keys = HashMap::from([("k".to_string(), key)]);
-    let config = SignedTicketConfig {
+    let config = TicketConfig {
         keys: &keys,
         issuer: Some("i"),
         audience: Some("a"),

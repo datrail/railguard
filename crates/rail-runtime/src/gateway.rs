@@ -8,7 +8,7 @@ use rail_model::condition::{Budget, DEFAULT_STEP_LIMIT, Environment};
 use rail_model::endpoint::{Endpoint, Resolution};
 use rail_model::policy::{
     Decision, DecodedTicket, EnforcementMode, Fallback, JudgingEnd, JudgingMode, Outcome,
-    PassedBudget, SignedTicketConfig, TicketState, decode_ticket, judge,
+    PassedBudget, TicketConfig, TicketState, decode_ticket, judge,
 };
 use rail_model::request::ObservedRequest;
 use tracing::Level;
@@ -193,7 +193,7 @@ pub(crate) fn judge_call(unit: Unit, report: &dyn Fn(&Denial)) -> Answer {
         );
     }
     let no_keys = HashMap::new();
-    let config = SignedTicketConfig {
+    let config = TicketConfig {
         keys: keys.as_ref().map_or(&no_keys, |set| &set.keys),
         issuer: bundle.ticket_issuer.as_deref(),
         audience: bundle.ticket_audience.as_deref(),

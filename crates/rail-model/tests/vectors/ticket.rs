@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use ed25519_dalek::VerifyingKey;
-use rail_model::policy::{SignedTicketConfig, TicketState, parse_ticket};
+use rail_model::policy::{TicketConfig, TicketState, parse_ticket};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -83,12 +83,12 @@ fn test_jwt_vectors() {
         .iter()
         .filter_map(|case| {
             let config = match &case.reader {
-                None => SignedTicketConfig {
+                None => TicketConfig {
                     keys: &keys,
                     issuer: Some(&vectors.issuer),
                     audience: Some(&vectors.audience),
                 },
-                Some(reader) => SignedTicketConfig {
+                Some(reader) => TicketConfig {
                     keys: if reader.holds_keys { &keys } else { &no_keys },
                     issuer: reader.issuer.as_deref(),
                     audience: reader.audience.as_deref(),

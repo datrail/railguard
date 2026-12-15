@@ -10,7 +10,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 pyo3 = { version = "0.30", features = ["abi3-py312"] }
-# The major version rail-model uses, since its SignedTicketConfig holds these keys.
+# The major version rail-model uses, since its TicketConfig holds these keys.
 ed25519-dalek = { version = "3", default-features = false }
 rail-model = { path = "../rail-model" }
 # Features as rail-model sets them; they unify, so none are added here.

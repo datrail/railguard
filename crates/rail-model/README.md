@@ -26,9 +26,9 @@ By module; the terms are the [main README's](../../README.md#concepts), the deta
   - **`compile_bundle`** makes it a **`CompiledBundle`**, ready to judge with;
   - **`judge`** judges one call against it, its **`Outcome`** saying how judging ended (**`JudgingEnd`**);
     **`judge_traced`** also hands a `Tracer` each policy evaluated;
-  - **`parse_ticket`** reads an `x-rail` value, a signed JWT checked against a `SignedTicketConfig`; one that isn't
-    signed reads `bad_signature`; **`decode_ticket`**, then **`DecodedTicket::verify`**, is the same in two steps, for a
-    caller that picks the key by `kid` in between;
+  - **`parse_ticket`** reads an `x-rail` value, a signed JWT checked against a `TicketConfig`; one that isn't signed
+    reads `bad_signature`; **`decode_ticket`**, then **`DecodedTicket::verify`**, is the same in two steps, for a caller
+    that picks the key by `kid` in between;
   - **`parse_key_set`** reads Rail Center's signing keys.
 - **`condition`:**
   - **`check_condition`** reports every problem with one condition, and whether every reader refuses it or only the
