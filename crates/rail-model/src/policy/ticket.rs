@@ -28,7 +28,9 @@ pub enum TicketState {
     Malformed,
     WrongAudience,
     Expired,
-    Valid(Box<Ticket>),
+    /// The payload as sent, which rules read. Only `exp`, `nbf`, `iss` and `aud` are checked, so
+    /// Rail Center can add or drop any other claim.
+    Valid(Map<String, Value>),
 }
 
 impl TicketState {
@@ -44,13 +46,6 @@ impl TicketState {
             Self::Valid(_) => "valid",
         }
     }
-}
-
-#[derive(Debug, PartialEq)]
-pub struct Ticket {
-    /// The payload as sent, which rules read. Only `exp`, `nbf`, `iss` and `aud` are checked, so
-    /// Rail Center can add or drop any other claim.
-    pub claims: Map<String, Value>,
 }
 
 /// What a reader needs to accept a ticket, borrowed, so it's built for each call.
@@ -233,7 +228,7 @@ impl UnverifiedTicket {
         if now_epoch_seconds >= exp_epoch_seconds {
             return TicketState::Expired;
         }
-        TicketState::Valid(Box::new(Ticket { claims }))
+        TicketState::Valid(claims)
     }
 }
 

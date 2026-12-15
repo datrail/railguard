@@ -202,7 +202,7 @@ pub(crate) fn judge_call(unit: Unit, report: &dyn Fn(&Denial)) -> Answer {
     let environment = Environment::of(
         &call,
         match &ticket {
-            TicketState::Valid(ticket) => Some(&ticket.claims),
+            TicketState::Valid(claims) => Some(claims),
             _ => None,
         },
     );

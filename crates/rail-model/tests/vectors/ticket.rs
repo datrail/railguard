@@ -42,10 +42,9 @@ fn check_case(case: &Case, state: &TicketState) -> Option<String> {
     if name != case.state {
         return Some(format!("{}: want {}, got {name}", case.id, case.state));
     }
-    if let TicketState::Valid(ticket) = state
-        && (Some(_read_numbers_as_doubles(Value::Object(
-            ticket.claims.clone(),
-        ))) != case.token.clone().map(_read_numbers_as_doubles))
+    if let TicketState::Valid(claims) = state
+        && (Some(_read_numbers_as_doubles(Value::Object(claims.clone())))
+            != case.token.clone().map(_read_numbers_as_doubles))
     {
         return Some(format!("{}: wrong ticket", case.id));
     }

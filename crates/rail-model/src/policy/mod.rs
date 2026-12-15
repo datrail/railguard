@@ -16,6 +16,6 @@ pub use judge::{
     PassedBudget, Tracer, compile_bundle, judge, judge_traced,
 };
 pub use ticket::{
-    DecodedTicket, DroppedKey, ParsedKeySet, Ticket, TicketConfig, TicketState, decode_ticket,
+    DecodedTicket, DroppedKey, ParsedKeySet, TicketConfig, TicketState, decode_ticket,
     parse_key_set, parse_ticket,
 };

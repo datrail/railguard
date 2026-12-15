@@ -321,7 +321,7 @@ mod _native {
         let state = parse_ticket(raw_ticket, &config, now_epoch_seconds);
         let name = state.name();
         let claims = match state {
-            TicketState::Valid(ticket) => Some(ticket.claims),
+            TicketState::Valid(claims) => Some(claims),
             _ => None,
         };
         Ok(write_json(&TicketReading {

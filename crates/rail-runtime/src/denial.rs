@@ -264,8 +264,8 @@ fn endpoint_key(endpoint: &Endpoint) -> Option<&str> {
 // Only a usable ticket's, and only a uuid, which Rail Center reads: any other would refuse the
 // whole report.
 fn ticket_id(ticket: &TicketState) -> Option<Uuid> {
-    let TicketState::Valid(ticket) = ticket else {
+    let TicketState::Valid(claims) = ticket else {
         return None;
     };
-    Uuid::parse_str(ticket.claims.get("id")?.as_str()?).ok()
+    Uuid::parse_str(claims.get("id")?.as_str()?).ok()
 }
