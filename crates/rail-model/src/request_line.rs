@@ -172,8 +172,8 @@ impl RequestLine {
         self.read_if_readable(&self.path)
     }
 
-    /// The path an endpoint is keyed by, as Rail Center publishes it: a path `path` finds ambiguous
-    /// too, such as one with an escaped `/`, so the policies bound to it still apply. `None` for one
+    /// The path an endpoint is keyed by: one `path` finds ambiguous too, such as one with an escaped
+    /// `/`, so the policies bound to it still apply. `None` for one
     /// holding a raw `#`.
     pub(crate) fn endpoint_path(&self) -> Option<&str> {
         (!self.holds_fragment_in_path).then_some(&self.path)

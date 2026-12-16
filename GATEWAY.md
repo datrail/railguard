@@ -208,8 +208,7 @@ flowchart TD
 
 ### Paths
 
-The gateway's endpoint, and the proxy's capture, read a path normalised, as Rail Center spells an endpoint key's and as
-RailMon normalises one before redacting it:
+The gateway's endpoint, and the proxy's capture, read a path normalised, as RailMon normalises one before redacting it:
 
 - an unreserved character's escape is decoded (`/m%63p` is `/mcp`);
 - every other escape is kept, its hex upper-cased;

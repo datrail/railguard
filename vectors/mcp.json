@@ -898,7 +898,7 @@
     },
     {
       "id": "endpoint-path-a-character-a-path-cant-hold-escaped",
-      "note": "Sent raw or escaped, it keys as Rail Center publishes it.",
+      "note": "Sent raw or escaped, it keys alike.",
       "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
       "path": "/a|b",
       "expect": {
