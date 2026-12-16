@@ -970,6 +970,20 @@
       }
     },
     {
+      "id": "endpoint-path-a-bracket-resolved",
+      "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
+      "path": "/[x]",
+      "expect": {
+        "mcp": {
+          "read": {
+            "method": "tools/call",
+            "tool": "a"
+          }
+        },
+        "endpoint": {"judged": {"resolved": "/%5Bx%5D#tools/call#a"}}
+      }
+    },
+    {
       "id": "endpoint-path-an-escaped-nul-resolved",
       "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
       "path": "/mcp%00",
@@ -1025,6 +1039,16 @@
           }
         },
         "endpoint": "discovery"
+      }
+    },
+    {
+      "id": "endpoint-path-holding-a-fragment-keyless",
+      "note": "It names no tool, so its path doesn't matter.",
+      "body": "{\"method\": \"resources/read\"}",
+      "path": "/mcp#x",
+      "expect": {
+        "mcp": {"read": {"method": "resources/read", "tool": null}},
+        "endpoint": {"judged": "keyless"}
       }
     },
     {

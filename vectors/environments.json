@@ -319,6 +319,14 @@
       "body": "{}",
       "body_bytes": 2
     },
+    "capture-tool-call-path-not-utf8": {
+      "for": "capture",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": {"hex": "2f6d63702fff"},
+      "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
+      "body_bytes": 49
+    },
     "capture-path-not-utf8": {
       "for": "capture",
       "authority": "mcp.example.com",

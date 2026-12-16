@@ -357,6 +357,15 @@
       "expect": "holds"
     },
     {
+      "id": "unparseable-target-compared-as-its-spelling",
+      "value": {
+        "marker": "unparseable_target"
+      },
+      "op": "eq",
+      "operand": "[unparseable]",
+      "expect": "holds"
+    },
+    {
       "id": "ne-on-number-holds",
       "value": {
         "number": 1

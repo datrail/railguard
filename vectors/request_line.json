@@ -1208,6 +1208,54 @@
       }
     },
     {
+      "id": "unmatchable-fragment-told-before-an-ambiguous-path",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": "/a%2F/..//%00#x",
+      "expect": {
+        "host": {"read": "mcp.example.com"},
+        "method": {"read": "POST"},
+        "path": {"marker": "unparseable_target"},
+        "redacted_path": {"marker": "unparseable_target"},
+        "segments": {"marker": "unparseable_target"},
+        "redacted_segments": {"marker": "unparseable_target"},
+        "query": {"marker": "unparseable_target"},
+        "unmatchable": "fragment"
+      }
+    },
+    {
+      "id": "unmatchable-nul-told-before-a-bracket",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": "/a%00]",
+      "expect": {
+        "host": {"read": "mcp.example.com"},
+        "method": {"read": "POST"},
+        "path": "ambiguous",
+        "redacted_path": "ambiguous",
+        "segments": "ambiguous",
+        "redacted_segments": "ambiguous",
+        "query": {},
+        "unmatchable": "nul"
+      }
+    },
+    {
+      "id": "unmatchable-not-utf8-told-before-a-fragment",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": {"hex": "2fff2378"},
+      "expect": {
+        "host": {"read": "mcp.example.com"},
+        "method": {"read": "POST"},
+        "path": "ambiguous",
+        "redacted_path": "ambiguous",
+        "segments": "ambiguous",
+        "redacted_segments": "ambiguous",
+        "query": {"marker": "unparseable_target"},
+        "unmatchable": "not_utf8"
+      }
+    },
+    {
       "id": "query-plus-read-as-a-space",
       "authority": "mcp.example.com",
       "method": "POST",

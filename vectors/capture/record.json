@@ -2070,6 +2070,18 @@
       }
     },
     {
+      "id": "redacted-segment-is-set",
+      "note": "Withheld, but there.",
+      "environment": "capture-body-strings",
+      "record": {
+        "context_keys": [],
+        "measures": [
+          {"name": "segment_set", "type": "sum", "function": "is_set", "paths": [["request", "redacted_path", 0]]}
+        ]
+      },
+      "expect": {"context_keys": {}, "measures": {"segment_set": {"is_set": [{"found": {"set": true}}]}}}
+    },
+    {
       "id": "unread-body-key",
       "environment": "capture-body-not-sent",
       "record": {
