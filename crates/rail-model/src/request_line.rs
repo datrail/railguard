@@ -10,7 +10,7 @@ use serde_json::Value;
 use crate::authority::parse_authority;
 use crate::redaction::{REDACTED, normalise_path, redact_path, segments};
 
-// What a host that can't be read reads as, compared and reported.
+// What a host or a path that can't be read reads as, compared and reported.
 const UNPARSEABLE: &str = "[unparseable]";
 
 // DNS's longest name.
@@ -28,11 +28,15 @@ const STANDARD_METHODS: [&str; 9] = [
 pub(crate) struct RequestLine {
     host: Result<String, Marker>,
     method: Result<&'static str, Marker>,
-    path: String,
-    path_lossy: bool,
-    redacted_path: String,
+    path: Result<PathRead, Marker>,
+    unmatchable: Option<Unmatchable>,
     /// Each parameter's values by its name, both decoded, in the order sent.
     query: BTreeMap<String, Vec<Value>>,
+}
+
+struct PathRead {
+    normalised: String,
+    redacted: String,
 }
 
 /// Why a request path matches no capture plan entry, whatever its conditions say.
@@ -61,6 +65,8 @@ pub enum Marker {
     UnparseableHost,
     /// A host past DNS's longest name: `[unparseable]`, so its length can't carry data.
     HostPastLongest,
+    /// A path holding a raw `#`: `[unparseable]`, as servers disagree on where it ends.
+    UnparseablePath,
     /// A method outside the standard nine: `[other]`, so a custom method can't carry data.
     OtherMethod,
     /// A redacted path's segment the redaction rule replaced: `[redacted]`.
@@ -71,7 +77,7 @@ impl Marker {
     /// As a condition compares it.
     pub fn as_str(self) -> &'static str {
         match self {
-            Self::UnparseableHost | Self::HostPastLongest => UNPARSEABLE,
+            Self::UnparseableHost | Self::HostPastLongest | Self::UnparseablePath => UNPARSEABLE,
             Self::OtherMethod => OTHER_METHOD,
             Self::RedactedSegment => REDACTED,
         }
@@ -105,17 +111,25 @@ impl RequestLine {
         let path = String::from_utf8_lossy(path);
         // Borrowed exactly when the bytes are UTF-8.
         let path_lossy = matches!(path, Cow::Owned(_));
-        let path = match &*path {
-            "" => "/".to_owned(),
-            path => normalise_path(path),
+        let path = if path.is_empty() { "/" } else { &*path };
+        let read = if path.contains('#') {
+            Err(Marker::UnparseablePath)
+        } else {
+            let normalised = normalise_path(path);
+            Ok(PathRead {
+                redacted: redact_path(&normalised),
+                normalised,
+            })
         };
         Self {
             host,
             method,
-            // Up to its `#`, as RailMon cuts a URL's path, so what follows can't hide a key.
-            redacted_path: redact_path(path.split('#').next().unwrap_or_default()),
-            path,
-            path_lossy,
+            unmatchable: if path_lossy {
+                Some(Unmatchable::NotUtf8)
+            } else {
+                find_unmatchable(path, &read)
+            },
+            path: read,
             query,
         }
     }
@@ -136,34 +150,40 @@ impl RequestLine {
         self.method
     }
 
-    /// As `normalise_path` spells it; bytes that aren't UTF-8 replaced.
-    pub(crate) fn path(&self) -> &str {
-        &self.path
+    /// As `normalise_path` spells it, bytes that aren't UTF-8 replaced; or the marker it reads as.
+    pub(crate) fn path(&self) -> Result<&str, Marker> {
+        self.read_path().map(|path| path.normalised.as_str())
     }
 
-    /// The path, up to its `#`, by RailMon's redaction rule, as Rail Center writes a plan's paths.
-    pub(crate) fn redacted_path(&self) -> &str {
-        &self.redacted_path
+    /// The path by RailMon's redaction rule, as Rail Center writes a plan's paths; or the path's
+    /// marker.
+    pub(crate) fn redacted_path(&self) -> Result<&str, Marker> {
+        self.read_path().map(|path| path.redacted.as_str())
     }
 
     /// The path's segment at `index`, from 0, empty segments skipped as the redaction rule skips
-    /// them, so it's the redacted path's segment at the same index.
-    pub(crate) fn path_segment(&self, index: usize) -> Option<&str> {
-        segment(&self.path, index)
+    /// them, so it's the redacted path's segment at the same index; or the path's marker.
+    pub(crate) fn path_segment(&self, index: usize) -> Option<Result<&str, Marker>> {
+        self.path().map(|path| segment(path, index)).transpose()
     }
 
     /// The redacted path's segment at `index`, from 0, or the marker for one that looked like a
-    /// secret.
-    pub(crate) fn redacted_path_segment_or_marker(
-        &self,
-        index: usize,
-    ) -> Option<Result<&str, Marker>> {
+    /// secret; or the path's marker.
+    pub(crate) fn redacted_path_segment(&self, index: usize) -> Option<Result<&str, Marker>> {
+        let segment = self
+            .redacted_path()
+            .map(|path| segment(path, index))
+            .transpose()?;
         // Only a segment the rule replaced reads just `[redacted]`: brackets in any other are
         // escaped.
-        segment(&self.redacted_path, index).map(|segment| match segment {
+        Some(segment.and_then(|segment| match segment {
             REDACTED => Err(Marker::RedactedSegment),
             segment => Ok(segment),
-        })
+        }))
+    }
+
+    fn read_path(&self) -> Result<&PathRead, Marker> {
+        self.path.as_ref().map_err(|marker| *marker)
     }
 
     /// A query parameter's values, as strings, in the order sent: none if it isn't sent. Names
@@ -179,33 +199,37 @@ impl RequestLine {
         &self.query
     }
 
-    /// Why the path matches no plan entry, if it can't. On the path normalised, before redaction.
+    /// Why the path matches no plan entry, if it can't.
     pub(crate) fn unmatchable(&self) -> Option<Unmatchable> {
-        if self.path_lossy {
-            return Some(Unmatchable::NotUtf8);
-        }
-        let path = self.path.as_str();
-        if !path.starts_with('/') {
-            return Some(Unmatchable::NotAbsolute);
-        }
-        if path.contains('#') {
-            return Some(Unmatchable::Fragment);
-        }
-        // Normalised, so a bracket is always escaped, every escape's hex upper case.
-        if path.contains("%5B") || path.contains("%5D") {
-            return Some(Unmatchable::Bracket);
-        }
-        if path.contains("%2F") {
-            return Some(Unmatchable::EncodedSlash);
-        }
-        if path.split('/').any(|segment| matches!(segment, "." | "..")) {
-            return Some(Unmatchable::DotSegment);
-        }
-        if path.contains("//") {
-            return Some(Unmatchable::EmptySegment);
-        }
-        None
+        self.unmatchable
     }
+}
+
+// On the path as sent, then as normalised, before redaction.
+fn find_unmatchable(sent: &str, read: &Result<PathRead, Marker>) -> Option<Unmatchable> {
+    if !sent.starts_with('/') {
+        return Some(Unmatchable::NotAbsolute);
+    }
+    let Ok(PathRead {
+        normalised: path, ..
+    }) = read
+    else {
+        return Some(Unmatchable::Fragment);
+    };
+    // Normalised, so a bracket is always escaped, every escape's hex upper case.
+    if path.contains("%5B") || path.contains("%5D") {
+        return Some(Unmatchable::Bracket);
+    }
+    if path.contains("%2F") {
+        return Some(Unmatchable::EncodedSlash);
+    }
+    if path.split('/').any(|segment| matches!(segment, "." | "..")) {
+        return Some(Unmatchable::DotSegment);
+    }
+    if path.contains("//") {
+        return Some(Unmatchable::EmptySegment);
+    }
+    None
 }
 
 fn segment(path: &str, index: usize) -> Option<&str> {

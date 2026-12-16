@@ -303,6 +303,14 @@
       "body": "{}",
       "body_bytes": 2
     },
+    "capture-path-holding-a-fragment": {
+      "for": "capture",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": "/sk-live-abc12345#x",
+      "body": "{}",
+      "body_bytes": 2
+    },
     "capture-path-not-utf8": {
       "for": "capture",
       "authority": "mcp.example.com",

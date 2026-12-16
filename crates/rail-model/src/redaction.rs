@@ -9,8 +9,8 @@ pub const REDACTION_VERSION: u64 = 1;
 pub(crate) const REDACTED: &str = "[redacted]";
 
 // A path spelled one way, as RailMon normalises one: an unreserved character's escape decoded, every
-// other escape's hex upper case, and any character RFC 3986 doesn't allow in a path escaped as UTF-8,
-// except a raw `#`, kept. Normalising twice is normalising once.
+// other escape's hex upper case, and any character RFC 3986 doesn't allow in a path escaped as UTF-8.
+// Normalising twice is normalising once.
 pub(crate) fn normalise_path(path: &str) -> String {
     let mut normalised = String::with_capacity(path.len());
     let mut rest = path.as_bytes();
@@ -45,10 +45,9 @@ fn is_unreserved(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || b"-._~".contains(&byte)
 }
 
-// RFC 3986's `pchar` and `/`; and `#`, since `/mcp%23x` resolves to an endpoint key where `/mcp#x` is
-// unrecognised.
+// RFC 3986's `pchar` and `/`.
 fn is_kept_raw(byte: u8) -> bool {
-    is_unreserved(byte) || b"!$&'()*+,;=:@/#".contains(&byte)
+    is_unreserved(byte) || b"!$&'()*+,;=:@/".contains(&byte)
 }
 
 // A path, normalised already (`normalise_path`), after the rule: empty segments dropped, each other

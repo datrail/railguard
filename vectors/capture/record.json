@@ -2027,6 +2027,25 @@
       }
     },
     {
+      "id": "path-holding-a-fragment-never-written",
+      "note": "The path reads as a marker, so the key in it isn't written.",
+      "environment": "capture-path-holding-a-fragment",
+      "record": {
+        "context_keys": [
+          {"name": "segment", "path": ["request", "path", 0], "function": "none"},
+          {"name": "redacted_segment", "path": ["request", "redacted_path", 0], "function": "none"}
+        ],
+        "measures": []
+      },
+      "expect": {
+        "context_keys": {
+          "segment": {"found": {"marker": "unparseable_path"}},
+          "redacted_segment": {"found": {"marker": "unparseable_path"}}
+        },
+        "measures": {}
+      }
+    },
+    {
       "id": "unread-body-key",
       "environment": "capture-body-not-sent",
       "record": {

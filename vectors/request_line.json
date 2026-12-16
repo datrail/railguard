@@ -586,35 +586,18 @@
     },
     {
       "id": "path-holding-a-fragment-never-matches",
-      "note": "A raw # is in the path, up to the first ?, so it never matches; the redacted path ends at it.",
+      "note": "A raw # before the first ?: servers disagree on where the path ends, so it's read as a marker and never matches.",
       "authority": "mcp.example.com",
       "method": "POST",
       "path": "/mcp#sk-live-abc12345?x",
       "expect": {
         "host": {"read": "mcp.example.com"},
         "method": {"read": "POST"},
-        "path": "/mcp#sk-live-abc12345",
-        "redacted_path": "/mcp",
-        "segments": ["mcp#sk-live-abc12345"],
-        "redacted_segments": [{"read": "mcp"}],
+        "path": {"marker": "unparseable_path"},
+        "redacted_path": {"marker": "unparseable_path"},
+        "segments": {"marker": "unparseable_path"},
+        "redacted_segments": {"marker": "unparseable_path"},
         "query": {"x": [""]},
-        "unmatchable": "fragment"
-      }
-    },
-    {
-      "id": "path-a-key-before-a-fragment-redacted",
-      "note": "What follows the # can't hide the key before it.",
-      "authority": "mcp.example.com",
-      "method": "POST",
-      "path": "/sk-live-abc12345#x",
-      "expect": {
-        "host": {"read": "mcp.example.com"},
-        "method": {"read": "POST"},
-        "path": "/sk-live-abc12345#x",
-        "redacted_path": "/[redacted]",
-        "segments": ["sk-live-abc12345#x"],
-        "redacted_segments": [{"marker": "redacted_segment"}],
-        "query": {},
         "unmatchable": "fragment"
       }
     },
@@ -770,7 +753,7 @@
       }
     },
     {
-      "id": "path-of-a-lower-case-connect-read-as-sent",
+      "id": "path-of-a-lower-case-connect-holding-a-fragment",
       "note": "Not a CONNECT, so its authority is its path, which never matches: not starting with /, told before its #.",
       "authority": "mcp.example.com:443",
       "method": "connect",
@@ -778,10 +761,10 @@
       "expect": {
         "host": {"read": "mcp.example.com"},
         "method": {"marker": "other_method"},
-        "path": "mcp.example.com:443#x",
-        "redacted_path": "/mcp.example.com:443",
-        "segments": ["mcp.example.com:443#x"],
-        "redacted_segments": [{"read": "mcp.example.com:443"}],
+        "path": {"marker": "unparseable_path"},
+        "redacted_path": {"marker": "unparseable_path"},
+        "segments": {"marker": "unparseable_path"},
+        "redacted_segments": {"marker": "unparseable_path"},
         "query": {},
         "unmatchable": "not_absolute"
       }
@@ -1044,10 +1027,10 @@
       "expect": {
         "host": {"read": "mcp.example.com"},
         "method": {"read": "POST"},
-        "path": "/a#%5D",
-        "redacted_path": "/a",
-        "segments": ["a#%5D"],
-        "redacted_segments": [{"read": "a"}],
+        "path": {"marker": "unparseable_path"},
+        "redacted_path": {"marker": "unparseable_path"},
+        "segments": {"marker": "unparseable_path"},
+        "redacted_segments": {"marker": "unparseable_path"},
         "query": {},
         "unmatchable": "fragment"
       }

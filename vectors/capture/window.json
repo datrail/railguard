@@ -3240,7 +3240,7 @@
     },
     {
       "id": "values-replaced-each-counted",
-      "note": "A value past the bounds is replaced, a method outside the standard nine other, a host past the longest name or that doesn't parse unparseable; each counted but the host that doesn't parse, which replaces nothing the call sent.",
+      "note": "A value past the bounds is replaced, a method outside the standard nine other, a host past the longest name or that doesn't parse unparseable, as a path holding a raw # is; each counted but what doesn't parse, which the proxy's bounds don't replace.",
       "plan": "worked-example",
       "start": 1794304800,
       "end": 1794305700,
@@ -3286,7 +3286,7 @@
           "call": {
             "authority": "user@mcp.example.com",
             "method": "POST",
-            "path": "/mcp",
+            "path": "/mcp#x",
             "body": {
               "text": ""
             },
@@ -3394,7 +3394,7 @@
             "entry_id": "catch_all",
             "context_keys": {
               "host": {"lost": "unparseable"},
-              "segment": "mcp",
+              "segment": {"lost": "unparseable"},
               "method": "POST",
               "operation": null
             },

@@ -216,7 +216,8 @@ RailMon normalises one before redacting it:
 - a `%` that starts no escape is written `%25`;
 - any other character RFC 3986 doesn't allow in a path is escaped as UTF-8 (`/café` is `/caf%C3%A9`, `/a|b` is
   `/a%7Cb`);
-- a raw `#` is kept, so the path names no endpoint and matches no capture entry.
+- a path holding a raw `#` isn't read, as servers disagree on where it ends: it names no endpoint and matches no capture
+  entry.
 
 `%2F` stays an escape: an upstream that decodes it may route `/a%2Fb/mcp` as `/a/b/mcp`, but its key is another, bound
 to no server, so `binding_fallback` decides. What reaches a host first, Envoy's normalisation or Apigee's and GCP's

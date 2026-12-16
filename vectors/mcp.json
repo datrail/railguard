@@ -943,7 +943,7 @@
     },
     {
       "id": "endpoint-path-holding-a-fragment-unrecognised",
-      "note": "A raw #, which no conforming client sends, would split the key.",
+      "note": "A path holding a raw # reads as a marker, so it names no endpoint.",
       "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
       "path": "/mcp#x",
       "expect": {

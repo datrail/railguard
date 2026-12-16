@@ -306,7 +306,6 @@ fn resolve_request<'a>(
 ) -> Result<(Lookup<'a>, Option<tree::Node<'a>>), Refusal> {
     // Built only for a path into it.
     let request_line = || environment.request_line();
-    let text = |text: Option<&'a str>| read_marked(text.map(Ok));
     let lookup = match path {
         RequestPath::Whole | RequestPath::Headers => Lookup::Object,
         RequestPath::EndpointKey => match environment.endpoint() {
@@ -323,14 +322,16 @@ fn resolve_request<'a>(
         }
         RequestPath::Host => read_marked(environment.host()),
         RequestPath::Method => read_marked(request_line().map(RequestLine::method_or_marker)),
-        RequestPath::Path(None) => text(request_line().map(RequestLine::path)),
-        RequestPath::RedactedPath(None) => text(request_line().map(RequestLine::redacted_path)),
-        RequestPath::Path(Some(index)) => {
-            text(request_line().and_then(|line| line.path_segment(*index)))
+        RequestPath::Path(None) => read_marked(request_line().map(RequestLine::path)),
+        RequestPath::RedactedPath(None) => {
+            read_marked(request_line().map(RequestLine::redacted_path))
         }
-        RequestPath::RedactedPath(Some(index)) => read_marked(
-            request_line().and_then(|line| line.redacted_path_segment_or_marker(*index)),
-        ),
+        RequestPath::Path(Some(index)) => {
+            read_marked(request_line().and_then(|line| line.path_segment(*index)))
+        }
+        RequestPath::RedactedPath(Some(index)) => {
+            read_marked(request_line().and_then(|line| line.redacted_path_segment(*index)))
+        }
         RequestPath::Query { name, index } => match (
             request_line().map_or(&[][..], |line| line.query_values(name)),
             index,

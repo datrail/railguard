@@ -70,6 +70,7 @@ pub(super) fn encode_marker(marker: Marker) -> &'static str {
     match marker {
         Marker::UnparseableHost => "unparseable_host",
         Marker::HostPastLongest => "host_past_longest",
+        Marker::UnparseablePath => "unparseable_path",
         Marker::OtherMethod => "other_method",
         Marker::RedactedSegment => "redacted_segment",
     }
@@ -226,6 +227,7 @@ fn decode_marker(name: &str) -> Option<Marker> {
     [
         Marker::UnparseableHost,
         Marker::HostPastLongest,
+        Marker::UnparseablePath,
         Marker::OtherMethod,
         Marker::RedactedSegment,
     ]
