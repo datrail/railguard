@@ -3,9 +3,10 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use super::value::{Bytes, encode_marker, encode_read, encode_unmatchable};
+use super::value::{Bytes, encode_lookup, encode_read, encode_unmatchable};
 use super::{Outcome, read_cases, run_each};
-use crate::request_line::{Marker, RequestLine};
+use crate::condition::Lookup;
+use crate::request_line::RequestLine;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -39,29 +40,32 @@ fn run_case(case: &Case) -> Result<Value, String> {
         .clone()
         .map_while(|index| line.path_segment(index))
         .collect::<Result<Vec<_>, _>>();
-    // The path's marker alone, if it reads as one.
+    // Why the path can't be read alone, if it can't.
     let redacted_segments = path.map(|_| {
         indices
             .map_while(|index| line.redacted_path_segment(index))
-            .map(encode_read)
+            .map(|segment| match segment {
+                Ok(segment) => json!({"read": segment}),
+                Err(why) => encode_lookup(&why.into()),
+            })
             .collect::<Vec<_>>()
     });
     Ok(json!({
         "host": encode_read(line.host_or_marker()),
         "method": encode_read(line.method_or_marker()),
-        "path": encode_or_marker(path),
-        "redacted_path": encode_or_marker(line.redacted_path()),
-        "segments": encode_or_marker(segments),
-        "redacted_segments": encode_or_marker(redacted_segments),
-        "query": line.query(),
+        "path": encode_readable(path),
+        "redacted_path": encode_readable(line.redacted_path()),
+        "segments": encode_readable(segments),
+        "redacted_segments": encode_readable(redacted_segments),
+        "query": encode_readable(line.query()),
         "unmatchable": line.unmatchable().map(encode_unmatchable),
     }))
 }
 
-// Bare but for a marker, so a path's cases stay short.
-fn encode_or_marker(read: Result<impl Serialize, Marker>) -> Value {
+// Bare where it's read, so a path's cases stay short.
+fn encode_readable<'a>(read: Result<impl Serialize, impl Into<Lookup<'a>>>) -> Value {
     match read {
         Ok(read) => json!(read),
-        Err(marker) => json!({"marker": encode_marker(marker)}),
+        Err(why) => encode_lookup(&why.into()),
     }
 }

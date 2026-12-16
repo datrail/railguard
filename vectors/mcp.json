@@ -927,6 +927,36 @@
       }
     },
     {
+      "id": "endpoint-path-an-escaped-slash-resolved",
+      "note": "Ambiguous as request.path, but Rail Center publishes such a key, so its policies must apply.",
+      "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
+      "path": "/a%2fb",
+      "expect": {
+        "mcp": {
+          "read": {
+            "method": "tools/call",
+            "tool": "a"
+          }
+        },
+        "endpoint": {"judged": {"resolved": "/a%2Fb#tools/call#a"}}
+      }
+    },
+    {
+      "id": "endpoint-query-holding-a-fragment-resolved",
+      "note": "Only a # in the path keys none: one after the query can't be a way round a policy.",
+      "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
+      "path": "/mcp?x=1#y",
+      "expect": {
+        "mcp": {
+          "read": {
+            "method": "tools/call",
+            "tool": "a"
+          }
+        },
+        "endpoint": {"judged": {"resolved": "/mcp#tools/call#a"}}
+      }
+    },
+    {
       "id": "endpoint-path-holding-a-fragment-discovery-unjudged",
       "note": "A discovery message is forwarded unjudged whatever its path.",
       "body": "{\"method\": \"tools/list\"}",
@@ -943,7 +973,7 @@
     },
     {
       "id": "endpoint-path-holding-a-fragment-unrecognised",
-      "note": "A path holding a raw # reads as a marker, so it names no endpoint.",
+      "note": "Servers disagree on where such a path ends, so it names no endpoint.",
       "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
       "path": "/mcp#x",
       "expect": {

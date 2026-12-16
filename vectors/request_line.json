@@ -586,18 +586,18 @@
     },
     {
       "id": "path-holding-a-fragment-never-matches",
-      "note": "A raw # before the first ?: servers disagree on where the path ends, so it's read as a marker and never matches.",
+      "note": "A raw #: servers disagree on where the path and the query end, so neither is read.",
       "authority": "mcp.example.com",
       "method": "POST",
       "path": "/mcp#sk-live-abc12345?x",
       "expect": {
         "host": {"read": "mcp.example.com"},
         "method": {"read": "POST"},
-        "path": {"marker": "unparseable_path"},
-        "redacted_path": {"marker": "unparseable_path"},
-        "segments": {"marker": "unparseable_path"},
-        "redacted_segments": {"marker": "unparseable_path"},
-        "query": {"x": [""]},
+        "path": {"marker": "unparseable_target"},
+        "redacted_path": {"marker": "unparseable_target"},
+        "segments": {"marker": "unparseable_target"},
+        "redacted_segments": {"marker": "unparseable_target"},
+        "query": {"marker": "unparseable_target"},
         "unmatchable": "fragment"
       }
     },
@@ -610,10 +610,10 @@
       "expect": {
         "host": {"read": "mcp.example.com"},
         "method": {"read": "POST"},
-        "path": "/a/../b",
-        "redacted_path": "/a/../b",
-        "segments": ["a", "..", "b"],
-        "redacted_segments": [{"read": "a"}, {"read": ".."}, {"read": "b"}],
+        "path": "ambiguous",
+        "redacted_path": "ambiguous",
+        "segments": "ambiguous",
+        "redacted_segments": "ambiguous",
         "query": {},
         "unmatchable": "dot_segment"
       }
@@ -761,16 +761,16 @@
       "expect": {
         "host": {"read": "mcp.example.com"},
         "method": {"marker": "other_method"},
-        "path": {"marker": "unparseable_path"},
-        "redacted_path": {"marker": "unparseable_path"},
-        "segments": {"marker": "unparseable_path"},
-        "redacted_segments": {"marker": "unparseable_path"},
-        "query": {},
+        "path": {"marker": "unparseable_target"},
+        "redacted_path": {"marker": "unparseable_target"},
+        "segments": {"marker": "unparseable_target"},
+        "redacted_segments": {"marker": "unparseable_target"},
+        "query": {"marker": "unparseable_target"},
         "unmatchable": "not_absolute"
       }
     },
     {
-      "id": "path-not-utf8-read-lossily",
+      "id": "path-not-utf8-ambiguous",
       "note": "Not starting with / and a bracket too, so not UTF-8 is the reason told first.",
       "authority": "mcp.example.com",
       "method": "POST",
@@ -780,10 +780,10 @@
       "expect": {
         "host": {"read": "mcp.example.com"},
         "method": {"read": "POST"},
-        "path": "%5Bmcp%5D/%EF%BF%BD",
-        "redacted_path": "/%5Bmcp%5D/%EF%BF%BD",
-        "segments": ["%5Bmcp%5D", "%EF%BF%BD"],
-        "redacted_segments": [{"read": "%5Bmcp%5D"}, {"read": "%EF%BF%BD"}],
+        "path": "ambiguous",
+        "redacted_path": "ambiguous",
+        "segments": "ambiguous",
+        "redacted_segments": "ambiguous",
         "query": {},
         "unmatchable": "not_utf8"
       }
@@ -993,16 +993,16 @@
       "expect": {
         "host": {"read": "mcp.example.com"},
         "method": {"read": "POST"},
-        "path": "/a%2Fb",
-        "redacted_path": "/a%2Fb",
-        "segments": ["a%2Fb"],
-        "redacted_segments": [{"read": "a%2Fb"}],
+        "path": "ambiguous",
+        "redacted_path": "ambiguous",
+        "segments": "ambiguous",
+        "redacted_segments": "ambiguous",
         "query": {},
         "unmatchable": "encoded_slash"
       }
     },
     {
-      "id": "unmatchable-bracket-told-before-the-rest",
+      "id": "unmatchable-bracket-told-after-the-rest",
       "authority": "mcp.example.com",
       "method": "POST",
       "path": "/a]%2Fb/..//c",
@@ -1011,12 +1011,12 @@
           "read": "mcp.example.com"
         },
         "method": {"read": "POST"},
-        "path": "/a%5D%2Fb/..//c",
-        "redacted_path": "/a%5D%2Fb/../c",
-        "segments": ["a%5D%2Fb", "..", "c"],
-        "redacted_segments": [{"read": "a%5D%2Fb"}, {"read": ".."}, {"read": "c"}],
+        "path": "ambiguous",
+        "redacted_path": "ambiguous",
+        "segments": "ambiguous",
+        "redacted_segments": "ambiguous",
         "query": {},
-        "unmatchable": "bracket"
+        "unmatchable": "encoded_slash"
       }
     },
     {
@@ -1027,11 +1027,11 @@
       "expect": {
         "host": {"read": "mcp.example.com"},
         "method": {"read": "POST"},
-        "path": {"marker": "unparseable_path"},
-        "redacted_path": {"marker": "unparseable_path"},
-        "segments": {"marker": "unparseable_path"},
-        "redacted_segments": {"marker": "unparseable_path"},
-        "query": {},
+        "path": {"marker": "unparseable_target"},
+        "redacted_path": {"marker": "unparseable_target"},
+        "segments": {"marker": "unparseable_target"},
+        "redacted_segments": {"marker": "unparseable_target"},
+        "query": {"marker": "unparseable_target"},
         "unmatchable": "fragment"
       }
     },
@@ -1045,10 +1045,10 @@
           "read": "mcp.example.com"
         },
         "method": {"read": "POST"},
-        "path": "/a%2Fb/..//c",
-        "redacted_path": "/a%2Fb/../c",
-        "segments": ["a%2Fb", "..", "c"],
-        "redacted_segments": [{"read": "a%2Fb"}, {"read": ".."}, {"read": "c"}],
+        "path": "ambiguous",
+        "redacted_path": "ambiguous",
+        "segments": "ambiguous",
+        "redacted_segments": "ambiguous",
         "query": {},
         "unmatchable": "encoded_slash"
       }
@@ -1063,10 +1063,10 @@
           "read": "mcp.example.com"
         },
         "method": {"read": "POST"},
-        "path": "/../a/c",
-        "redacted_path": "/../a/c",
-        "segments": ["..", "a", "c"],
-        "redacted_segments": [{"read": ".."}, {"read": "a"}, {"read": "c"}],
+        "path": "ambiguous",
+        "redacted_path": "ambiguous",
+        "segments": "ambiguous",
+        "redacted_segments": "ambiguous",
         "query": {},
         "unmatchable": "dot_segment"
       }
@@ -1081,10 +1081,10 @@
           "read": "mcp.example.com"
         },
         "method": {"read": "POST"},
-        "path": "/../a//c",
-        "redacted_path": "/../a/c",
-        "segments": ["..", "a", "c"],
-        "redacted_segments": [{"read": ".."}, {"read": "a"}, {"read": "c"}],
+        "path": "ambiguous",
+        "redacted_path": "ambiguous",
+        "segments": "ambiguous",
+        "redacted_segments": "ambiguous",
         "query": {},
         "unmatchable": "dot_segment"
       }
@@ -1099,10 +1099,10 @@
           "read": "mcp.example.com"
         },
         "method": {"read": "POST"},
-        "path": "/./mcp",
-        "redacted_path": "/./mcp",
-        "segments": [".", "mcp"],
-        "redacted_segments": [{"read": "."}, {"read": "mcp"}],
+        "path": "ambiguous",
+        "redacted_path": "ambiguous",
+        "segments": "ambiguous",
+        "redacted_segments": "ambiguous",
         "query": {},
         "unmatchable": "dot_segment"
       }
@@ -1117,10 +1117,76 @@
           "read": "mcp.example.com"
         },
         "method": {"read": "POST"},
-        "path": "/mcp//",
-        "redacted_path": "/mcp",
-        "segments": ["mcp"],
-        "redacted_segments": [{"read": "mcp"}],
+        "path": "ambiguous",
+        "redacted_path": "ambiguous",
+        "segments": "ambiguous",
+        "redacted_segments": "ambiguous",
+        "query": {},
+        "unmatchable": "empty_segment"
+      }
+    },
+    {
+      "id": "unmatchable-encoded-nul",
+      "note": "Some servers stop at it, and serve /admin.",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": "/admin%00",
+      "expect": {
+        "host": {"read": "mcp.example.com"},
+        "method": {"read": "POST"},
+        "path": "ambiguous",
+        "redacted_path": "ambiguous",
+        "segments": "ambiguous",
+        "redacted_segments": "ambiguous",
+        "query": {},
+        "unmatchable": "nul"
+      }
+    },
+    {
+      "id": "unmatchable-raw-nul",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": "/admin\u0000",
+      "expect": {
+        "host": {"read": "mcp.example.com"},
+        "method": {"read": "POST"},
+        "path": "ambiguous",
+        "redacted_path": "ambiguous",
+        "segments": "ambiguous",
+        "redacted_segments": "ambiguous",
+        "query": {},
+        "unmatchable": "nul"
+      }
+    },
+    {
+      "id": "path-not-starting-with-a-slash-unparseable",
+      "note": "The query is still read.",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": "*?a=1",
+      "expect": {
+        "host": {"read": "mcp.example.com"},
+        "method": {"read": "POST"},
+        "path": {"marker": "unparseable_target"},
+        "redacted_path": {"marker": "unparseable_target"},
+        "segments": {"marker": "unparseable_target"},
+        "redacted_segments": {"marker": "unparseable_target"},
+        "query": {"a": ["1"]},
+        "unmatchable": "not_absolute"
+      }
+    },
+    {
+      "id": "unmatchable-empty-segment-told-before-a-nul",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": "//a%00[",
+      "expect": {
+        "host": {"read": "mcp.example.com"},
+        "method": {"read": "POST"},
+        "path": "ambiguous",
+        "redacted_path": "ambiguous",
+        "segments": "ambiguous",
+        "redacted_segments": "ambiguous",
         "query": {},
         "unmatchable": "empty_segment"
       }
@@ -1286,7 +1352,8 @@
       }
     },
     {
-      "id": "query-cut-at-its-fragment",
+      "id": "query-holding-a-fragment-unparseable",
+      "note": "A # past the ? too.",
       "authority": "mcp.example.com",
       "method": "POST",
       "path": "/mcp?a=1#b=2",
@@ -1295,14 +1362,12 @@
           "read": "mcp.example.com"
         },
         "method": {"read": "POST"},
-        "path": "/mcp",
-        "redacted_path": "/mcp",
-        "segments": ["mcp"],
-        "redacted_segments": [{"read": "mcp"}],
-        "query": {
-          "a": ["1"]
-        },
-        "unmatchable": null
+        "path": {"marker": "unparseable_target"},
+        "redacted_path": {"marker": "unparseable_target"},
+        "segments": {"marker": "unparseable_target"},
+        "redacted_segments": {"marker": "unparseable_target"},
+        "query": {"marker": "unparseable_target"},
+        "unmatchable": "fragment"
       }
     },
     {

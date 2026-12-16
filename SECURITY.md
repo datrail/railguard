@@ -115,9 +115,9 @@ otherwise ask for verdicts, and send denial reports under this gateway's name.
     `sha256`. A value leaving that the plan didn't name, or any other value unhashed where it said to hash, is a report.
   - **Losses:** a value not kept is written as `{"lost": <reason>}`, never hashed: `replaced` past those bounds,
     `redacted` for a path segment RailMon's rule replaces, `unparseable` for a host that doesn't parse or is past DNS's
-    longest name, or a path holding a raw `#`, `other` for a non-standard method, `ambiguous` for one readers may read
-    differently, `not_text` for a list or an object, `body_unread` where the body wasn't read, `budget` where the step
-    budget ran out first.
+    longest name, a path not starting with `/`, or a path or query of a request holding a raw `#`, `other` for a
+    non-standard method, `ambiguous` for one readers may read differently, `not_text` for a list or an object,
+    `body_unread` where the body wasn't read, `budget` where the step budget ran out first.
   - **Memory:** the bodies kept and their trees share the proxy's 256 MiB budget. At most 4096 calls wait for capture,
     each holding its body's charge, so a backlog reads later bodies past the budget (counted in
     `truncated.body_unread`); each request line waiting is bounded by Envoy's header limit. An agent can't grow the

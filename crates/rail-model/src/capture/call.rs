@@ -273,8 +273,11 @@ fn read_is_set(path: &Path, environment: &Environment, budget: &mut Budget) -> P
     match resolve_path(path, environment, budget) {
         Ok((Lookup::Absent, _)) => PathReading::Found(false),
         Ok((Lookup::BodyUnread(why), _)) => PathReading::BodyUnread(why),
-        // Not in the body: one in it is there whether or not it decodes.
-        Ok((Lookup::Ambiguous, None)) => PathReading::Ambiguous,
+        // Not in the body: one in it is there whether or not it decodes. Nor a segment or a parameter
+        // of a path or a query that can't be read.
+        Ok((Lookup::Ambiguous | Lookup::Marker(Marker::UnparseableTarget), None)) => {
+            PathReading::Ambiguous
+        }
         Ok(_) => PathReading::Found(true),
         Err(refusal) => PathReading::Refused(refusal),
     }

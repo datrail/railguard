@@ -3,7 +3,6 @@
 use std::str::FromStr;
 
 use crate::body::mcp::McpReading;
-use crate::request_line::Marker;
 use crate::sanitize::MAX_CHARS;
 
 /// Messages that open a session or describe it, besides `notifications/…`.
@@ -46,8 +45,9 @@ impl Endpoint {
     }
 }
 
-/// What a message reading as `mcp`, sent to the path the upstream serves it at, asks for.
-pub(crate) fn resolve_endpoint(path: Result<&str, Marker>, mcp: &McpReading) -> Resolution {
+/// What a message reading as `mcp`, sent to the path the upstream serves it at, asks for; `None` for
+/// a path that keys none.
+pub(crate) fn resolve_endpoint(path: Option<&str>, mcp: &McpReading) -> Resolution {
     // Drift or garbage, not a message naming no tool, so it doesn't escape the binding fallback.
     let Some(method) = mcp.method().filter(|method| !method.is_empty()) else {
         return Resolution::Judged(Endpoint::Unrecognised);
@@ -61,7 +61,7 @@ pub(crate) fn resolve_endpoint(path: Result<&str, Marker>, mcp: &McpReading) -> 
     let Some(tool_name) = mcp.tool().filter(|name| !name.is_empty()) else {
         return Resolution::Judged(Endpoint::Unrecognised);
     };
-    let Ok(path) = path else {
+    let Some(path) = path else {
         return Resolution::Judged(Endpoint::Unrecognised);
     };
     let text = format!("{path}#{method}#{tool_name}");

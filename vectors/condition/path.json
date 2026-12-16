@@ -1250,13 +1250,19 @@
       }
     },
     {
-      "id": "plan-path-not-utf8-read-lossily",
+      "id": "plan-path-not-utf8-ambiguous",
       "environment": "capture-path-not-utf8",
       "use": "capture_plan",
       "path": ["request", "path"],
-      "expect": {
-        "string": "/mcp/%EF%BF%BD"
-      }
+      "expect": "ambiguous"
+    },
+    {
+      "id": "record-query-holding-a-fragment-unparseable",
+      "note": "Whether or not the parameter is sent.",
+      "environment": "capture-holding-a-fragment",
+      "use": "record",
+      "path": ["request", "query", "never-sent", 0],
+      "expect": {"marker": "unparseable_target"}
     },
     {
       "id": "plan-body-escape-decoded",

@@ -428,7 +428,7 @@ fn write_value(reading: &PathReading<KeptValue>, lost: &mut Lost) -> KeyValue {
         PathReading::Found(KeptValue::Marker(marker)) => {
             lost.values_replaced += u64::from(marker.is_replacement());
             match marker {
-                Marker::UnparseableHost | Marker::HostPastLongest | Marker::UnparseablePath => {
+                Marker::UnparseableHost | Marker::HostPastLongest | Marker::UnparseableTarget => {
                     Loss::Unparseable
                 }
                 Marker::OtherMethod => Loss::Other,

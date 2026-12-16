@@ -107,7 +107,7 @@ impl ObservedRequest {
             BodyRead::Unread(why) => Err(*why),
             BodyRead::Whole(body) => Ok(self
                 .endpoint
-                .get_or_init(|| resolve_endpoint(self.request_line().path(), body.mcp()))),
+                .get_or_init(|| resolve_endpoint(self.request_line().endpoint_path(), body.mcp()))),
         }
     }
 }

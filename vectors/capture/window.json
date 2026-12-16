@@ -3240,7 +3240,7 @@
     },
     {
       "id": "values-replaced-each-counted",
-      "note": "A value past the bounds is replaced, a method outside the standard nine other, a host past the longest name or that doesn't parse unparseable, as a path holding a raw # is; each counted but what doesn't parse, which the proxy's bounds don't replace.",
+      "note": "A value past the bounds is replaced, a method outside the standard nine other, a host past the longest name or that doesn't parse unparseable, as a segment of a path holding a raw # is; each counted but what doesn't parse, which the proxy's bounds don't replace.",
       "plan": "worked-example",
       "start": 1794304800,
       "end": 1794305700,
