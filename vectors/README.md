@@ -45,8 +45,8 @@ reaches only the call records).
 
 | Where                                                                                                            | Whose     |
 | ---------------------------------------------------------------------------------------------------------------- | --------- |
-| `request_line`, `redaction`, `capture/*`                                                                         | `capture` |
-| `mcp`, which the gateway resolves a call's endpoint by too                                                       | `bundle`  |
+| `request_line` but its `path`, `redaction`, `capture/*`                                                          | `capture` |
+| `mcp` and `request_line`'s `path`, which the gateway resolves a call's endpoint by too                           | `bundle`  |
 | `condition/condition`, `condition/op`, `policy/*`                                                                | `bundle`  |
 | `condition/path`: `request`, `request.host`, and paths under `ticket`, `request.headers`, `request.endpoint_key` | `bundle`  |
 | `condition/path`: `request.method`, `path`, `redacted_path`, `query`, `mcp`, `body`                              | `capture` |

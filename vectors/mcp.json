@@ -897,6 +897,21 @@
       }
     },
     {
+      "id": "endpoint-path-a-character-a-path-cant-hold-escaped",
+      "note": "Sent raw or escaped, it keys as Rail Center publishes it.",
+      "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
+      "path": "/a|b",
+      "expect": {
+        "mcp": {
+          "read": {
+            "method": "tools/call",
+            "tool": "a"
+          }
+        },
+        "endpoint": {"judged": {"resolved": "/a%7Cb#tools/call#a"}}
+      }
+    },
+    {
       "id": "endpoint-path-an-escaped-hash-resolved",
       "note": "Escaped, a # splits no key.",
       "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",

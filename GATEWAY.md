@@ -208,17 +208,19 @@ flowchart TD
 
 ### Paths
 
-The gateway's endpoint, and the proxy's capture, read a path spelled one way, as RailMon spells the paths it writes:
+The gateway's endpoint, and the proxy's capture, read a path normalised, as Rail Center spells an endpoint key's and as
+RailMon normalises one before redacting it:
 
 - an unreserved character's escape is decoded (`/m%63p` is `/mcp`);
 - every other escape is kept, its hex upper-cased;
 - a `%` that starts no escape is written `%25`;
-- any other character RFC 3986 doesn't allow in a path is escaped as UTF-8 (`/café` is `/caf%C3%A9`), but a raw `#` is
-  kept.
+- any other character RFC 3986 doesn't allow in a path is escaped as UTF-8 (`/café` is `/caf%C3%A9`, `/a|b` is
+  `/a%7Cb`);
+- a raw `#` is kept, so the path names no endpoint and matches no capture entry.
 
 `%2F` stays an escape: an upstream that decodes it may route `/a%2Fb/mcp` as `/a/b/mcp`, but its key is another, bound
-to no server, so `binding_fallback` decides. A path holding `#` leaves the endpoint unrecognised. What reaches a host
-first, Envoy's normalisation or Apigee's and GCP's Application Load Balancer's, is in each host's README.
+to no server, so `binding_fallback` decides. What reaches a host first, Envoy's normalisation or Apigee's and GCP's
+Application Load Balancer's, is in each host's README.
 
 ### What it logs
 

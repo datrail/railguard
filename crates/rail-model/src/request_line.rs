@@ -112,7 +112,8 @@ impl RequestLine {
         Self {
             host,
             method,
-            redacted_path: redact_path(&path),
+            // Up to its `#`, as RailMon cuts a URL's path, so what follows can't hide a key.
+            redacted_path: redact_path(path.split('#').next().unwrap_or_default()),
             path,
             path_lossy,
             query,
@@ -140,7 +141,7 @@ impl RequestLine {
         &self.path
     }
 
-    /// The path by RailMon's redaction rule, as Rail Center writes a plan's paths.
+    /// The path, up to its `#`, by RailMon's redaction rule, as Rail Center writes a plan's paths.
     pub(crate) fn redacted_path(&self) -> &str {
         &self.redacted_path
     }

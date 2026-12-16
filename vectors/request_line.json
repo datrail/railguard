@@ -586,7 +586,7 @@
     },
     {
       "id": "path-holding-a-fragment-never-matches",
-      "note": "A raw # is in the path, up to the first ?, so it never matches; the secret past it is still redacted.",
+      "note": "A raw # is in the path, up to the first ?, so it never matches; the redacted path ends at it.",
       "authority": "mcp.example.com",
       "method": "POST",
       "path": "/mcp#sk-live-abc12345?x",
@@ -594,10 +594,27 @@
         "host": {"read": "mcp.example.com"},
         "method": {"read": "POST"},
         "path": "/mcp#sk-live-abc12345",
-        "redacted_path": "/[redacted]",
+        "redacted_path": "/mcp",
         "segments": ["mcp#sk-live-abc12345"],
-        "redacted_segments": [{"marker": "redacted_segment"}],
+        "redacted_segments": [{"read": "mcp"}],
         "query": {"x": [""]},
+        "unmatchable": "fragment"
+      }
+    },
+    {
+      "id": "path-a-key-before-a-fragment-redacted",
+      "note": "What follows the # can't hide the key before it.",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": "/sk-live-abc12345#x",
+      "expect": {
+        "host": {"read": "mcp.example.com"},
+        "method": {"read": "POST"},
+        "path": "/sk-live-abc12345#x",
+        "redacted_path": "/[redacted]",
+        "segments": ["sk-live-abc12345#x"],
+        "redacted_segments": [{"marker": "redacted_segment"}],
+        "query": {},
         "unmatchable": "fragment"
       }
     },
@@ -762,9 +779,9 @@
         "host": {"read": "mcp.example.com"},
         "method": {"marker": "other_method"},
         "path": "mcp.example.com:443#x",
-        "redacted_path": "/[redacted]",
+        "redacted_path": "/mcp.example.com:443",
         "segments": ["mcp.example.com:443#x"],
-        "redacted_segments": [{"marker": "redacted_segment"}],
+        "redacted_segments": [{"read": "mcp.example.com:443"}],
         "query": {},
         "unmatchable": "not_absolute"
       }
@@ -1028,9 +1045,9 @@
         "host": {"read": "mcp.example.com"},
         "method": {"read": "POST"},
         "path": "/a#%5D",
-        "redacted_path": "/a#%5D",
+        "redacted_path": "/a",
         "segments": ["a#%5D"],
-        "redacted_segments": [{"read": "a#%5D"}],
+        "redacted_segments": [{"read": "a"}],
         "query": {},
         "unmatchable": "fragment"
       }
