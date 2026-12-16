@@ -897,6 +897,21 @@
       }
     },
     {
+      "id": "endpoint-path-an-escaped-hash-resolved",
+      "note": "Escaped, a # splits no key.",
+      "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
+      "path": "/mcp%23x",
+      "expect": {
+        "mcp": {
+          "read": {
+            "method": "tools/call",
+            "tool": "a"
+          }
+        },
+        "endpoint": {"judged": {"resolved": "/mcp%23x#tools/call#a"}}
+      }
+    },
+    {
       "id": "endpoint-path-holding-a-fragment-discovery-unjudged",
       "note": "A discovery message is forwarded unjudged whatever its path.",
       "body": "{\"method\": \"tools/list\"}",

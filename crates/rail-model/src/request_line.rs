@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use serde_json::Value;
 
 use crate::authority::parse_authority;
-use crate::redaction::{REDACTED, redact_path, segments};
+use crate::redaction::{REDACTED, normalise_path, redact_path, segments};
 
 // What a host that can't be read reads as, compared and reported.
 const UNPARSEABLE: &str = "[unparseable]";
@@ -105,7 +105,10 @@ impl RequestLine {
         let path = String::from_utf8_lossy(path);
         // Borrowed exactly when the bytes are UTF-8.
         let path_lossy = matches!(path, Cow::Owned(_));
-        let path = normalise_path(&path);
+        let path = match &*path {
+            "" => "/".to_owned(),
+            path => normalise_path(path),
+        };
         Self {
             host,
             method,
@@ -202,59 +205,6 @@ impl RequestLine {
         }
         None
     }
-}
-
-/// A request path, without its query, as every use reads it, and as RailMon spells the paths it
-/// writes: `/` if empty, an unreserved character's escape decoded, every other escape's hex upper
-/// case, and what RFC 3986 allows in no path escaped as UTF-8, but a `#`. A path read twice reads
-/// the same.
-pub(crate) fn normalise_path(path: &str) -> String {
-    if path.is_empty() {
-        return "/".to_owned();
-    }
-    let mut normalised = String::with_capacity(path.len());
-    let mut rest = path.as_bytes();
-    while let Some((&sent, after)) = rest.split_first() {
-        rest = after;
-        let escaped = if sent == b'%' {
-            read_hex_pair(after)
-        } else {
-            None
-        };
-        let (byte, kept) = match escaped {
-            Some(byte) => {
-                rest = &after[2..];
-                (byte, is_unreserved(byte))
-            }
-            // A `%` beginning no escape is escaped, so the escapes decoded after it can't spell a
-            // new one.
-            None => (sent, is_kept_raw(sent)),
-        };
-        if kept {
-            normalised.push(char::from(byte));
-        } else {
-            normalised.push_str(&format!("%{byte:02X}"));
-        }
-    }
-    normalised
-}
-
-fn read_hex_pair(bytes: &[u8]) -> Option<u8> {
-    let [high, low, ..] = bytes else {
-        return None;
-    };
-    let read_digit = |byte: u8| char::from(byte).to_digit(16);
-    u8::try_from(read_digit(*high)? * 16 + read_digit(*low)?).ok()
-}
-
-// RFC 3986's `unreserved`.
-fn is_unreserved(byte: u8) -> bool {
-    byte.is_ascii_alphanumeric() || b"-._~".contains(&byte)
-}
-
-// RFC 3986's `pchar` and `/`; and a raw `#`, as `/mcp#x` escaped would resolve to an endpoint key.
-fn is_kept_raw(byte: u8) -> bool {
-    is_unreserved(byte) || b"!$&'()*+,;=:@/#".contains(&byte)
 }
 
 fn segment(path: &str, index: usize) -> Option<&str> {

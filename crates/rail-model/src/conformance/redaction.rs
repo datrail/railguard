@@ -5,8 +5,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::{Outcome, read_cases};
-use crate::redaction::redact_path;
-use crate::request_line::normalise_path;
+use crate::redaction::{normalise_path, redact_path};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

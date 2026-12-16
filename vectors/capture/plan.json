@@ -831,6 +831,18 @@
       "expect": {"problems": [{"location": ["entries", 0, "match", 4, "value"], "code": "redactable_path_value"}]}
     },
     {
+      "id": "a-path-condition-with-a-question-mark",
+      "note": "A call's path ends at its first ?, so the value never matches.",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/entries/0/match/-",
+          "value": {"path": ["request", "path"], "op": "eq", "value": "/a?b"}
+        }
+      ],
+      "expect": {"problems": [{"location": ["entries", 0, "match", 4, "value"], "code": "redactable_path_value"}]}
+    },
+    {
       "id": "an-http-entry-pinning-no-path",
       "patch": [
         {

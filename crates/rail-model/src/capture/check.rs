@@ -13,8 +13,7 @@ use crate::condition::{
     ProblemScope, RequestPath, Scalar, TicketClaimsSchema, check_condition,
 };
 use crate::loc;
-use crate::redaction::redact_path;
-use crate::request_line::normalise_path;
+use crate::redaction::{normalise_path, redact_path};
 use crate::sanitize::sanitize;
 
 /// Something wrong with a plan, where, and who refuses it for that.
@@ -58,7 +57,7 @@ pub enum PlanCode {
     DuplicateEndpoint,
     /// A condition on a header, which leaves the proxy only hashed.
     HeaderCondition,
-    /// A path condition's value with a segment the redaction rule would change.
+    /// A path condition's value with a segment normalising or redacting a path would change.
     RedactablePathValue,
 }
 
@@ -159,7 +158,9 @@ fn check_entry(
                 join(&condition_at, loc!["value"]),
                 PlanCode::RedactablePathValue,
                 ProblemScope::Authoring,
-                "a segment the redaction rule would change, so no call's path holds it".to_owned(),
+                "a segment normalising or redacting a path would change: write it normalised, \
+                 with no key in it"
+                    .to_owned(),
             ));
         }
     }
@@ -255,8 +256,8 @@ fn read_text(value: &Scalar) -> Option<&str> {
     }
 }
 
-// A path, or a glob of one, with a segment the redaction rule, which normalises first, changes; a
-// segment holding the glob's `*` is passed over, being no segment a call sends.
+// A path, or a glob of one, with a segment normalising or redacting it changes; a segment holding the
+// glob's `*` is passed over, being no segment a call sends.
 fn is_redactable(path: &str) -> bool {
     path.split('/')
         .filter(|segment| !segment.is_empty() && !segment.contains('*'))
