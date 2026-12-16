@@ -1159,6 +1159,22 @@
       }
     },
     {
+      "id": "unmatchable-raw-nul-told-before-the-shape",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": "admin\u0000#x",
+      "expect": {
+        "host": {"read": "mcp.example.com"},
+        "method": {"read": "POST"},
+        "path": "ambiguous",
+        "redacted_path": "ambiguous",
+        "segments": "ambiguous",
+        "redacted_segments": "ambiguous",
+        "query": {"marker": "unparseable_target"},
+        "unmatchable": "nul"
+      }
+    },
+    {
       "id": "path-not-starting-with-a-slash-unparseable",
       "note": "The query is still read.",
       "authority": "mcp.example.com",

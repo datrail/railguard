@@ -69,7 +69,7 @@ pub(crate) enum PathReading<T> {
     /// Nothing there, or a JSON `null`.
     Absent,
     /// A value that can't be told: readers differ on it; for a context key, a query parameter sent
-    /// several times; for a size, a marker read in the value's place.
+    /// several times; for a measure, what can't be read in the value's place.
     Ambiguous,
     BodyUnread(BodyUnread),
     /// The step budget spent.

@@ -45,8 +45,8 @@ reaches only the call records).
 
 | Where                                                                                                            | Whose     |
 | ---------------------------------------------------------------------------------------------------------------- | --------- |
-| `request_line` but its `path`, `redaction`, `capture/*`                                                          | `capture` |
-| `mcp` and `request_line`'s `path`, which the gateway resolves a call's endpoint by too                           | `bundle`  |
+| `request_line` but how a path is spelled, `redaction`, `capture/*`                                               | `capture` |
+| `mcp` and how `request_line` spells a path, which the gateway resolves a call's endpoint by too                  | `bundle`  |
 | `condition/condition`, `condition/op`, `policy/*`                                                                | `bundle`  |
 | `condition/path`: `request`, `request.host`, and paths under `ticket`, `request.headers`, `request.endpoint_key` | `bundle`  |
 | `condition/path`: `request.method`, `path`, `redacted_path`, `query`, `mcp`, `body`                              | `capture` |
@@ -122,7 +122,7 @@ object of it:
 | A record's path          | `{"found": <kept>}`, `"absent"`, `"ambiguous"`, `{"body_unread": why}`, `{"refused": why}`                                                                                                                                                    |
 | What a key keeps         | `{"string": "…"}`, `{"hashed": "<64 hex digits>"}`, `{"replaced": "key_shape" \| "past_longest"}`, `{"marker": marker}`, `"not_text"`; a size's `{"bytes": n}`, an `is_set`'s `{"set": true \| false}`                                        |
 | A request line's reading | `{"read": "…"}`, `{"marker": marker}`: a host, a method, a redacted segment                                                                                                                                                                   |
-| Why a path never matches | `null`, or `"not_utf8"`, `"not_absolute"`, `"fragment"`, `"bracket"`, `"encoded_slash"`, `"dot_segment"`, `"empty_segment"`, the first that applies in that order                                                                             |
+| Why a path never matches | `null`, or `"not_utf8"`, `"not_absolute"`, `"fragment"`, `"encoded_slash"`, `"dot_segment"`, `"empty_segment"`, `"nul"` (a raw one told right after `"not_utf8"`), `"bracket"`, the first that applies in that order                          |
 | An MCP reading           | `{"read": {"method": …, "tool": …}}`, each `null` where it names none; `{"unparsed": why}`, `"batch"`, `"ambiguous"`                                                                                                                          |
 | An endpoint              | `"discovery"`, or `{"judged": "keyless" \| "unrecognised" \| {"resolved": key}}`                                                                                                                                                              |
 | A condition read         | `reading`: `"valid"`, `"unknown"`, `"invalid"`; each problem's `location`, `code`, `scope`, and `expected_shape` where it has one                                                                                                             |

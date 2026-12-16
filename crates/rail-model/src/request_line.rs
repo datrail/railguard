@@ -117,8 +117,7 @@ impl Marker {
 
 impl RequestLine {
     /// From a call's `:authority`, `:method` and `:path` as sent: the path up to its first `?`,
-    /// normalised (`/` if empty), the query past it, and `/` with no query for a
-    /// `CONNECT`.
+    /// normalised (`/` if empty), the query past it, and `/` with no query for a `CONNECT`.
     pub(crate) fn read(authority: &[u8], method: &[u8], path: &[u8]) -> Self {
         let host = read_host(authority);
         let method = read_method(method);
@@ -235,7 +234,9 @@ impl RequestLine {
 
 // Of a UTF-8 path, as sent and normalised. `Bracket` last, as it alone leaves the path readable.
 fn find_unmatchable(sent: &str, path: &str, holds_fragment: bool) -> Option<Unmatchable> {
-    if !sent.starts_with('/') {
+    if sent.contains('\0') {
+        Some(Unmatchable::Nul)
+    } else if !sent.starts_with('/') {
         Some(Unmatchable::NotAbsolute)
     } else if holds_fragment {
         Some(Unmatchable::Fragment)

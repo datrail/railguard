@@ -942,6 +942,62 @@
       }
     },
     {
+      "id": "endpoint-path-a-dot-segment-resolved",
+      "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
+      "path": "/a/../mcp",
+      "expect": {
+        "mcp": {
+          "read": {
+            "method": "tools/call",
+            "tool": "a"
+          }
+        },
+        "endpoint": {"judged": {"resolved": "/a/../mcp#tools/call#a"}}
+      }
+    },
+    {
+      "id": "endpoint-path-an-empty-segment-resolved",
+      "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
+      "path": "//mcp",
+      "expect": {
+        "mcp": {
+          "read": {
+            "method": "tools/call",
+            "tool": "a"
+          }
+        },
+        "endpoint": {"judged": {"resolved": "//mcp#tools/call#a"}}
+      }
+    },
+    {
+      "id": "endpoint-path-an-escaped-nul-resolved",
+      "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
+      "path": "/mcp%00",
+      "expect": {
+        "mcp": {
+          "read": {
+            "method": "tools/call",
+            "tool": "a"
+          }
+        },
+        "endpoint": {"judged": {"resolved": "/mcp%00#tools/call#a"}}
+      }
+    },
+    {
+      "id": "endpoint-path-no-leading-slash-resolved",
+      "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
+      "path": "mcp",
+      "expect": {
+        "mcp": {
+          "read": {
+            "method": "tools/call",
+            "tool": "a"
+          }
+        },
+        "endpoint": {"judged": {"resolved": "mcp#tools/call#a"}}
+      }
+    },
+    {
       "id": "endpoint-query-holding-a-fragment-resolved",
       "note": "Only a # in the path keys none: one after the query can't be a way round a policy.",
       "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
