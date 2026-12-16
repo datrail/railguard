@@ -883,7 +883,7 @@
     },
     {
       "id": "endpoint-path-an-unreserved-escape-decoded",
-      "note": "Without its query, normalised as RFC 3986 does, so it keys as the path it names.",
+      "note": "Without its query, normalised, so it keys as the path it names.",
       "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
       "path": "/m%63p?x=1",
       "expect": {

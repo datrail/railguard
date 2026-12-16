@@ -172,9 +172,9 @@ What changed on the way:
   `3c9cb74`), each case given the `port` this reader keeps beside the host; a `port-dropped` id means dropped from the
   host, the port still read. Like the source, only authorities every reader accepts: what this reader refuses, RailMon
   reads as a host, so those stay a Rust test.
-- **`redaction.json`:** RailMon's rule (`asp_redaction`, `REDACTION_VERSION` 1), its tests written as paths; a change to
-  the rule updates both. Shapes whose shortest key is 20 characters or more are redacted by length here, whatever their
-  shape.
+- **`redaction.json`:** RailMon's rule for a path (`asp_redaction`, datrail/railmon#229 at `82860ac`), the path
+  normalised first, its tests written as paths; a change to the rule updates both, `REDACTION_VERSION` or not. Shapes
+  whose shortest key is 20 characters or more are redacted by length here, whatever their shape.
 - **`policy/bundle.json`:** bundles filled in to the shape Rail Center publishes; the gateway's other expectations
   (names, conditions, actions, bindings, `ticket_fallback`) aren't asserted. Removed: 24 cases this reader answers
   otherwise, all input Rail Center doesn't publish or a check made elsewhere:

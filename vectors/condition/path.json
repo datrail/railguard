@@ -1255,7 +1255,7 @@
       "use": "capture_plan",
       "path": ["request", "path"],
       "expect": {
-        "string": "/mcp/�"
+        "string": "/mcp/%EF%BF%BD"
       }
     },
     {

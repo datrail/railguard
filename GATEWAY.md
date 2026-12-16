@@ -208,11 +208,13 @@ flowchart TD
 
 ### Paths
 
-The gateway's endpoint, and the proxy's capture, read a path normalised as RFC 3986 does:
+The gateway's endpoint, and the proxy's capture, read a path spelled one way, as RailMon spells the paths it writes:
 
 - an unreserved character's escape is decoded (`/m%63p` is `/mcp`);
 - every other escape is kept, its hex upper-cased;
-- a `%` that starts no escape is written `%25`.
+- a `%` that starts no escape is written `%25`;
+- any other character RFC 3986 doesn't allow in a path is escaped as UTF-8 (`/café` is `/caf%C3%A9`), but a raw `#` is
+  kept.
 
 `%2F` stays an escape: an upstream that decodes it may route `/a%2Fb/mcp` as `/a/b/mcp`, but its key is another, bound
 to no server, so `binding_fallback` decides. A path holding `#` leaves the endpoint unrecognised. What reaches a host

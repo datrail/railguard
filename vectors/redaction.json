@@ -126,9 +126,9 @@
       "redacted": "/[redacted]"
     },
     {
-      "id": "a-segment-of-19-characters-not-bytes-is-not-a-key",
-      "path": "/ééééééééééééééééééé",
-      "redacted": "/ééééééééééééééééééé",
+      "id": "the-length-bound-reads-a-non-ascii-character-escaped",
+      "path": "/éééé",
+      "redacted": "/[redacted]",
       "added": true
     },
     {
@@ -252,9 +252,9 @@
       "added": true
     },
     {
-      "id": "other-percent-encodings-are-kept-as-sent",
+      "id": "only-an-unreserved-characters-escape-is-decoded",
       "path": "/m%63p/a%2Fb",
-      "redacted": "/m%63p/a%2Fb",
+      "redacted": "/mcp/a%2Fb",
       "added": true
     },
     {
@@ -298,6 +298,16 @@
       "path": "/aaaaaaaaaaaaaaaaaa%20",
       "redacted": "/[redacted]",
       "added": true
+    },
+    {
+      "id": "a-key-spelled-with-escapes",
+      "path": "/mcp/%73k-live-abc12345",
+      "redacted": "/mcp/[redacted]"
+    },
+    {
+      "id": "a-character-a-path-cant-hold-is-escaped-as-utf8",
+      "path": "/café/a b",
+      "redacted": "/caf%C3%A9/a%20b"
     }
   ]
 }

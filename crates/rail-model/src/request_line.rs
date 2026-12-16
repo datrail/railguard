@@ -105,7 +105,7 @@ impl RequestLine {
         let path = String::from_utf8_lossy(path);
         // Borrowed exactly when the bytes are UTF-8.
         let path_lossy = matches!(path, Cow::Owned(_));
-        let path = read_path(&path);
+        let path = normalise_path(&path);
         Self {
             host,
             method,
@@ -132,7 +132,7 @@ impl RequestLine {
         self.method
     }
 
-    /// Normalised as RFC 3986 does; bytes that aren't UTF-8 replaced.
+    /// As `normalise_path` spells it; bytes that aren't UTF-8 replaced.
     pub(crate) fn path(&self) -> &str {
         &self.path
     }
@@ -187,8 +187,8 @@ impl RequestLine {
         if path.contains('#') {
             return Some(Unmatchable::Fragment);
         }
-        // Normalised, so every escape's hex is upper case.
-        if path.contains(['[', ']']) || path.contains("%5B") || path.contains("%5D") {
+        // Normalised, so a bracket is always escaped, every escape's hex upper case.
+        if path.contains("%5B") || path.contains("%5D") {
             return Some(Unmatchable::Bracket);
         }
         if path.contains("%2F") {
@@ -204,37 +204,57 @@ impl RequestLine {
     }
 }
 
-/// A request path, without its query, as every use reads it: `/` if empty, then normalised as RFC
-/// 3986 does (§6.2.2): an unreserved character's escape decoded, every other escape's hex upper
-/// case, a `%` beginning none escaped, nothing else changed, so a path read twice reads the same.
-fn read_path(path: &str) -> String {
+/// A request path, without its query, as every use reads it, and as RailMon spells the paths it
+/// writes: `/` if empty, an unreserved character's escape decoded, every other escape's hex upper
+/// case, and what RFC 3986 allows in no path escaped as UTF-8, but a `#`. A path read twice reads
+/// the same.
+pub(crate) fn normalise_path(path: &str) -> String {
     if path.is_empty() {
         return "/".to_owned();
     }
     let mut normalised = String::with_capacity(path.len());
-    let mut copied = 0;
-    for (index, _) in path.match_indices('%') {
-        normalised.push_str(&path[copied..index]);
-        let Some(hex) = path
-            .get(index + 1..index + 3)
-            .filter(|hex| hex.bytes().all(|byte| byte.is_ascii_hexdigit()))
-        else {
-            // A literal `%`, escaped, so the escapes decoded after it can't spell a new one.
-            normalised.push_str("%25");
-            copied = index + 1;
-            continue;
+    let mut rest = path.as_bytes();
+    while let Some((&sent, after)) = rest.split_first() {
+        rest = after;
+        let escaped = if sent == b'%' {
+            read_hex_pair(after)
+        } else {
+            None
         };
-        let byte = u8::from_str_radix(hex, 16).unwrap_or_default();
-        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~') {
+        let (byte, kept) = match escaped {
+            Some(byte) => {
+                rest = &after[2..];
+                (byte, is_unreserved(byte))
+            }
+            // A `%` beginning no escape is escaped, so the escapes decoded after it can't spell a
+            // new one.
+            None => (sent, is_kept_raw(sent)),
+        };
+        if kept {
             normalised.push(char::from(byte));
         } else {
-            normalised.push('%');
-            normalised.push_str(&hex.to_ascii_uppercase());
+            normalised.push_str(&format!("%{byte:02X}"));
         }
-        copied = index + 3;
     }
-    normalised.push_str(&path[copied..]);
     normalised
+}
+
+fn read_hex_pair(bytes: &[u8]) -> Option<u8> {
+    let [high, low, ..] = bytes else {
+        return None;
+    };
+    let read_digit = |byte: u8| char::from(byte).to_digit(16);
+    u8::try_from(read_digit(*high)? * 16 + read_digit(*low)?).ok()
+}
+
+// RFC 3986's `unreserved`.
+fn is_unreserved(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || b"-._~".contains(&byte)
+}
+
+// RFC 3986's `pchar` and `/`; and a raw `#`, as `/mcp#x` escaped would resolve to an endpoint key.
+fn is_kept_raw(byte: u8) -> bool {
+    is_unreserved(byte) || b"!$&'()*+,;=:@/#".contains(&byte)
 }
 
 fn segment(path: &str, index: usize) -> Option<&str> {

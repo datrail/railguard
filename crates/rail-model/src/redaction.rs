@@ -8,8 +8,8 @@ pub const REDACTION_VERSION: u64 = 1;
 // What a segment that could be a key reads as.
 pub(crate) const REDACTED: &str = "[redacted]";
 
-// A path after the rule: empty segments dropped, each other redacted, joined with a leading `/`,
-// and `/` for none.
+// A path, normalised already (`normalise_path`), after the rule: empty segments dropped, each other
+// redacted, joined with a leading `/`, and `/` for none.
 pub(crate) fn redact_path(path: &str) -> String {
     let mut redacted = String::with_capacity(path.len() + 1);
     for segment in segments(path) {
@@ -27,34 +27,16 @@ pub(crate) fn segments(path: &str) -> impl Iterator<Item = &str> {
     path.split('/').filter(|segment| !segment.is_empty())
 }
 
-// The key test reads the brackets decoded, so a second pass can't push a segment past 20.
+// The key test reads the brackets decoded, so a path redacted twice is the path redacted once.
 fn push_segment(redacted: &mut String, segment: &str) {
-    if !segment.contains(['%', '[', ']']) {
-        let secret = looks_like_secret_segment(segment);
-        redacted.push_str(if secret { REDACTED } else { segment });
-        return;
-    }
-    let raw = segment
-        .replace("%5D", "]")
-        .replace("%5d", "]")
-        .replace("%5B", "[")
-        .replace("%5b", "[");
-    if raw == REDACTED || looks_like_secret_segment(&raw) {
-        redacted.push_str(REDACTED);
-        return;
-    }
-    for character in raw.chars() {
-        match character {
-            '[' => redacted.push_str("%5B"),
-            ']' => redacted.push_str("%5D"),
-            other => redacted.push(other),
-        }
-    }
+    let decoded = segment.replace("%5B", "[").replace("%5D", "]");
+    let secret = decoded == REDACTED || looks_like_secret_segment(&decoded);
+    redacted.push_str(if secret { REDACTED } else { segment });
 }
 
-// The rule counts characters, not bytes.
+// A normalised path is ASCII, so its length in bytes is in characters.
 fn looks_like_secret_segment(segment: &str) -> bool {
-    is_secret_token(segment) || segment.chars().count() >= 20
+    is_secret_token(segment) || segment.len() >= 20
 }
 
 // Whether the whole value is a credential in a shape some vendor issues.
