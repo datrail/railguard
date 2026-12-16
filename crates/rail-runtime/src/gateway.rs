@@ -8,7 +8,7 @@ use rail_model::condition::{Budget, DEFAULT_STEP_LIMIT, Environment};
 use rail_model::endpoint::{Endpoint, Resolution};
 use rail_model::policy::{
     Decision, DecodedTicket, EnforcementMode, Fallback, JudgingEnd, JudgingMode, Outcome,
-    PassedBudget, SignedTicketConfig, TicketState, decode_ticket, judge,
+    PassedBudget, TicketConfig, TicketState, decode_ticket, judge,
 };
 use rail_model::request::ObservedRequest;
 use tracing::Level;
@@ -67,7 +67,7 @@ pub(crate) struct Unit {
     /// The call's `x-rail`, decoded once where it arrived.
     pub(crate) ticket: DecodedTicket,
     pub(crate) bundle: Arc<HeldBundle>,
-    /// Verifies a signed ticket, with the bundle's issuer and audience. None held reads
+    /// Verifies the ticket, with the bundle's issuer and audience. None held reads
     /// `bad_signature`.
     pub(crate) keys: Option<Arc<KeySet>>,
     pub(crate) now_epoch_seconds: i64,
@@ -193,7 +193,7 @@ pub(crate) fn judge_call(unit: Unit, report: &dyn Fn(&Denial)) -> Answer {
         );
     }
     let no_keys = HashMap::new();
-    let config = SignedTicketConfig {
+    let config = TicketConfig {
         keys: keys.as_ref().map_or(&no_keys, |set| &set.keys),
         issuer: bundle.ticket_issuer.as_deref(),
         audience: bundle.ticket_audience.as_deref(),
@@ -202,7 +202,7 @@ pub(crate) fn judge_call(unit: Unit, report: &dyn Fn(&Denial)) -> Answer {
     let environment = Environment::of(
         &call,
         match &ticket {
-            TicketState::Valid(ticket) => Some(&ticket.claims),
+            TicketState::Valid(claims) => Some(claims),
             _ => None,
         },
     );
@@ -242,15 +242,9 @@ pub(crate) fn judge_call(unit: Unit, report: &dyn Fn(&Denial)) -> Answer {
     }
 }
 
-/// The call's `x-rail`, decoded: none is absent, and two are undecodable, since hosts collapse
-/// repeated headers differently.
+/// The call's `x-rail`, decoded from every line that carries it.
 pub(crate) fn decode_x_rail(call: &ObservedRequest) -> DecodedTicket {
-    let mut values = values(call, XRAIL);
-    match (values.next(), values.next()) {
-        (None, _) => DecodedTicket::Read(TicketState::Absent),
-        (Some(value), None) => decode_ticket(value),
-        (Some(_), Some(_)) => DecodedTicket::Read(TicketState::Undecodable),
-    }
+    decode_ticket(values(call, XRAIL))
 }
 
 fn values<'a>(call: &'a ObservedRequest, header: &'a str) -> impl Iterator<Item = &'a str> {

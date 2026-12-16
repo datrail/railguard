@@ -34,7 +34,7 @@ pub fn bundle(content_hash: &str, with: Value) -> Value {
         "bindings": [],
         "binding_fallback": "block",
         "ticket_fallback": "pass",
-        // As where tickets aren't signed.
+        // Naming no tenant, so no ticket is accepted.
         "ticket_issuer": null,
         "ticket_audience": null,
     });

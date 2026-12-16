@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use reqwest::StatusCode;
@@ -18,6 +19,7 @@ const VECTORS: &str = include_str!("../../../vectors/gateway_enforcement_conform
 
 #[derive(Deserialize)]
 struct Vectors {
+    key_sets: HashMap<String, Value>,
     cases: Vec<Case>,
 }
 
@@ -69,13 +71,17 @@ impl Request {
 
 #[tokio::test(start_paused = true)]
 async fn every_enforcement_case_is_answered_and_reported_as_it_says() {
-    let Vectors { cases } = serde_json::from_str(VECTORS).unwrap();
-    assert_eq!(cases.len(), 93);
+    let Vectors { key_sets, cases } = serde_json::from_str(VECTORS).unwrap();
+    assert_eq!(cases.len(), 97);
     let mut differing = Vec::new();
     for case in cases {
         let clock = TestClock::new();
         let sink = Sink::accepting();
-        let gateway = start(&clock, case.bundle.as_ref(), case.key_set.as_ref(), &sink);
+        let key_set = case
+            .key_set
+            .as_ref()
+            .map(|set| resolve_key_set(set, &key_sets));
+        let gateway = start(&clock, case.bundle.as_ref(), key_set, &sink);
         until(&clock, 0).await;
 
         let (answer, _) = handle(&gateway, case.request.into_call()).await;
@@ -100,6 +106,16 @@ async fn every_enforcement_case_is_answered_and_reported_as_it_says() {
         }
     }
     assert!(differing.is_empty(), "{}", differing.join("\n"));
+}
+
+// A key set by its name in `key_sets`, or as written.
+fn resolve_key_set<'a>(set: &'a Value, named: &'a HashMap<String, Value>) -> &'a Value {
+    match set {
+        Value::String(name) => named
+            .get(name)
+            .unwrap_or_else(|| panic!("no key set named {name:?}")),
+        set => set,
+    }
 }
 
 // A gateway holding what Rail Center hands out, none where it hands out nothing.

@@ -217,7 +217,7 @@ impl Gateway {
             );
         };
         let ticket = decode_x_rail(call);
-        // Only where a signed ticket can be read and accepted: any caller can name a key.
+        // Only where a ticket can be read and accepted: any caller can name a key.
         let judging = bundle.posture.mode != EnforcementMode::None;
         let keys = match ticket.kid() {
             Some(kid) if judging && names_tenant(&bundle) => {
@@ -284,7 +284,7 @@ impl Drop for StopOnDrop {
     }
 }
 
-// A signed ticket can only be accepted from a bundle naming the tenant's issuer and audience.
+// A ticket can only be accepted from a bundle naming the tenant's issuer and audience.
 fn names_tenant(bundle: &HeldBundle) -> bool {
     let named = |claim: &Option<String>| claim.as_deref().is_some_and(|claim| !claim.is_empty());
     named(&bundle.ticket_issuer) && named(&bundle.ticket_audience)

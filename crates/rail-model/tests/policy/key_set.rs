@@ -6,7 +6,7 @@ use ed25519_dalek::VerifyingKey;
 use rail_model::policy::{DroppedKey, parse_key_set};
 use serde_json::{Value, json};
 
-// The JWT vectors' key, as Rail Center publishes it.
+// The ticket vectors' key, as Rail Center publishes it.
 const KID: &str = "vector-key-1";
 const X: &str = "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg";
 

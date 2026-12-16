@@ -21,14 +21,19 @@ _TIMEOUT_SECONDS = 15
 # http.client sends a body in one call, which the timeout bounds whole.
 UPLOAD_TIMEOUT_SECONDS = 300
 
-# Unsigned base64url JSON, expiring in 2100, in the nested shape Rail Center issues; its skill is
-# the full key Rail Center mints, `<slug>#<path>#<method>#<call>`.
+# Signed with the ticket vectors' key, `vector-key-1`, for the tenant the bundle stub names, expiring in
+# 2100; in the nested shape Rail Center issues, its skill the full key Rail Center mints,
+# `<slug>#<path>#<method>#<call>`.
 GOOD_TICKET = (
-    "eyJpZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYzEiLCAiYWdlbnRfaWQiOiAiNWM4ZjFlND"
-    "ItMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGUyIiwgInBvc3R1cmUiOiB7Im92ZXJhbGwiOiB7InNjb3JlIjogOTAs"
-    "ICJsZXZlbCI6ICJsb3cifSwgImNhdGVnb3JpZXMiOiB7fX0sICJhbGlnbm1lbnQiOiB7ImRyaWZ0ZWQiOiBbXX0sIC"
-    "Jza2lsbHMiOiBbImRlbGl2ZXJ5Iy9tY3AjdG9vbHMvY2FsbCN0cmFja19wYWNrYWdlIl0sICJleHAiOiA0MTAyNDQ0"
-    "ODAwfQ"
+    "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJpZCI6ICI1YzhmMW"
+    "U0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYzEiLCAiYWdlbnRfaWQiOiAiNWM4ZjFlNDItMDAwMC00MDAwLTgw"
+    "MDAtMDAwMDAwMDAwMGUyIiwgInBvc3R1cmUiOiB7Im92ZXJhbGwiOiB7InNjb3JlIjogOTAsICJsZXZlbCI6ICJsb3"
+    "cifSwgImNhdGVnb3JpZXMiOiB7fX0sICJhbGlnbm1lbnQiOiB7ImRyaWZ0ZWQiOiBbXX0sICJza2lsbHMiOiBbImRl"
+    "bGl2ZXJ5Iy9tY3AjdG9vbHMvY2FsbCN0cmFja19wYWNrYWdlIl0sICJleHAiOiA0MTAyNDQ0ODAwLCAibmJmIjogMT"
+    "cwMDAwMDAwMCwgImlzcyI6ICJodHRwczovL3JhaWwtY2VudGVyLmV4YW1wbGUvdGVuYW50cy8wMDAwMDAwMC0wMDAw"
+    "LTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCAiYXVkIjogIjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMD"
+    "BhYSJ9.IvArAnSGAKwcDNrBtePPbZBhIB55KG2VoGFuo_me4nV-pP6NyLjPe-4qm7XApDx2L5v8QVM-GcvCWDXJ7rR"
+    "hDg"
 )
 # P2 in rail-center-mappings/01-policy-bundle.json: the endpoint rule.
 P2 = "11111111-0000-4000-8000-000000000002"

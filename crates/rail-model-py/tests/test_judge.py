@@ -392,10 +392,19 @@ def test_raises_on_a_bundle_not_compiled():
 
 def test_judges_the_claims_read_from_a_ticket():
     compiled = _compile_bundle(
-        [_build_policy(1, {"path": "ticket.score", "op": "lt", "value": 40})]
+        [_build_policy(1, {"path": "ticket.posture.overall.score", "op": "lt", "value": 95})]
     )
-    ticket = base64.urlsafe_b64encode(json.dumps({"exp": 100, "score": 10}).encode()).decode()
-    reading = read_ticket(ticket, now=datetime.fromtimestamp(0, UTC))
+    tickets = json.loads((_VECTORS / "policy" / "ticket.json").read_text())
+    # Its score is 92.
+    valid = "a-ticket-signed-with-a-key-the-reader-holds-for-its-tenant-is-valid"
+    (case,) = [case for case in tickets["cases"] if case["id"] == valid]
+    reading = read_ticket(
+        case["header"],
+        now=datetime.fromtimestamp(case["now_in_seconds"], UTC),
+        keys={tickets["kid"]: base64.urlsafe_b64decode(tickets["public_key"] + "=")},
+        issuer=tickets["issuer"],
+        audience=tickets["audience"],
+    )
 
     judgement = judge_sample(compiled, endpoint_key="keyless", claims=reading.claims)
 

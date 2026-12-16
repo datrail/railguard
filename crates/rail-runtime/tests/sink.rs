@@ -6,7 +6,7 @@ use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use rail_model::endpoint::Endpoint;
-use rail_model::policy::{Ticket, TicketState};
+use rail_model::policy::TicketState;
 use rail_runtime::{Denial, DenialReporter, DenialSink, DeniedBy, FetchError, PostBody, Response};
 use reqwest::StatusCode;
 use serde_json::Value;
@@ -38,10 +38,7 @@ pub fn valid(claims: Value) -> TicketState {
     let Value::Object(claims) = claims else {
         panic!("{claims}")
     };
-    TicketState::Valid(Box::new(Ticket {
-        exp_epoch_seconds: 1_893_456_000,
-        claims,
-    }))
+    TicketState::Valid(claims)
 }
 
 // Records each report, and answers once `release` lets it.

@@ -1,4 +1,4 @@
-//! The keys signed tickets are verified against, held for at most 900 s after the last good fetch.
+//! The keys tickets are verified against, held for at most 900 s after the last good fetch.
 
 use std::collections::HashMap;
 use std::future::Future;
@@ -142,8 +142,8 @@ impl<S: KeySource> Kind for Keys<S> {
 
     fn step(&self, held: &Self::Held, answer: Self::Answer) -> Step<Self::Held, Outcome> {
         let (keys, dropped) = match read_answer(answer) {
-            // An empty set, as where nothing is signed: an answer, but never one that erases a set
-            // held.
+            // An empty set, under which no ticket is accepted: an answer, but never one that erases
+            // a set held.
             Ok(ParsedKeySet { keys, dropped })
                 if keys.is_empty()
                     && dropped.is_empty()
@@ -193,9 +193,10 @@ impl<S: KeySource> Kind for Keys<S> {
             self.report_dropped(dropped);
         }
         match outcome.read {
-            Ok((set, true)) if set.keys.is_empty() => tracing::info!(
-                "Rail Center publishes no signing keys, so a signed ticket reads bad_signature"
-            ),
+            // Said once, as a change: every ticketed call then falls to the ticket fallback.
+            Ok((set, true)) if set.keys.is_empty() => {
+                tracing::warn!("Rail Center publishes no signing keys, so no ticket is accepted")
+            }
             Ok((set, true)) => tracing::info!(
                 kids = %format_kids(&set.keys),
                 "holding a signing key set"
@@ -222,8 +223,7 @@ impl<S: KeySource> Kind for Keys<S> {
                     reason = %reason,
                     retry,
                     repeats = said.repeats,
-                    "signing key set fetch failed; none is held, so every signed ticket reads \
-                     bad_signature"
+                    "signing key set fetch failed; none is held, so no ticket is accepted"
                 ),
             },
         }

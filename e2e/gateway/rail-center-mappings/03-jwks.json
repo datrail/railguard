@@ -1,5 +1,5 @@
 {
-  "name": "the signing key set \u2014 Rail Center's published test key, which signs no e2e ticket",
+  "name": "the signing key set \u2014 the vectors' key, vector-key-1, which signs the good ticket",
   "priority": 1,
   "request": {
     "method": "GET",

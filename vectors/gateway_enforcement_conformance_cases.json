@@ -1,5 +1,19 @@
 {
-  "_comment": "Conformance cases for the gateway role: one held bundle, one call, and what the caller and Rail Center get. Taken from datrail/gateway's gateway-core/tests/core_support.py, ENFORCEMENT_CASES, at d6ae488 (master), dumped losslessly: `bundle` is the object the case hands to validate_bundle, null where none is held; `key_set` the JWKS signed tickets are checked against, null where the gateway holds none; `request` the call as sent, `x_rail` and `x_rail_status` each header's values as sent and `headers` every other header as (name, value) pairs. `expect.status` is the refusal's, null where the call is forwarded, with its body in `refusal_body`; `expect.report` is the denial report less `denied_at`, null where none is sent. Tickets are judged at any time from 1700000000 (their `nbf`) to before 4102444800 (their `exp`). Removed: 3 with a 1.x bundle (`v1, no ticket, the chain's rule decides`, `v1, a flat claim`, `v1, a v2 condition is uninterpretable`), since only 2.0 and later is read; 1 whose bundle has no `ticket_fallback` (`no usable ticket, the fallback is block when the bundle names none`), which Rail Center always publishes and this reader refuses with the bundle. A case marked `retargeted` has its input moved, as the field says; one marked `differs` is answered otherwise by the gateway, and its expectation is this reader's. Checked when dumped, before the changes above: datrail/gateway passed all 89 cases from the file alone. Added since: `unrecognised repeated key, endpoint rule`, `unrecognised key not json, endpoint rule`, `unrecognised key holding a nul, endpoint rule`, `unrecognised key holding a nul that doesn't decode, endpoint rule`, `unrecognised method holding a nul, block`. This file is now the source.",
+  "_comment": "Conformance cases for the gateway role: one held bundle, one call, and what the caller and Rail Center get. Taken from datrail/gateway's gateway-core/tests/core_support.py, ENFORCEMENT_CASES, at d6ae488 (master), dumped losslessly: `bundle` is the object the case hands to validate_bundle, null where none is held; `key_set` the JWKS tickets are checked against, a name in `key_sets` or a set written whole, null where the gateway holds none; `request` the call as sent, `x_rail` and `x_rail_status` each header's values as sent and `headers` every other header as (name, value) pairs. `expect.status` is the refusal's, null where the call is forwarded, with its body in `refusal_body`; `expect.report` is the denial report less `denied_at`, null where none is sent. Tickets are judged at any time from 1700000000 (their `nbf`) to before 4102444800 (their `exp`). Removed: 3 with a 1.x bundle (`v1, no ticket, the chain's rule decides`, `v1, a flat claim`, `v1, a v2 condition is uninterpretable`), since only 2.0 and later is read; 1 whose bundle has no `ticket_fallback` (`no usable ticket, the fallback is block when the bundle names none`), which Rail Center always publishes and this reader refuses with the bundle. A case marked `retargeted` has its input moved, as the field says; one marked `differs` is answered otherwise by the gateway, and its expectation is this reader's. Checked when dumped, before the changes above: datrail/gateway passed all 89 cases from the file alone. Added since: `unrecognised repeated key, endpoint rule`, `unrecognised key not json, endpoint rule`, `unrecognised key holding a nul, endpoint rule`, `unrecognised key holding a nul that doesn't decode, endpoint rule`, `unrecognised method holding a nul, block`, `x-rail repeated, the same ticket twice`, `x-rail repeated, an empty line beside a ticket`, `no usable ticket, block (one empty x-rail)`, `no usable ticket, block (an empty key set)`. Tickets that verify are signed with `vector-key-1`, the key of `policy/ticket.json`, the set of that name in `key_sets`. A value with no `.` reads `bad_signature`, so the source's `no usable ticket, block, a valid ticket is judged` is `no usable ticket, block (unsigned)` here, and `no usable ticket, block (undecodable)` is given a ticket of three parts. This file is now the source.",
+  "key_sets": {
+    "vector-key-1": {
+      "keys": [
+        {
+          "kty": "OKP",
+          "crv": "Ed25519",
+          "kid": "vector-key-1",
+          "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+          "use": "sig",
+          "alg": "EdDSA"
+        }
+      ]
+    }
+  },
   "cases": [
     {
       "name": "denied",
@@ -161,13 +175,13 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
         "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgInBvc3R1cmUiOiB7Im92ZXJhbGwiOiB7InNjb3JlIjogOTB9fX0"
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgInBvc3R1cmUiOiB7Im92ZXJhbGwiOiB7InNjb3JlIjogOTB9fSwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.WfUJcVtadNK-q9JM-d2glW-6XdL_jOtZYAt_le7C0BFwbJnodB3aO8X6zZUYFIWDrPoIBvqB42laNzew9Dk7Cw"
         ],
         "x_rail_status": [],
         "headers": []
@@ -334,12 +348,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": []
       },
@@ -371,12 +387,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": []
       },
@@ -401,12 +419,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": []
       },
@@ -449,12 +469,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": []
       },
@@ -479,12 +501,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": []
       },
@@ -853,12 +877,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"initialize\"}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": []
       },
@@ -902,12 +928,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": []
       },
@@ -989,12 +1017,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"resources/read\"}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": []
       },
@@ -1031,12 +1061,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"resources/read\"}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": []
       },
@@ -1068,12 +1100,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\\n\"}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": []
       },
@@ -1118,12 +1152,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\\n\"}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": []
       },
@@ -1161,12 +1197,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": []
       },
@@ -1210,12 +1248,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "not json at all",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": []
       },
@@ -1259,12 +1299,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\", \"Name\": \"cancel_order\"}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": []
       },
@@ -1309,12 +1351,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/list\", \"\\method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": []
       },
@@ -1358,12 +1402,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/list\", \"method\\u0000x\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": []
       },
@@ -1407,12 +1453,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/list\", \"method\\u0000\\ud800\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": []
       },
@@ -1444,12 +1492,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\\u0000x\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": []
       },
@@ -1493,14 +1543,118 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
         "x_rail": [
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0",
-          "eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTgiLCAiZXhwIjogNDEwMjQ0NDgwMH0"
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw",
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTgiLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.0HmHoOCnjj4J-uOp9YIlwH1xTCGhUNUKCGwSycwkIek4utTJ3fMIPqz-p4ArzuNe0hIMewGm9E6mp1M8VbreAw"
+        ],
+        "x_rail_status": [],
+        "headers": []
+      },
+      "expect": {
+        "status": 403,
+        "refusal_body": "{\"error\": \"denied by policy\"}",
+        "report": {
+          "policy_id": "5c8f1e42-0000-4000-8000-0000000000d1",
+          "endpoint_key": "/mcp#tools/call#track_package",
+          "metadata": {
+            "endpoint_resolution": "resolved",
+            "x-rail-status": "undecodable"
+          }
+        }
+      }
+    },
+    {
+      "name": "x-rail repeated, the same ticket twice",
+      "bundle": {
+        "schema_version": "2.0",
+        "content_hash": "v-enforce",
+        "policies": [
+          {
+            "id": "5c8f1e42-0000-4000-8000-0000000000d1",
+            "name": "policy d1",
+            "priority": 1,
+            "condition": {
+              "path": "ticket",
+              "op": "not_existing"
+            },
+            "action": "block",
+            "enabled": true
+          }
+        ],
+        "bindings": [],
+        "enforcement": {
+          "mode": "enforce"
+        },
+        "binding_fallback": "pass",
+        "ticket_fallback": "pass",
+        "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
+        "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
+      },
+      "key_set": "vector-key-1",
+      "request": {
+        "method": "POST",
+        "path": "/mcp",
+        "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw",
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
+        "x_rail_status": [],
+        "headers": []
+      },
+      "expect": {
+        "status": 403,
+        "refusal_body": "{\"error\": \"denied by policy\"}",
+        "report": {
+          "policy_id": "5c8f1e42-0000-4000-8000-0000000000d1",
+          "endpoint_key": "/mcp#tools/call#track_package",
+          "metadata": {
+            "endpoint_resolution": "resolved",
+            "x-rail-status": "undecodable"
+          }
+        }
+      }
+    },
+    {
+      "name": "x-rail repeated, an empty line beside a ticket",
+      "bundle": {
+        "schema_version": "2.0",
+        "content_hash": "v-enforce",
+        "policies": [
+          {
+            "id": "5c8f1e42-0000-4000-8000-0000000000d1",
+            "name": "policy d1",
+            "priority": 1,
+            "condition": {
+              "path": "ticket",
+              "op": "not_existing"
+            },
+            "action": "block",
+            "enabled": true
+          }
+        ],
+        "bindings": [],
+        "enforcement": {
+          "mode": "enforce"
+        },
+        "binding_fallback": "pass",
+        "ticket_fallback": "pass",
+        "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
+        "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
+      },
+      "key_set": "vector-key-1",
+      "request": {
+        "method": "POST",
+        "path": "/mcp",
+        "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
+        "x_rail": [
+          "",
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
         ],
         "x_rail_status": [],
         "headers": []
@@ -2021,13 +2175,13 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
         "x_rail": [
-          "eyJpZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGMwMDEiLCAiYWdlbnRfaWQiOiAiNWM4ZjFlNDItMDAwMC00MDAwLTgwMDAtMDAwMDAwMDBhOWU3IiwgImV4cCI6IDQxMDI0NDQ4MDAsICJwb3N0dXJlIjogeyJvdmVyYWxsIjogeyJzY29yZSI6IDcyLjV9fX0"
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJpZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGMwMDEiLCAiYWdlbnRfaWQiOiAiNWM4ZjFlNDItMDAwMC00MDAwLTgwMDAtMDAwMDAwMDBhOWU3IiwgImV4cCI6IDQxMDI0NDQ4MDAsICJwb3N0dXJlIjogeyJvdmVyYWxsIjogeyJzY29yZSI6IDcyLjV9fSwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.1hcx1obAPPdITJlA4RIIf5EnlPVicwAhsFL8Ftjan_eMoaV9YuqsDCdIscnY7DU_8_G50c369mfkCCwoMLL5Dw"
         ],
         "x_rail_status": [],
         "headers": []
@@ -2073,13 +2227,13 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
         "x_rail": [
-          "eyJpZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGMwMDEiLCAiYWdlbnRfaWQiOiAiNWM4ZjFlNDItMDAwMC00MDAwLTgwMDAtMDAwMDAwMDBhOWU3IiwgImV4cCI6IDQxMDI0NDQ4MDB9"
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJpZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGMwMDEiLCAiYWdlbnRfaWQiOiAiNWM4ZjFlNDItMDAwMC00MDAwLTgwMDAtMDAwMDAwMDBhOWU3IiwgImV4cCI6IDQxMDI0NDQ4MDAsICJuYmYiOiAxNzAwMDAwMDAwLCAiaXNzIjogImh0dHBzOi8vcmFpbC1jZW50ZXIuZXhhbXBsZS90ZW5hbnRzLzAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhYSIsICJhdWQiOiAiMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIn0.odlJypjhBBP4vbxf-X7Uz0Q1miAhC8DOaFh_xUJLoAiC1xRNAvuKMH69BAgdznFgK3KPmXwCiXCGOP6YK-dEBQ"
         ],
         "x_rail_status": [],
         "headers": []
@@ -2125,13 +2279,13 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
         "x_rail": [
-          "eyJpZCI6ICI1QzhGMUU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMEMwMDEiLCAiYWdlbnRfaWQiOiAiNWM4ZjFlNDItMDAwMC00MDAwLTgwMDAtMDAwMDAwMDBhOWU3IiwgImV4cCI6IDQxMDI0NDQ4MDB9"
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJpZCI6ICI1QzhGMUU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMEMwMDEiLCAiYWdlbnRfaWQiOiAiNWM4ZjFlNDItMDAwMC00MDAwLTgwMDAtMDAwMDAwMDBhOWU3IiwgImV4cCI6IDQxMDI0NDQ4MDAsICJuYmYiOiAxNzAwMDAwMDAwLCAiaXNzIjogImh0dHBzOi8vcmFpbC1jZW50ZXIuZXhhbXBsZS90ZW5hbnRzLzAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhYSIsICJhdWQiOiAiMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIn0.IcgmrOvumaWZnmvyTA_1ugCnyfRKyMztvFByOZMfCMJ7OAaqMMLsLomIhsYuMUaEuVjTQFtph8_uyrXXGlckDg"
         ],
         "x_rail_status": [],
         "headers": []
@@ -2178,13 +2332,13 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
         "x_rail": [
-          "eyJpZCI6ICI1YzhmMWU0MjAwMDA0MDAwODAwMDAwMDAwMDAwYzAwMSIsICJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJpZCI6ICI1YzhmMWU0MjAwMDA0MDAwODAwMDAwMDAwMDAwYzAwMSIsICJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.2oK9uZljJVuJQt1JqtSmjV5pAz6RbM9kvLcF_DrXDEpwGtNRQA1iCvC_68kypEUGJc9oz5r7yvPSEoLxgIrsCA"
         ],
         "x_rail_status": [],
         "headers": []
@@ -2231,13 +2385,13 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
         "x_rail": [
-          "eyJpZCI6ICJ7NWM4ZjFlNDItMDAwMC00MDAwLTgwMDAtMDAwMDAwMDBjMDAxfSIsICJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJpZCI6ICJ7NWM4ZjFlNDItMDAwMC00MDAwLTgwMDAtMDAwMDAwMDBjMDAxfSIsICJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.hIgEjfClwx9OLvlqX1iEIZOatOv-y8GmixbGaTZYJmxWIWtbtdYM7GWIKgGDrV9fdq3C-i6tpmq1eP7_bxs2Ag"
         ],
         "x_rail_status": [],
         "headers": []
@@ -2284,13 +2438,13 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
         "x_rail": [
-          "eyJpZCI6ICJ1cm46dXVpZDo1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGMwMDEiLCAiYWdlbnRfaWQiOiAiNWM4ZjFlNDItMDAwMC00MDAwLTgwMDAtMDAwMDAwMDBhOWU3IiwgImV4cCI6IDQxMDI0NDQ4MDB9"
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJpZCI6ICJ1cm46dXVpZDo1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGMwMDEiLCAiYWdlbnRfaWQiOiAiNWM4ZjFlNDItMDAwMC00MDAwLTgwMDAtMDAwMDAwMDBhOWU3IiwgImV4cCI6IDQxMDI0NDQ4MDAsICJuYmYiOiAxNzAwMDAwMDAwLCAiaXNzIjogImh0dHBzOi8vcmFpbC1jZW50ZXIuZXhhbXBsZS90ZW5hbnRzLzAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhYSIsICJhdWQiOiAiMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIn0.g007SZB345d3MaJKi-voCq-vPK8GAsdZwj6OPJuJdr27-4NpN1hb8yyPh4uCrk-l-PXROLd7bCqOG9wdhPhXAw"
         ],
         "x_rail_status": [],
         "headers": []
@@ -2337,13 +2491,13 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
         "x_rail": [
-          "eyJpZCI6ICI1YzhmMWU0MjAwMDA0MDAwODAwMC0wMDAwMDAwMDAwYzAwMSIsICJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJpZCI6ICI1YzhmMWU0MjAwMDA0MDAwODAwMC0wMDAwMDAwMDAwYzAwMSIsICJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.oFCMCqwp1iVk0wsxUCSV5YI2RaNwR2L3C2xILOc6kuKl85ZLlu7sFLmXtIr063Ywn1ggjp0mc91Nu4Ez7tG8Dw"
         ],
         "x_rail_status": [],
         "headers": []
@@ -2388,13 +2542,13 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
         "x_rail": [
-          "eyJpZCI6ICItNWM4ZjFlNDIwMDAwNDAwMDgwMDAwMDAwMDAwMGMwMDEiLCAiYWdlbnRfaWQiOiAiNWM4ZjFlNDItMDAwMC00MDAwLTgwMDAtMDAwMDAwMDBhOWU3IiwgImV4cCI6IDQxMDI0NDQ4MDB9"
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJpZCI6ICItNWM4ZjFlNDIwMDAwNDAwMDgwMDAwMDAwMDAwMGMwMDEiLCAiYWdlbnRfaWQiOiAiNWM4ZjFlNDItMDAwMC00MDAwLTgwMDAtMDAwMDAwMDBhOWU3IiwgImV4cCI6IDQxMDI0NDQ4MDAsICJuYmYiOiAxNzAwMDAwMDAwLCAiaXNzIjogImh0dHBzOi8vcmFpbC1jZW50ZXIuZXhhbXBsZS90ZW5hbnRzLzAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhYSIsICJhdWQiOiAiMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIn0.vJDHDwPttQxR3_t60buwGTEJut4aDrPzG0lB-deNpk9W3CKdd3rXILqo_U0WAREV7YzrEst0AY6g9cP-wVyzBg"
         ],
         "x_rail_status": [],
         "headers": []
@@ -2439,13 +2593,13 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
         "x_rail": [
-          "eyJpZCI6ICI1LWMtOC1mLTEtZS00LTItMC0wLTAtMC00LTAtMC0wLTgtMC0wLTAtMC0wLTAtMC0wLTAtMC0wLWMtMC0wLTEiLCAiYWdlbnRfaWQiOiAiNWM4ZjFlNDItMDAwMC00MDAwLTgwMDAtMDAwMDAwMDBhOWU3IiwgImV4cCI6IDQxMDI0NDQ4MDB9"
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJpZCI6ICI1LWMtOC1mLTEtZS00LTItMC0wLTAtMC00LTAtMC0wLTgtMC0wLTAtMC0wLTAtMC0wLTAtMC0wLWMtMC0wLTEiLCAiYWdlbnRfaWQiOiAiNWM4ZjFlNDItMDAwMC00MDAwLTgwMDAtMDAwMDAwMDBhOWU3IiwgImV4cCI6IDQxMDI0NDQ4MDAsICJuYmYiOiAxNzAwMDAwMDAwLCAiaXNzIjogImh0dHBzOi8vcmFpbC1jZW50ZXIuZXhhbXBsZS90ZW5hbnRzLzAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhYSIsICJhdWQiOiAiMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIn0.LhXtHJNMz8Cuq-bYq5lpFn4vH2kpjcFTOaGzyYfWc2AgDc45WuTk6a5qPpXM7pr_FWNQWTZ_FVuiYO3FG1lfDw"
         ],
         "x_rail_status": [],
         "headers": []
@@ -2490,13 +2644,13 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
         "x_rail": [
-          "eyJpZCI6ICJ7NWM4ZjFlNDIwMDAwNDAwMDgwMDAwMDAwMDAwMGMwMDF9IiwgImFnZW50X2lkIjogIjVjOGYxZTQyLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwYTllNyIsICJleHAiOiA0MTAyNDQ0ODAwfQ"
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJpZCI6ICJ7NWM4ZjFlNDIwMDAwNDAwMDgwMDAwMDAwMDAwMGMwMDF9IiwgImFnZW50X2lkIjogIjVjOGYxZTQyLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwYTllNyIsICJleHAiOiA0MTAyNDQ0ODAwLCAibmJmIjogMTcwMDAwMDAwMCwgImlzcyI6ICJodHRwczovL3JhaWwtY2VudGVyLmV4YW1wbGUvdGVuYW50cy8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCAiYXVkIjogIjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhYSJ9.RZ9is3bwpOeNVu7Y_fWuRbnCZjSIjAoN61Il0Z2iMmTY7EOfkMyjLTIQa8HQOjS5Abzisl1NPmIV_ABJTtugAw"
         ],
         "x_rail_status": [],
         "headers": []
@@ -2541,13 +2695,13 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
         "x_rail": [
-          "eyJpZCI6ICJ1cm46dXVpZDo1YzhmMWU0MjAwMDA0MDAwODAwMDAwMDAwMDAwYzAwMSIsICJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJpZCI6ICJ1cm46dXVpZDo1YzhmMWU0MjAwMDA0MDAwODAwMDAwMDAwMDAwYzAwMSIsICJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.7evEajthZ5dckmMW3yMCPN-zZUEUeFjYEhR6jvKpkWuXobR9oxlHxRWGbv76BT_6kvOoNWVr5tKGzi8of6ehAg"
         ],
         "x_rail_status": [],
         "headers": []
@@ -2592,13 +2746,13 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
         "x_rail": [
-          "eyJpZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGMwMDFYIiwgImFnZW50X2lkIjogIjVjOGYxZTQyLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwYTllNyIsICJleHAiOiA0MTAyNDQ0ODAwfQ"
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJpZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGMwMDFYIiwgImFnZW50X2lkIjogIjVjOGYxZTQyLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwYTllNyIsICJleHAiOiA0MTAyNDQ0ODAwLCAibmJmIjogMTcwMDAwMDAwMCwgImlzcyI6ICJodHRwczovL3JhaWwtY2VudGVyLmV4YW1wbGUvdGVuYW50cy8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCAiYXVkIjogIjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhYSJ9.AP9PQujn69pZQFDga7WQse1xHDrj8XQ5s1_91Q4_AwbTf9F5zJ7CcOtSz6GTqzDFMD9n7XBs-IUlQ2Q8OXkSBw"
         ],
         "x_rail_status": [],
         "headers": []
@@ -2643,13 +2797,13 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
         "x_rail": [
-          "eyJpZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGMwMDFcbiIsICJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJpZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGMwMDFcbiIsICJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.jujvkinykSyVHyCG9MJVrMWNA-tTeRe7Y4b4BbLloS-p3PrkvIWnswEfStGDfhO73oy1a7cwbwFSskCcWV20Bg"
         ],
         "x_rail_status": [],
         "headers": []
@@ -2694,13 +2848,13 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
         "x_rail": [
-          "eyJpZCI6ICI1YzhmMWU0MjAwMDA0MDAwODAwMDAwMDAwMDAwYzAwMWRlYWRiZWVmIiwgImFnZW50X2lkIjogIjVjOGYxZTQyLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwYTllNyIsICJleHAiOiA0MTAyNDQ0ODAwfQ"
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJpZCI6ICI1YzhmMWU0MjAwMDA0MDAwODAwMDAwMDAwMDAwYzAwMWRlYWRiZWVmIiwgImFnZW50X2lkIjogIjVjOGYxZTQyLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwYTllNyIsICJleHAiOiA0MTAyNDQ0ODAwLCAibmJmIjogMTcwMDAwMDAwMCwgImlzcyI6ICJodHRwczovL3JhaWwtY2VudGVyLmV4YW1wbGUvdGVuYW50cy8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCAiYXVkIjogIjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhYSJ9.G5I-9NOwBMQGq3OSSKebHi866vTj6cCE9tiQVQEowUfl_AKiyEOUk1KRSk6zaEGBJ2VNKyQl2--9EDUYl8iJCw"
         ],
         "x_rail_status": [],
         "headers": []
@@ -2745,13 +2899,13 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
         "x_rail": [
-          "eyJpZCI6ICJ0aWNrZXQtNyIsICJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJpZCI6ICJ0aWNrZXQtNyIsICJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.5rYytlUgnrQDAN-CNVZy0fw6gnXVBKrBJp4dHMOKtYMzconywLe4JHjG6XwTqRCE9sUxAtnlNmF2Vp4tEnKCAA"
         ],
         "x_rail_status": [],
         "headers": []
@@ -2796,13 +2950,13 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
         "x_rail": [
-          "eyJpZCI6IDcsICJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJpZCI6IDcsICJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.wsKujIyH1utJdHiyuVO_XWSvkkMlJIgl6_pCVxKRmzmAi9xAdky1dZspAO2Jhaqpram7ymokJiXwBa12UojEDA"
         ],
         "x_rail_status": [],
         "headers": []
@@ -2858,6 +3012,43 @@
       }
     },
     {
+      "name": "no usable ticket, block (one empty x-rail)",
+      "bundle": {
+        "schema_version": "2.0",
+        "content_hash": "v-enforce",
+        "policies": [],
+        "bindings": [],
+        "enforcement": {
+          "mode": "enforce"
+        },
+        "binding_fallback": "pass",
+        "ticket_fallback": "block",
+        "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
+        "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
+      },
+      "key_set": null,
+      "request": {
+        "method": "POST",
+        "path": "/mcp",
+        "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
+        "x_rail": [""],
+        "x_rail_status": [],
+        "headers": []
+      },
+      "expect": {
+        "status": 403,
+        "refusal_body": "{\"error\": \"denied by policy\"}",
+        "report": {
+          "endpoint_key": "/mcp#tools/call#track_package",
+          "metadata": {
+            "endpoint_resolution": "resolved",
+            "x-rail-status": "absent",
+            "fallback": "ticket"
+          }
+        }
+      }
+    },
+    {
       "name": "no usable ticket, block (undecodable)",
       "bundle": {
         "schema_version": "2.0",
@@ -2877,7 +3068,7 @@
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": ["!!!"],
+        "x_rail": ["!!!.!!!.!!!"],
         "x_rail_status": [],
         "headers": []
       },
@@ -2909,12 +3100,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": ["eyJleHAiOiAic29vbiIsICJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTcifQ"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJleHAiOiAic29vbiIsICJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAibmJmIjogMTcwMDAwMDAwMCwgImlzcyI6ICJodHRwczovL3JhaWwtY2VudGVyLmV4YW1wbGUvdGVuYW50cy8wMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEiLCAiYXVkIjogIjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDBhYSJ9.NbKHFS1h_KSH6ht2xRY0rm_gS710Vp0FI3d03rbyvwccUiLUS759EkeaLn6-rDDozlqbj45pqB-H2mJ0okwsAw"
+        ],
         "x_rail_status": [],
         "headers": []
       },
@@ -2946,12 +3139,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": ["eyJleHAiOiAxLCAiYWdlbnRfaWQiOiAiNWM4ZjFlNDItMDAwMC00MDAwLTgwMDAtMDAwMDAwMDBhOWU3In0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJleHAiOiAxLCAiYWdlbnRfaWQiOiAiNWM4ZjFlNDItMDAwMC00MDAwLTgwMDAtMDAwMDAwMDBhOWU3IiwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.eLdEkuI4R9u5zQqzgKnIrqN0JucRqC66CN7WnikN_i2Fzy9Pj7EYr0JtXbVO0Xqs3w1ApBnnOFxN85f2_5lgAw"
+        ],
         "x_rail_status": [],
         "headers": []
       },
@@ -3008,7 +3203,7 @@
       }
     },
     {
-      "name": "no usable ticket, block, a valid ticket is judged",
+      "name": "no usable ticket, block (unsigned)",
       "bundle": {
         "schema_version": "2.0",
         "content_hash": "v-enforce",
@@ -3022,7 +3217,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -3032,9 +3227,57 @@
         "headers": []
       },
       "expect": {
-        "status": null,
-        "refusal_body": null,
-        "report": null
+        "status": 403,
+        "refusal_body": "{\"error\": \"denied by policy\"}",
+        "report": {
+          "endpoint_key": "/mcp#tools/call#track_package",
+          "metadata": {
+            "endpoint_resolution": "resolved",
+            "x-rail-status": "bad_signature",
+            "fallback": "ticket"
+          }
+        }
+      }
+    },
+    {
+      "name": "no usable ticket, block (an empty key set)",
+      "bundle": {
+        "schema_version": "2.0",
+        "content_hash": "v-enforce",
+        "policies": [],
+        "bindings": [],
+        "enforcement": {
+          "mode": "enforce"
+        },
+        "binding_fallback": "pass",
+        "ticket_fallback": "block",
+        "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
+        "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
+      },
+      "key_set": {
+        "keys": []
+      },
+      "request": {
+        "method": "POST",
+        "path": "/mcp",
+        "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
+        "x_rail_status": [],
+        "headers": []
+      },
+      "expect": {
+        "status": 403,
+        "refusal_body": "{\"error\": \"denied by policy\"}",
+        "report": {
+          "endpoint_key": "/mcp#tools/call#track_package",
+          "metadata": {
+            "endpoint_resolution": "resolved",
+            "x-rail-status": "bad_signature",
+            "fallback": "ticket"
+          }
+        }
       }
     },
     {
@@ -3052,18 +3295,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -3095,18 +3327,7 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -3143,18 +3364,7 @@
         "binding_fallback": "pass",
         "ticket_fallback": "block"
       },
-      "key_set": {
-        "keys": [
-          {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "kid": "vector-key-1",
-            "x": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
-            "use": "sig",
-            "alg": "EdDSA"
-          }
-        ]
-      },
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
@@ -3351,12 +3561,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": []
       },
@@ -3394,12 +3606,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": [["X-Tenant", "acme"]]
       },
@@ -3444,12 +3658,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": [["x-tenant", "other"]]
       },
@@ -3487,12 +3703,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": []
       },
@@ -3530,12 +3748,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": [
           ["X-Tenant", "acme"],
@@ -3594,12 +3814,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": [["x-tenant", "acme"]]
       },
@@ -3648,12 +3870,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": [
           ["x-tenant", "acme"],
@@ -3705,12 +3929,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": [["x-tenant", "evil"]]
       },
@@ -3766,12 +3992,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": []
       },
@@ -3827,12 +4055,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": [
           ["x-tenant", "evil"],
@@ -3891,12 +4121,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": [
           ["x-tenant", "acme"],
@@ -3955,12 +4187,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": [["x-tenant", "acme, evil"]]
       },
@@ -4005,12 +4239,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": [["User-Agent", "sqlmap/1.7"]]
       },
@@ -4055,12 +4291,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": [["User-Agent", "sqlmap/1.7, x"]]
       },
@@ -4105,12 +4343,14 @@
         "ticket_issuer": "https://rail-center.example/tenants/00000000-0000-4000-8000-0000000000aa",
         "ticket_audience": "00000000-0000-4000-8000-0000000000aa"
       },
-      "key_set": null,
+      "key_set": "vector-key-1",
       "request": {
         "method": "POST",
         "path": "/mcp",
         "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"track_package\"}}",
-        "x_rail": ["eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMH0"],
+        "x_rail": [
+          "eyJhbGciOiAiRWREU0EiLCAidHlwIjogIkpXVCIsICJraWQiOiAidmVjdG9yLWtleS0xIn0.eyJhZ2VudF9pZCI6ICI1YzhmMWU0Mi0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMGE5ZTciLCAiZXhwIjogNDEwMjQ0NDgwMCwgIm5iZiI6IDE3MDAwMDAwMDAsICJpc3MiOiAiaHR0cHM6Ly9yYWlsLWNlbnRlci5leGFtcGxlL3RlbmFudHMvMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMGFhIiwgImF1ZCI6ICIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwYWEifQ.LDvVcMNcc4GsxVh8Lv55FXfCObFZtBvl8IbrprO6x8eAareXwvXlx5V-J3UKv2nMgD7ULqJrso5RFDuJDFN6Bw"
+        ],
         "x_rail_status": [],
         "headers": [["User-Agent", "Mozilla/5.0 (KHTML, like Gecko) Chrome/129.0"]]
       },

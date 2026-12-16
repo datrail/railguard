@@ -19,7 +19,7 @@ const BASE64: GeneralPurpose = GeneralPurpose::new(
         .with_decode_allow_trailing_bits(true),
 );
 
-/// How an `x-rail` value classifies. Only `Valid` carries claims.
+/// How an `x-rail` header reads. Only `Valid` carries claims.
 #[derive(Debug, PartialEq)]
 pub enum TicketState {
     Absent,
@@ -28,7 +28,9 @@ pub enum TicketState {
     Malformed,
     WrongAudience,
     Expired,
-    Valid(Box<Ticket>),
+    /// The payload as sent, which rules read. Only `exp`, `nbf`, `iss` and `aud` are checked, so
+    /// Rail Center can add or drop any other claim.
+    Valid(Map<String, Value>),
 }
 
 impl TicketState {
@@ -46,39 +48,30 @@ impl TicketState {
     }
 }
 
-#[derive(Debug, PartialEq)]
-pub struct Ticket {
-    /// The ticket is dead at this instant, since the epoch.
-    pub exp_epoch_seconds: i64,
-    /// The payload as sent, which rules read. Only `exp`, and on a signed ticket `nbf`, `iss` and
-    /// `aud`, is checked, so Rail Center can add or drop any other claim.
-    pub claims: Map<String, Value>,
-}
-
-/// What a reader needs to accept a signed ticket, borrowed, so it's built for each call.
+/// What a reader needs to accept a ticket, borrowed, so it's built for each call.
 #[derive(Debug)]
-pub struct SignedTicketConfig<'a> {
+pub struct TicketConfig<'a> {
     /// By `kid`.
     pub keys: &'a HashMap<String, VerifyingKey>,
-    /// `None` or empty where not held, which accepts no signed ticket.
+    /// `None` or empty where not held, which accepts no ticket.
     pub issuer: Option<&'a str>,
     /// As `issuer`.
     pub audience: Option<&'a str>,
 }
 
-/// An `x-rail` value decoded, its signature and claims not yet checked: owned, so it can travel
+/// An `x-rail` header decoded, its signature and claims not yet checked: owned, so it can travel
 /// with a call to wherever it's judged. No `Debug`, which would print the ticket.
-pub enum DecodedTicket {
-    /// Unsigned, its payload read: only its expiry is left to check.
-    Unsigned(Ticket),
-    /// Signed, its parts decoded and its header checked.
-    Signed(SignedTicket),
+pub struct DecodedTicket(Decoded);
+
+enum Decoded {
+    /// Its parts decoded and its header checked.
+    Unverified(UnverifiedTicket),
     /// Already what it reads as.
     Read(TicketState),
 }
 
-/// A signed ticket's parts, decoded, its signature not yet checked.
-pub struct SignedTicket {
+/// A ticket's parts, decoded, its signature not yet checked.
+struct UnverifiedTicket {
     /// The first two parts exactly as received, which the signature covers.
     signed: String,
     kid: Option<String>,
@@ -86,69 +79,28 @@ pub struct SignedTicket {
     signature: Vec<u8>,
 }
 
-/// Decodes either kind of ticket. A `.` is outside both base64 alphabets, so only a signed
-/// ticket holds one. The caller reads a missing header as `Absent`, and a repeated one as
-/// `Undecodable`.
-pub fn decode_ticket(value: &str) -> DecodedTicket {
-    if value.contains('.') {
-        return decode_signed(value);
-    }
+/// Decodes an `x-rail` header from its values: none, or one empty, is `Absent`; more than one is
+/// `Undecodable`, since hosts collapse repeated headers differently.
+pub fn decode_ticket<'a>(values: impl IntoIterator<Item = &'a str>) -> DecodedTicket {
+    let mut values = values.into_iter();
+    let decoded = match (values.next(), values.next()) {
+        (None, _) => Decoded::Read(TicketState::Absent),
+        (Some(value), None) => decode_value(value),
+        (Some(_), Some(_)) => Decoded::Read(TicketState::Undecodable),
+    };
+    DecodedTicket(decoded)
+}
+
+/// A value with no `.` isn't a signed ticket, so it reads `BadSignature` unread: an unsigned
+/// ticket would let anything reaching the gateway claim any agent.
+fn decode_value(value: &str) -> Decoded {
+    let read = Decoded::Read;
     if value.is_empty() {
-        return DecodedTicket::Read(TicketState::Absent);
+        return read(TicketState::Absent);
     }
-    decode_base64(value)
-        .ok_or(TicketState::Undecodable)
-        .and_then(|payload| read_claims(&payload))
-        .map_or_else(DecodedTicket::Read, DecodedTicket::Unsigned)
-}
-
-impl DecodedTicket {
-    /// The key a signed ticket names, if it names one as a string.
-    pub fn kid(&self) -> Option<&str> {
-        match self {
-            Self::Signed(ticket) => ticket.kid.as_deref(),
-            Self::Unsigned { .. } | Self::Read(_) => None,
-        }
+    if !value.contains('.') {
+        return read(TicketState::BadSignature);
     }
-
-    /// The checks left: for a signed ticket the signature, then its claims; the first failure wins.
-    pub fn verify(self, config: &SignedTicketConfig, now_epoch_seconds: i64) -> TicketState {
-        match self {
-            Self::Unsigned(ticket) => check_expiry(ticket, now_epoch_seconds),
-            Self::Signed(ticket) => ticket.verify(config, now_epoch_seconds),
-            Self::Read(state) => state,
-        }
-    }
-}
-
-/// Reads either kind of ticket: `decode_ticket`, then `verify`.
-pub fn parse_ticket(
-    value: &str,
-    config: &SignedTicketConfig,
-    now_epoch_seconds: i64,
-) -> TicketState {
-    decode_ticket(value).verify(config, now_epoch_seconds)
-}
-
-/// Either kind's payload: JSON, an object, with an `exp`.
-fn read_claims(payload: &[u8]) -> Result<Ticket, TicketState> {
-    let Some(payload) = read_json(payload) else {
-        return Err(TicketState::Undecodable);
-    };
-    let Value::Object(claims) = payload else {
-        return Err(TicketState::Malformed);
-    };
-    let Some(exp_epoch_seconds) = claims.get("exp").and_then(read_seconds) else {
-        return Err(TicketState::Malformed);
-    };
-    Ok(Ticket {
-        exp_epoch_seconds,
-        claims,
-    })
-}
-
-fn decode_signed(value: &str) -> DecodedTicket {
-    let read = DecodedTicket::Read;
     let parts: Vec<&str> = value.split('.').collect();
     let [header, payload, signature] = parts[..] else {
         return read(TicketState::Undecodable);
@@ -173,7 +125,7 @@ fn decode_signed(value: &str) -> DecodedTicket {
     if header["alg"] != "EdDSA" || header.get("crit").is_some() {
         return read(TicketState::BadSignature);
     }
-    DecodedTicket::Signed(SignedTicket {
+    Decoded::Unverified(UnverifiedTicket {
         signed: signed.to_owned(),
         kid: header["kid"].as_str().map(str::to_owned),
         payload,
@@ -181,8 +133,61 @@ fn decode_signed(value: &str) -> DecodedTicket {
     })
 }
 
-impl SignedTicket {
-    fn verify(self, config: &SignedTicketConfig, now_epoch_seconds: i64) -> TicketState {
+impl DecodedTicket {
+    /// The key a ticket names, if it names one as a string.
+    pub fn kid(&self) -> Option<&str> {
+        match &self.0 {
+            Decoded::Unverified(ticket) => ticket.kid.as_deref(),
+            Decoded::Read(_) => None,
+        }
+    }
+
+    /// The checks left: the signature, then the claims; the first failure wins.
+    pub fn verify(self, config: &TicketConfig, now_epoch_seconds: i64) -> TicketState {
+        match self.0 {
+            Decoded::Unverified(ticket) => ticket.verify(config, now_epoch_seconds),
+            Decoded::Read(state) => state,
+        }
+    }
+}
+
+/// Reads a ticket: `decode_ticket`, then `verify`.
+pub fn parse_ticket<'a>(
+    values: impl IntoIterator<Item = &'a str>,
+    config: &TicketConfig,
+    now_epoch_seconds: i64,
+) -> TicketState {
+    decode_ticket(values).verify(config, now_epoch_seconds)
+}
+
+/// A payload's claims, with the instants every ticket must carry.
+struct Claims {
+    claims: Map<String, Value>,
+    exp_epoch_seconds: i64,
+    nbf_epoch_seconds: i64,
+}
+
+/// The payload: JSON, an object, with an `exp` and an `nbf`.
+fn read_claims(payload: &[u8]) -> Result<Claims, TicketState> {
+    let Some(payload) = read_json(payload) else {
+        return Err(TicketState::Undecodable);
+    };
+    let Value::Object(claims) = payload else {
+        return Err(TicketState::Malformed);
+    };
+    let read = |name| claims.get(name).and_then(read_seconds);
+    let (Some(exp_epoch_seconds), Some(nbf_epoch_seconds)) = (read("exp"), read("nbf")) else {
+        return Err(TicketState::Malformed);
+    };
+    Ok(Claims {
+        claims,
+        exp_epoch_seconds,
+        nbf_epoch_seconds,
+    })
+}
+
+impl UnverifiedTicket {
+    fn verify(self, config: &TicketConfig, now_epoch_seconds: i64) -> TicketState {
         let Some(key) = self.kid.as_deref().and_then(|kid| config.keys.get(kid)) else {
             return TicketState::BadSignature;
         };
@@ -198,12 +203,13 @@ impl SignedTicket {
         }
 
         // The payload unread until the signature holds.
-        let ticket = match read_claims(&self.payload) {
-            Ok(ticket) => ticket,
+        let Claims {
+            claims,
+            exp_epoch_seconds,
+            nbf_epoch_seconds,
+        } = match read_claims(&self.payload) {
+            Ok(read) => read,
             Err(state) => return state,
-        };
-        let Some(nbf_epoch_seconds) = ticket.claims.get("nbf").and_then(read_seconds) else {
-            return TicketState::Malformed;
         };
 
         // Genuine, so not `BadSignature`, but with nothing to compare against it isn't for us either.
@@ -214,16 +220,19 @@ impl SignedTicket {
             return TicketState::WrongAudience;
         };
         if now_epoch_seconds < nbf_epoch_seconds - NBF_ALLOWANCE_IN_SECONDS
-            || ticket.claims.get("iss").and_then(Value::as_str) != Some(issuer)
-            || ticket.claims.get("aud").and_then(Value::as_str) != Some(audience)
+            || claims.get("iss").and_then(Value::as_str) != Some(issuer)
+            || claims.get("aud").and_then(Value::as_str) != Some(audience)
         {
             return TicketState::WrongAudience;
         }
-        check_expiry(ticket, now_epoch_seconds)
+        if now_epoch_seconds >= exp_epoch_seconds {
+            return TicketState::Expired;
+        }
+        TicketState::Valid(claims)
     }
 }
 
-/// A key set as read: the keys to verify signed tickets with, and the entries meant as keys that
+/// A key set as read: the keys to verify tickets with, and the entries meant as keys that
 /// can't be.
 #[derive(Debug, PartialEq)]
 pub struct ParsedKeySet {
@@ -348,11 +357,4 @@ fn read_seconds(value: &Value) -> Option<i64> {
         return None;
     }
     Some(seconds as i64)
-}
-
-fn check_expiry(ticket: Ticket, now_epoch_seconds: i64) -> TicketState {
-    if now_epoch_seconds >= ticket.exp_epoch_seconds {
-        return TicketState::Expired;
-    }
-    TicketState::Valid(Box::new(ticket))
 }

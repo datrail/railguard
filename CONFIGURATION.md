@@ -94,7 +94,8 @@ The level of the hosts' own log lines, on stderr.
   `x-rail-status` with its reason), the route and where it connects; and the headers removed. Never the ticket.
 - What's fetched from Rail Center (the ticket, the capture plan, the bundle, the signing keys), and what's sent to it:
   - `info`: another one arriving, or a fault ending;
-  - `warn`: Rail Center holding no ticket or plan; call records it fails to take when tried once at shutdown;
+  - `warn`: Rail Center holding no ticket or plan, or publishing no signing keys; call records it fails to take when
+    tried once at shutdown;
   - `error`: no answer, an error status, or an answer refused, whole or in part; call records and denial reports it
     fails to take;
   - `debug`: each exchange: the method, the route, the status or why there's none, the bytes read and how long it took;

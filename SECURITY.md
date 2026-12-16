@@ -34,7 +34,7 @@ not be. If we disagree that a report is a vulnerability, we'll say so.
 
 Anything that gets a call past the gateway that its rules deny:
 
-- **a ticket read as what it isn't:** a signed ticket accepted though expired, malformed, or signed with a key Rail
+- **a ticket read as what it isn't:** a ticket accepted though unsigned, expired, malformed, or signed with a key Rail
   Center didn't publish, or for another issuer or audience than the bundle names;
 - **a parser disagreement:** the gateway reading a ticket, a bundle or a call differently from Rail Center, or from the
   MCP server behind it, so what's judged isn't what's sent:
@@ -95,9 +95,7 @@ otherwise ask for verdicts, and send denial reports under this gateway's name.
 
 - every call while `RAIL_DISABLED=true`, at enforcement `none`, or at `observe`, which only logs what it would deny;
 - a request other than a `POST`, whatever its body, and a session message (`initialize`, `tools/list`, a notification);
-- a call that arrives before the first bundle is held, after waiting 2 s for it, the bundle's failed fetch logged;
-- an unsigned ticket, read as it is even where tickets are signed: anything that reaches the gateway can present one, so
-  it's only as good as the path from the proxy.
+- a call that arrives before the first bundle is held, after waiting 2 s for it, the bundle's failed fetch logged.
 
 ## The proxy (rail-envoy)
 

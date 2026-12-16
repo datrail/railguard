@@ -15,8 +15,9 @@ the hosts run.
   MCP servers, or the **proxy**, beside the agents (`rail-envoy` only). "The proxy" is always that role; Apigee's API
   proxy is **the Apigee proxy**.
 - **Machine:** where an agent runs, `RAIL_HOST_ID`; with its sandbox, `RAIL_SANDBOX_NAME`, it names the proxy's ticket.
-- **Ticket:** what Rail Center says about an agent, sent in `x-rail`: base64 JSON claims, or a JWT signed with Ed25519,
-  checked against Rail Center's signing keys. Its **posture** is one of its claims, not the gateway's enforcement.
+- **Ticket:** what Rail Center says about an agent, sent in `x-rail`: a JWT signed with Ed25519, checked against Rail
+  Center's signing keys; an unsigned one reads as a bad signature. Its **posture** is one of its claims, not the
+  gateway's enforcement.
 - **Bundle:** a gateway's rules, fetched from Rail Center: its policies, its bindings, its enforcement and its two
   fallbacks.
 - **Policy:** a condition on the call and its ticket, with an action, `block` or `alert` (an **alert policy** only logs
@@ -53,8 +54,8 @@ flowchart LR
 
 - **Agent to proxy.** The agent's own calls, which rail-envoy doesn't trust: it removes any `x-rail` header the agent
   set, so an agent can't present a ticket of its own making, and adds this machine's ticket for a protected MCP server.
-- **Proxy to gateway.** The call with its ticket in `x-rail`. rail-apigee checks a signed ticket against Rail Center's
-  keys; an unsigned one is read as it is, so it's only as good as the path from the proxy.
+- **Proxy to gateway.** The call with its ticket in `x-rail`. rail-apigee checks the ticket against Rail Center's keys
+  and the bundle's issuer and audience.
 - **Gateway to MCP server.** A call the rules deny gets rail-apigee's 403 instead, one it refuses a 503 or 413; any
   other is forwarded, with the `x-rail` headers removed. Where the MCP servers are behind Envoy, or GCP's Application
   Load Balancer, rail-envoy is the gateway instead (`rail gateway`, dashed), judging each call the same way.

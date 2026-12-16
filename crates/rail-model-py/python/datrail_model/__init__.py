@@ -587,27 +587,28 @@ def read_ticket(
     raw_ticket: str | None,
     *,
     now: datetime,
-    keys: Mapping[str, bytes] | None = None,
-    issuer: str | None = None,
-    audience: str | None = None,
+    keys: Mapping[str, bytes],
+    issuer: str,
+    audience: str,
 ) -> TicketReading:
-    """Classifies an `x-rail` value as the gateway does: a signed ticket if it holds a `.`.
+    """Classifies an `x-rail` value as the gateway does; one with no `.` reads `bad_signature`.
 
-    `keys` maps each `kid` to its 32-byte Ed25519 public key. A repeated header is the caller's
-    to read as `undecodable`.
+    `keys` maps each `kid` to its 32-byte Ed25519 public key. `issuer` and `audience` are the
+    tenant's, as its bundle names them; an empty one accepts no ticket. It reads one header line; a
+    header sent more than once reads `undecodable`, whatever its values.
     """
     if not isinstance(now, datetime):
         raise TypeError(f"now must be a datetime, not {type(now).__name__}")
     if now.utcoffset() is None:
         raise ValueError("now must be timezone-aware")
-    if keys is not None and not isinstance(keys, Mapping):
+    if not isinstance(keys, Mapping):
         raise TypeError(f"keys must be a mapping, not {type(keys).__name__}")
     reading = json.loads(
         _native.read_ticket(
             raw_ticket,
             # Exact, where `timestamp()` goes through a float.
             now_epoch_seconds=(now - _EPOCH) // timedelta(seconds=1),
-            keys=dict(keys or {}),
+            keys=dict(keys),
             issuer=issuer,
             audience=audience,
         )

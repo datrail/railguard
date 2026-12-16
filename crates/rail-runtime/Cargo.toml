@@ -20,7 +20,7 @@ path = "tests/captured_logs.rs"
 
 [dependencies]
 arc-swap = "1"
-# The key type rail-model's SignedTicketConfig holds, so its major version.
+# The key type rail-model's TicketConfig holds, so its major version.
 ed25519-dalek = { version = "3", default-features = false }
 flate2 = "1"
 rail-model = { path = "../rail-model" }
