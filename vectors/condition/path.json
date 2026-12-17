@@ -1250,13 +1250,27 @@
       }
     },
     {
-      "id": "plan-path-not-utf8-read-lossily",
+      "id": "plan-path-not-utf8-ambiguous",
       "environment": "capture-path-not-utf8",
       "use": "capture_plan",
       "path": ["request", "path"],
-      "expect": {
-        "string": "/mcp/�"
-      }
+      "expect": "ambiguous"
+    },
+    {
+      "id": "policy-endpoint-key-of-a-path-not-utf8",
+      "note": "Ambiguous as request.path, but still keyed, so the policies bound to it apply.",
+      "environment": "capture-tool-call-path-not-utf8",
+      "use": "gateway_policy",
+      "path": "request.endpoint_key",
+      "expect": {"string": "/mcp/%EF%BF%BD#tools/call#a"}
+    },
+    {
+      "id": "record-query-holding-a-fragment-unparseable",
+      "note": "Whether or not the parameter is sent.",
+      "environment": "capture-holding-a-fragment",
+      "use": "record",
+      "path": ["request", "query", "never-sent", 0],
+      "expect": {"marker": "unparseable_target"}
     },
     {
       "id": "plan-body-escape-decoded",

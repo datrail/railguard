@@ -70,6 +70,7 @@ pub(super) fn encode_marker(marker: Marker) -> &'static str {
     match marker {
         Marker::UnparseableHost => "unparseable_host",
         Marker::HostPastLongest => "host_past_longest",
+        Marker::UnparseableTarget => "unparseable_target",
         Marker::OtherMethod => "other_method",
         Marker::RedactedSegment => "redacted_segment",
     }
@@ -141,10 +142,11 @@ pub(super) fn encode_unmatchable(why: Unmatchable) -> &'static str {
         Unmatchable::NotUtf8 => "not_utf8",
         Unmatchable::NotAbsolute => "not_absolute",
         Unmatchable::Fragment => "fragment",
-        Unmatchable::Bracket => "bracket",
         Unmatchable::EncodedSlash => "encoded_slash",
         Unmatchable::DotSegment => "dot_segment",
         Unmatchable::EmptySegment => "empty_segment",
+        Unmatchable::Nul => "nul",
+        Unmatchable::Bracket => "bracket",
     }
 }
 
@@ -226,6 +228,7 @@ fn decode_marker(name: &str) -> Option<Marker> {
     [
         Marker::UnparseableHost,
         Marker::HostPastLongest,
+        Marker::UnparseableTarget,
         Marker::OtherMethod,
         Marker::RedactedSegment,
     ]

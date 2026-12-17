@@ -36,7 +36,7 @@ pub(super) fn run_cases(text: &str) -> Result<Vec<Outcome>, String> {
             let path = RequestLine::read(b"mcp.example.com", b"POST", case.path.as_bytes());
             Ok(json!({
                 "mcp": encode_mcp_reading(&mcp),
-                "endpoint": encode_resolution(&resolve_endpoint(path.path(), &mcp)),
+                "endpoint": encode_resolution(&resolve_endpoint(path.endpoint_path(), &mcp)),
             }))
         });
         (case.id, case.expect, got)

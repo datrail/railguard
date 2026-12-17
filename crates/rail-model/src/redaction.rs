@@ -1,4 +1,4 @@
-//! RailMon's redaction rule for a URL's path, `asp_redaction`'s, ported.
+//! RailMon's redaction rule for a URL's path, `asp_redaction`'s, ported: normalised, then redacted.
 //! Rail Center writes a capture plan's paths redacted by it, so a call's path is redacted the same
 //! way before the two are compared. Kept in step by `vectors/redaction.json`.
 
@@ -8,8 +8,50 @@ pub const REDACTION_VERSION: u64 = 1;
 // What a segment that could be a key reads as.
 pub(crate) const REDACTED: &str = "[redacted]";
 
-// A path after the rule: empty segments dropped, each other redacted, joined with a leading `/`,
-// and `/` for none.
+// A path spelled one way, as RailMon normalises one: an unreserved character's escape decoded, every
+// other escape's hex upper case, and any character RFC 3986 doesn't allow in a path escaped as UTF-8.
+// Normalising twice is normalising once.
+pub(crate) fn normalise_path(path: &str) -> String {
+    let mut normalised = String::with_capacity(path.len());
+    let mut rest = path.as_bytes();
+    while let Some((&sent, after_sent)) = rest.split_first() {
+        let (byte, is_kept, after) = match read_escape(rest) {
+            Some((byte, after)) => (byte, is_unreserved(byte), after),
+            // A `%` beginning no escape is escaped, so what's decoded after it can't spell a new one.
+            None => (sent, is_kept_raw(sent), after_sent),
+        };
+        if is_kept {
+            normalised.push(char::from(byte));
+        } else {
+            normalised.push_str(&format!("%{byte:02X}"));
+        }
+        rest = after;
+    }
+    normalised
+}
+
+// The byte an escape starting `bytes` stands for, and what follows it.
+fn read_escape(bytes: &[u8]) -> Option<(u8, &[u8])> {
+    let [b'%', high, low, after @ ..] = bytes else {
+        return None;
+    };
+    let read_digit = |byte: u8| char::from(byte).to_digit(16);
+    let byte = u8::try_from(read_digit(*high)? * 16 + read_digit(*low)?).ok()?;
+    Some((byte, after))
+}
+
+// RFC 3986's `unreserved`.
+fn is_unreserved(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || b"-._~".contains(&byte)
+}
+
+// RFC 3986's `pchar` and `/`.
+fn is_kept_raw(byte: u8) -> bool {
+    is_unreserved(byte) || b"!$&'()*+,;=:@/".contains(&byte)
+}
+
+// A path, normalised already (`normalise_path`), after the rule: empty segments dropped, each other
+// redacted, joined with a leading `/`, and `/` for none.
 pub(crate) fn redact_path(path: &str) -> String {
     let mut redacted = String::with_capacity(path.len() + 1);
     for segment in segments(path) {
@@ -27,34 +69,16 @@ pub(crate) fn segments(path: &str) -> impl Iterator<Item = &str> {
     path.split('/').filter(|segment| !segment.is_empty())
 }
 
-// The key test reads the brackets decoded, so a second pass can't push a segment past 20.
+// The key test reads the brackets decoded, so a path redacted twice is the path redacted once.
 fn push_segment(redacted: &mut String, segment: &str) {
-    if !segment.contains(['%', '[', ']']) {
-        let secret = looks_like_secret_segment(segment);
-        redacted.push_str(if secret { REDACTED } else { segment });
-        return;
-    }
-    let raw = segment
-        .replace("%5D", "]")
-        .replace("%5d", "]")
-        .replace("%5B", "[")
-        .replace("%5b", "[");
-    if raw == REDACTED || looks_like_secret_segment(&raw) {
-        redacted.push_str(REDACTED);
-        return;
-    }
-    for character in raw.chars() {
-        match character {
-            '[' => redacted.push_str("%5B"),
-            ']' => redacted.push_str("%5D"),
-            other => redacted.push(other),
-        }
-    }
+    let decoded = segment.replace("%5B", "[").replace("%5D", "]");
+    let secret = decoded == REDACTED || looks_like_secret_segment(&decoded);
+    redacted.push_str(if secret { REDACTED } else { segment });
 }
 
-// The rule counts characters, not bytes.
+// A normalised path is ASCII, so its length in bytes is in characters.
 fn looks_like_secret_segment(segment: &str) -> bool {
-    is_secret_token(segment) || segment.chars().count() >= 20
+    is_secret_token(segment) || segment.len() >= 20
 }
 
 // Whether the whole value is a credential in a shape some vendor issues.

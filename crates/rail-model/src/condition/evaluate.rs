@@ -14,7 +14,7 @@ use crate::body::mcp::McpReading;
 use crate::body::tree::{self, Kind, Member, Step};
 use crate::body::{BodyRead, RequestBody, Unparsed, Unread};
 use crate::endpoint::Endpoint;
-use crate::request_line::{Marker, RequestLine};
+use crate::request_line::{Marker, RequestLine, Unreadable};
 
 /// The steps one judgement may take, unless the caller sets its own.
 pub const DEFAULT_STEP_LIMIT: u64 = 100_000;
@@ -125,7 +125,7 @@ pub enum Lookup<'a> {
     /// which may hold anything.
     List(Items<'a>),
     Object,
-    /// A body value that can't be told: readers differ on it.
+    /// A body value, or a path, that can't be told: readers differ on it.
     Ambiguous,
     BodyUnread(BodyUnread),
     /// The request line's value not told as sent, compared as its marker's spelling.
@@ -306,7 +306,6 @@ fn resolve_request<'a>(
 ) -> Result<(Lookup<'a>, Option<tree::Node<'a>>), Refusal> {
     // Built only for a path into it.
     let request_line = || environment.request_line();
-    let text = |text: Option<&'a str>| read_marked(text.map(Ok));
     let lookup = match path {
         RequestPath::Whole | RequestPath::Headers => Lookup::Object,
         RequestPath::EndpointKey => match environment.endpoint() {
@@ -323,23 +322,28 @@ fn resolve_request<'a>(
         }
         RequestPath::Host => read_marked(environment.host()),
         RequestPath::Method => read_marked(request_line().map(RequestLine::method_or_marker)),
-        RequestPath::Path(None) => text(request_line().map(RequestLine::path)),
-        RequestPath::RedactedPath(None) => text(request_line().map(RequestLine::redacted_path)),
-        RequestPath::Path(Some(index)) => {
-            text(request_line().and_then(|line| line.path_segment(*index)))
+        RequestPath::Path(None) => read_marked(request_line().map(RequestLine::path)),
+        RequestPath::RedactedPath(None) => {
+            read_marked(request_line().map(RequestLine::redacted_path))
         }
-        RequestPath::RedactedPath(Some(index)) => read_marked(
-            request_line().and_then(|line| line.redacted_path_segment_or_marker(*index)),
-        ),
-        RequestPath::Query { name, index } => match (
-            request_line().map_or(&[][..], |line| line.query_values(name)),
-            index,
-        ) {
-            (values, Some(index)) => values.get(*index).map_or(Lookup::Absent, read_value),
-            ([], None) => Lookup::Absent,
-            ([value], None) => read_value(value),
-            (values, None) => Lookup::List(Items::Values(values)),
-        },
+        RequestPath::Path(Some(index)) => {
+            read_marked(request_line().and_then(|line| line.path_segment(*index)))
+        }
+        RequestPath::RedactedPath(Some(index)) => {
+            read_marked(request_line().and_then(|line| line.redacted_path_segment(*index)))
+        }
+        RequestPath::Query { name, index } => {
+            match request_line().map(|line| line.query_values(name)) {
+                None => Lookup::Absent,
+                Some(Err(marker)) => Lookup::Marker(marker),
+                Some(Ok(values)) => match (values, index) {
+                    (values, Some(index)) => values.get(*index).map_or(Lookup::Absent, read_value),
+                    ([], None) => Lookup::Absent,
+                    ([value], None) => read_value(value),
+                    (values, None) => Lookup::List(Items::Values(values)),
+                },
+            }
+        }
         RequestPath::McpMethod => read_mcp(environment, McpReading::method)?,
         RequestPath::McpTool => read_mcp(environment, McpReading::tool)?,
         RequestPath::Body(path) => return resolve_body(path, environment, budget),
@@ -347,10 +351,27 @@ fn resolve_request<'a>(
     Ok((lookup, None))
 }
 
-// A request line's value, or the marker it reads as; absent where there's no request line.
-fn read_marked<'a>(read: Option<Result<impl Into<Cow<'a, str>>, Marker>>) -> Lookup<'a> {
+impl From<Marker> for Lookup<'_> {
+    fn from(marker: Marker) -> Self {
+        Self::Marker(marker)
+    }
+}
+
+impl From<Unreadable> for Lookup<'_> {
+    fn from(why: Unreadable) -> Self {
+        match why {
+            Unreadable::Ambiguous => Self::Ambiguous,
+            Unreadable::Marker(marker) => Self::Marker(marker),
+        }
+    }
+}
+
+// A request line's value, or what it reads as instead; absent where there's no request line.
+fn read_marked<'a>(
+    read: Option<Result<impl Into<Cow<'a, str>>, impl Into<Lookup<'a>>>>,
+) -> Lookup<'a> {
     match read {
-        Some(Err(marker)) => Lookup::Marker(marker),
+        Some(Err(why)) => why.into(),
         Some(Ok(read)) => Lookup::String(read.into()),
         None => Lookup::Absent,
     }

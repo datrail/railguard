@@ -107,7 +107,7 @@ class UnusableBundle:
 
 @dataclass(frozen=True)
 class ResolvedValue:
-    # `ambiguous` and `body_unread` only come from a body, which a sample never has.
+    # `ambiguous` and `body_unread` only come from a body or a path, which a sample never has.
     kind: Literal[
         "absent", "string", "number", "bool", "list", "object", "ambiguous", "body_unread"
     ]
@@ -288,7 +288,7 @@ def check_plan(plan: Mapping[str, Any]) -> PlanCheckReport:
     """Every problem with a capture plan, as found: why the proxy refuses it, alone, if it does;
     else, entry by entry, each condition as `check_condition` reads it for a plan's match and the
     authoring rules, stricter than the proxy's (one endpoint per entry, none pinned twice, a host
-    `eq`, no header condition, no path value the redaction rule changes).
+    `eq`, no header condition, no path value that normalising or redacting changes).
 
     Odd input is reported as `check_condition` reports it: infinity or NaN as `unwritable_number`
     where it is, the rest still checked; nesting too deep, or a number JSON can't write, as

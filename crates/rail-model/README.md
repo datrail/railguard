@@ -87,8 +87,8 @@ them, while a host applies one that breaks them.
 - **A condition's:** an op this version knows; a path the ticket claims schema holds; a header name lowercase and not
   empty; an op that can hold for the path; in a capture plan, an `in` with at least one value; nesting no deeper
   than 32.
-- **A plan's:** one endpoint per entry, none pinned twice, a host `eq`, no header condition, no path value the redaction
-  rule changes.
+- **A plan's:** one endpoint per entry, none pinned twice, a host `eq`, no header condition, no path value that
+  normalising or redacting changes.
 
 ## What it doesn't do
 

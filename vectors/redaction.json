@@ -126,9 +126,9 @@
       "redacted": "/[redacted]"
     },
     {
-      "id": "a-segment-of-19-characters-not-bytes-is-not-a-key",
-      "path": "/ééééééééééééééééééé",
-      "redacted": "/ééééééééééééééééééé",
+      "id": "the-length-bound-reads-a-non-ascii-character-escaped",
+      "path": "/éééé",
+      "redacted": "/[redacted]",
       "added": true
     },
     {
@@ -240,21 +240,9 @@
       "added": true
     },
     {
-      "id": "a-kept-segments-encoded-bracket-in-lower-case",
-      "path": "/a%5bb",
-      "redacted": "/a%5Bb",
-      "added": true
-    },
-    {
       "id": "the-marker-with-a-bracket-more",
       "path": "/%5Bredacted%5D%5D",
       "redacted": "/%5Bredacted%5D%5D",
-      "added": true
-    },
-    {
-      "id": "other-percent-encodings-are-kept-as-sent",
-      "path": "/m%63p/a%2Fb",
-      "redacted": "/m%63p/a%2Fb",
       "added": true
     },
     {
@@ -294,9 +282,61 @@
       "added": true
     },
     {
-      "id": "a-key-past-20-characters-holding-a-percent-encoding",
-      "path": "/aaaaaaaaaaaaaaaaaa%20",
+      "id": "a-key-spelled-with-escapes",
+      "path": "/mcp/%73k-live-abc12345",
+      "redacted": "/mcp/[redacted]"
+    },
+    {
+      "id": "a-character-a-path-cant-hold-is-escaped-as-utf8",
+      "path": "/café/a b",
+      "redacted": "/caf%C3%A9/a%20b"
+    },
+    {
+      "id": "every-other-escape-is-kept",
+      "path": "/%21%22%23%24%26%27/%28%29%2A%2B%2C%3A/%3B%3C%3D%3E%3F%40/%5C%5E%60%7B%7C%7D/%00%09%1F%7F%80%E9/%f0",
+      "redacted": "/%21%22%23%24%26%27/%28%29%2A%2B%2C%3A/%3B%3C%3D%3E%3F%40/%5C%5E%60%7B%7C%7D/%00%09%1F%7F%80%E9/%F0",
+      "added": true
+    },
+    {
+      "id": "an-escape-is-two-hex-digits",
+      "path": "/%41/%2G/%+5",
+      "redacted": "/A/%252G/%25+5",
+      "added": true
+    },
+    {
+      "id": "a-percent-ending-the-path",
+      "path": "/a%",
+      "redacted": "/a%25",
+      "added": true
+    },
+    {
+      "id": "an-escape-cut-by-the-paths-end",
+      "path": "/a%4",
+      "redacted": "/a%254",
+      "added": true
+    },
+    {
+      "id": "control-characters-are-escaped",
+      "path": "/\u0000\t\u001f\u007f/退",
+      "redacted": "/%00%09%1F%7F/%E9%80%80",
+      "added": true
+    },
+    {
+      "id": "every-bracket-is-read-decoded",
+      "path": "/[[]]aaaaaaaaaaaaaa",
+      "redacted": "/%5B%5B%5D%5Daaaaaaaaaaaaaa",
+      "added": true
+    },
+    {
+      "id": "only-brackets-are-read-decoded",
+      "path": "/aaaaaaaa%2F%25%23%3A",
       "redacted": "/[redacted]",
+      "added": true
+    },
+    {
+      "id": "the-marker-in-another-case",
+      "path": "/[REDACTED]",
+      "redacted": "/%5BREDACTED%5D",
       "added": true
     }
   ]

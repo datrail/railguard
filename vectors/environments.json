@@ -113,7 +113,7 @@
       "for": "capture",
       "authority": "API.GitHub.com.:443",
       "method": "POST",
-      "path": "/finretail-production-mcp/mcp/?repo=docs&tag=a&tag=b+c&empty=#top",
+      "path": "/finretail-production-mcp/mcp/?repo=docs&tag=a&tag=b+c&empty=",
       "body": "{\"jsonrpc\": \"2.0\", \"id\": 7, \"method\": \"tools/call\", \"params\": {\"name\": \"create_or_update_file\", \"arguments\": {\"repo\": \"payments-internal\", \"message\": \"caf\\u00e9\", \"files\": [{\"path\": \"a.txt\"}, {\"path\": \"b.txt\"}], \"draft\": false, \"size\": 12, \"note\": null, \"Labels\": [\"x\"], \"labels\": [\"y\"]}}}",
       "body_bytes": 289
     },
@@ -302,6 +302,30 @@
       "path": "/mcp",
       "body": "{}",
       "body_bytes": 2
+    },
+    "capture-holding-a-fragment": {
+      "for": "capture",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": "/sk-live-abc12345?q=1#x",
+      "body": "{}",
+      "body_bytes": 2
+    },
+    "capture-path-ambiguous": {
+      "for": "capture",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": "/repos%2Fpayroll",
+      "body": "{}",
+      "body_bytes": 2
+    },
+    "capture-tool-call-path-not-utf8": {
+      "for": "capture",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": {"hex": "2f6d63702fff"},
+      "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
+      "body_bytes": 49
     },
     "capture-path-not-utf8": {
       "for": "capture",

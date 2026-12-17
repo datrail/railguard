@@ -219,8 +219,8 @@ pub enum RequestPath {
     Header(String),
     Host,
     Method,
-    /// Up to its first `?`, normalised as RFC 3986 does (`/` if empty); or one of its segments, from 0:
-    /// `["request", "path", <n>]`.
+    /// Up to its first `?`, normalised (`/` if empty); or one of its segments, from 0:
+    /// `["request", "path", <n>]`. Ambiguous or a marker where servers may read it differently.
     Path(Option<usize>),
     /// The path redacted, or one of its segments, from 0: `["request", "redacted_path", <n>]`; a
     /// segment that looked like a secret reads `[redacted]`.

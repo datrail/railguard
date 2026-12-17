@@ -1,10 +1,11 @@
 //! Layer 1: a call's request line, as sent, and every reading of it.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use super::value::{Bytes, encode_read, encode_unmatchable};
+use super::value::{Bytes, encode_lookup, encode_read, encode_unmatchable};
 use super::{Outcome, read_cases, run_each};
+use crate::condition::Lookup;
 use crate::request_line::RequestLine;
 
 #[derive(Deserialize)]
@@ -32,24 +33,39 @@ fn run_case(case: &Case) -> Result<Value, String> {
         &case.method.to_bytes()?,
         &case.path.to_bytes()?,
     );
+    let path = line.path();
     // No more segments than the path has bytes, so a reader that never answers none still ends.
-    let indices = 0..=line.path().len();
+    let indices = 0..=path.map_or(0, str::len);
     let segments = indices
         .clone()
         .map_while(|index| line.path_segment(index))
-        .collect::<Vec<_>>();
-    let redacted_segments = indices
-        .map_while(|index| line.redacted_path_segment_or_marker(index))
-        .map(encode_read)
-        .collect::<Vec<_>>();
+        .collect::<Result<Vec<_>, _>>();
+    // Why the path can't be read alone, if it can't.
+    let redacted_segments = path.map(|_| {
+        indices
+            .map_while(|index| line.redacted_path_segment(index))
+            .map(|segment| match segment {
+                Ok(segment) => json!({"read": segment}),
+                Err(why) => encode_lookup(&why.into()),
+            })
+            .collect::<Vec<_>>()
+    });
     Ok(json!({
         "host": encode_read(line.host_or_marker()),
         "method": encode_read(line.method_or_marker()),
-        "path": line.path(),
-        "redacted_path": line.redacted_path(),
-        "segments": segments,
-        "redacted_segments": redacted_segments,
-        "query": line.query(),
+        "path": encode_readable(path),
+        "redacted_path": encode_readable(line.redacted_path()),
+        "segments": encode_readable(segments),
+        "redacted_segments": encode_readable(redacted_segments),
+        "query": encode_readable(line.query()),
         "unmatchable": line.unmatchable().map(encode_unmatchable),
     }))
+}
+
+// Bare where it's read, so a path's cases stay short.
+fn encode_readable<'a>(read: Result<impl Serialize, impl Into<Lookup<'a>>>) -> Value {
+    match read {
+        Ok(read) => json!(read),
+        Err(why) => encode_lookup(&why.into()),
+    }
 }

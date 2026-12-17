@@ -1,11 +1,11 @@
-//! RailMon's redaction rule, on a path as written: each case's path, and its redacted path again
-//! where they differ, since redacting twice is redacting once.
+//! RailMon's redaction rule, on a path as written, normalised first: each case's path, and its
+//! redacted path again where they differ, since redacting twice is redacting once.
 
 use serde::Deserialize;
 use serde_json::Value;
 
 use super::{Outcome, read_cases};
-use crate::redaction::redact_path;
+use crate::redaction::{normalise_path, redact_path};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -23,7 +23,7 @@ pub(super) fn run_cases(text: &str) -> Result<Vec<Outcome>, String> {
         let outcome = |id: String, path: &str| Outcome {
             id,
             expect: Value::from(case.redacted.as_str()),
-            got: Value::from(redact_path(path)),
+            got: Value::from(redact_path(&normalise_path(path))),
         };
         outcomes.push(outcome(case.id.clone(), &case.path));
         // Already redacted, it's the first outcome over again.

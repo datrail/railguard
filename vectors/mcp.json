@@ -883,9 +883,139 @@
     },
     {
       "id": "endpoint-path-an-unreserved-escape-decoded",
-      "note": "Without its query, normalised as RFC 3986 does, so it keys as the path it names.",
+      "note": "Without its query, normalised, so it keys as the path it names.",
       "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
       "path": "/m%63p?x=1",
+      "expect": {
+        "mcp": {
+          "read": {
+            "method": "tools/call",
+            "tool": "a"
+          }
+        },
+        "endpoint": {"judged": {"resolved": "/mcp#tools/call#a"}}
+      }
+    },
+    {
+      "id": "endpoint-path-a-character-a-path-cant-hold-escaped",
+      "note": "Sent raw or escaped, it keys alike.",
+      "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
+      "path": "/a|b",
+      "expect": {
+        "mcp": {
+          "read": {
+            "method": "tools/call",
+            "tool": "a"
+          }
+        },
+        "endpoint": {"judged": {"resolved": "/a%7Cb#tools/call#a"}}
+      }
+    },
+    {
+      "id": "endpoint-path-an-escaped-hash-resolved",
+      "note": "Escaped, a # splits no key.",
+      "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
+      "path": "/mcp%23x",
+      "expect": {
+        "mcp": {
+          "read": {
+            "method": "tools/call",
+            "tool": "a"
+          }
+        },
+        "endpoint": {"judged": {"resolved": "/mcp%23x#tools/call#a"}}
+      }
+    },
+    {
+      "id": "endpoint-path-an-escaped-slash-resolved",
+      "note": "Ambiguous as request.path, but Rail Center publishes such a key, so its policies must apply.",
+      "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
+      "path": "/a%2fb",
+      "expect": {
+        "mcp": {
+          "read": {
+            "method": "tools/call",
+            "tool": "a"
+          }
+        },
+        "endpoint": {"judged": {"resolved": "/a%2Fb#tools/call#a"}}
+      }
+    },
+    {
+      "id": "endpoint-path-a-dot-segment-resolved",
+      "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
+      "path": "/a/../mcp",
+      "expect": {
+        "mcp": {
+          "read": {
+            "method": "tools/call",
+            "tool": "a"
+          }
+        },
+        "endpoint": {"judged": {"resolved": "/a/../mcp#tools/call#a"}}
+      }
+    },
+    {
+      "id": "endpoint-path-an-empty-segment-resolved",
+      "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
+      "path": "//mcp",
+      "expect": {
+        "mcp": {
+          "read": {
+            "method": "tools/call",
+            "tool": "a"
+          }
+        },
+        "endpoint": {"judged": {"resolved": "//mcp#tools/call#a"}}
+      }
+    },
+    {
+      "id": "endpoint-path-a-bracket-resolved",
+      "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
+      "path": "/[x]",
+      "expect": {
+        "mcp": {
+          "read": {
+            "method": "tools/call",
+            "tool": "a"
+          }
+        },
+        "endpoint": {"judged": {"resolved": "/%5Bx%5D#tools/call#a"}}
+      }
+    },
+    {
+      "id": "endpoint-path-an-escaped-nul-resolved",
+      "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
+      "path": "/mcp%00",
+      "expect": {
+        "mcp": {
+          "read": {
+            "method": "tools/call",
+            "tool": "a"
+          }
+        },
+        "endpoint": {"judged": {"resolved": "/mcp%00#tools/call#a"}}
+      }
+    },
+    {
+      "id": "endpoint-path-no-leading-slash-resolved",
+      "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
+      "path": "mcp",
+      "expect": {
+        "mcp": {
+          "read": {
+            "method": "tools/call",
+            "tool": "a"
+          }
+        },
+        "endpoint": {"judged": {"resolved": "mcp#tools/call#a"}}
+      }
+    },
+    {
+      "id": "endpoint-query-holding-a-fragment-resolved",
+      "note": "Only a # in the path keys none: one after the query can't be a way round a policy.",
+      "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
+      "path": "/mcp?x=1#y",
       "expect": {
         "mcp": {
           "read": {
@@ -912,8 +1042,18 @@
       }
     },
     {
+      "id": "endpoint-path-holding-a-fragment-keyless",
+      "note": "It names no tool, so its path doesn't matter.",
+      "body": "{\"method\": \"resources/read\"}",
+      "path": "/mcp#x",
+      "expect": {
+        "mcp": {"read": {"method": "resources/read", "tool": null}},
+        "endpoint": {"judged": "keyless"}
+      }
+    },
+    {
       "id": "endpoint-path-holding-a-fragment-unrecognised",
-      "note": "A raw #, which no conforming client sends, would split the key.",
+      "note": "Servers disagree on where such a path ends, so it names no endpoint.",
       "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
       "path": "/mcp#x",
       "expect": {

@@ -283,7 +283,7 @@ pub(super) enum Loss {
     /// Past 256 characters, or a vendor key's shape.
     Replaced,
     Ambiguous,
-    /// The host.
+    /// The host, the path or the query.
     Unparseable,
     /// The method.
     Other,

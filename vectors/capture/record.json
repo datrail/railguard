@@ -2027,6 +2027,61 @@
       }
     },
     {
+      "id": "target-holding-a-fragment-not-written",
+      "note": "Neither the path nor the query is read, so neither is written, nor told to be set.",
+      "environment": "capture-holding-a-fragment",
+      "record": {
+        "context_keys": [
+          {"name": "parameter", "path": ["request", "query", "q"], "function": "none"},
+          {"name": "segment", "path": ["request", "path", 0], "function": "none"},
+          {"name": "redacted_segment", "path": ["request", "redacted_path", 0], "function": "none"}
+        ],
+        "measures": [
+          {"name": "segment_set", "type": "sum", "function": "is_set", "paths": [["request", "path", 0]]},
+          {"name": "parameter_set", "type": "sum", "function": "is_set", "paths": [["request", "query", "q"]]}
+        ]
+      },
+      "expect": {
+        "context_keys": {
+          "parameter": {"found": {"marker": "unparseable_target"}},
+          "segment": {"found": {"marker": "unparseable_target"}},
+          "redacted_segment": {"found": {"marker": "unparseable_target"}}
+        },
+        "measures": {"segment_set": {"is_set": ["ambiguous"]}, "parameter_set": {"is_set": ["ambiguous"]}}
+      }
+    },
+    {
+      "id": "path-ambiguous-not-written",
+      "note": "Servers may read its escaped / differently, so it's lost as ambiguous.",
+      "environment": "capture-path-ambiguous",
+      "record": {
+        "context_keys": [
+          {"name": "segment", "path": ["request", "path", 0], "function": "none"},
+          {"name": "redacted_segment", "path": ["request", "redacted_path", 0], "function": "none"}
+        ],
+        "measures": [{"name": "segment_set", "type": "sum", "function": "is_set", "paths": [["request", "path", 0]]}]
+      },
+      "expect": {
+        "context_keys": {
+          "segment": "ambiguous",
+          "redacted_segment": "ambiguous"
+        },
+        "measures": {"segment_set": {"is_set": ["ambiguous"]}}
+      }
+    },
+    {
+      "id": "redacted-segment-is-set",
+      "note": "Withheld, but there.",
+      "environment": "capture-body-strings",
+      "record": {
+        "context_keys": [],
+        "measures": [
+          {"name": "segment_set", "type": "sum", "function": "is_set", "paths": [["request", "redacted_path", 0]]}
+        ]
+      },
+      "expect": {"context_keys": {}, "measures": {"segment_set": {"is_set": [{"found": {"set": true}}]}}}
+    },
+    {
       "id": "unread-body-key",
       "environment": "capture-body-not-sent",
       "record": {

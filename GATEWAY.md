@@ -208,15 +208,23 @@ flowchart TD
 
 ### Paths
 
-The gateway's endpoint, and the proxy's capture, read a path normalised as RFC 3986 does:
+The gateway's endpoint, and the proxy's capture, read a path normalised, as RailMon normalises one before redacting it:
 
 - an unreserved character's escape is decoded (`/m%63p` is `/mcp`);
 - every other escape is kept, its hex upper-cased;
-- a `%` that starts no escape is written `%25`.
+- a `%` that starts no escape is written `%25`;
+- any other character RFC 3986 doesn't allow in a path is escaped as UTF-8 (`/café` is `/caf%C3%A9`, `/a|b` is
+  `/a%7Cb`).
 
-`%2F` stays an escape: an upstream that decodes it may route `/a%2Fb/mcp` as `/a/b/mcp`, but its key is another, bound
-to no server, so `binding_fallback` decides. A path holding `#` leaves the endpoint unrecognised. What reaches a host
-first, Envoy's normalisation or Apigee's and GCP's Application Load Balancer's, is in each host's README.
+A path servers may read differently keeps its endpoint key, so the policies bound to it apply, but capture reads no
+value from it, and it matches no capture entry:
+
+- ambiguous: one that isn't UTF-8, or with an escaped `/` (`%2F`), a `.` or `..` segment, an empty segment or a NUL;
+- unparseable: one not starting with `/`, or a raw `#` anywhere, which leaves the query unread too.
+
+A raw `#` before the `?` leaves the endpoint unrecognised, so `binding_fallback` decides. An upstream that decodes `%2F`
+may route `/a%2Fb/mcp` as `/a/b/mcp`, but its key is another: bound to no server, `binding_fallback` decides. What
+reaches a host first, Envoy's normalisation or Apigee's and GCP's Application Load Balancer's, is in each host's README.
 
 ### What it logs
 
