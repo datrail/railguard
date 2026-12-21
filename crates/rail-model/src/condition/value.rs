@@ -67,7 +67,7 @@ impl ValueMarker {
 }
 
 impl<'a> Lookup<'a> {
-    pub const ABSENT: Self = Self::Marker {
+    pub(crate) const ABSENT: Self = Self::Marker {
         marker: ValueMarker::Absent,
         stopped: false,
     };
@@ -123,14 +123,13 @@ impl<'a> Items<'a> {
 
 /// An object's fields, from where it's read, each read on demand.
 #[derive(Clone, Copy)]
-pub struct Fields<'a>(pub(crate) View<'a>);
+pub struct Fields<'a>(pub(super) View<'a>);
 
 /// Where an object's fields are read from.
 #[derive(Clone, Copy)]
-pub(crate) enum View<'a> {
+pub(super) enum View<'a> {
     Ticket(&'a Map<String, Value>),
     Body(tree::Node<'a>),
-    /// Without its ticket, which isn't a request field.
     Request(Environment<'a>),
     Headers(&'a Headers),
     Query(&'a BTreeMap<String, Vec<Value>>),
@@ -154,7 +153,7 @@ impl fmt::Debug for Fields<'_> {
 
 impl<'a> Fields<'a> {
     /// What a field on it gives, matched exactly; a body's as [`tree::Node::get`] finds it.
-    pub(crate) fn get(self, key: &str) -> Lookup<'a> {
+    pub(super) fn get(self, key: &str) -> Lookup<'a> {
         match self.0 {
             View::Ticket(claims) => claims.get(key).map_or(Lookup::ABSENT, read_value),
             View::Body(node) => read_member(node.get(key)).0,
@@ -189,7 +188,6 @@ impl<'a> Fields<'a> {
                 let fields = node.fields().into_iter();
                 return fields
                     .map(|(key, member)| (key, read_member(member).0))
-                    .filter(|(_, value)| !value.is_absent())
                     .collect();
             }
             View::Request(_) => REQUEST_FIELDS
@@ -245,7 +243,7 @@ pub(super) fn read_value(value: &Value) -> Lookup<'_> {
 }
 
 /// A header's or a query parameter's values: a string when sent once, a list when more.
-pub(super) fn read_parts(parts: &[Value]) -> Lookup<'_> {
+fn read_parts(parts: &[Value]) -> Lookup<'_> {
     match parts {
         [] => Lookup::ABSENT,
         [part] => read_value(part),
@@ -253,7 +251,7 @@ pub(super) fn read_parts(parts: &[Value]) -> Lookup<'_> {
     }
 }
 
-pub(super) fn read_node(node: tree::Node<'_>) -> Lookup<'_> {
+pub(crate) fn read_node(node: tree::Node<'_>) -> Lookup<'_> {
     match node.kind() {
         Kind::Null => Lookup::Null,
         Kind::Bool(value) => Lookup::Bool(value),

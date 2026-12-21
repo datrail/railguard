@@ -110,7 +110,7 @@ impl Marker {
     }
 
     /// Its snake-case name.
-    pub fn name(self) -> &'static str {
+    pub(crate) fn name(self) -> &'static str {
         match self {
             Self::UnparseableHost => "unparseable_host",
             Self::HostPastLongest => "host_past_longest",

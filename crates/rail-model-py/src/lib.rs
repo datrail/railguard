@@ -448,11 +448,18 @@ mod _native {
         fn from(lookup: &Lookup) -> Self {
             let (value, stopped) = match lookup {
                 Lookup::Null => (None, false),
-                Lookup::Marker { marker, stopped }
-                    if !matches!(marker, ValueMarker::RequestLine(_)) =>
-                {
-                    (None, *stopped)
+                // Spelled as a condition compares it: only `request.host`'s `[unparseable]`.
+                Lookup::Marker {
+                    marker: ValueMarker::RequestLine(marker),
+                    ..
+                } => {
+                    return Self {
+                        kind: "string",
+                        value: Some(Value::from(marker.as_str())),
+                        stopped: false,
+                    };
                 }
+                Lookup::Marker { stopped, .. } => (None, *stopped),
                 lookup => (Some(write_value(lookup)), false),
             };
             Self {
@@ -471,11 +478,6 @@ mod _native {
             Lookup::String(_) => "string",
             Lookup::List(_) => "list",
             Lookup::Object(_) => "object",
-            // Spelled as a condition compares it: only `request.host`'s `[unparseable]`.
-            Lookup::Marker {
-                marker: ValueMarker::RequestLine(_),
-                ..
-            } => "string",
             // `ambiguous` and `body_unread` never come from a sample.
             Lookup::Marker { marker, .. } => marker.name(),
         }
@@ -503,6 +505,7 @@ mod _native {
                         .collect(),
                 ),
             },
+            // A request's field: its host spelled as a condition compares it.
             Lookup::Marker {
                 marker: ValueMarker::RequestLine(marker),
                 ..

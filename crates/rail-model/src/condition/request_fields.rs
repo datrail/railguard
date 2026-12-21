@@ -66,14 +66,19 @@ fn read_marked<'a>(
     }
 }
 
-// A path's segment; where the path itself can't be read, the index stopped on its marker.
+// A path's segment, by `read_path` and `read_segment`; where the path itself can't be read, the
+// index stopped on its marker; absent where there's no request line.
 pub(super) fn read_segment<'a>(
-    path: Result<&str, Unreadable>,
-    segment: Option<Result<&'a str, Unreadable>>,
+    environment: &Environment<'a>,
+    read_path: fn(&RequestLine) -> Result<&str, Unreadable>,
+    read_segment: impl FnOnce(&'a RequestLine) -> Option<Result<&'a str, Unreadable>>,
 ) -> Lookup<'a> {
-    match path {
+    let Some(line) = environment.request_line() else {
+        return Lookup::ABSENT;
+    };
+    match read_path(line) {
         Err(why) => Lookup::stop(why.into()),
-        Ok(_) => read_marked(segment),
+        Ok(_) => read_marked(read_segment(line)),
     }
 }
 
