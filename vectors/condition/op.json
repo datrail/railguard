@@ -815,6 +815,17 @@
       "expect": false
     },
     {
+      "id": "in-on-a-list-holding-a-null-does-not-hold",
+      "value": [
+        {
+          "marker": "absent"
+        }
+      ],
+      "op": "in",
+      "operand": [0],
+      "expect": false
+    },
+    {
       "id": "in-on-list-holds",
       "value": ["a", "b"],
       "op": "in",
