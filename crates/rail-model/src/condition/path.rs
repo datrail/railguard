@@ -7,7 +7,13 @@ use super::request_fields::{read_body, read_request_field, read_segment};
 use super::value::{
     Fields, Items, Lookup, Resolved, ValueMarker, View, read_member, read_node, read_value,
 };
-use crate::body::tree::Step;
+
+/// One step of a path into a body.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Step<'s> {
+    Key(&'s str),
+    Index(usize),
+}
 
 /// What `path` resolves to.
 pub(crate) fn resolve_path<'a>(
