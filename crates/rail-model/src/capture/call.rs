@@ -291,7 +291,7 @@ fn read_is_set(path: &Path, environment: &Environment, budget: &mut Budget) -> P
     }
 }
 
-// Until records tell them apart, `null` and `type_mismatch` read as absent.
+// `null` and `type_mismatch` read as absent.
 fn resolve_for_record<'a>(
     path: &Path,
     environment: &Environment<'a>,
@@ -340,19 +340,24 @@ fn read_size_in_bytes(
         Err(refusal) => return PathReading::Refused(refusal),
     };
     let bytes = match (&lookup, node) {
-        (Lookup::Marker { marker, .. }, _) => {
-            return match (marker, node) {
-                (ValueMarker::BodyUnread(why), _) => PathReading::BodyUnread(*why),
-                // What the call sent isn't told, so neither is its size.
-                (ValueMarker::RequestLine(_), _) => PathReading::Ambiguous,
-                // In the body: its bytes whether or not they decode.
-                (ValueMarker::Ambiguous, Some(node)) => PathReading::Found(node.raw().len() as u64),
-                (ValueMarker::Ambiguous, None) => PathReading::Ambiguous,
-                _ => PathReading::Absent,
-            };
-        }
-        // Read from the body: its bytes as sent.
+        // Read from the body: its bytes as sent, whether or not they decode.
         (_, Some(node)) => node.raw().len(),
+        (
+            Lookup::Marker {
+                marker: ValueMarker::BodyUnread(why),
+                ..
+            },
+            None,
+        ) => return PathReading::BodyUnread(*why),
+        // What the call sent isn't told, so neither is its size.
+        (
+            Lookup::Marker {
+                marker: ValueMarker::Ambiguous | ValueMarker::RequestLine(_),
+                ..
+            },
+            None,
+        ) => return PathReading::Ambiguous,
+        (Lookup::Marker { .. }, None) => return PathReading::Absent,
         (Lookup::String(text), None) => text.len(),
         // A query parameter's values, each a string.
         (Lookup::List(Items::Values(values)), None) => values

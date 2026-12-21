@@ -25,5 +25,5 @@ pub use grammar::{
 pub(crate) use path::resolve_path;
 pub(crate) use value::Resolved;
 #[cfg(feature = "conformance")]
-pub(crate) use value::View;
+pub(crate) use value::read_node;
 pub use value::{BodyUnread, Fields, Items, Lookup, ValueMarker};

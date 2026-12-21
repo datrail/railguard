@@ -4,9 +4,9 @@ use super::budget::{Budget, Refusal};
 use super::environment::Environment;
 use super::grammar::{BodyStep, Path, RequestPath};
 use super::request_fields::{read_body, read_request_field, read_segment};
-use super::value::{
-    Fields, Items, Lookup, Resolved, ValueMarker, View, read_member, read_node, read_value,
-};
+use super::value::{Fields, Items, Lookup, Resolved, ValueMarker, View, read_member, read_value};
+use crate::body::tree::Member;
+use crate::request_line::RequestLine;
 
 /// One step of a path: a field on an object, an index on a list.
 #[derive(Clone, Copy)]
@@ -72,7 +72,7 @@ fn walk<'a, 's>(
                 let mut passed = 0;
                 let item = node.items().inspect(|_| passed += 1).nth(index);
                 budget.charge(passed)?;
-                item.map_or((Lookup::ABSENT, None), |item| (read_node(item), Some(item)))
+                read_member(item.map_or(Member::Absent, Member::Found))
             }
             (Lookup::List(Items::Values(values)), Step::Index(index)) => {
                 (values.get(index).map_or(Lookup::ABSENT, read_value), None)
@@ -93,7 +93,7 @@ fn resolve_request<'a>(
         // Refused as a path to its headers is.
         RequestPath::Whole => {
             environment.headers().ok_or(Refusal::PastBudget)?;
-            let request = Fields(View::Request(environment.without_ticket()));
+            let request = Fields(View::Request(*environment));
             ((Lookup::Object(request), None), None)
         }
         RequestPath::EndpointKey => (field("endpoint_key")?, None),
@@ -104,14 +104,14 @@ fn resolve_request<'a>(
         RequestPath::Path(None) => (field("path")?, None),
         RequestPath::RedactedPath(None) => (field("redacted_path")?, None),
         RequestPath::Path(Some(index)) => {
-            let segment = environment.request_line().map_or(Lookup::ABSENT, |line| {
-                read_segment(line.path(), line.path_segment(*index))
+            let segment = read_segment(environment, RequestLine::path, |line| {
+                line.path_segment(*index)
             });
             ((segment, None), None)
         }
         RequestPath::RedactedPath(Some(index)) => {
-            let segment = environment.request_line().map_or(Lookup::ABSENT, |line| {
-                read_segment(line.redacted_path(), line.redacted_path_segment(*index))
+            let segment = read_segment(environment, RequestLine::redacted_path, |line| {
+                line.redacted_path_segment(*index)
             });
             ((segment, None), None)
         }

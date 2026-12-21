@@ -234,20 +234,11 @@ impl<'a> Node<'a> {
         let mut found = Member::Absent;
         let mut seen = false;
         for (name, value) in self.members() {
-            let Some(name) = name.text() else {
-                // A key outside its format's grammar may be any key: lenient readers each read it
-                // their own way, too many to follow; one holding a NUL, cut there, may be a key
-                // sought. Any other the grammar allows but that doesn't decode reads the same to
-                // every reader, as no key sought.
-                if !(self.tree.conforms)(name.raw()) {
-                    return Member::Ambiguous;
-                }
-                continue;
+            let name = match read_key(self.tree, name) {
+                Key::Read(name) => name,
+                Key::NoneSought => continue,
+                Key::Ambiguous => return Member::Ambiguous,
             };
-            // A reader cutting strings at a NUL reads `"method\u0000"` as `method`.
-            if name.contains('\0') {
-                return Member::Ambiguous;
-            }
             if !same_but_case(&name, key) {
                 continue;
             }
@@ -269,12 +260,14 @@ impl<'a> Node<'a> {
         let mut counts: HashMap<String, usize> = HashMap::new();
         let mut all_ambiguous = false;
         for (name, value) in self.members() {
-            let Some(name) = name.text() else {
-                // As `get` reads it: a key outside the grammar may be any key.
-                all_ambiguous |= !(self.tree.conforms)(name.raw());
-                continue;
+            let name = match read_key(self.tree, name) {
+                Key::Read(name) => name,
+                Key::NoneSought => continue,
+                Key::Ambiguous => {
+                    all_ambiguous = true;
+                    continue;
+                }
             };
-            all_ambiguous |= name.contains('\0');
             let folded: String = fold_case(&name).collect();
             *counts.entry(folded.clone()).or_default() += 1;
             fields.push((name, folded, value));
@@ -365,6 +358,26 @@ impl Iterator for Children<'_> {
         let index = self.next;
         self.next = self.entries[index].after as usize;
         Some(index)
+    }
+}
+
+/// How every reader reads an object's key.
+enum Key<'a> {
+    Read(Cow<'a, str>),
+    /// One the grammar allows but that doesn't decode: every reader reads it as no key sought.
+    NoneSought,
+    /// One that makes every key in its object ambiguous.
+    Ambiguous,
+}
+
+// A key outside its format's grammar may be any key: lenient readers each read it their own way,
+// too many to follow. A reader cutting strings at a NUL reads `"method\u0000"` as `method`.
+fn read_key<'a>(tree: &Tree, name: Node<'a>) -> Key<'a> {
+    match name.text() {
+        Some(name) if name.contains('\0') => Key::Ambiguous,
+        Some(name) => Key::Read(name),
+        None if (tree.conforms)(name.raw()) => Key::NoneSought,
+        None => Key::Ambiguous,
     }
 }
 

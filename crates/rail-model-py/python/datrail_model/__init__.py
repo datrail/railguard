@@ -121,7 +121,8 @@ class ResolvedValue:
         "body_unread",
     ]
     # The value as JSON, a marker in a list or an object as `{"marker": kind}`; `None` for `null`
-    # and the markers.
+    # and the markers. A request line's marker is a `string`: its spelling as a condition compares
+    # it (`[unparseable]`).
     value: Any = None
     # Whether a marker is where the path stopped, before its last step.
     stopped: bool = False

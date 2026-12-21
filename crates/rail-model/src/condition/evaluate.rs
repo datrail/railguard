@@ -132,10 +132,16 @@ fn start<'c>(
 fn apply(op: &Op, value: &Lookup, budget: &mut Budget) -> Verdict {
     let value = &*read_for_ops(value);
     let mut items = None;
-    match (value.marker(), value) {
-        (Some(ValueMarker::Ambiguous), _) => return Verdict::Ambiguous,
-        (Some(ValueMarker::BodyUnread(why)), _) => return Verdict::BodyUnread(why),
-        (_, Lookup::List(list)) => {
+    match value {
+        Lookup::Marker {
+            marker: ValueMarker::Ambiguous,
+            ..
+        } => return Verdict::Ambiguous,
+        Lookup::Marker {
+            marker: ValueMarker::BodyUnread(why),
+            ..
+        } => return Verdict::BodyUnread(*why),
+        Lookup::List(list) => {
             // Charged as read, so a body's long list is refused before it's held whole.
             let read = match list
                 .iter()
@@ -158,7 +164,7 @@ fn apply(op: &Op, value: &Lookup, budget: &mut Budget) -> Verdict {
     holds(op, value, items.as_deref(), budget).into()
 }
 
-// Until verdicts tell them apart, `null` and `type_mismatch` read as absent.
+// `null` and `type_mismatch` read as absent.
 fn read_for_ops<'v, 'a>(value: &'v Lookup<'a>) -> Cow<'v, Lookup<'a>> {
     if matches!(value, Lookup::Null) || value.marker() == Some(ValueMarker::TypeMismatch) {
         return Cow::Owned(Lookup::ABSENT);

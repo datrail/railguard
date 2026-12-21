@@ -7,9 +7,8 @@ use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
 use super::DEFAULT_BYTE_BUDGET;
-use crate::body::tree::Kind;
 use crate::body::{ByteBudget, RequestBody, Unparsed, Unread, keep_whole};
-use crate::condition::{BodyUnread, Fields, Items, Lookup, Refusal, ValueMarker, Verdict, View};
+use crate::condition::{BodyUnread, Items, Lookup, Refusal, ValueMarker, Verdict, read_node};
 use crate::request_line::{Marker, Unmatchable};
 
 /// Bytes as a vector writes them: text, or `{"hex": …}` for bytes that aren't UTF-8.
@@ -235,13 +234,7 @@ impl HeldValue {
             Self::String(text) => Lookup::String(Cow::Borrowed(text)),
             Self::Number(number) => Lookup::Number(*number),
             Self::Bool(value) => Lookup::Bool(*value),
-            Self::Composite(body) => {
-                let node = body.json().expect("a value written as JSON");
-                match node.kind() {
-                    Kind::Array => Lookup::List(Items::Body(node)),
-                    _ => Lookup::Object(Fields(View::Body(node))),
-                }
-            }
+            Self::Composite(body) => read_node(body.json().expect("a value written as JSON")),
             Self::Marker(marker) => (*marker).into(),
         }
     }
