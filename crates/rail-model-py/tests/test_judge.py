@@ -33,7 +33,7 @@ _PATH_CASES = [
     # A step limit is the native reader's; `test_refuses_past_the_step_limit` passes one through.
     and "step_limit" not in case
 ]
-_FOUND_KINDS = {"string", "number", "bool", "list", "marker"}
+_ABSENT = {"marker": "absent"}
 
 # A trace writes a marker as its spelling: the only one a policy can read.
 _MARKER_SPELLINGS = {"unparseable_host": "[unparseable]"}
@@ -86,37 +86,61 @@ def _format_outcome(judgement):
 
 def _get_expected_chain(expect):
     # `existing` holds on whatever is found, so the block policy denies; a refusal refuses the call.
-    if expect == "absent":
+    if expect == _ABSENT:
         return "allowed", None
-    if expect == "object" or (isinstance(expect, dict) and expect.keys() <= _FOUND_KINDS):
+    if _is_found(expect):
         return "denied", None
     if isinstance(expect, dict) and expect.keys() == {"refused_reading"}:
         return "refused", expect["refused_reading"]
     raise AssertionError(f"no decision for {expect!r}")
 
 
+def _is_found(expect):
+    # A value, or a marker a policy reads as its spelling.
+    if not isinstance(expect, dict):
+        return True
+    if "marker" in expect:
+        return expect["marker"] in _MARKER_SPELLINGS
+    return not expect.keys() & {"refused", "refused_reading"}
+
+
+def _is_object(expect):
+    # An object whose only key is `number` or `marker` is a number past a double or a marker.
+    return isinstance(expect, dict) and "marker" not in expect and expect.keys() != {"number"}
+
+
 def _write_item(item):
-    # As the vectors write a list's items; a bool before a number, since `True == 1`.
+    # As the vectors write a list's items: a `null` reads as absent.
     if item is None:
-        return "absent"
-    if isinstance(item, dict):
-        return "object"
-    if isinstance(item, bool):
-        return {"bool": item}
-    if isinstance(item, str):
-        return {"string": item}
+        return _ABSENT
     if isinstance(item, list):
-        return {"list": [_write_item(inner) for inner in item]}
-    return {"number": item}
+        return [_write_item(inner) for inner in item]
+    return item
 
 
-def _write_resolved(resolved):
+def _write_resolved(resolved, expect):
     # As the vectors write a value, so a whole value is compared, not only its kind.
-    if resolved is None or resolved.kind in {"absent", "object"}:
-        return None if resolved is None else resolved.kind
+    if resolved is None:
+        return None
+    if resolved.kind == "absent":
+        return _ABSENT
+    if resolved.kind == "object":
+        # A trace holds no object's content, so any object the case writes is taken as it.
+        return expect if _is_object(expect) else "object"
     if resolved.kind == "list":
-        return {"list": [_write_item(item) for item in resolved.value]}
-    return {resolved.kind: resolved.value}
+        return [_write_item(item) for item in resolved.value]
+    return resolved.value
+
+
+def _tag_bools(value):
+    # Since `True == 1`, a bool is told from a number only when tagged.
+    if isinstance(value, bool):
+        return {"bool": value}
+    if isinstance(value, list):
+        return [_tag_bools(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _tag_bools(item) for key, item in value.items()}
+    return value
 
 
 def test_has_cases():
@@ -153,11 +177,11 @@ def test_judges_each_path_as_layer_3_resolves_it(case):
 
     decision, refusal = _get_expected_chain(case["expect"])
     assert (judgement.chain.decision, judgement.chain.refusal) == (decision, refusal)
-    resolved = _write_resolved(judgement.trace[0].resolved)
     expect = case["expect"]
-    if isinstance(expect, dict) and "marker" in expect:
-        expect = {"string": _MARKER_SPELLINGS[expect["marker"]]}
-    assert resolved == (None if decision == "refused" else expect)
+    resolved = _write_resolved(judgement.trace[0].resolved, expect)
+    if isinstance(expect, dict) and expect.get("marker") in _MARKER_SPELLINGS:
+        expect = _MARKER_SPELLINGS[expect["marker"]]
+    assert _tag_bools(resolved) == _tag_bools(None if decision == "refused" else expect)
 
 
 def test_traces_each_policy_evaluated_until_one_decides():

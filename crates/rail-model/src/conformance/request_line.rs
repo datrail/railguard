@@ -3,10 +3,9 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use super::value::{Bytes, encode_lookup, encode_read, encode_unmatchable};
+use super::value::{Bytes, encode_marker, encode_read, encode_unmatchable};
 use super::{Outcome, read_cases, run_each};
-use crate::condition::Lookup;
-use crate::request_line::RequestLine;
+use crate::request_line::{RequestLine, Unreadable};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -46,7 +45,7 @@ fn run_case(case: &Case) -> Result<Value, String> {
             .map_while(|index| line.redacted_path_segment(index))
             .map(|segment| match segment {
                 Ok(segment) => json!({"read": segment}),
-                Err(why) => encode_lookup(&why.into()),
+                Err(why) => encode_unreadable(why),
             })
             .collect::<Vec<_>>()
     });
@@ -57,15 +56,23 @@ fn run_case(case: &Case) -> Result<Value, String> {
         "redacted_path": encode_readable(line.redacted_path()),
         "segments": encode_readable(segments),
         "redacted_segments": encode_readable(redacted_segments),
-        "query": encode_readable(line.query()),
+        "query": encode_readable(line.query().map_err(Unreadable::Marker)),
         "unmatchable": line.unmatchable().map(encode_unmatchable),
     }))
 }
 
 // Bare where it's read, so a path's cases stay short.
-fn encode_readable<'a>(read: Result<impl Serialize, impl Into<Lookup<'a>>>) -> Value {
+fn encode_readable(read: Result<impl Serialize, Unreadable>) -> Value {
     match read {
         Ok(read) => json!(read),
-        Err(why) => encode_lookup(&why.into()),
+        Err(why) => encode_unreadable(why),
+    }
+}
+
+// A request line's own encoding, apart from a path's value's.
+fn encode_unreadable(why: Unreadable) -> Value {
+    match why {
+        Unreadable::Ambiguous => json!("ambiguous"),
+        Unreadable::Marker(marker) => json!({"marker": encode_marker(marker)}),
     }
 }

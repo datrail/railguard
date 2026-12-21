@@ -1,10 +1,10 @@
-//! The vectors' encoding of this reader's values: a variant holding nothing as its snake-case
-//! name, one holding something as a one-key object of it.
+//! The vectors' encoding of this reader's values and verdicts: a value as plain JSON, a marker as
+//! `{"marker": name, …}`, a verdict as `true`, `false` or `{"undecided": reason, …}`.
 
 use std::borrow::Cow;
 
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use super::DEFAULT_BYTE_BUDGET;
 use crate::body::{ByteBudget, RequestBody, Unparsed, Unread, keep_whole};
@@ -44,26 +44,48 @@ fn decode_hex(hex: &str) -> Result<Vec<u8>, String> {
         .collect()
 }
 
-pub(super) fn encode_lookup(lookup: &Lookup) -> Value {
+/// A value as the vectors write it, `expected` being what the case writes in its place.
+pub(super) fn encode_lookup(lookup: &Lookup, expected: &Value) -> Value {
     match lookup {
-        Lookup::Absent => json!("absent"),
-        Lookup::String(text) => json!({"string": text}),
-        Lookup::Number(number) => json!({"number": encode_number(*number)}),
-        Lookup::Bool(value) => json!({"bool": value}),
+        Lookup::Absent => encode_absent(),
+        Lookup::String(text) => json!(text),
+        Lookup::Number(number) => encode_number(*number),
+        Lookup::Bool(value) => json!(value),
         Lookup::List(items) => {
             // No more items than the list has bytes, so a tree that never ends still ends here.
             let most = match items {
                 Items::Values(values) => values.len(),
                 Items::Body(node) => node.raw().len(),
             };
-            let items = items.iter().take(most + 1);
-            json!({"list": items.map(|item| encode_lookup(&item)).collect::<Vec<_>>()})
+            let items = items.iter().take(most + 1).enumerate();
+            let item_expected = |index| expected.get(index).unwrap_or(&Value::Null);
+            json!(
+                items
+                    .map(|(index, item)| encode_lookup(&item, item_expected(index)))
+                    .collect::<Vec<_>>()
+            )
         }
-        Lookup::Object => json!("object"),
-        Lookup::Ambiguous => json!("ambiguous"),
-        Lookup::BodyUnread(why) => json!({"body_unread": encode_body_unread(*why)}),
+        // A resolved object holds no content yet: any object the case writes is taken as it.
+        Lookup::Object => match expected {
+            Value::Object(fields) if matches!(decode_object(fields), Ok(None)) => expected.clone(),
+            _ => json!("object"),
+        },
+        Lookup::Ambiguous => encode_ambiguous(),
+        Lookup::BodyUnread(why) => encode_body_unread_marker(*why),
         Lookup::Marker(marker) => json!({"marker": encode_marker(*marker)}),
     }
+}
+
+pub(super) fn encode_absent() -> Value {
+    json!({"marker": "absent"})
+}
+
+pub(super) fn encode_ambiguous() -> Value {
+    json!({"marker": "ambiguous"})
+}
+
+pub(super) fn encode_body_unread_marker(why: BodyUnread) -> Value {
+    json!({"marker": "body_unread", "why": encode_body_unread(why)})
 }
 
 pub(super) fn encode_marker(marker: Marker) -> &'static str {
@@ -79,8 +101,8 @@ pub(super) fn encode_marker(marker: Marker) -> &'static str {
 // Past a double as a body's number saturates; a whole number as one, so `1` and `1.0` are one.
 fn encode_number(number: f64) -> Value {
     match number {
-        f64::INFINITY => json!("inf"),
-        f64::NEG_INFINITY => json!("-inf"),
+        f64::INFINITY => json!({"number": "inf"}),
+        f64::NEG_INFINITY => json!({"number": "-inf"}),
         whole
             if whole.fract() == 0.0
                 && whole.abs() < 2f64.powi(53)
@@ -122,10 +144,12 @@ pub(super) fn encode_refusal(refusal: Refusal) -> Value {
 
 pub(super) fn encode_verdict(verdict: Verdict) -> Value {
     match verdict {
-        Verdict::Holds => json!("holds"),
-        Verdict::DoesNotHold => json!("does_not_hold"),
-        Verdict::Ambiguous => json!("ambiguous"),
-        Verdict::BodyUnread(why) => json!({"body_unread": encode_body_unread(why)}),
+        Verdict::Holds => json!(true),
+        Verdict::DoesNotHold => json!(false),
+        Verdict::Ambiguous => json!({"undecided": "ambiguous"}),
+        Verdict::BodyUnread(why) => {
+            json!({"undecided": "body_unread", "why": encode_body_unread(why)})
+        }
         Verdict::Refused(refusal) => encode_refusal(refusal),
     }
 }
@@ -175,35 +199,27 @@ pub(super) enum HeldValue {
 impl HeldValue {
     pub(super) fn decode(value: &Value) -> Result<Self, String> {
         Ok(match value {
-            Value::String(name) if name == "absent" => Self::Absent,
-            Value::String(name) if name == "object" => Self::Object,
-            Value::String(name) if name == "ambiguous" => Self::Ambiguous,
-            Value::Object(fields) if fields.len() == 1 => {
-                let (kind, inner) = fields.iter().next().expect("one field");
-                match (kind.as_str(), inner) {
-                    ("string", Value::String(text)) => Self::String(text.clone()),
-                    ("number", number) => Self::Number(decode_number(number)?),
-                    ("bool", Value::Bool(value)) => Self::Bool(*value),
-                    ("list", Value::Array(_)) => {
-                        let mut text = String::new();
-                        write_body_text(value, &mut text)?;
-                        let body =
-                            keep_whole(text.as_bytes(), &ByteBudget::new(DEFAULT_BYTE_BUDGET))
-                                .map_err(|why| format!("{why:?}"))?;
-                        // `lookup` reads it back as JSON.
-                        if body.json().is_err() {
-                            return Err(format!("not a list: {value}"));
-                        }
-                        Self::List(body)
-                    }
-                    ("body_unread", why) => Self::BodyUnread(decode_body_unread(why)?),
-                    ("marker", Value::String(name)) => Self::Marker(
-                        decode_marker(name).ok_or_else(|| format!("not a marker: {name}"))?,
-                    ),
-                    _ => return Err(format!("not a value: {value}")),
+            // As a body's `null` reads.
+            Value::Null => Self::Absent,
+            Value::String(text) => Self::String(text.clone()),
+            Value::Number(number) => Self::Number(
+                number
+                    .as_f64()
+                    .ok_or_else(|| format!("not a number: {number}"))?,
+            ),
+            Value::Bool(value) => Self::Bool(*value),
+            Value::Array(_) => {
+                let mut text = String::new();
+                write_body_text(value, &mut text)?;
+                let body = keep_whole(text.as_bytes(), &ByteBudget::new(DEFAULT_BYTE_BUDGET))
+                    .map_err(|why| format!("{why:?}"))?;
+                // `lookup` reads it back as JSON.
+                if body.json().is_err() {
+                    return Err(format!("not a list: {value}"));
                 }
+                Self::List(body)
             }
-            _ => return Err(format!("not a value: {value}")),
+            Value::Object(fields) => decode_object(fields)?.unwrap_or(Self::Object),
         })
     }
 
@@ -236,14 +252,33 @@ fn decode_marker(name: &str) -> Option<Marker> {
     .find(|marker| encode_marker(*marker) == name)
 }
 
-fn decode_number(number: &Value) -> Result<f64, String> {
-    match number {
-        Value::String(text) if text == "inf" => Ok(f64::INFINITY),
-        Value::String(text) if text == "-inf" => Ok(f64::NEG_INFINITY),
-        number => number
-            .as_f64()
-            .ok_or_else(|| format!("not a number: {number}")),
+// An object whose only key is `number` is a number past a double, one with `marker` a marker;
+// `None` for any other object.
+fn decode_object(fields: &Map<String, Value>) -> Result<Option<HeldValue>, String> {
+    let not_a_value = || format!("not a value: {}", Value::Object(fields.clone()));
+    if let Some(number) = fields.get("number")
+        && fields.len() == 1
+    {
+        return match number.as_str() {
+            Some("inf") => Ok(Some(HeldValue::Number(f64::INFINITY))),
+            Some("-inf") => Ok(Some(HeldValue::Number(f64::NEG_INFINITY))),
+            _ => Err(not_a_value()),
+        };
     }
+    let Some(name) = fields.get("marker") else {
+        return Ok(None);
+    };
+    Ok(Some(
+        match (name.as_str(), fields.get("why"), fields.len()) {
+            (Some("absent"), None, 1) => HeldValue::Absent,
+            (Some("ambiguous"), None, 1) => HeldValue::Ambiguous,
+            (Some("body_unread"), Some(why), 2) => HeldValue::BodyUnread(decode_body_unread(why)?),
+            (Some(name), None, 1) => {
+                HeldValue::Marker(decode_marker(name).ok_or_else(not_a_value)?)
+            }
+            _ => return Err(not_a_value()),
+        },
+    ))
 }
 
 fn decode_body_unread(why: &Value) -> Result<BodyUnread, String> {
@@ -267,35 +302,25 @@ fn decode_body_unread(why: &Value) -> Result<BodyUnread, String> {
 // a string that doesn't decode.
 fn write_body_text(value: &Value, text: &mut String) -> Result<(), String> {
     match value {
-        Value::String(name) if name == "absent" => text.push_str("null"),
-        Value::String(name) if name == "object" => text.push_str("{}"),
-        Value::String(name) if name == "ambiguous" => text.push_str(r#""\ud800""#),
-        Value::Object(fields) if fields.len() == 1 => {
-            let (kind, inner) = fields.iter().next().expect("one field");
-            match (kind.as_str(), inner) {
-                ("string", Value::String(inner)) => {
-                    text.push_str(&Value::from(inner.as_str()).to_string())
+        Value::Array(items) => {
+            text.push('[');
+            for (index, item) in items.iter().enumerate() {
+                if index > 0 {
+                    text.push(',');
                 }
-                ("number", Value::String(inf)) if inf == "inf" => text.push_str("1e400"),
-                ("number", Value::String(inf)) if inf == "-inf" => text.push_str("-1e400"),
-                ("number", number @ Value::Number(_)) => text.push_str(&number.to_string()),
-                ("bool", Value::Bool(inner)) => {
-                    text.push_str(if *inner { "true" } else { "false" })
-                }
-                ("list", Value::Array(items)) => {
-                    text.push('[');
-                    for (index, item) in items.iter().enumerate() {
-                        if index > 0 {
-                            text.push(',');
-                        }
-                        write_body_text(item, text)?;
-                    }
-                    text.push(']');
-                }
-                _ => return Err(format!("not a list's item: {value}")),
+                write_body_text(item, text)?;
             }
+            text.push(']');
         }
-        _ => return Err(format!("not a list's item: {value}")),
+        Value::Object(fields) => match decode_object(fields)? {
+            None => text.push_str(&value.to_string()),
+            Some(HeldValue::Number(f64::INFINITY)) => text.push_str("1e400"),
+            Some(HeldValue::Number(f64::NEG_INFINITY)) => text.push_str("-1e400"),
+            Some(HeldValue::Absent) => text.push_str("null"),
+            Some(HeldValue::Ambiguous) => text.push_str(r#""\ud800""#),
+            Some(_) => return Err(format!("not a list's item: {value}")),
+        },
+        scalar => text.push_str(&scalar.to_string()),
     }
     Ok(())
 }

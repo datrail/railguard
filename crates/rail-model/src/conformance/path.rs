@@ -40,7 +40,7 @@ fn run_case(case: &Case, environments: &Named) -> Result<Value, String> {
     let mut budget = build_budget(case.step_limit);
     Ok(
         match resolve_path(&path, &built.environment(), &mut budget) {
-            Ok((lookup, _)) => encode_lookup(&lookup),
+            Ok((lookup, _)) => encode_lookup(&lookup, &case.expect),
             Err(refusal) => encode_refusal(refusal),
         },
     )
