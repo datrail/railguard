@@ -610,10 +610,10 @@
       "expect": {
         "host": {"read": "mcp.example.com"},
         "method": {"read": "POST"},
-        "path": "ambiguous",
-        "redacted_path": "ambiguous",
-        "segments": "ambiguous",
-        "redacted_segments": "ambiguous",
+        "path": {"marker": "ambiguous"},
+        "redacted_path": {"marker": "ambiguous"},
+        "segments": {"marker": "ambiguous"},
+        "redacted_segments": {"marker": "ambiguous"},
         "query": {},
         "unmatchable": "dot_segment"
       }
@@ -780,10 +780,10 @@
       "expect": {
         "host": {"read": "mcp.example.com"},
         "method": {"read": "POST"},
-        "path": "ambiguous",
-        "redacted_path": "ambiguous",
-        "segments": "ambiguous",
-        "redacted_segments": "ambiguous",
+        "path": {"marker": "ambiguous"},
+        "redacted_path": {"marker": "ambiguous"},
+        "segments": {"marker": "ambiguous"},
+        "redacted_segments": {"marker": "ambiguous"},
         "query": {},
         "unmatchable": "not_utf8"
       }
@@ -993,10 +993,10 @@
       "expect": {
         "host": {"read": "mcp.example.com"},
         "method": {"read": "POST"},
-        "path": "ambiguous",
-        "redacted_path": "ambiguous",
-        "segments": "ambiguous",
-        "redacted_segments": "ambiguous",
+        "path": {"marker": "ambiguous"},
+        "redacted_path": {"marker": "ambiguous"},
+        "segments": {"marker": "ambiguous"},
+        "redacted_segments": {"marker": "ambiguous"},
         "query": {},
         "unmatchable": "encoded_slash"
       }
@@ -1011,10 +1011,10 @@
           "read": "mcp.example.com"
         },
         "method": {"read": "POST"},
-        "path": "ambiguous",
-        "redacted_path": "ambiguous",
-        "segments": "ambiguous",
-        "redacted_segments": "ambiguous",
+        "path": {"marker": "ambiguous"},
+        "redacted_path": {"marker": "ambiguous"},
+        "segments": {"marker": "ambiguous"},
+        "redacted_segments": {"marker": "ambiguous"},
         "query": {},
         "unmatchable": "encoded_slash"
       }
@@ -1045,10 +1045,10 @@
           "read": "mcp.example.com"
         },
         "method": {"read": "POST"},
-        "path": "ambiguous",
-        "redacted_path": "ambiguous",
-        "segments": "ambiguous",
-        "redacted_segments": "ambiguous",
+        "path": {"marker": "ambiguous"},
+        "redacted_path": {"marker": "ambiguous"},
+        "segments": {"marker": "ambiguous"},
+        "redacted_segments": {"marker": "ambiguous"},
         "query": {},
         "unmatchable": "encoded_slash"
       }
@@ -1063,10 +1063,10 @@
           "read": "mcp.example.com"
         },
         "method": {"read": "POST"},
-        "path": "ambiguous",
-        "redacted_path": "ambiguous",
-        "segments": "ambiguous",
-        "redacted_segments": "ambiguous",
+        "path": {"marker": "ambiguous"},
+        "redacted_path": {"marker": "ambiguous"},
+        "segments": {"marker": "ambiguous"},
+        "redacted_segments": {"marker": "ambiguous"},
         "query": {},
         "unmatchable": "dot_segment"
       }
@@ -1081,10 +1081,10 @@
           "read": "mcp.example.com"
         },
         "method": {"read": "POST"},
-        "path": "ambiguous",
-        "redacted_path": "ambiguous",
-        "segments": "ambiguous",
-        "redacted_segments": "ambiguous",
+        "path": {"marker": "ambiguous"},
+        "redacted_path": {"marker": "ambiguous"},
+        "segments": {"marker": "ambiguous"},
+        "redacted_segments": {"marker": "ambiguous"},
         "query": {},
         "unmatchable": "dot_segment"
       }
@@ -1099,10 +1099,10 @@
           "read": "mcp.example.com"
         },
         "method": {"read": "POST"},
-        "path": "ambiguous",
-        "redacted_path": "ambiguous",
-        "segments": "ambiguous",
-        "redacted_segments": "ambiguous",
+        "path": {"marker": "ambiguous"},
+        "redacted_path": {"marker": "ambiguous"},
+        "segments": {"marker": "ambiguous"},
+        "redacted_segments": {"marker": "ambiguous"},
         "query": {},
         "unmatchable": "dot_segment"
       }
@@ -1117,10 +1117,10 @@
           "read": "mcp.example.com"
         },
         "method": {"read": "POST"},
-        "path": "ambiguous",
-        "redacted_path": "ambiguous",
-        "segments": "ambiguous",
-        "redacted_segments": "ambiguous",
+        "path": {"marker": "ambiguous"},
+        "redacted_path": {"marker": "ambiguous"},
+        "segments": {"marker": "ambiguous"},
+        "redacted_segments": {"marker": "ambiguous"},
         "query": {},
         "unmatchable": "empty_segment"
       }
@@ -1134,10 +1134,10 @@
       "expect": {
         "host": {"read": "mcp.example.com"},
         "method": {"read": "POST"},
-        "path": "ambiguous",
-        "redacted_path": "ambiguous",
-        "segments": "ambiguous",
-        "redacted_segments": "ambiguous",
+        "path": {"marker": "ambiguous"},
+        "redacted_path": {"marker": "ambiguous"},
+        "segments": {"marker": "ambiguous"},
+        "redacted_segments": {"marker": "ambiguous"},
         "query": {},
         "unmatchable": "nul"
       }
@@ -1150,10 +1150,10 @@
       "expect": {
         "host": {"read": "mcp.example.com"},
         "method": {"read": "POST"},
-        "path": "ambiguous",
-        "redacted_path": "ambiguous",
-        "segments": "ambiguous",
-        "redacted_segments": "ambiguous",
+        "path": {"marker": "ambiguous"},
+        "redacted_path": {"marker": "ambiguous"},
+        "segments": {"marker": "ambiguous"},
+        "redacted_segments": {"marker": "ambiguous"},
         "query": {},
         "unmatchable": "nul"
       }
@@ -1166,10 +1166,10 @@
       "expect": {
         "host": {"read": "mcp.example.com"},
         "method": {"read": "POST"},
-        "path": "ambiguous",
-        "redacted_path": "ambiguous",
-        "segments": "ambiguous",
-        "redacted_segments": "ambiguous",
+        "path": {"marker": "ambiguous"},
+        "redacted_path": {"marker": "ambiguous"},
+        "segments": {"marker": "ambiguous"},
+        "redacted_segments": {"marker": "ambiguous"},
         "query": {"marker": "unparseable_target"},
         "unmatchable": "nul"
       }
@@ -1199,10 +1199,10 @@
       "expect": {
         "host": {"read": "mcp.example.com"},
         "method": {"read": "POST"},
-        "path": "ambiguous",
-        "redacted_path": "ambiguous",
-        "segments": "ambiguous",
-        "redacted_segments": "ambiguous",
+        "path": {"marker": "ambiguous"},
+        "redacted_path": {"marker": "ambiguous"},
+        "segments": {"marker": "ambiguous"},
+        "redacted_segments": {"marker": "ambiguous"},
         "query": {},
         "unmatchable": "empty_segment"
       }
@@ -1231,10 +1231,10 @@
       "expect": {
         "host": {"read": "mcp.example.com"},
         "method": {"read": "POST"},
-        "path": "ambiguous",
-        "redacted_path": "ambiguous",
-        "segments": "ambiguous",
-        "redacted_segments": "ambiguous",
+        "path": {"marker": "ambiguous"},
+        "redacted_path": {"marker": "ambiguous"},
+        "segments": {"marker": "ambiguous"},
+        "redacted_segments": {"marker": "ambiguous"},
         "query": {},
         "unmatchable": "nul"
       }
@@ -1247,10 +1247,10 @@
       "expect": {
         "host": {"read": "mcp.example.com"},
         "method": {"read": "POST"},
-        "path": "ambiguous",
-        "redacted_path": "ambiguous",
-        "segments": "ambiguous",
-        "redacted_segments": "ambiguous",
+        "path": {"marker": "ambiguous"},
+        "redacted_path": {"marker": "ambiguous"},
+        "segments": {"marker": "ambiguous"},
+        "redacted_segments": {"marker": "ambiguous"},
         "query": {"marker": "unparseable_target"},
         "unmatchable": "not_utf8"
       }

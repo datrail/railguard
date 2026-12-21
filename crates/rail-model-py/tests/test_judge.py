@@ -33,7 +33,7 @@ _PATH_CASES = [
     # A step limit is the native reader's; `test_refuses_past_the_step_limit` passes one through.
     and "step_limit" not in case
 ]
-_FOUND_KINDS = {"string", "number", "bool", "list", "marker"}
+_ABSENT = {"marker": "absent"}
 
 # A trace writes a marker as its spelling: the only one a policy can read.
 _MARKER_SPELLINGS = {"unparseable_host": "[unparseable]"}
@@ -84,39 +84,53 @@ def _format_outcome(judgement):
     return {"fallbacks": list(judgement.fallback_denials), "chain": chain}
 
 
-def _get_expected_chain(expect):
-    # `existing` holds on whatever is found, so the block policy denies; a refusal refuses the call.
-    if expect == "absent":
-        return "allowed", None
-    if expect == "object" or (isinstance(expect, dict) and expect.keys() <= _FOUND_KINDS):
-        return "denied", None
+def _get_expected(expect):
+    # The decision, refusal and trace's value a case expects: `existing` holds on whatever is
+    # found, so the block policy denies; a refusal refuses the call with nothing resolved.
     if isinstance(expect, dict) and expect.keys() == {"refused_reading"}:
-        return "refused", expect["refused_reading"]
-    raise AssertionError(f"no decision for {expect!r}")
+        return "refused", expect["refused_reading"], None
+    if expect == _ABSENT:
+        return "allowed", None, _ABSENT
+    if isinstance(expect, dict) and "marker" in expect:
+        return "denied", None, _MARKER_SPELLINGS[expect["marker"]]
+    return "denied", None, expect
 
 
 def _write_item(item):
-    # As the vectors write a list's items; a bool before a number, since `True == 1`.
+    # As the vectors write a list's items: `null` reads as absent, an object as `{}`.
     if item is None:
-        return "absent"
+        return _ABSENT
     if isinstance(item, dict):
-        return "object"
-    if isinstance(item, bool):
-        return {"bool": item}
-    if isinstance(item, str):
-        return {"string": item}
+        return {}
     if isinstance(item, list):
-        return {"list": [_write_item(inner) for inner in item]}
-    return {"number": item}
+        return [_write_item(inner) for inner in item]
+    return item
 
 
 def _write_resolved(resolved):
     # As the vectors write a value, so a whole value is compared, not only its kind.
-    if resolved is None or resolved.kind in {"absent", "object"}:
-        return None if resolved is None else resolved.kind
+    if resolved is None:
+        return None
+    if resolved.kind in {"absent", "ambiguous", "body_unread"}:
+        # A trace holds no `body_unread`'s why, so it matches no case.
+        return {"marker": resolved.kind}
+    if resolved.kind == "object":
+        # Until the value type holds an object's content, an object is written `{}`.
+        return {}
     if resolved.kind == "list":
-        return {"list": [_write_item(item) for item in resolved.value]}
-    return {resolved.kind: resolved.value}
+        return [_write_item(item) for item in resolved.value]
+    return resolved.value
+
+
+def _tag_bools(value):
+    # Since `True == 1`, a bool is told from a number only when tagged.
+    if isinstance(value, bool):
+        return {"bool": value}
+    if isinstance(value, list):
+        return [_tag_bools(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _tag_bools(item) for key, item in value.items()}
+    return value
 
 
 def test_has_cases():
@@ -151,13 +165,9 @@ def test_judges_each_path_as_layer_3_resolves_it(case):
         claims=environment["ticket"],
     )
 
-    decision, refusal = _get_expected_chain(case["expect"])
+    decision, refusal, resolved = _get_expected(case["expect"])
     assert (judgement.chain.decision, judgement.chain.refusal) == (decision, refusal)
-    resolved = _write_resolved(judgement.trace[0].resolved)
-    expect = case["expect"]
-    if isinstance(expect, dict) and "marker" in expect:
-        expect = {"string": _MARKER_SPELLINGS[expect["marker"]]}
-    assert resolved == (None if decision == "refused" else expect)
+    assert _tag_bools(_write_resolved(judgement.trace[0].resolved)) == _tag_bools(resolved)
 
 
 def test_traces_each_policy_evaluated_until_one_decides():
