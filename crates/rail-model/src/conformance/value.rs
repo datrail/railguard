@@ -9,7 +9,7 @@ use serde_json::{Map, Value, json};
 use super::DEFAULT_BYTE_BUDGET;
 use crate::body::tree::Kind;
 use crate::body::{ByteBudget, RequestBody, Unparsed, Unread, keep_whole};
-use crate::condition::{BodyUnread, Fields, Items, Lookup, Refusal, ValueMarker, Verdict};
+use crate::condition::{BodyUnread, Fields, Items, Lookup, Refusal, ValueMarker, Verdict, View};
 use crate::request_line::{Marker, Unmatchable};
 
 /// Bytes as a vector writes them: text, or `{"hex": …}` for bytes that aren't UTF-8.
@@ -79,20 +79,17 @@ pub(super) fn encode_lookup(lookup: &Lookup) -> Value {
 
 fn encode_value_marker(marker: ValueMarker) -> Value {
     match marker {
-        ValueMarker::Absent => encode_absent(),
-        ValueMarker::Ambiguous => encode_ambiguous(),
-        ValueMarker::TypeMismatch => format_marker("type_mismatch"),
         ValueMarker::BodyUnread(why) => encode_body_unread_marker(why),
-        ValueMarker::RequestLine(marker) => encode_marker(marker),
+        marker => format_marker(marker.name()),
     }
 }
 
 pub(super) fn encode_absent() -> Value {
-    format_marker("absent")
+    format_marker(ValueMarker::Absent.name())
 }
 
 pub(super) fn encode_ambiguous() -> Value {
-    format_marker("ambiguous")
+    format_marker(ValueMarker::Ambiguous.name())
 }
 
 pub(super) fn encode_body_unread_marker(why: BodyUnread) -> Value {
@@ -100,21 +97,11 @@ pub(super) fn encode_body_unread_marker(why: BodyUnread) -> Value {
 }
 
 pub(super) fn encode_marker(marker: Marker) -> Value {
-    format_marker(get_marker_name(marker))
+    format_marker(marker.name())
 }
 
 fn format_marker(name: &str) -> Value {
     json!({"marker": name})
-}
-
-fn get_marker_name(marker: Marker) -> &'static str {
-    match marker {
-        Marker::UnparseableHost => "unparseable_host",
-        Marker::HostPastLongest => "host_past_longest",
-        Marker::UnparseableTarget => "unparseable_target",
-        Marker::OtherMethod => "other_method",
-        Marker::RedactedSegment => "redacted_segment",
-    }
 }
 
 // Past a double as a body's number saturates; a whole number as one, so `1` and `1.0` are one.
@@ -252,7 +239,7 @@ impl HeldValue {
                 let node = body.json().expect("a value written as JSON");
                 match node.kind() {
                     Kind::Array => Lookup::List(Items::Body(node)),
-                    _ => Lookup::Object(Fields::Body(node)),
+                    _ => Lookup::Object(Fields(View::Body(node))),
                 }
             }
             Self::Marker(marker) => (*marker).into(),
@@ -269,7 +256,7 @@ fn decode_marker(name: &str) -> Option<Marker> {
         Marker::RedactedSegment,
     ]
     .into_iter()
-    .find(|marker| get_marker_name(*marker) == name)
+    .find(|marker| marker.name() == name)
 }
 
 // An object with a `marker` key is a marker, one whose only key is `number` a number past a

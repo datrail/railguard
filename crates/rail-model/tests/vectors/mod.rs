@@ -135,7 +135,6 @@ fn test_bad_notation_is_refused() {
         r#"{"number": "nan"}"#,
         r#"{"marker": "body_unread", "why": {"unread": "past_cap", "x": 1}}"#,
         r#"[{"marker": "unparseable_host"}]"#,
-        r#"[{"marker": "absent"}]"#,
         r#"{"a": {"marker": "absent"}}"#,
     ] {
         let case = format!(

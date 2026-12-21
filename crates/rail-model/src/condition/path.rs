@@ -4,16 +4,17 @@ use super::budget::{Budget, Refusal};
 use super::environment::Environment;
 use super::grammar::{BodyStep, Path, RequestPath};
 use super::request_fields::{read_body, read_request_field, read_segment};
-use super::value::{Fields, Items, Lookup, ValueMarker, read_member, read_node, read_value};
-use crate::body::tree::{self, Step};
+use super::value::{
+    Fields, Items, Lookup, Resolved, ValueMarker, View, read_member, read_node, read_value,
+};
+use crate::body::tree::Step;
 
-/// What `path` resolves to, with the body's node it was read from, if it was one: a record's
-/// `size` reads a value's text as the body writes it.
+/// What `path` resolves to.
 pub(crate) fn resolve_path<'a>(
     path: &Path,
     environment: &Environment<'a>,
     budget: &mut Budget,
-) -> Result<(Lookup<'a>, Option<tree::Node<'a>>), Refusal> {
+) -> Result<Resolved<'a>, Refusal> {
     match path {
         Path::Ticket(path) => {
             let Some(claims) = environment.ticket else {
@@ -21,7 +22,7 @@ pub(crate) fn resolve_path<'a>(
             };
             let steps = path.0.iter().map(|key| Step::Key(key));
             walk(
-                (Lookup::Object(Fields::Ticket(claims)), None),
+                (Lookup::Object(Fields(View::Ticket(claims))), None),
                 steps,
                 budget,
             )
@@ -33,10 +34,10 @@ pub(crate) fn resolve_path<'a>(
 /// Each step from `found`: a field on an object, an index on a list. Nothing there below a value
 /// holding nothing inside; a step it can't take stops the path at a marker.
 fn walk<'a, 's>(
-    mut found: (Lookup<'a>, Option<tree::Node<'a>>),
+    mut found: Resolved<'a>,
     steps: impl IntoIterator<Item = Step<'s>>,
     budget: &mut Budget,
-) -> Result<(Lookup<'a>, Option<tree::Node<'a>>), Refusal> {
+) -> Result<Resolved<'a>, Refusal> {
     for step in steps {
         found = match (found.0, step) {
             (
@@ -55,7 +56,7 @@ fn walk<'a, 's>(
                 return Ok((Lookup::stop(ValueMarker::TypeMismatch), None));
             }
             // Every member read, for a key repeated past the first.
-            (Lookup::Object(Fields::Body(node)), Step::Key(key)) => {
+            (Lookup::Object(Fields(View::Body(node))), Step::Key(key)) => {
                 budget.charge(node.members().count() as u64)?;
                 read_member(node.get(key))
             }
@@ -80,10 +81,15 @@ fn resolve_request<'a>(
     path: &RequestPath,
     environment: &Environment<'a>,
     budget: &mut Budget,
-) -> Result<(Lookup<'a>, Option<tree::Node<'a>>), Refusal> {
+) -> Result<Resolved<'a>, Refusal> {
     let field = |name| Ok((read_request_field(environment, name)?, None));
     let (found, step) = match path {
-        RequestPath::Whole => ((Lookup::Object(Fields::Request(*environment)), None), None),
+        // Refused as a path to its headers is.
+        RequestPath::Whole => {
+            environment.headers().ok_or(Refusal::PastBudget)?;
+            let request = Fields(View::Request(environment.without_ticket()));
+            ((Lookup::Object(request), None), None)
+        }
         RequestPath::EndpointKey => (field("endpoint_key")?, None),
         RequestPath::Headers => (field("headers")?, None),
         RequestPath::Header(name) => (field("headers")?, Some(Step::Key(name))),
@@ -108,7 +114,7 @@ fn resolve_request<'a>(
             name,
             index: Some(index),
         } => match field("query")? {
-            (Lookup::Object(Fields::Query(query)), _) => {
+            (Lookup::Object(Fields(View::Query(query))), _) => {
                 let value = query.get(name).and_then(|values| values.get(*index));
                 ((value.map_or(Lookup::ABSENT, read_value), None), None)
             }

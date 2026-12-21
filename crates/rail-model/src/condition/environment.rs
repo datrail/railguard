@@ -49,6 +49,14 @@ impl<'a> Environment<'a> {
         }
     }
 
+    /// Its request alone.
+    pub(crate) fn without_ticket(self) -> Self {
+        Self {
+            ticket: None,
+            ..self
+        }
+    }
+
     pub(crate) fn request_line(&self) -> Option<&'a RequestLine> {
         match self.request {
             Request::Observed(request) => Some(request.request_line()),

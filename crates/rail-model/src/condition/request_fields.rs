@@ -4,10 +4,9 @@ use std::borrow::Cow;
 
 use super::budget::Refusal;
 use super::environment::Environment;
-use super::value::{BodyUnread, Fields, Lookup, ValueMarker, read_node};
+use super::value::{BodyUnread, Fields, Lookup, Resolved, ValueMarker, View, read_node};
 use crate::body::BodyRead;
 use crate::body::mcp::McpReading;
-use crate::body::tree;
 use crate::endpoint::Endpoint;
 use crate::request_line::{RequestLine, Unreadable};
 
@@ -45,11 +44,11 @@ pub(super) fn read_request_field<'a>(
         "query" => match request_line().map(RequestLine::query) {
             None => Lookup::ABSENT,
             Some(Err(marker)) => ValueMarker::from(marker).into(),
-            Some(Ok(query)) => Lookup::Object(Fields::Query(query)),
+            Some(Ok(query)) => Lookup::Object(Fields(View::Query(query))),
         },
-        "headers" => Lookup::Object(Fields::Headers(
+        "headers" => Lookup::Object(Fields(View::Headers(
             environment.headers().ok_or(Refusal::PastBudget)?,
-        )),
+        ))),
         "body" => read_body(environment).0,
         "mcp" => read_mcp(environment),
         _ => Lookup::ABSENT,
@@ -79,7 +78,7 @@ pub(super) fn read_segment<'a>(
 }
 
 // The body's top value, or what it reads as instead.
-pub(super) fn read_body<'a>(environment: &Environment<'a>) -> (Lookup<'a>, Option<tree::Node<'a>>) {
+pub(super) fn read_body<'a>(environment: &Environment<'a>) -> Resolved<'a> {
     let body = match environment.body() {
         BodyRead::Unread(why) => {
             return (
@@ -110,7 +109,7 @@ fn read_mcp<'a>(environment: &Environment<'a>) -> Lookup<'a> {
             McpReading::Unparsed(why) => BodyUnread::Unparsed(*why),
             McpReading::Batch => BodyUnread::Batch,
             McpReading::Ambiguous => return ValueMarker::Ambiguous.into(),
-            reading @ McpReading::Read { .. } => return Lookup::Object(Fields::Mcp(reading)),
+            reading @ McpReading::Read { .. } => return Lookup::Object(Fields(View::Mcp(reading))),
         },
     };
     ValueMarker::BodyUnread(why).into()

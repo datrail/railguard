@@ -23,4 +23,7 @@ pub use grammar::{
     TicketPath,
 };
 pub(crate) use path::resolve_path;
+pub(crate) use value::Resolved;
+#[cfg(feature = "conformance")]
+pub(crate) use value::View;
 pub use value::{BodyUnread, Fields, Items, Lookup, ValueMarker};
