@@ -4,6 +4,8 @@ mod check;
 mod environment;
 mod evaluate;
 mod grammar;
+mod path;
+mod value;
 
 pub use check::{
     ConditionProblem, LocationSegment, OperandShape, ProblemCode, ProblemScope, TicketClaimsSchema,
@@ -12,12 +14,13 @@ pub use check::{
 pub use environment::Environment;
 #[cfg(feature = "conformance")]
 pub(crate) use evaluate::apply_condition;
-pub(crate) use evaluate::resolve_path;
 pub use evaluate::{
-    BodyUnread, Budget, CompiledCondition, DEFAULT_STEP_LIMIT, Evaluation, Items, Lookup, Refusal,
-    Verdict, compile_condition, evaluate_condition,
+    Budget, CompiledCondition, DEFAULT_STEP_LIMIT, Evaluation, Refusal, Verdict, compile_condition,
+    evaluate_condition,
 };
 pub use grammar::{
     BodyPath, BodyStep, Condition, ConditionUse, Op, Path, Predicate, RequestPath, Scalar,
     TicketPath,
 };
+pub(crate) use path::resolve_path;
+pub use value::{BodyUnread, Items, Lookup};
