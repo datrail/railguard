@@ -2,17 +2,31 @@
 
 use super::budget::{Budget, Refusal};
 use super::environment::Environment;
-use super::grammar::{BodyStep, Path, RequestPath};
+use super::grammar::{Path, RequestField, Source, Step, Transform};
 use super::request_fields::{read_body, read_request_field, read_segment};
-use super::value::{Fields, Items, Lookup, Resolved, ValueMarker, View, read_member, read_value};
+use super::transform::apply_transform;
+use super::value::{
+    Fields, Items, Lookup, Resolved, ValueMarker, View, read_member, read_parameter, read_value,
+};
 use crate::body::tree::Member;
 use crate::request_line::RequestLine;
 
-/// One step of a path: a field on an object, an index on a list.
+/// One step the evaluator takes: a path's, or a field's fixed part's key.
 #[derive(Clone, Copy)]
-enum Step<'s> {
+enum Walked<'s> {
     Key(&'s str),
     Index(usize),
+    Transform(&'s Transform),
+}
+
+impl<'s> From<&'s Step> for Walked<'s> {
+    fn from(step: &'s Step) -> Self {
+        match step {
+            Step::Field(key) => Self::Key(key),
+            Step::Index(index) => Self::Index(*index),
+            Step::Transform(transform) => Self::Transform(transform),
+        }
+    }
 }
 
 /// What `path` resolves to.
@@ -21,36 +35,28 @@ pub(crate) fn resolve_path<'a>(
     environment: &Environment<'a>,
     budget: &mut Budget,
 ) -> Result<Resolved<'a>, Refusal> {
-    match path {
-        Path::Ticket(path) => {
-            let Some(claims) = environment.ticket else {
-                return Ok((Lookup::ABSENT, None));
-            };
-            let steps = path.0.iter().map(|key| Step::Key(key));
-            walk(
-                (Lookup::Object(Fields(View::Ticket(claims))), None),
-                steps,
-                budget,
-            )
-        }
-        Path::Request(path) => resolve_request(path, environment, budget),
-    }
+    let (found, key) = match &path.source {
+        Source::Ticket => match environment.ticket {
+            Some(claims) => ((Lookup::Object(Fields(View::Ticket(claims))), None), None),
+            None => return Ok((Lookup::ABSENT, None)),
+        },
+        Source::Request(field) => resolve_request(field, environment),
+    };
+    let steps = key.into_iter().chain(path.steps.iter().map(Walked::from));
+    walk(found, steps, budget)
 }
 
-/// Each step from `found`: a field on an object, an index on a list. Nothing there below a value
-/// holding nothing inside; a step it can't take stops the path at a marker.
+/// Each step from `found`: a field on an object, an index on a list, a transform. Nothing there
+/// below a value holding nothing inside; a step it can't take stops the path at a marker.
 fn walk<'a, 's>(
     mut found: Resolved<'a>,
-    steps: impl IntoIterator<Item = Step<'s>>,
+    steps: impl IntoIterator<Item = Walked<'s>>,
     budget: &mut Budget,
 ) -> Result<Resolved<'a>, Refusal> {
     for step in steps {
         found = match (found.0, step) {
             (
                 Lookup::Null
-                | Lookup::Bool(_)
-                | Lookup::Number(_)
-                | Lookup::String(_)
                 | Lookup::Marker {
                     marker: ValueMarker::Absent,
                     ..
@@ -58,82 +64,82 @@ fn walk<'a, 's>(
                 _,
             ) => return Ok((Lookup::ABSENT, None)),
             (Lookup::Marker { marker, .. }, _) => return Ok((Lookup::stop(marker), None)),
-            (Lookup::Object(_), Step::Index(_)) | (Lookup::List(_), Step::Key(_)) => {
+            (value, Walked::Transform(transform)) => {
+                (apply_transform(transform, value, budget)?, None)
+            }
+            (Lookup::Bool(_) | Lookup::Number(_) | Lookup::String(_), _) => {
+                return Ok((Lookup::ABSENT, None));
+            }
+            (Lookup::Object(_), Walked::Index(_)) | (Lookup::List(_), Walked::Key(_)) => {
                 return Ok((Lookup::stop(ValueMarker::TypeMismatch), None));
             }
             // Every member read, for a key repeated past the first.
-            (Lookup::Object(Fields(View::Body(node))), Step::Key(key)) => {
+            (Lookup::Object(Fields(View::Body(node))), Walked::Key(key)) => {
                 budget.charge(node.members().count() as u64)?;
                 read_member(node.get(key))
             }
-            (Lookup::Object(fields), Step::Key(key)) => (fields.get(key)?, None),
+            (Lookup::Object(fields), Walked::Key(key)) => (fields.get(key)?, None),
             // One step for each item it passes.
-            (Lookup::List(Items::Body(node)), Step::Index(index)) => {
+            (Lookup::List(Items::Body(node)), Walked::Index(index)) => {
                 let mut passed = 0;
                 let item = node.items().inspect(|_| passed += 1).nth(index);
                 budget.charge(passed)?;
                 read_member(item.map_or(Member::Absent, Member::Found))
             }
-            (Lookup::List(Items::Values(values)), Step::Index(index)) => {
+            (Lookup::List(Items::Values(values)), Walked::Index(index)) => {
                 (values.get(index).map_or(Lookup::ABSENT, read_value), None)
+            }
+            (Lookup::List(Items::Parts(parts)), Walked::Index(index)) => {
+                (parts.get(index).cloned().unwrap_or(Lookup::ABSENT), None)
             }
         };
     }
     Ok(found)
 }
 
-// A field of the request, then the steps its path takes into it.
-fn resolve_request<'a>(
-    path: &RequestPath,
+// A field of the request as its fixed part reads it, with the key that part looks up, if any.
+fn resolve_request<'a, 'p>(
+    field: &'p RequestField,
     environment: &Environment<'a>,
-    budget: &mut Budget,
-) -> Result<Resolved<'a>, Refusal> {
-    let field = |name| (read_request_field(environment, name), None);
-    let (found, step) = match path {
-        RequestPath::Whole => {
+) -> (Resolved<'a>, Option<Walked<'p>>) {
+    let read = |name| (read_request_field(environment, name), None);
+    match field {
+        RequestField::Whole => {
             let request = Fields(View::Request(*environment));
             ((Lookup::Object(request), None), None)
         }
-        RequestPath::EndpointKey => (field("endpoint_key"), None),
-        RequestPath::Headers => (field("headers"), None),
-        RequestPath::Header(name) => (field("headers"), Some(Step::Key(name))),
-        RequestPath::Host => (field("host"), None),
-        RequestPath::Method => (field("method"), None),
-        RequestPath::Path(None) => (field("path"), None),
-        RequestPath::RedactedPath(None) => (field("redacted_path"), None),
-        RequestPath::Path(Some(index)) => {
+        RequestField::EndpointKey => (read("endpoint_key"), None),
+        RequestField::Headers => (read("headers"), None),
+        RequestField::Header(name) => (read("headers"), Some(Walked::Key(name))),
+        RequestField::Host => (read("host"), None),
+        RequestField::Method => (read("method"), None),
+        RequestField::Path(None) => (read("path"), None),
+        RequestField::RedactedPath(None) => (read("redacted_path"), None),
+        RequestField::Path(Some(index)) => {
             let segment = read_segment(environment, RequestLine::path, |line| {
                 line.path_segment(*index)
             });
             ((segment, None), None)
         }
-        RequestPath::RedactedPath(Some(index)) => {
+        RequestField::RedactedPath(Some(index)) => {
             let segment = read_segment(environment, RequestLine::redacted_path, |line| {
                 line.redacted_path_segment(*index)
             });
             ((segment, None), None)
         }
         // One of the parameter's values, however many it was sent with.
-        RequestPath::Query {
+        RequestField::Query {
             name,
             index: Some(index),
-        } => match field("query") {
+        } => match read("query") {
             (Lookup::Object(Fields(View::Query(query))), _) => {
-                let value = query.get(name).and_then(|values| values.get(*index));
-                ((value.map_or(Lookup::ABSENT, read_value), None), None)
+                ((read_parameter(query, name, Some(*index)), None), None)
             }
-            query => (query, Some(Step::Key(name))),
+            query => (query, Some(Walked::Key(name))),
         },
-        RequestPath::Query { name, index: None } => (field("query"), Some(Step::Key(name))),
-        RequestPath::McpMethod => (field("mcp"), Some(Step::Key("method"))),
-        RequestPath::McpTool => (field("mcp"), Some(Step::Key("tool"))),
-        RequestPath::Body(path) => {
-            let steps = path.0.iter().map(|step| match step {
-                BodyStep::Key(key) => Step::Key(key),
-                BodyStep::Index(index) => Step::Index(*index),
-            });
-            return walk(read_body(environment), steps, budget);
-        }
-    };
-    walk(found, step, budget)
+        RequestField::Query { name, index: None } => (read("query"), Some(Walked::Key(name))),
+        RequestField::McpMethod => (read("mcp"), Some(Walked::Key("method"))),
+        RequestField::McpTool => (read("mcp"), Some(Walked::Key("tool"))),
+        RequestField::Body => (read_body(environment), None),
+    }
 }

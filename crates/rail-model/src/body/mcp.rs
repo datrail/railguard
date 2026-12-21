@@ -49,10 +49,11 @@ impl McpReading {
         if root.kind() == Kind::Array {
             return Self::Batch;
         }
-        let method = root.get("method");
-        let params = root.get("params");
-        let name = params.get("name");
-        if [method, params, name, params.get("arguments")]
+        // Its keys as JSON-RPC spells them.
+        let method = root.get_exact("method");
+        let params = root.get_exact("params");
+        let name = params.get_exact("name");
+        if [method, params, name, params.get_exact("arguments")]
             .into_iter()
             .any(Member::is_ambiguous)
         {

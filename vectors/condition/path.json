@@ -160,9 +160,7 @@
       "environment": "judging-sample",
       "use": "gateway_policy",
       "path": ["ticket", "roles", 0],
-      "expect": {
-        "refused_reading": "invalid"
-      }
+      "expect": "writer"
     },
     {
       "id": "plan-ticket-index",
@@ -170,7 +168,7 @@
       "use": "capture_plan",
       "path": ["ticket", "roles", 0],
       "expect": {
-        "refused_reading": "invalid"
+        "refused_reading": "not_for_use"
       }
     },
     {
@@ -299,16 +297,14 @@
       }
     },
     {
-      "id": "policy-header-name-upper-case-never-exists",
+      "id": "policy-header-name-in-another-case-read",
       "environment": "judging-sample",
       "use": "gateway_policy",
       "path": ["request", "headers", "Content-Type"],
-      "expect": {
-        "marker": "absent"
-      }
+      "expect": "application/json"
     },
     {
-      "id": "plan-header-name-upper-case-never-exists",
+      "id": "plan-header-name-in-another-case",
       "environment": "capture-sample",
       "use": "capture_plan",
       "path": ["request", "headers", "Content-Type"],
@@ -2009,6 +2005,433 @@
       "use": "record",
       "path": ["request", "body"],
       "expect": {"b": {"marker": "ambiguous"}}
+    },
+    {
+      "id": "plan-split-a-string-read-as-a-list-of-one-parts-trimmed",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "csv", {"op": "split", "on": ","}],
+      "expect": ["a", "b"]
+    },
+    {
+      "id": "plan-split-trims-any-unicode-whitespace",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "nbsp", {"op": "split", "on": ","}],
+      "expect": ["admin", "ops"]
+    },
+    {
+      "id": "plan-split-keeps-empty-parts",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "gaps", {"op": "split", "on": ","}],
+      "expect": ["a", "", "b"]
+    },
+    {
+      "id": "plan-split-each-item-of-a-list-into-one-list",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "lists", {"op": "split", "on": ","}],
+      "expect": ["a", "b", "c"]
+    },
+    {
+      "id": "plan-split-keeps-a-null-item-in-its-place",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "with_null", {"op": "split", "on": ","}],
+      "expect": ["a", "b", null]
+    },
+    {
+      "id": "plan-split-keeps-a-marker-item-in-its-place",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "with_bad", {"op": "split", "on": ","}],
+      "expect": ["a", "b", {"marker": "ambiguous"}]
+    },
+    {
+      "id": "plan-split-absent-absent",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "missing", {"op": "split", "on": ","}],
+      "expect": {"marker": "absent"}
+    },
+    {
+      "id": "plan-split-null-absent",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "nothing", {"op": "split", "on": ","}],
+      "expect": {"marker": "absent"}
+    },
+    {
+      "id": "plan-split-a-number-type-mismatch",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "num", {"op": "split", "on": ","}],
+      "expect": {"marker": "type_mismatch", "stopped": true}
+    },
+    {
+      "id": "plan-split-a-list-holding-a-number-type-mismatch",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "mixed", {"op": "split", "on": ","}],
+      "expect": {"marker": "type_mismatch", "stopped": true}
+    },
+    {
+      "id": "plan-join-a-list",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "pair", {"op": "join", "with": ","}],
+      "expect": "a,b"
+    },
+    {
+      "id": "plan-join-a-string-read-as-a-list-of-one",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "one", {"op": "join", "with": ","}],
+      "expect": "a"
+    },
+    {
+      "id": "plan-join-a-null-item-read-as-empty",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "null_inside", {"op": "join", "with": ","}],
+      "expect": "a,,b"
+    },
+    {
+      "id": "plan-join-a-marker-item-stops-there",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "with_bad", {"op": "join", "with": ","}],
+      "expect": {"marker": "ambiguous", "stopped": true}
+    },
+    {
+      "id": "plan-join-null-absent",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "nothing", {"op": "join", "with": ","}],
+      "expect": {"marker": "absent"}
+    },
+    {
+      "id": "plan-join-an-object-type-mismatch",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "obj", {"op": "join", "with": ","}],
+      "expect": {"marker": "type_mismatch", "stopped": true}
+    },
+    {
+      "id": "plan-join-a-list-holding-a-number-type-mismatch",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "mixed", {"op": "join", "with": ","}],
+      "expect": {"marker": "type_mismatch", "stopped": true}
+    },
+    {
+      "id": "plan-split-a-string-not-decoding-stops-there",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "with_bad", 1, {"op": "split", "on": ","}],
+      "expect": {"marker": "ambiguous", "stopped": true}
+    },
+    {
+      "id": "plan-split-of-a-body-not-sent-stops-there",
+      "environment": "capture-body-not-sent",
+      "use": "capture_plan",
+      "path": ["request", "body", {"op": "split", "on": ","}],
+      "expect": {"marker": "body_unread", "why": {"unread": "not_sent"}, "stopped": true}
+    },
+    {
+      "id": "plan-index-after-a-split",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "csv", {"op": "split", "on": ","}, 1],
+      "expect": "b"
+    },
+    {
+      "id": "plan-index-after-a-split-past-its-end-absent",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "csv", {"op": "split", "on": ","}, 2],
+      "expect": {"marker": "absent"}
+    },
+    {
+      "id": "plan-field-after-a-split-type-mismatch",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "csv", {"op": "split", "on": ","}, "a"],
+      "expect": {"marker": "type_mismatch", "stopped": true}
+    },
+    {
+      "id": "plan-field-after-a-join-absent",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "pair", {"op": "join", "with": ","}, "a"],
+      "expect": {"marker": "absent"}
+    },
+    {
+      "id": "plan-join-after-a-split",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "lists", {"op": "split", "on": ","}, {"op": "join", "with": "|"}],
+      "expect": "a|b|c"
+    },
+    {
+      "id": "policy-join-after-a-header",
+      "environment": "judging-headers-folded",
+      "use": "gateway_policy",
+      "path": ["request", "headers", "x-a", {"op": "join", "with": ","}],
+      "expect": "1,2,3"
+    },
+    {
+      "id": "policy-split-after-a-header",
+      "environment": "judging-sample",
+      "use": "gateway_policy",
+      "path": ["request", "headers", "content-type", {"op": "split", "on": "/"}],
+      "expect": ["application", "json"]
+    },
+    {
+      "id": "policy-join-after-a-ticket-claim",
+      "environment": "judging-sample",
+      "use": "gateway_policy",
+      "path": ["ticket", "roles", {"op": "join", "with": ","}],
+      "expect": "writer,reviewer"
+    },
+    {
+      "id": "policy-split-after-a-ticket-claim",
+      "environment": "judging-sample",
+      "use": "gateway_policy",
+      "path": ["ticket", "team", {"op": "split", "on": "m"}],
+      "expect": ["pay", "ents"]
+    },
+    {
+      "id": "plan-split-after-the-host",
+      "environment": "capture-sample",
+      "use": "capture_plan",
+      "path": ["request", "host", {"op": "split", "on": "."}, 0],
+      "expect": "api"
+    },
+    {
+      "id": "plan-split-after-the-mcp-tool",
+      "environment": "capture-sample",
+      "use": "capture_plan",
+      "path": ["request", "mcp", "tool", {"op": "split", "on": "_"}],
+      "expect": ["create", "or", "update", "file"]
+    },
+    {
+      "id": "record-split-after-a-path-segment",
+      "environment": "capture-sample",
+      "use": "record",
+      "path": ["request", "path", 0, {"op": "split", "on": "-"}],
+      "expect": ["finretail", "production", "mcp"]
+    },
+    {
+      "id": "record-join-after-a-query-parameter",
+      "environment": "capture-sample",
+      "use": "record",
+      "path": ["request", "query", "tag", {"op": "join", "with": "+"}],
+      "expect": "a+b c"
+    },
+    {
+      "id": "plan-transform-after-the-headers-invalid",
+      "environment": "capture-sample",
+      "use": "capture_plan",
+      "path": ["request", "headers", {"op": "split", "on": ","}],
+      "expect": {"refused_reading": "invalid"}
+    },
+    {
+      "id": "policy-join-within-the-step-limit",
+      "note": "One step for each item read.",
+      "environment": "judging-headers-folded",
+      "use": "gateway_policy",
+      "path": ["request", "headers", "x-a", {"op": "join", "with": ","}],
+      "step_limit": 3,
+      "expect": "1,2,3"
+    },
+    {
+      "id": "policy-join-past-the-step-limit",
+      "environment": "judging-headers-folded",
+      "use": "gateway_policy",
+      "path": ["request", "headers", "x-a", {"op": "join", "with": ","}],
+      "step_limit": 2,
+      "expect": {"refused": "budget_exceeded"}
+    },
+    {
+      "id": "policy-split-within-the-step-limit",
+      "note": "One step for each part given.",
+      "environment": "judging-sample",
+      "use": "gateway_policy",
+      "path": ["request", "headers", "content-type", {"op": "split", "on": "/"}],
+      "step_limit": 2,
+      "expect": ["application", "json"]
+    },
+    {
+      "id": "policy-split-past-the-step-limit",
+      "environment": "judging-sample",
+      "use": "gateway_policy",
+      "path": ["request", "headers", "content-type", {"op": "split", "on": "/"}],
+      "step_limit": 1,
+      "expect": {"refused": "budget_exceeded"}
+    },
+    {
+      "id": "plan-transform-op-unknown-invalid",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "csv", {"op": "lower"}],
+      "expect": {"refused_reading": "invalid"}
+    },
+    {
+      "id": "plan-transform-split-without-its-argument-invalid",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "csv", {"op": "split"}],
+      "expect": {"refused_reading": "invalid"}
+    },
+    {
+      "id": "plan-transform-split-on-empty-invalid",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "csv", {"op": "split", "on": ""}],
+      "expect": {"refused_reading": "invalid"}
+    },
+    {
+      "id": "plan-transform-split-on-a-number-invalid",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "csv", {"op": "split", "on": 1}],
+      "expect": {"refused_reading": "invalid"}
+    },
+    {
+      "id": "plan-transform-split-with-another-key-invalid",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "csv", {"op": "split", "on": ",", "with": ","}],
+      "expect": {"refused_reading": "invalid"}
+    },
+    {
+      "id": "plan-transform-join-on-invalid",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "pair", {"op": "join", "on": ","}],
+      "expect": {"refused_reading": "invalid"}
+    },
+    {
+      "id": "plan-transform-op-missing-invalid",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "csv", {"on": ","}],
+      "expect": {"refused_reading": "invalid"}
+    },
+    {
+      "id": "plan-key-after-the-host-invalid",
+      "environment": "capture-sample",
+      "use": "capture_plan",
+      "path": ["request", "host", "x"],
+      "expect": {"refused_reading": "invalid"}
+    },
+    {
+      "id": "plan-index-after-the-method-invalid",
+      "environment": "capture-sample",
+      "use": "capture_plan",
+      "path": ["request", "method", 0],
+      "expect": {"refused_reading": "invalid"}
+    },
+    {
+      "id": "plan-key-after-the-mcp-tool-invalid",
+      "environment": "capture-sample",
+      "use": "capture_plan",
+      "path": ["request", "mcp", "tool", "x"],
+      "expect": {"refused_reading": "invalid"}
+    },
+    {
+      "id": "policy-index-after-a-header-invalid",
+      "environment": "judging-headers-folded",
+      "use": "gateway_policy",
+      "path": ["request", "headers", "x-a", 0],
+      "expect": {"refused_reading": "invalid"}
+    },
+    {
+      "id": "policy-key-after-the-endpoint-key-invalid",
+      "environment": "judging-sample",
+      "use": "gateway_policy",
+      "path": ["request", "endpoint_key", "x"],
+      "expect": {"refused_reading": "invalid"}
+    },
+    {
+      "id": "policy-ticket-index-past-the-end-absent",
+      "environment": "judging-sample",
+      "use": "gateway_policy",
+      "path": ["ticket", "roles", 2],
+      "expect": {"marker": "absent"}
+    },
+    {
+      "id": "policy-ticket-index-on-an-object-type-mismatch",
+      "environment": "judging-sample",
+      "use": "gateway_policy",
+      "path": ["ticket", "limits", 0],
+      "expect": {"marker": "type_mismatch", "stopped": true}
+    },
+    {
+      "id": "policy-ticket-key-after-an-index",
+      "environment": "judging-ticket-leaving-out",
+      "use": "gateway_policy",
+      "path": ["ticket", "grants", 0, "scope"],
+      "expect": "repo"
+    },
+    {
+      "id": "plan-body-key-only-in-another-case-read",
+      "environment": "capture-transforms",
+      "use": "capture_plan",
+      "path": ["request", "body", "repo"],
+      "expect": "payroll"
+    },
+    {
+      "id": "plan-headers-host-in-another-case-read-as-the-host",
+      "environment": "capture-sample",
+      "use": "capture_plan",
+      "path": ["request", "headers", "HOST"],
+      "expect": "api.github.com"
+    },
+    {
+      "id": "record-query-name-in-another-case-read",
+      "environment": "capture-transforms",
+      "use": "record",
+      "path": ["request", "query", "TAGS"],
+      "expect": "x, y"
+    },
+    {
+      "id": "record-query-names-differing-only-in-case-ambiguous",
+      "note": "`?q=a&Q=b`: a server may read the two as one.",
+      "environment": "capture-transforms",
+      "use": "record",
+      "path": ["request", "query", "q"],
+      "expect": {"marker": "ambiguous"}
+    },
+    {
+      "id": "record-query-value-of-names-differing-only-in-case-ambiguous",
+      "environment": "capture-transforms",
+      "use": "record",
+      "path": ["request", "query", "q", 0],
+      "expect": {"marker": "ambiguous", "stopped": true}
+    },
+    {
+      "id": "policy-source-in-another-case-invalid",
+      "environment": "judging-sample",
+      "use": "gateway_policy",
+      "path": ["Ticket", "team"],
+      "expect": {"refused_reading": "invalid"}
+    },
+    {
+      "id": "plan-request-field-in-another-case-invalid",
+      "environment": "capture-sample",
+      "use": "capture_plan",
+      "path": ["request", "Body", "a"],
+      "expect": {"refused_reading": "invalid"}
+    },
+    {
+      "id": "plan-mcp-field-in-another-case-invalid",
+      "environment": "capture-sample",
+      "use": "capture_plan",
+      "path": ["request", "mcp", "Tool"],
+      "expect": {"refused_reading": "invalid"}
     }
   ]
 }

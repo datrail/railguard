@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-use super::grammar::{ConditionUse, OPS, Op, Path, RequestPath, TicketPath};
+use super::grammar::{ConditionUse, OPS, Op, Path, RequestField, Source, Step, Transform};
 use crate::sanitize::sanitize;
 
 /// The authoring rules nest a condition no deeper than this.
@@ -119,11 +119,11 @@ impl TicketClaimsSchema {
     }
 
     /// `None` where the schema has nothing at `keys`.
-    fn get_kind(&self, keys: &[String]) -> Option<Kind> {
+    fn get_kind(&self, keys: &[&str]) -> Option<Kind> {
         let mut nodes = &self.0;
         let mut kind = Kind::Object;
         for (i, key) in keys.iter().enumerate() {
-            match nodes.get(key)? {
+            match nodes.get(*key)? {
                 SchemaNode::Branch(next) => nodes = next,
                 SchemaNode::Leaf(leaf) if i == keys.len() - 1 => kind = *leaf,
                 SchemaNode::Leaf(_) => return None,
@@ -369,40 +369,55 @@ fn check_authoring(
     }
 }
 
-/// The path's kind, or why the authoring rules refuse the path.
+/// The path's kind, or why the authoring rules refuse the path: read up to its first index or
+/// transform, then any kind but what its last transform gives.
 fn get_path_kind(
     text: &str,
     path: &Path,
     ticket_claims_schema: &TicketClaimsSchema,
 ) -> Result<Kind, String> {
     let shown = sanitize(text);
-    match path {
-        Path::Ticket(TicketPath(keys)) => ticket_claims_schema
-            .get_kind(keys)
-            .ok_or_else(|| format!("\"{shown}\": names nothing a ticket carries")),
-        // A reader reads any such name, and it never exists.
-        Path::Request(RequestPath::Header(name))
+    let keys: Vec<&str> = path
+        .steps
+        .iter()
+        .map_while(|step| match step {
+            Step::Field(key) => Some(key.as_str()),
+            Step::Index(_) | Step::Transform(_) => None,
+        })
+        .collect();
+    let kind = match &path.source {
+        Source::Ticket => ticket_claims_schema
+            .get_kind(&keys)
+            .ok_or_else(|| format!("\"{shown}\": names nothing a ticket carries"))?,
+        // Held lower case, so written so; another spelling reads the same header.
+        Source::Request(RequestField::Header(name))
             if name.is_empty() || name.to_lowercase() != *name =>
         {
-            Err(format!(
+            return Err(format!(
                 "\"{shown}\": a header name is lowercase and not empty"
-            ))
+            ));
         }
-        Path::Request(RequestPath::Whole | RequestPath::Headers) => Ok(Kind::Object),
-        Path::Request(
-            RequestPath::EndpointKey
-            | RequestPath::Host
-            | RequestPath::Method
-            | RequestPath::Path(_)
-            | RequestPath::RedactedPath(_)
-            | RequestPath::Query { index: Some(_), .. }
-            | RequestPath::McpMethod
-            | RequestPath::McpTool,
-        ) => Ok(Kind::String),
-        Path::Request(RequestPath::Query { index: None, .. }) => Ok(Kind::List),
-        Path::Request(RequestPath::Header(_)) => Ok(Kind::Header),
-        Path::Request(RequestPath::Body(_)) => Ok(Kind::Any),
-    }
+        Source::Request(RequestField::Whole | RequestField::Headers) => Kind::Object,
+        Source::Request(
+            RequestField::EndpointKey
+            | RequestField::Host
+            | RequestField::Method
+            | RequestField::Path(_)
+            | RequestField::RedactedPath(_)
+            | RequestField::Query { index: Some(_), .. }
+            | RequestField::McpMethod
+            | RequestField::McpTool,
+        ) => Kind::String,
+        Source::Request(RequestField::Query { index: None, .. }) => Kind::List,
+        Source::Request(RequestField::Header(_)) => Kind::Header,
+        Source::Request(RequestField::Body) => Kind::Any,
+    };
+    Ok(match &path.steps[keys.len()..] {
+        [] => kind,
+        [.., Step::Transform(Transform::Split { .. })] => Kind::List,
+        [.., Step::Transform(Transform::Join { .. })] => Kind::String,
+        _ => Kind::Any,
+    })
 }
 
 fn build_problem(

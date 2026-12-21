@@ -55,6 +55,7 @@ pub(super) fn encode_lookup(lookup: &Lookup) -> Value {
             let most = match items {
                 Items::Values(values) => values.len(),
                 Items::Body(node) => node.raw().len(),
+                Items::Parts(parts) => parts.len(),
             };
             let items = items.iter().take(most + 1);
             json!(items.map(|item| encode_lookup(&item)).collect::<Vec<_>>())

@@ -33,7 +33,11 @@ pub(super) fn render(node: Node) -> String {
 fn test_reads_a_containers_raw_text() {
     let body = keep(br#"{"a": {"b": [10, {"c": "x"}, null]}}"#);
     let root = body.json().unwrap();
-    let list = Member::Found(root).get("a").get("b").found().unwrap();
+    let list = Member::Found(root)
+        .get_exact("a")
+        .get_exact("b")
+        .found()
+        .unwrap();
     assert_eq!(list.raw(), br#"[10, {"c": "x"}, null]"#);
     assert_eq!(root.raw(), body.as_bytes());
 }
@@ -44,7 +48,7 @@ fn test_debugs_a_value_without_its_content() {
     let body = keep(br#"{"token": "s3cret", "list": ["s3cret"]}"#);
     let root = body.json().unwrap();
     for key in ["token", "list"] {
-        let printed = format!("{:?}", Member::Found(root).get(key));
+        let printed = format!("{:?}", Member::Found(root).get_exact(key));
         assert!(!printed.contains("s3cret"), "{printed}");
     }
 }

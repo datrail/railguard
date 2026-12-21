@@ -7,6 +7,7 @@ mod evaluate;
 mod grammar;
 mod path;
 mod request_fields;
+mod transform;
 mod value;
 
 pub use budget::{Budget, DEFAULT_STEP_LIMIT, Refusal};
@@ -19,8 +20,7 @@ pub use environment::Environment;
 pub(crate) use evaluate::apply_condition;
 pub use evaluate::{CompiledCondition, Evaluation, Verdict, compile_condition, evaluate_condition};
 pub use grammar::{
-    BodyPath, BodyStep, Condition, ConditionUse, Op, Path, Predicate, RequestPath, Scalar,
-    TicketPath,
+    Condition, ConditionUse, Op, Path, Predicate, RequestField, Scalar, Source, Step, Transform,
 };
 pub(crate) use path::resolve_path;
 pub(crate) use value::Resolved;

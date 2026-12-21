@@ -228,9 +228,19 @@ impl<'a> Node<'a> {
         })
     }
 
-    /// The value under `key`, matched exactly; absent if only there in another letter case, or
-    /// ambiguous ([`Member::Ambiguous`]).
+    /// The value under `key`, matched without letter case; ambiguous ([`Member::Ambiguous`]).
     pub(crate) fn get(&self, key: &str) -> Member<'a> {
+        self.find(key, |_| true)
+    }
+
+    /// The value under `key`, matched exactly: absent if only there in another letter case,
+    /// ambiguous as [`Node::get`] finds it.
+    pub(crate) fn get_exact(&self, key: &str) -> Member<'a> {
+        self.find(key, |name| name == key)
+    }
+
+    // The value under the one key matching `key` without letter case, if `is_found` takes it.
+    fn find(&self, key: &str, is_found: impl Fn(&str) -> bool) -> Member<'a> {
         let mut found = Member::Absent;
         let mut seen = false;
         for (name, value) in self.members() {
@@ -246,7 +256,7 @@ impl<'a> Node<'a> {
                 return Member::Ambiguous;
             }
             seen = true;
-            if name == key {
+            if is_found(&name) {
                 found = Member::Found(value);
             }
         }
@@ -324,10 +334,11 @@ impl<'a> Member<'a> {
         }
     }
 
-    /// The value under `key` in an object found; absent or ambiguous as this is otherwise.
-    pub fn get(self, key: &str) -> Member<'a> {
+    /// The value under `key`, matched exactly ([`Node::get_exact`]), in an object found; absent
+    /// or ambiguous as this is otherwise.
+    pub fn get_exact(self, key: &str) -> Member<'a> {
         match self {
-            Self::Found(node) => node.get(key),
+            Self::Found(node) => node.get_exact(key),
             Self::Absent | Self::Ambiguous => self,
         }
     }
@@ -381,13 +392,14 @@ fn read_key<'a>(tree: &Tree, name: Node<'a>) -> Key<'a> {
     }
 }
 
-fn same_but_case(left: &str, right: &str) -> bool {
+/// Whether two keys are one, letter case ignored.
+pub(crate) fn same_but_case(left: &str, right: &str) -> bool {
     left == right || fold_case(left).eq(fold_case(right))
 }
 
-// Upper then lower case, so a letter lower-cased already but folding to another (`ſ`, `ı`) folds
-// too; `İ` to `i`, as a server folding case with single-letter mappings reads it.
-fn fold_case(text: &str) -> impl Iterator<Item = char> + '_ {
+/// Upper then lower case, so a letter lower-cased already but folding to another (`ſ`, `ı`)
+/// folds too; `İ` to `i`, as a server folding case with single-letter mappings reads it.
+pub(crate) fn fold_case(text: &str) -> impl Iterator<Item = char> + '_ {
     text.chars()
         .map(|letter| if letter == '\u{130}' { 'i' } else { letter })
         .flat_map(char::to_uppercase)
