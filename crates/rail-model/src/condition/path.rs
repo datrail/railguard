@@ -8,9 +8,9 @@ use super::value::{
     Fields, Items, Lookup, Resolved, ValueMarker, View, read_member, read_node, read_value,
 };
 
-/// One step of a path into a body.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Step<'s> {
+/// One step of a path: a field on an object, an index on a list.
+#[derive(Clone, Copy)]
+enum Step<'s> {
     Key(&'s str),
     Index(usize),
 }
