@@ -185,13 +185,6 @@ impl fmt::Debug for Node<'_> {
     }
 }
 
-/// One step of a path into a body.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Step<'s> {
-    Key(&'s str),
-    Index(usize),
-}
-
 impl<'a> Node<'a> {
     fn entry(&self) -> Entry {
         self.tree.entries[self.index]
