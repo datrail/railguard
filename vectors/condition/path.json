@@ -5,7 +5,16 @@
       "environment": "judging-sample",
       "use": "gateway_policy",
       "path": ["ticket"],
-      "expect": "object"
+      "expect": {
+        "team": "payments",
+        "roles": ["writer", "reviewer"],
+        "limits": {
+          "daily": 100
+        },
+        "note": null,
+        "zero": 0,
+        "empty": ""
+      }
     },
     {
       "id": "plan-ticket-whole",
@@ -21,9 +30,7 @@
       "environment": "judging-sample",
       "use": "gateway_policy",
       "path": ["ticket", "team"],
-      "expect": {
-        "string": "payments"
-      }
+      "expect": "payments"
     },
     {
       "id": "policy-ticket-key-costs-no-step",
@@ -31,9 +38,7 @@
       "use": "gateway_policy",
       "path": ["ticket", "team"],
       "step_limit": 0,
-      "expect": {
-        "string": "payments"
-      }
+      "expect": "payments"
     },
     {
       "id": "policy-header-costs-no-step",
@@ -41,16 +46,7 @@
       "use": "gateway_policy",
       "path": ["request", "headers", "x-trace"],
       "step_limit": 0,
-      "expect": {
-        "list": [
-          {
-            "string": "a"
-          },
-          {
-            "string": "b"
-          }
-        ]
-      }
+      "expect": ["a", "b"]
     },
     {
       "id": "plan-ticket-key",
@@ -66,7 +62,9 @@
       "environment": "judging-sample",
       "use": "gateway_policy",
       "path": ["ticket", "Team"],
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "plan-ticket-key-in-another-case",
@@ -82,16 +80,7 @@
       "environment": "judging-sample",
       "use": "gateway_policy",
       "path": ["ticket", "roles"],
-      "expect": {
-        "list": [
-          {
-            "string": "writer"
-          },
-          {
-            "string": "reviewer"
-          }
-        ]
-      }
+      "expect": ["writer", "reviewer"]
     },
     {
       "id": "plan-ticket-list",
@@ -107,9 +96,7 @@
       "environment": "judging-sample",
       "use": "gateway_policy",
       "path": ["ticket", "limits", "daily"],
-      "expect": {
-        "number": 100
-      }
+      "expect": 100
     },
     {
       "id": "plan-ticket-nested-key",
@@ -125,9 +112,7 @@
       "environment": "judging-sample",
       "use": "gateway_policy",
       "path": "ticket.limits.daily",
-      "expect": {
-        "number": 100
-      }
+      "expect": 100
     },
     {
       "id": "plan-ticket-nested-key-dotted",
@@ -143,7 +128,9 @@
       "environment": "judging-sample",
       "use": "gateway_policy",
       "path": ["ticket", "note"],
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "plan-ticket-null",
@@ -159,7 +146,9 @@
       "environment": "judging-sample",
       "use": "gateway_policy",
       "path": ["ticket", "team", "name"],
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "plan-ticket-key-under-a-string",
@@ -193,7 +182,9 @@
       "environment": "judging-sample",
       "use": "gateway_policy",
       "path": "ticket.roles.0",
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "plan-ticket-index-dotted-a-key",
@@ -225,9 +216,7 @@
       "environment": "judging-sample",
       "use": "gateway_policy",
       "path": ["request", "endpoint_key"],
-      "expect": {
-        "string": "/finretail-production-mcp/mcp#tools/call#create_or_update_file"
-      }
+      "expect": "/finretail-production-mcp/mcp#tools/call#create_or_update_file"
     },
     {
       "id": "plan-endpoint-key",
@@ -259,9 +248,7 @@
       "environment": "judging-sample",
       "use": "gateway_policy",
       "path": ["request", "headers", "content-type"],
-      "expect": {
-        "string": "application/json"
-      }
+      "expect": "application/json"
     },
     {
       "id": "plan-header-one-value",
@@ -277,16 +264,7 @@
       "environment": "judging-sample",
       "use": "gateway_policy",
       "path": ["request", "headers", "accept"],
-      "expect": {
-        "list": [
-          {
-            "string": "application/json"
-          },
-          {
-            "string": "text/event-stream"
-          }
-        ]
-      }
+      "expect": ["application/json", "text/event-stream"]
     },
     {
       "id": "plan-header-split-on-commas",
@@ -302,16 +280,7 @@
       "environment": "judging-sample",
       "use": "gateway_policy",
       "path": ["request", "headers", "x-trace"],
-      "expect": {
-        "list": [
-          {
-            "string": "a"
-          },
-          {
-            "string": "b"
-          }
-        ]
-      }
+      "expect": ["a", "b"]
     },
     {
       "id": "plan-header-lines-pooled",
@@ -327,7 +296,9 @@
       "environment": "judging-sample",
       "use": "gateway_policy",
       "path": ["request", "headers", "Content-Type"],
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "plan-header-name-upper-case-never-exists",
@@ -343,16 +314,16 @@
       "environment": "judging-host",
       "use": "gateway_policy",
       "path": ["request", "host"],
-      "expect": {
-        "string": "api.github.com"
-      }
+      "expect": "api.github.com"
     },
     {
       "id": "policy-host-of-a-sample-without-one-absent",
       "environment": "judging-sample",
       "use": "gateway_policy",
       "path": ["request", "host"],
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "policy-host-of-a-sample-unparseable",
@@ -378,27 +349,21 @@
       "environment": "capture-sample",
       "use": "capture_plan",
       "path": "request.headers.host",
-      "expect": {
-        "string": "api.github.com"
-      }
+      "expect": "api.github.com"
     },
     {
       "id": "plan-host",
       "environment": "capture-sample",
       "use": "capture_plan",
       "path": ["request", "host"],
-      "expect": {
-        "string": "api.github.com"
-      }
+      "expect": "api.github.com"
     },
     {
       "id": "plan-host-dotted",
       "environment": "capture-sample",
       "use": "capture_plan",
       "path": "request.host",
-      "expect": {
-        "string": "api.github.com"
-      }
+      "expect": "api.github.com"
     },
     {
       "id": "plan-host-costs-no-step",
@@ -406,9 +371,7 @@
       "use": "capture_plan",
       "path": ["request", "host"],
       "step_limit": 0,
-      "expect": {
-        "string": "api.github.com"
-      }
+      "expect": "api.github.com"
     },
     {
       "id": "policy-method",
@@ -424,9 +387,7 @@
       "environment": "capture-sample",
       "use": "capture_plan",
       "path": ["request", "method"],
-      "expect": {
-        "string": "POST"
-      }
+      "expect": "POST"
     },
     {
       "id": "plan-method-custom-read-as-other",
@@ -452,9 +413,7 @@
       "environment": "capture-sample",
       "use": "capture_plan",
       "path": ["request", "path"],
-      "expect": {
-        "string": "/finretail-production-mcp/mcp/"
-      }
+      "expect": "/finretail-production-mcp/mcp/"
     },
     {
       "id": "policy-redacted-path",
@@ -470,9 +429,7 @@
       "environment": "capture-sample",
       "use": "capture_plan",
       "path": ["request", "redacted_path"],
-      "expect": {
-        "string": "/[redacted]/mcp"
-      }
+      "expect": "/[redacted]/mcp"
     },
     {
       "id": "policy-mcp-method",
@@ -488,9 +445,7 @@
       "environment": "capture-sample",
       "use": "capture_plan",
       "path": ["request", "mcp", "method"],
-      "expect": {
-        "string": "tools/call"
-      }
+      "expect": "tools/call"
     },
     {
       "id": "policy-mcp-tool",
@@ -506,9 +461,7 @@
       "environment": "capture-sample",
       "use": "capture_plan",
       "path": ["request", "mcp", "tool"],
-      "expect": {
-        "string": "create_or_update_file"
-      }
+      "expect": "create_or_update_file"
     },
     {
       "id": "policy-body-whole",
@@ -524,7 +477,31 @@
       "environment": "capture-sample",
       "use": "capture_plan",
       "path": ["request", "body"],
-      "expect": "object"
+      "expect": {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "method": "tools/call",
+        "params": {
+          "name": "create_or_update_file",
+          "arguments": {
+            "repo": "payments-internal",
+            "message": "caf\u00e9",
+            "files": [
+              {
+                "path": "a.txt"
+              },
+              {
+                "path": "b.txt"
+              }
+            ],
+            "draft": false,
+            "size": 12,
+            "note": null,
+            "Labels": ["x"],
+            "labels": ["y"]
+          }
+        }
+      }
     },
     {
       "id": "policy-body-key",
@@ -540,9 +517,7 @@
       "environment": "capture-sample",
       "use": "capture_plan",
       "path": ["request", "body", "params", "name"],
-      "expect": {
-        "string": "create_or_update_file"
-      }
+      "expect": "create_or_update_file"
     },
     {
       "id": "policy-body-index",
@@ -558,9 +533,7 @@
       "environment": "capture-sample",
       "use": "capture_plan",
       "path": ["request", "body", "params", "arguments", "files", 0, "path"],
-      "expect": {
-        "string": "a.txt"
-      }
+      "expect": "a.txt"
     },
     {
       "id": "policy-body-number",
@@ -576,9 +549,7 @@
       "environment": "capture-sample",
       "use": "capture_plan",
       "path": ["request", "body", "params", "arguments", "size"],
-      "expect": {
-        "number": 12
-      }
+      "expect": 12
     },
     {
       "id": "policy-body-index-dotted-a-key",
@@ -594,7 +565,9 @@
       "environment": "capture-sample",
       "use": "capture_plan",
       "path": "request.body.params.arguments.files.0",
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "policy-path-segment",
@@ -853,44 +826,53 @@
       "environment": "judging-sample-without-a-ticket",
       "use": "gateway_policy",
       "path": ["ticket"],
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "policy-no-ticket-key-absent",
       "environment": "judging-sample-without-a-ticket",
       "use": "gateway_policy",
       "path": ["ticket", "team"],
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "policy-ticket-missing-key-absent",
       "environment": "judging-ticket-leaving-out",
       "use": "gateway_policy",
       "path": "ticket.alignment.baseline",
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "policy-ticket-under-missing-branch-absent",
       "environment": "judging-ticket-leaving-out",
       "use": "gateway_policy",
       "path": "ticket.posture.categories.network.capped",
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "policy-ticket-present-branch",
       "environment": "judging-ticket-leaving-out",
       "use": "gateway_policy",
       "path": "ticket.posture.categories.identity",
-      "expect": "object"
+      "expect": {
+        "score": null,
+        "capped": true
+      }
     },
     {
       "id": "policy-ticket-present-leaf",
       "environment": "judging-ticket-leaving-out",
       "use": "gateway_policy",
       "path": "ticket.posture.categories.identity.capped",
-      "expect": {
-        "bool": true
-      }
+      "expect": true
     },
     {
       "id": "policy-ticket-key-under-a-null-absent",
@@ -898,103 +880,81 @@
       "environment": "judging-ticket-leaving-out",
       "use": "gateway_policy",
       "path": "ticket.lapsed.since",
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "policy-ticket-key-under-a-number-absent",
       "environment": "judging-ticket-leaving-out",
       "use": "gateway_policy",
       "path": "ticket.count.of",
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "policy-ticket-empty-list",
       "environment": "judging-ticket-leaving-out",
       "use": "gateway_policy",
       "path": "ticket.alignment.drifted",
-      "expect": {
-        "list": []
-      }
+      "expect": []
     },
     {
       "id": "policy-ticket-list-of-any-items",
       "environment": "judging-ticket-leaving-out",
       "use": "gateway_policy",
       "path": "ticket.skills",
-      "expect": {
-        "list": [
-          {
-            "string": "acme"
-          },
-          "absent",
-          "object",
-          {
-            "bool": true
-          },
-          {
-            "number": 1
-          }
-        ]
-      }
+      "expect": [
+        "acme",
+        {
+          "marker": "absent"
+        },
+        {},
+        true,
+        1
+      ]
     },
     {
       "id": "policy-endpoint-key-keyless-absent",
       "environment": "judging-keyless",
       "use": "gateway_policy",
       "path": "request.endpoint_key",
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "policy-endpoint-key-unrecognised-absent",
       "environment": "judging-unrecognised",
       "use": "gateway_policy",
       "path": "request.endpoint_key",
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "policy-header-lines-and-commas-pooled-in-order",
       "environment": "judging-headers-folded",
       "use": "gateway_policy",
       "path": "request.headers.x-a",
-      "expect": {
-        "list": [
-          {
-            "string": "1"
-          },
-          {
-            "string": "2"
-          },
-          {
-            "string": "3"
-          }
-        ]
-      }
+      "expect": ["1", "2", "3"]
     },
     {
       "id": "policy-header-empty-part-kept-parts-trimmed",
       "environment": "judging-headers-folded",
       "use": "gateway_policy",
       "path": "request.headers.x-b",
-      "expect": {
-        "list": [
-          {
-            "string": "a"
-          },
-          {
-            "string": ""
-          },
-          {
-            "string": "b"
-          }
-        ]
-      }
+      "expect": ["a", "", "b"]
     },
     {
       "id": "policy-header-missing-absent",
       "environment": "judging-headers-folded",
       "use": "gateway_policy",
       "path": "request.headers.x-z",
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "policy-header-key-under-a-header-invalid",
@@ -1010,37 +970,43 @@
       "environment": "capture-body-empty",
       "use": "gateway_policy",
       "path": "request.headers.accept",
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "policy-in-a-capture-environment-ticket-whole-absent",
       "environment": "capture-body-empty",
       "use": "gateway_policy",
       "path": "ticket",
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "policy-in-a-capture-environment-endpoint-key-absent",
       "environment": "capture-body-empty",
       "use": "gateway_policy",
       "path": "request.endpoint_key",
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "policy-in-a-capture-environment-endpoint-key-from-the-decoded-path",
       "environment": "capture-path-escaped-tools-call",
       "use": "gateway_policy",
       "path": "request.endpoint_key",
-      "expect": {
-        "string": "/mcp#tools/call#a"
-      }
+      "expect": "/mcp#tools/call#a"
     },
     {
       "id": "policy-in-a-capture-environment-endpoint-key-of-a-session-message-absent",
       "environment": "capture-body-session",
       "use": "gateway_policy",
       "path": "request.endpoint_key",
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "policy-in-a-capture-environment-endpoint-key-of-a-body-cut-short-unread",
@@ -1048,7 +1014,8 @@
       "use": "gateway_policy",
       "path": "request.endpoint_key",
       "expect": {
-        "body_unread": {
+        "marker": "body_unread",
+        "why": {
           "unread": "cut_short"
         }
       }
@@ -1066,7 +1033,8 @@
       "use": "capture_plan",
       "path": ["request", "body", "a"],
       "expect": {
-        "body_unread": {
+        "marker": "body_unread",
+        "why": {
           "unread": "not_sent"
         }
       }
@@ -1076,7 +1044,9 @@
       "environment": "judging-keyless",
       "use": "capture_plan",
       "path": ["request", "host"],
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "plan-dotted-segment-invalid",
@@ -1174,7 +1144,9 @@
       "environment": "capture-sample",
       "use": "capture_plan",
       "path": ["request", "body", ""],
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "policy-ticket-dotted-path-never-reads-a-dotted-claim-absent",
@@ -1182,48 +1154,48 @@
       "environment": "judging-ticket-dotted-claim",
       "use": "gateway_policy",
       "path": "ticket.posture.score",
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "policy-ticket-listed-path-reads-a-dotted-claim",
       "environment": "judging-ticket-dotted-claim",
       "use": "gateway_policy",
       "path": ["ticket", "posture.score"],
-      "expect": {
-        "number": 10
-      }
+      "expect": 10
     },
     {
       "id": "record-redacted-path-segment-past-the-end-absent",
       "environment": "capture-sample",
       "use": "record",
       "path": ["request", "redacted_path", 2],
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "policy-ticket-claim-zero-not-missing",
       "environment": "judging-sample",
       "use": "gateway_policy",
       "path": "ticket.zero",
-      "expect": {
-        "number": 0
-      }
+      "expect": 0
     },
     {
       "id": "policy-ticket-claim-empty-string-not-missing",
       "environment": "judging-sample",
       "use": "gateway_policy",
       "path": "ticket.empty",
-      "expect": {
-        "string": ""
-      }
+      "expect": ""
     },
     {
       "id": "policy-ticket-key-under-a-list-holding-it-absent",
       "environment": "judging-sample",
       "use": "gateway_policy",
       "path": "ticket.roles.writer",
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "policy-ticket-key-under-a-list-of-objects-holding-it-absent",
@@ -1231,14 +1203,18 @@
       "environment": "judging-ticket-leaving-out",
       "use": "gateway_policy",
       "path": "ticket.grants.scope",
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "policy-ticket-key-under-a-string-holding-it-absent",
       "environment": "judging-sample",
       "use": "gateway_policy",
       "path": "ticket.team.pay",
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "plan-host-unparseable",
@@ -1254,7 +1230,9 @@
       "environment": "capture-path-not-utf8",
       "use": "capture_plan",
       "path": ["request", "path"],
-      "expect": "ambiguous"
+      "expect": {
+        "marker": "ambiguous"
+      }
     },
     {
       "id": "policy-endpoint-key-of-a-path-not-utf8",
@@ -1262,7 +1240,7 @@
       "environment": "capture-tool-call-path-not-utf8",
       "use": "gateway_policy",
       "path": "request.endpoint_key",
-      "expect": {"string": "/mcp/%EF%BF%BD#tools/call#a"}
+      "expect": "/mcp/%EF%BF%BD#tools/call#a"
     },
     {
       "id": "record-query-holding-a-fragment-unparseable",
@@ -1277,41 +1255,30 @@
       "environment": "capture-body-values",
       "use": "capture_plan",
       "path": ["request", "body", "esc"],
-      "expect": {
-        "string": "payroll"
-      }
+      "expect": "payroll"
     },
     {
       "id": "plan-body-list",
       "environment": "capture-body-values",
       "use": "capture_plan",
       "path": ["request", "body", "items"],
-      "expect": {
-        "list": [
-          {
-            "string": "a"
-          },
-          {
-            "string": "b"
-          }
-        ]
-      }
+      "expect": ["a", "b"]
     },
     {
       "id": "plan-body-list-item",
       "environment": "capture-body-values",
       "use": "capture_plan",
       "path": ["request", "body", "items", 1],
-      "expect": {
-        "string": "b"
-      }
+      "expect": "b"
     },
     {
       "id": "plan-body-list-past-its-end-absent",
       "environment": "capture-body-values",
       "use": "capture_plan",
       "path": ["request", "body", "items", 2],
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "plan-body-list-key-absent",
@@ -1319,7 +1286,9 @@
       "environment": "capture-body-values",
       "use": "capture_plan",
       "path": ["request", "body", "items", "1"],
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "plan-body-object-index-absent",
@@ -1327,44 +1296,52 @@
       "environment": "capture-body-values",
       "use": "capture_plan",
       "path": ["request", "body", 0],
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "plan-body-missing-key-absent",
       "environment": "capture-body-values",
       "use": "capture_plan",
       "path": ["request", "body", "missing"],
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "plan-body-under-a-missing-key-absent",
       "environment": "capture-body-values",
       "use": "capture_plan",
       "path": ["request", "body", "missing", "a"],
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "plan-body-under-a-scalar-absent",
       "environment": "capture-body-values",
       "use": "capture_plan",
       "path": ["request", "body", "esc", "a"],
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "plan-body-deep",
       "environment": "capture-body-values",
       "use": "capture_plan",
       "path": ["request", "body", "deep", "a", "b", 1, "c"],
-      "expect": {
-        "bool": true
-      }
+      "expect": true
     },
     {
       "id": "plan-body-null-item-absent",
       "environment": "capture-body-values",
       "use": "capture_plan",
       "path": ["request", "body", "deep", "a", "b", 0],
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "plan-body-number-past-a-double",
@@ -1390,21 +1367,27 @@
       "environment": "capture-body-values",
       "use": "capture_plan",
       "path": ["request", "body", "dup"],
-      "expect": "ambiguous"
+      "expect": {
+        "marker": "ambiguous"
+      }
     },
     {
       "id": "plan-body-other-spelling-of-a-repeated-key-ambiguous",
       "environment": "capture-body-values",
       "use": "capture_plan",
       "path": ["request", "body", "Dup"],
-      "expect": "ambiguous"
+      "expect": {
+        "marker": "ambiguous"
+      }
     },
     {
       "id": "plan-body-key-repeated-in-another-case-past-ascii-ambiguous",
       "environment": "capture-body-keys-folded",
       "use": "capture_plan",
       "path": ["request", "body", "é"],
-      "expect": "ambiguous"
+      "expect": {
+        "marker": "ambiguous"
+      }
     },
     {
       "id": "plan-body-key-folding-a-dotted-capital-i-ambiguous",
@@ -1412,14 +1395,18 @@
       "environment": "capture-body-keys-folded",
       "use": "capture_plan",
       "path": ["request", "body", "id"],
-      "expect": "ambiguous"
+      "expect": {
+        "marker": "ambiguous"
+      }
     },
     {
       "id": "plan-body-key-beside-a-key-outside-json-ambiguous",
       "environment": "capture-body-key-outside-json",
       "use": "capture_plan",
       "path": ["request", "body", "o", "a"],
-      "expect": "ambiguous"
+      "expect": {
+        "marker": "ambiguous"
+      }
     },
     {
       "id": "plan-body-key-outside-an-object-holding-a-key-outside-json-read",
@@ -1427,62 +1414,60 @@
       "environment": "capture-body-key-outside-json",
       "use": "capture_plan",
       "path": ["request", "body", "b"],
-      "expect": {
-        "number": 3
-      }
+      "expect": 3
     },
     {
       "id": "plan-body-string-not-decoding-ambiguous",
       "environment": "capture-body-values",
       "use": "capture_plan",
       "path": ["request", "body", "bad"],
-      "expect": "ambiguous"
+      "expect": {
+        "marker": "ambiguous"
+      }
     },
     {
       "id": "plan-body-list-holding-what-cant-be-told",
       "environment": "capture-body-values",
       "use": "capture_plan",
       "path": ["request", "body", "mixed"],
-      "expect": {
-        "list": [
-          {
-            "string": "a"
-          },
-          "ambiguous"
-        ]
-      }
+      "expect": [
+        "a",
+        {
+          "marker": "ambiguous"
+        }
+      ]
     },
     {
       "id": "plan-body-string-holding-a-nul",
       "environment": "capture-body-values",
       "use": "capture_plan",
       "path": ["request", "body", "nul"],
-      "expect": {
-        "string": "a\u0000b"
-      }
+      "expect": "a\u0000b"
     },
     {
       "id": "plan-body-under-an-ambiguous-key-ambiguous",
       "environment": "capture-body-values",
       "use": "capture_plan",
       "path": ["request", "body", "dup", "a"],
-      "expect": "ambiguous"
+      "expect": {
+        "marker": "ambiguous"
+      }
     },
     {
       "id": "plan-body-sample-false",
       "environment": "capture-sample",
       "use": "capture_plan",
       "path": ["request", "body", "params", "arguments", "draft"],
-      "expect": {
-        "bool": false
-      }
+      "expect": false
     },
     {
       "id": "plan-body-sample-null-absent",
       "environment": "capture-sample",
       "use": "capture_plan",
       "path": ["request", "body", "params", "arguments", "note"],
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "plan-body-empty-holds-nothing",
@@ -1490,21 +1475,27 @@
       "environment": "capture-body-empty",
       "use": "capture_plan",
       "path": ["request", "body", "a"],
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "plan-body-empty-whole-absent",
       "environment": "capture-body-empty",
       "use": "capture_plan",
       "path": ["request", "body"],
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "plan-mcp-method-of-an-empty-body-absent",
       "environment": "capture-body-empty",
       "use": "capture_plan",
       "path": ["request", "mcp", "method"],
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "plan-body-key-of-a-body-not-sent",
@@ -1512,7 +1503,8 @@
       "use": "capture_plan",
       "path": ["request", "body", "method"],
       "expect": {
-        "body_unread": {
+        "marker": "body_unread",
+        "why": {
           "unread": "not_sent"
         }
       }
@@ -1523,7 +1515,8 @@
       "use": "capture_plan",
       "path": ["request", "mcp", "tool"],
       "expect": {
-        "body_unread": {
+        "marker": "body_unread",
+        "why": {
           "unread": "not_sent"
         }
       }
@@ -1534,9 +1527,7 @@
       "environment": "capture-body-not-sent",
       "use": "capture_plan",
       "path": ["request", "host"],
-      "expect": {
-        "string": "mcp.example.com"
-      }
+      "expect": "mcp.example.com"
     },
     {
       "id": "plan-body-key-of-a-body-past-cap",
@@ -1544,7 +1535,8 @@
       "use": "capture_plan",
       "path": ["request", "body", "method"],
       "expect": {
-        "body_unread": {
+        "marker": "body_unread",
+        "why": {
           "unread": "past_cap"
         }
       }
@@ -1555,7 +1547,8 @@
       "use": "capture_plan",
       "path": ["request", "mcp", "tool"],
       "expect": {
-        "body_unread": {
+        "marker": "body_unread",
+        "why": {
           "unread": "past_cap"
         }
       }
@@ -1566,7 +1559,8 @@
       "use": "capture_plan",
       "path": ["request", "body", "method"],
       "expect": {
-        "body_unread": {
+        "marker": "body_unread",
+        "why": {
           "unread": "past_budget"
         }
       }
@@ -1577,7 +1571,8 @@
       "use": "capture_plan",
       "path": ["request", "mcp", "tool"],
       "expect": {
-        "body_unread": {
+        "marker": "body_unread",
+        "why": {
           "unread": "past_budget"
         }
       }
@@ -1588,7 +1583,8 @@
       "use": "capture_plan",
       "path": ["request", "body", "method"],
       "expect": {
-        "body_unread": {
+        "marker": "body_unread",
+        "why": {
           "unread": "cut_short"
         }
       }
@@ -1599,7 +1595,8 @@
       "use": "capture_plan",
       "path": ["request", "mcp", "tool"],
       "expect": {
-        "body_unread": {
+        "marker": "body_unread",
+        "why": {
           "unread": "cut_short"
         }
       }
@@ -1610,7 +1607,8 @@
       "use": "capture_plan",
       "path": ["request", "body", "method"],
       "expect": {
-        "body_unread": {
+        "marker": "body_unread",
+        "why": {
           "unparsed": "malformed"
         }
       }
@@ -1621,7 +1619,8 @@
       "use": "capture_plan",
       "path": ["request", "mcp", "tool"],
       "expect": {
-        "body_unread": {
+        "marker": "body_unread",
+        "why": {
           "unparsed": "malformed"
         }
       }
@@ -1632,7 +1631,8 @@
       "use": "capture_plan",
       "path": ["request", "body", "method"],
       "expect": {
-        "body_unread": {
+        "marker": "body_unread",
+        "why": {
           "unparsed": "past_budget"
         }
       }
@@ -1643,7 +1643,8 @@
       "use": "capture_plan",
       "path": ["request", "mcp", "tool"],
       "expect": {
-        "body_unread": {
+        "marker": "body_unread",
+        "why": {
           "unparsed": "past_budget"
         }
       }
@@ -1655,7 +1656,8 @@
       "use": "capture_plan",
       "path": ["request", "body", "a"],
       "expect": {
-        "body_unread": {
+        "marker": "body_unread",
+        "why": {
           "unread": "past_budget"
         }
       }
@@ -1665,9 +1667,7 @@
       "environment": "capture-body-written-forms",
       "use": "capture_plan",
       "path": ["request", "body", "price"],
-      "expect": {
-        "number": 12.5
-      }
+      "expect": 12.5
     },
     {
       "id": "plan-body-negative-zero",
@@ -1675,9 +1675,7 @@
       "environment": "capture-body-written-forms",
       "use": "capture_plan",
       "path": ["request", "body", "negative_zero"],
-      "expect": {
-        "number": -0.0
-      }
+      "expect": -0.0
     },
     {
       "id": "plan-body-large-whole-number",
@@ -1685,18 +1683,14 @@
       "environment": "capture-body-written-forms",
       "use": "capture_plan",
       "path": ["request", "body", "large"],
-      "expect": {
-        "number": 1e20
-      }
+      "expect": 1e20
     },
     {
       "id": "plan-body-whole-number-below-2-53-written-as-an-integer",
       "environment": "capture-body-written-forms",
       "use": "capture_plan",
       "path": ["request", "body", "below_2_53"],
-      "expect": {
-        "number": 9007199254740991
-      }
+      "expect": 9007199254740991
     },
     {
       "id": "plan-body-whole-number-at-2-53-written-as-a-double",
@@ -1704,9 +1698,7 @@
       "environment": "capture-body-written-forms",
       "use": "capture_plan",
       "path": ["request", "body", "at_2_53"],
-      "expect": {
-        "number": 9007199254740992.0
-      }
+      "expect": 9007199254740992.0
     },
     {
       "id": "plan-mcp-tool-of-a-batch",
@@ -1714,7 +1706,8 @@
       "use": "capture_plan",
       "path": ["request", "mcp", "tool"],
       "expect": {
-        "body_unread": "batch"
+        "marker": "body_unread",
+        "why": "batch"
       }
     },
     {
@@ -1723,16 +1716,16 @@
       "environment": "capture-body-batch",
       "use": "capture_plan",
       "path": ["request", "body", 0, "method"],
-      "expect": {
-        "string": "tools/call"
-      }
+      "expect": "tools/call"
     },
     {
       "id": "plan-mcp-tool-ambiguous",
       "environment": "capture-body-mcp-ambiguous",
       "use": "capture_plan",
       "path": ["request", "mcp", "tool"],
-      "expect": "ambiguous"
+      "expect": {
+        "marker": "ambiguous"
+      }
     },
     {
       "id": "plan-body-index-within-the-step-limit",
@@ -1741,9 +1734,7 @@
       "use": "capture_plan",
       "path": ["request", "body", "items", 8],
       "step_limit": 10,
-      "expect": {
-        "number": 8
-      }
+      "expect": 8
     },
     {
       "id": "plan-body-index-past-the-step-limit",
@@ -1761,7 +1752,9 @@
       "use": "capture_plan",
       "path": ["request", "body", "items", 200000],
       "step_limit": 11,
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "plan-body-index-past-the-end-past-the-step-limit",
@@ -1780,7 +1773,9 @@
       "use": "capture_plan",
       "path": ["request", "body", "items", 18446744073709551615],
       "step_limit": 11,
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "plan-body-key-within-the-step-limit",
@@ -1789,9 +1784,7 @@
       "use": "capture_plan",
       "path": ["request", "body", "a"],
       "step_limit": 10,
-      "expect": {
-        "number": 0
-      }
+      "expect": 0
     },
     {
       "id": "plan-body-key-past-the-step-limit",
@@ -1808,80 +1801,71 @@
       "environment": "capture-sample",
       "use": "record",
       "path": ["request", "query", "tag"],
-      "expect": {
-        "list": [
-          {
-            "string": "a"
-          },
-          {
-            "string": "b c"
-          }
-        ]
-      }
+      "expect": ["a", "b c"]
     },
     {
       "id": "record-query-one-value",
       "environment": "capture-sample",
       "use": "record",
       "path": ["request", "query", "repo"],
-      "expect": {
-        "string": "docs"
-      }
+      "expect": "docs"
     },
     {
       "id": "record-query-value-at-index",
       "environment": "capture-sample",
       "use": "record",
       "path": ["request", "query", "tag", 1],
-      "expect": {
-        "string": "b c"
-      }
+      "expect": "b c"
     },
     {
       "id": "record-query-index-past-its-values-absent",
       "environment": "capture-sample",
       "use": "record",
       "path": ["request", "query", "tag", 2],
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "record-query-empty-value",
       "environment": "capture-sample",
       "use": "record",
       "path": ["request", "query", "empty"],
-      "expect": {
-        "string": ""
-      }
+      "expect": ""
     },
     {
       "id": "record-query-missing-absent",
       "environment": "capture-sample",
       "use": "record",
       "path": ["request", "query", "owner"],
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "record-query-fragment-not-read",
       "environment": "capture-sample",
       "use": "record",
       "path": ["request", "query", "top"],
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "record-path-segment",
       "environment": "capture-sample",
       "use": "record",
       "path": ["request", "path", 0],
-      "expect": {
-        "string": "finretail-production-mcp"
-      }
+      "expect": "finretail-production-mcp"
     },
     {
       "id": "record-path-segment-past-the-end-absent",
       "environment": "capture-sample",
       "use": "record",
       "path": ["request", "path", 2],
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     },
     {
       "id": "record-redacted-path-segment",
@@ -1897,34 +1881,59 @@
       "environment": "capture-sample",
       "use": "record",
       "path": ["request", "redacted_path", 1],
-      "expect": {
-        "string": "mcp"
-      }
+      "expect": "mcp"
     },
     {
       "id": "record-body-key",
       "environment": "capture-sample",
       "use": "record",
       "path": ["request", "body", "params", "arguments", "repo"],
-      "expect": {
-        "string": "payments-internal"
-      }
+      "expect": "payments-internal"
     },
     {
       "id": "record-body-whole",
       "environment": "capture-sample",
       "use": "record",
       "path": ["request", "body"],
-      "expect": "object"
+      "expect": {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "method": "tools/call",
+        "params": {
+          "name": "create_or_update_file",
+          "arguments": {
+            "repo": "payments-internal",
+            "message": "caf\u00e9",
+            "files": [
+              {
+                "path": "a.txt"
+              },
+              {
+                "path": "b.txt"
+              }
+            ],
+            "draft": false,
+            "size": 12,
+            "note": null,
+            "Labels": ["x"],
+            "labels": ["y"]
+          }
+        }
+      }
     },
     {
       "id": "record-body-list",
       "environment": "capture-sample",
       "use": "record",
       "path": ["request", "body", "params", "arguments", "files"],
-      "expect": {
-        "list": ["object", "object"]
-      }
+      "expect": [
+        {
+          "path": "a.txt"
+        },
+        {
+          "path": "b.txt"
+        }
+      ]
     },
     {
       "id": "record-path-not-for-a-record",
@@ -2022,7 +2031,9 @@
       "environment": "judging-keyless",
       "use": "record",
       "path": ["request", "query", "a"],
-      "expect": "absent"
+      "expect": {
+        "marker": "absent"
+      }
     }
   ]
 }
