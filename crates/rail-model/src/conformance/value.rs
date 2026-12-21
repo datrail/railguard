@@ -324,28 +324,3 @@ fn write_body_text(value: &Value, text: &mut String) -> Result<(), String> {
     }
     Ok(())
 }
-
-#[cfg(test)]
-mod tests {
-    use serde_json::Value;
-
-    use super::HeldValue;
-
-    // Notation that isn't a value fails the case, so none is run as some other value.
-    #[test]
-    fn test_decoding_bad_notation_fails() {
-        for bad in [
-            r#"{"marker": "absent", "x": 1}"#,
-            r#"{"marker": "unknown"}"#,
-            r#"{"marker": 1}"#,
-            r#"{"number": "nan"}"#,
-            r#"{"marker": "body_unread", "why": {"unread": "past_cap", "x": 1}}"#,
-            r#"[{"marker": "unparseable_host"}]"#,
-            r#"[null]"#,
-            "null",
-        ] {
-            let value: Value = serde_json::from_str(bad).unwrap();
-            assert!(HeldValue::decode(&value).is_err(), "{bad}");
-        }
-    }
-}

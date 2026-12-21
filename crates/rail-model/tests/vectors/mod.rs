@@ -124,6 +124,28 @@ fn test_a_malformed_case_is_refused() {
     }
 }
 
+// Notation that isn't a value fails its file, so no case is run as some other value.
+#[test]
+fn test_bad_notation_is_refused() {
+    let mut texts = read_texts();
+    for bad in [
+        r#"{"marker": "absent", "x": 1}"#,
+        r#"{"marker": "unknown"}"#,
+        r#"{"marker": 1}"#,
+        r#"{"number": "nan"}"#,
+        r#"{"marker": "body_unread", "why": {"unread": "past_cap", "x": 1}}"#,
+        r#"[{"marker": "unparseable_host"}]"#,
+        "[null]",
+        "null",
+    ] {
+        let case = format!(
+            r#"{{"cases": [{{"id": "a", "value": {bad}, "op": "existing", "expect": true}}]}}"#
+        );
+        texts.insert("condition/op.json".to_owned(), case);
+        assert!(run_vectors("condition/op.json", &texts).is_err(), "{bad}");
+    }
+}
+
 // A condition's reading, refusal and problems agree, so a case can't be wrong in one alone.
 #[test]
 fn test_a_conditions_refusal_agrees_with_its_reading_and_problems() {
