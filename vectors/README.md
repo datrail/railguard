@@ -109,14 +109,15 @@ a Rust test's.
 
 ### Values
 
-A value is plain JSON. A marker and an undecided verdict are an object naming their kind, with the metadata that kind
-needs. An object whose only key is `marker` is a marker, one whose only key is `number` a number past a double.
-Elsewhere, a variant holding nothing is its snake-case name, one holding something a one-key object of it:
+A value is plain JSON, a marker `{"marker": name}` and a verdict `true`, `false` or `{"undecided": reason}`; a marker
+and an undecided verdict also hold the metadata their kind needs. An object with a `marker` key is a marker; an object
+whose only key is `number` is a number past a double. The other encodings write a variant holding nothing as its
+snake-case name, one holding something as a one-key object of it:
 
 | Type                     | Encoded                                                                                                                                                                                                                                       |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A path's value           | `"…"`, `1.5`, `true`, `[<value>, …]`, an object written whole; `{"number": "inf"}`, `{"number": "-inf"}` past a double; `{"marker": "absent"}`, `{"marker": "ambiguous"}`, `{"marker": "body_unread", "why": why}`, `{"marker": marker}`      |
-| A marker                 | `"unparseable_host"`, `"host_past_longest"`, `"unparseable_target"` (each compared as `[unparseable]`), `"other_method"` (`[other]`), `"redacted_segment"` (`[redacted]`)                                                                     |
+| A path's value           | `"…"`, `1.5`, `true`, `[<value>, …]`, `{}`; `{"number": "inf"}`, `{"number": "-inf"}` past a double; `{"marker": "absent"}`, `{"marker": "ambiguous"}`, `{"marker": "body_unread", "why": why}`, `{"marker": marker}`                         |
+| A request line's marker  | `"unparseable_host"`, `"host_past_longest"`, `"unparseable_target"` (each compared as `[unparseable]`), `"other_method"` (`[other]`), `"redacted_segment"` (`[redacted]`)                                                                     |
 | Why a body isn't read    | `{"unread": "past_cap" \| "past_budget" \| "not_sent" \| "cut_short"}`, `{"unparsed": "malformed" \| "past_budget"}`, `"batch"`                                                                                                               |
 | A verdict                | `true`, `false`, `{"undecided": "ambiguous"}`, `{"undecided": "body_unread", "why": why}`, `{"refused": why}`                                                                                                                                 |
 | A refusal                | `{"refused": "unknown_op" \| "invalid" \| "not_for_use" \| "budget_exceeded" \| "past_budget"}` as resolved or evaluated; layer 3's `{"refused_reading": "invalid" \| "not_for_use" \| "not_for_record"}` as read for its use, never resolved |
@@ -134,8 +135,7 @@ Elsewhere, a variant holding nothing is its snake-case name, one holding somethi
 Resolving a path refuses only `budget_exceeded`, or `past_budget` for headers past a byte budget, which no vector has;
 `unknown_op`, `invalid` and `not_for_use` come from a compiled condition, as evaluated.
 
-An object is written whole, from the case's input; this reader checks only that it answers an object, whose content it
-doesn't hold.
+Until the value type holds an object's content, an object is written `{}` and its content isn't checked.
 
 A list's items are written as a body and read as one, so an item that can't be told is a string that doesn't decode, and
 one past a double is written past it.
