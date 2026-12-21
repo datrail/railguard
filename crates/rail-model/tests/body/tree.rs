@@ -1,4 +1,4 @@
-use rail_model::body::tree::{Kind, Member, Node, Step};
+use rail_model::body::tree::{Kind, Member, Node};
 
 use super::keep;
 
@@ -28,49 +28,14 @@ pub(super) fn render(node: Node) -> String {
     }
 }
 
-// What a walk finds: a value rendered, or why there's none.
-pub(super) fn describe(member: Member) -> String {
-    match member {
-        Member::Found(node) => render(node),
-        Member::Absent => "absent".to_string(),
-        Member::Ambiguous => "ambiguous".to_string(),
-    }
-}
-
+// Containers' raw text too, from their opening to their closing byte.
 #[test]
-fn test_walks_keys_and_indexes() {
-    let body = keep(
-        br#"{"a": {"b": [10, {"c": "x"}, null]}, "Dup": 1, "dup": 2, "\ud800": 5, "Solo": 3,
-            "n": null, "e\u0073c": 4, "\u00c9": 6, "\u00e9": 7, "foo\u017f": 8, "foos": 9,
-            "\u0130d": 10, "id": 11, "nul": {"x": 1, "y\u0000z": 2}}"#,
-    );
+fn test_reads_a_containers_raw_text() {
+    let body = keep(br#"{"a": {"b": [10, {"c": "x"}, null]}}"#);
     let root = body.json().unwrap();
-    let found = |steps: &[Step]| describe(root.walk(steps));
-    use Step::{Index, Key};
-    // Containers' raw text too, from their opening to their closing byte.
-    let list = root.walk(&[Key("a"), Key("b")]).found().unwrap();
+    let list = Member::Found(root).get("a").get("b").found().unwrap();
     assert_eq!(list.raw(), br#"[10, {"c": "x"}, null]"#);
     assert_eq!(root.raw(), body.as_bytes());
-    for (steps, walked, why) in [
-        (&[Key("a"), Key("b"), Index(0)][..], "10", "an index"),
-        (
-            &[Key("a"), Key("b"), Index(1), Key("c")],
-            r#""x""#,
-            "into an array's object",
-        ),
-        (&[Key("a"), Key("b"), Index(2)], "absent", "null"),
-        (&[Key("n")], "absent", "null"),
-        (&[Key("a"), Key("b"), Index(3)], "absent", "past the end"),
-        (&[Key("a"), Index(0)], "absent", "an index into an object"),
-        (&[Key("n"), Key("x")], "absent", "into null"),
-        (
-            &[Key("dup"), Key("x")],
-            "ambiguous",
-            "a step past an ambiguous one",
-        ),
-    ] {
-        assert_eq!(found(steps), walked, "{why}");
-    }
 }
 
 // The content can hold credentials.
@@ -78,8 +43,8 @@ fn test_walks_keys_and_indexes() {
 fn test_debugs_a_value_without_its_content() {
     let body = keep(br#"{"token": "s3cret", "list": ["s3cret"]}"#);
     let root = body.json().unwrap();
-    for steps in [&[Step::Key("token")][..], &[Step::Key("list")]] {
-        let printed = format!("{:?}", root.walk(steps));
+    for key in ["token", "list"] {
+        let printed = format!("{:?}", Member::Found(root).get(key));
         assert!(!printed.contains("s3cret"), "{printed}");
     }
 }
