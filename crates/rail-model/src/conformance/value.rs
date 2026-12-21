@@ -44,8 +44,7 @@ fn decode_hex(hex: &str) -> Result<Vec<u8>, String> {
         .collect()
 }
 
-/// A value as the vectors write it, `expected` being what the case writes in its place.
-pub(super) fn encode_lookup(lookup: &Lookup, expected: &Value) -> Value {
+pub(super) fn encode_lookup(lookup: &Lookup) -> Value {
     match lookup {
         Lookup::Absent => encode_absent(),
         Lookup::String(text) => json!(text),
@@ -57,38 +56,38 @@ pub(super) fn encode_lookup(lookup: &Lookup, expected: &Value) -> Value {
                 Items::Values(values) => values.len(),
                 Items::Body(node) => node.raw().len(),
             };
-            let items = items.iter().take(most + 1).enumerate();
-            let item_expected = |index| expected.get(index).unwrap_or(&Value::Null);
-            json!(
-                items
-                    .map(|(index, item)| encode_lookup(&item, item_expected(index)))
-                    .collect::<Vec<_>>()
-            )
+            let items = items.iter().take(most + 1);
+            json!(items.map(|item| encode_lookup(&item)).collect::<Vec<_>>())
         }
-        // A resolved object holds no content yet: any object the case writes is taken as it.
-        Lookup::Object => match expected {
-            Value::Object(fields) if matches!(decode_object(fields), Ok(None)) => expected.clone(),
-            _ => json!("object"),
-        },
+        // A resolved object holds no content until the value type does.
+        Lookup::Object => json!({}),
         Lookup::Ambiguous => encode_ambiguous(),
         Lookup::BodyUnread(why) => encode_body_unread_marker(*why),
-        Lookup::Marker(marker) => json!({"marker": encode_marker(*marker)}),
+        Lookup::Marker(marker) => encode_marker(*marker),
     }
 }
 
 pub(super) fn encode_absent() -> Value {
-    json!({"marker": "absent"})
+    format_marker("absent")
 }
 
 pub(super) fn encode_ambiguous() -> Value {
-    json!({"marker": "ambiguous"})
+    format_marker("ambiguous")
 }
 
 pub(super) fn encode_body_unread_marker(why: BodyUnread) -> Value {
     json!({"marker": "body_unread", "why": encode_body_unread(why)})
 }
 
-pub(super) fn encode_marker(marker: Marker) -> &'static str {
+pub(super) fn encode_marker(marker: Marker) -> Value {
+    format_marker(get_marker_name(marker))
+}
+
+fn format_marker(name: &str) -> Value {
+    json!({"marker": name})
+}
+
+fn get_marker_name(marker: Marker) -> &'static str {
     match marker {
         Marker::UnparseableHost => "unparseable_host",
         Marker::HostPastLongest => "host_past_longest",
@@ -157,7 +156,7 @@ pub(super) fn encode_verdict(verdict: Verdict) -> Value {
 pub(super) fn encode_read(read: Result<&str, Marker>) -> Value {
     match read {
         Ok(read) => json!({"read": read}),
-        Err(marker) => json!({"marker": encode_marker(marker)}),
+        Err(marker) => encode_marker(marker),
     }
 }
 
@@ -199,8 +198,6 @@ pub(super) enum HeldValue {
 impl HeldValue {
     pub(super) fn decode(value: &Value) -> Result<Self, String> {
         Ok(match value {
-            // As a body's `null` reads.
-            Value::Null => Self::Absent,
             Value::String(text) => Self::String(text.clone()),
             Value::Number(number) => Self::Number(
                 number
@@ -220,6 +217,8 @@ impl HeldValue {
                 Self::List(body)
             }
             Value::Object(fields) => decode_object(fields)?.unwrap_or(Self::Object),
+            // Absent is written only as its marker.
+            Value::Null => return Err(format!("not a value: {value}")),
         })
     }
 
@@ -249,11 +248,11 @@ fn decode_marker(name: &str) -> Option<Marker> {
         Marker::RedactedSegment,
     ]
     .into_iter()
-    .find(|marker| encode_marker(*marker) == name)
+    .find(|marker| get_marker_name(*marker) == name)
 }
 
-// An object whose only key is `number` is a number past a double, one with `marker` a marker;
-// `None` for any other object.
+// An object with a `marker` key is a marker, one whose only key is `number` a number past a
+// double; `None` for any other object.
 fn decode_object(fields: &Map<String, Value>) -> Result<Option<HeldValue>, String> {
     let not_a_value = || format!("not a value: {}", Value::Object(fields.clone()));
     if let Some(number) = fields.get("number")
@@ -320,7 +319,33 @@ fn write_body_text(value: &Value, text: &mut String) -> Result<(), String> {
             Some(HeldValue::Ambiguous) => text.push_str(r#""\ud800""#),
             Some(_) => return Err(format!("not a list's item: {value}")),
         },
+        Value::Null => return Err(format!("not a value: {value}")),
         scalar => text.push_str(&scalar.to_string()),
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::Value;
+
+    use super::HeldValue;
+
+    // Notation that isn't a value fails the case, so none is run as some other value.
+    #[test]
+    fn test_decoding_bad_notation_fails() {
+        for bad in [
+            r#"{"marker": "absent", "x": 1}"#,
+            r#"{"marker": "unknown"}"#,
+            r#"{"marker": 1}"#,
+            r#"{"number": "nan"}"#,
+            r#"{"marker": "body_unread", "why": {"unread": "past_cap", "x": 1}}"#,
+            r#"[{"marker": "unparseable_host"}]"#,
+            r#"[null]"#,
+            "null",
+        ] {
+            let value: Value = serde_json::from_str(bad).unwrap();
+            assert!(HeldValue::decode(&value).is_err(), "{bad}");
+        }
+    }
 }

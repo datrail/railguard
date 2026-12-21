@@ -99,7 +99,7 @@ fn encode_kept(value: &KeptValue) -> Value {
         KeptValue::Hashed(hex) => json!({"hashed": hex}),
         KeptValue::Replaced(Replacement::KeyShape) => json!({"replaced": "key_shape"}),
         KeptValue::Replaced(Replacement::PastLongest) => json!({"replaced": "past_longest"}),
-        KeptValue::Marker(marker) => json!({"marker": encode_marker(*marker)}),
+        KeptValue::Marker(marker) => encode_marker(*marker),
         KeptValue::NotText => json!("not_text"),
     }
 }

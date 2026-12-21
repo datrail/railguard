@@ -84,49 +84,39 @@ def _format_outcome(judgement):
     return {"fallbacks": list(judgement.fallback_denials), "chain": chain}
 
 
-def _get_expected_chain(expect):
-    # `existing` holds on whatever is found, so the block policy denies; a refusal refuses the call.
-    if expect == _ABSENT:
-        return "allowed", None
-    if _is_found(expect):
-        return "denied", None
+def _get_expected(expect):
+    # The decision, refusal and trace's value a case expects: `existing` holds on whatever is
+    # found, so the block policy denies; a refusal refuses the call with nothing resolved.
     if isinstance(expect, dict) and expect.keys() == {"refused_reading"}:
-        return "refused", expect["refused_reading"]
-    raise AssertionError(f"no decision for {expect!r}")
-
-
-def _is_found(expect):
-    # A value, or a marker a policy reads as its spelling.
-    if not isinstance(expect, dict):
-        return True
-    if "marker" in expect:
-        return expect["marker"] in _MARKER_SPELLINGS
-    return not expect.keys() & {"refused", "refused_reading"}
-
-
-def _is_object(expect):
-    # An object whose only key is `number` or `marker` is a number past a double or a marker.
-    return isinstance(expect, dict) and "marker" not in expect and expect.keys() != {"number"}
+        return "refused", expect["refused_reading"], None
+    if expect == _ABSENT:
+        return "allowed", None, _ABSENT
+    if isinstance(expect, dict) and "marker" in expect:
+        return "denied", None, _MARKER_SPELLINGS[expect["marker"]]
+    return "denied", None, expect
 
 
 def _write_item(item):
-    # As the vectors write a list's items: a `null` reads as absent.
+    # As the vectors write a list's items: `null` reads as absent, an object as `{}`.
     if item is None:
         return _ABSENT
+    if isinstance(item, dict):
+        return {}
     if isinstance(item, list):
         return [_write_item(inner) for inner in item]
     return item
 
 
-def _write_resolved(resolved, expect):
+def _write_resolved(resolved):
     # As the vectors write a value, so a whole value is compared, not only its kind.
     if resolved is None:
         return None
-    if resolved.kind == "absent":
-        return _ABSENT
+    if resolved.kind in {"absent", "ambiguous", "body_unread"}:
+        # A trace holds no `body_unread`'s why, so it matches no case.
+        return {"marker": resolved.kind}
     if resolved.kind == "object":
-        # A trace holds no object's content, so any object the case writes is taken as it.
-        return expect if _is_object(expect) else "object"
+        # Until the value type holds an object's content, an object is written `{}`.
+        return {}
     if resolved.kind == "list":
         return [_write_item(item) for item in resolved.value]
     return resolved.value
@@ -175,13 +165,9 @@ def test_judges_each_path_as_layer_3_resolves_it(case):
         claims=environment["ticket"],
     )
 
-    decision, refusal = _get_expected_chain(case["expect"])
+    decision, refusal, resolved = _get_expected(case["expect"])
     assert (judgement.chain.decision, judgement.chain.refusal) == (decision, refusal)
-    expect = case["expect"]
-    resolved = _write_resolved(judgement.trace[0].resolved, expect)
-    if isinstance(expect, dict) and expect.get("marker") in _MARKER_SPELLINGS:
-        expect = _MARKER_SPELLINGS[expect["marker"]]
-    assert _tag_bools(resolved) == _tag_bools(None if decision == "refused" else expect)
+    assert _tag_bools(_write_resolved(judgement.trace[0].resolved)) == _tag_bools(resolved)
 
 
 def test_traces_each_policy_evaluated_until_one_decides():
