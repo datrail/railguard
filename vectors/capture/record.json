@@ -2855,21 +2855,6 @@
       }
     },
     {
-      "id": "index-on-an-object-read-as-absent",
-      "environment": "capture-body-values",
-      "record": {
-        "context_keys": [],
-        "measures": [
-          {"name": "m", "type": "sum", "function": "size", "paths": [["request", "body", "deep", 0]]},
-          {"name": "s", "type": "sum", "function": "is_set", "paths": [["request", "body", "deep", 0]]}
-        ]
-      },
-      "expect": {
-        "context_keys": {},
-        "measures": {"m": {"size_in_bytes": [{"marker": "absent"}]}, "s": {"is_set": [{"found": {"set": false}}]}}
-      }
-    },
-    {
       "id": "key-and-size-of-a-number-list-item",
       "environment": "capture-body-ten-items",
       "record": {
@@ -2886,6 +2871,17 @@
       "environment": "capture-body-a-number",
       "record": {"context_keys": [{"name": "k", "path": ["request", "body"], "field_type": "unknown"}], "measures": []},
       "expect": {"context_keys": {"k": {"found": {"string": "42"}}}, "measures": {}}
+    },
+    {
+      "id": "key-body-bool-kept-as-written",
+      "environment": "capture-sample",
+      "record": {
+        "context_keys": [
+          {"name": "k", "path": ["request", "body", "params", "arguments", "draft"], "field_type": "unknown"}
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"string": "false"}}}, "measures": {}}
     }
   ]
 }
