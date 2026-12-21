@@ -299,30 +299,6 @@ impl<'a> Node<'a> {
             .collect()
     }
 
-    /// The value at `steps` from this one: a key, ambiguous if repeated with letter case ignored,
-    /// or if its object holds a key outside its format's grammar or holding a NUL; or an index
-    /// into an array.
-    /// Absent where a step finds nothing, or the value found is `null`.
-    pub fn walk(&self, steps: &[Step<'_>]) -> Member<'a> {
-        let mut member = Member::Found(*self);
-        for step in steps {
-            let Member::Found(node) = member else {
-                return member;
-            };
-            member = match *step {
-                Step::Key(key) => node.get(key),
-                Step::Index(index) => node
-                    .items()
-                    .nth(index)
-                    .map_or(Member::Absent, Member::Found),
-            };
-        }
-        match member {
-            Member::Found(node) if node.kind() == Kind::Null => Member::Absent,
-            _ => member,
-        }
-    }
-
     fn at(&self, index: usize) -> Node<'a> {
         Node { index, ..*self }
     }
