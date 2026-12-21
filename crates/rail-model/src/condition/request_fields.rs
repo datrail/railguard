@@ -2,7 +2,6 @@
 
 use std::borrow::Cow;
 
-use super::budget::Refusal;
 use super::environment::Environment;
 use super::value::{BodyUnread, Fields, Lookup, Resolved, ValueMarker, View, read_node};
 use crate::body::BodyRead;
@@ -23,15 +22,11 @@ pub(super) const REQUEST_FIELDS: [&str; 9] = [
     "mcp",
 ];
 
-/// One of the request's fields, as a path to it reads it; absent for none of them, refused for
-/// headers past the byte budget.
-pub(super) fn read_request_field<'a>(
-    environment: &Environment<'a>,
-    name: &str,
-) -> Result<Lookup<'a>, Refusal> {
+/// One of the request's fields, as a path to it reads it; absent for none of them.
+pub(super) fn read_request_field<'a>(environment: &Environment<'a>, name: &str) -> Lookup<'a> {
     // Built only for a path into it.
     let request_line = || environment.request_line();
-    Ok(match name {
+    match name {
         "endpoint_key" => match environment.endpoint() {
             Ok(Some(Endpoint::Resolved(key))) => Lookup::String(Cow::Borrowed(key.as_str())),
             Ok(_) => Lookup::ABSENT,
@@ -46,13 +41,11 @@ pub(super) fn read_request_field<'a>(
             Some(Err(marker)) => ValueMarker::from(marker).into(),
             Some(Ok(query)) => Lookup::Object(Fields(View::Query(query))),
         },
-        "headers" => Lookup::Object(Fields(View::Headers(
-            environment.headers().ok_or(Refusal::PastBudget)?,
-        ))),
+        "headers" => Lookup::Object(Fields(View::Headers(*environment))),
         "body" => read_body(environment).0,
         "mcp" => read_mcp(environment),
         _ => Lookup::ABSENT,
-    })
+    }
 }
 
 // A request line's value, or what it reads as instead; absent where there's no request line.

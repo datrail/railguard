@@ -497,13 +497,16 @@ mod _native {
             }
             Lookup::Object(fields) => match fields.as_json() {
                 Some(fields) => Value::Object(fields.clone()),
-                None => Value::Object(
-                    fields
-                        .members()
-                        .into_iter()
-                        .map(|(key, value)| (key.into_owned(), write_value(&value)))
-                        .collect(),
-                ),
+                None => match fields.members() {
+                    Ok(members) => Value::Object(
+                        members
+                            .into_iter()
+                            .map(|(key, value)| (key.into_owned(), write_value(&value)))
+                            .collect(),
+                    ),
+                    // Never for a sample, whose headers no byte budget holds.
+                    Err(refusal) => json!({"refused": refusal}),
+                },
             },
             // A request's field: its host spelled as a condition compares it.
             Lookup::Marker {

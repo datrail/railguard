@@ -249,20 +249,27 @@ fn test_refuses_headers_past_the_budget() {
     }
 }
 
-// The whole request holds its headers, so it's refused as a path to them is.
+// Only reading a header needs its content; the request and its headers are there regardless.
 #[test]
-fn test_refuses_the_whole_request_with_headers_past_the_budget() {
+fn test_reads_the_request_and_its_headers_as_there_past_the_budget() {
     let commas = ",".repeat(64 << 10);
     let budget = ByteBudget::new(1 << 20);
     let request = crate::request_on(&budget, b"{}", &[("x-a", &commas)]);
-    let condition = json!({"path": "request", "op": "existing"});
-    let compiled = compile_condition(
-        &serde_json::from_value(condition).unwrap(),
-        ConditionUse::GatewayPolicy,
-    );
     let environment = Environment::of(&request, None);
-    let evaluation = evaluate_condition(&compiled, &environment, &mut Budget::default());
-    assert_eq!(evaluation.verdict, Verdict::Refused(Refusal::PastBudget));
+    let evaluate = |path: &str| {
+        let condition = json!({"path": path, "op": "existing"});
+        let compiled = compile_condition(
+            &serde_json::from_value(condition).unwrap(),
+            ConditionUse::GatewayPolicy,
+        );
+        evaluate_condition(&compiled, &environment, &mut Budget::default()).verdict
+    };
+    assert_eq!(evaluate("request"), Verdict::Holds);
+    assert_eq!(evaluate("request.headers"), Verdict::Holds);
+    assert_eq!(
+        evaluate("request.headers.x-a"),
+        Verdict::Refused(Refusal::PastBudget)
+    );
 }
 
 // Charged whatever the body's state: beside a body kept outside the budget, and beside one unread.

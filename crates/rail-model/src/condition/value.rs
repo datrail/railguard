@@ -7,6 +7,7 @@ use std::fmt;
 
 use serde_json::{Map, Value};
 
+use super::budget::Refusal;
 use super::environment::Environment;
 use super::request_fields::{REQUEST_FIELDS, read_request_field};
 use crate::body::mcp::McpReading;
@@ -131,7 +132,8 @@ pub(super) enum View<'a> {
     Ticket(&'a Map<String, Value>),
     Body(tree::Node<'a>),
     Request(Environment<'a>),
-    Headers(&'a Headers),
+    /// Read only when a field on them is, which may pass the byte budget.
+    Headers(Environment<'a>),
     Query(&'a BTreeMap<String, Vec<Value>>),
     Mcp(&'a McpReading),
 }
@@ -153,15 +155,15 @@ impl fmt::Debug for Fields<'_> {
 
 impl<'a> Fields<'a> {
     /// What a field on it gives, matched exactly; a body's as [`tree::Node::get`] finds it.
-    pub(super) fn get(self, key: &str) -> Lookup<'a> {
-        match self.0 {
+    /// Refused for a header past the byte budget.
+    pub(super) fn get(self, key: &str) -> Result<Lookup<'a>, Refusal> {
+        Ok(match self.0 {
             View::Ticket(claims) => claims.get(key).map_or(Lookup::ABSENT, read_value),
             View::Body(node) => read_member(node.get(key)).0,
-            // Never refused: the whole request is resolved only once its headers are read.
-            View::Request(environment) => {
-                read_request_field(&environment, key).unwrap_or(Lookup::ABSENT)
-            }
-            View::Headers(headers) => headers.get(key).map_or(Lookup::ABSENT, read_parts),
+            View::Request(environment) => read_request_field(&environment, key),
+            View::Headers(environment) => read_headers(&environment)?
+                .get(key)
+                .map_or(Lookup::ABSENT, read_parts),
             View::Query(query) => query
                 .get(key)
                 .map_or(Lookup::ABSENT, |parts| read_parts(parts)),
@@ -173,11 +175,12 @@ impl<'a> Fields<'a> {
                 };
                 text.map_or(Lookup::ABSENT, |text| Lookup::String(Cow::Borrowed(text)))
             }
-        }
+        })
     }
 
-    /// Each field it holds, in order, as a field on it reads it; none absent.
-    pub fn members(self) -> Vec<(Cow<'a, str>, Lookup<'a>)> {
+    /// Each field it holds, in order, as a field on it reads it; none absent. Refused for headers
+    /// past the byte budget.
+    pub fn members(self) -> Result<Vec<(Cow<'a, str>, Lookup<'a>)>, Refusal> {
         let keys: Vec<Cow<'a, str>> = match self.0 {
             View::Ticket(claims) => claims
                 .keys()
@@ -186,28 +189,32 @@ impl<'a> Fields<'a> {
             // In one pass, not a lookup per key.
             View::Body(node) => {
                 let fields = node.fields().into_iter();
-                return fields
+                return Ok(fields
                     .map(|(key, member)| (key, read_member(member).0))
-                    .collect();
+                    .collect());
             }
             View::Request(_) => REQUEST_FIELDS
                 .iter()
                 .map(|&key| Cow::Borrowed(key))
                 .collect(),
-            View::Headers(headers) => headers.names().map(Cow::Borrowed).collect(),
+            View::Headers(environment) => read_headers(&environment)?
+                .names()
+                .map(Cow::Borrowed)
+                .collect(),
             View::Query(query) => query
                 .keys()
                 .map(|key| Cow::Borrowed(key.as_str()))
                 .collect(),
             View::Mcp(_) => vec![Cow::Borrowed("method"), Cow::Borrowed("tool")],
         };
-        keys.into_iter()
-            .map(|key| {
-                let value = self.get(&key);
-                (key, value)
-            })
-            .filter(|(_, value)| !value.is_absent())
-            .collect()
+        let mut members = Vec::new();
+        for key in keys {
+            let value = self.get(&key)?;
+            if !value.is_absent() {
+                members.push((key, value));
+            }
+        }
+        Ok(members)
     }
 
     /// The object as JSON, where it's held as JSON: the ticket's.
@@ -290,4 +297,8 @@ impl From<Unreadable> for ValueMarker {
             Unreadable::Marker(marker) => Self::RequestLine(marker),
         }
     }
+}
+
+fn read_headers<'a>(environment: &Environment<'a>) -> Result<&'a Headers, Refusal> {
+    environment.headers().ok_or(Refusal::PastBudget)
 }

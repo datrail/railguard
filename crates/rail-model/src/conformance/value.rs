@@ -59,13 +59,15 @@ pub(super) fn encode_lookup(lookup: &Lookup) -> Value {
             let items = items.iter().take(most + 1);
             json!(items.map(|item| encode_lookup(&item)).collect::<Vec<_>>())
         }
-        Lookup::Object(fields) => Value::Object(
-            fields
-                .members()
-                .into_iter()
-                .map(|(key, value)| (key.into_owned(), encode_lookup(&value)))
-                .collect(),
-        ),
+        Lookup::Object(fields) => match fields.members() {
+            Ok(members) => Value::Object(
+                members
+                    .into_iter()
+                    .map(|(key, value)| (key.into_owned(), encode_lookup(&value)))
+                    .collect(),
+            ),
+            Err(refusal) => encode_refusal(refusal),
+        },
         Lookup::Marker { marker, stopped } => {
             let mut encoded = encode_value_marker(*marker);
             if *stopped {
