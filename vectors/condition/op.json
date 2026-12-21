@@ -8,6 +8,7 @@
       "op": "existing",
       "expect": false
     },
+    {"id": "existing-on-null-does-not-hold", "value": null, "op": "existing", "expect": false},
     {
       "id": "existing-on-string-holds",
       "value": "a",
@@ -91,6 +92,7 @@
       "op": "not_existing",
       "expect": true
     },
+    {"id": "not-existing-on-null-holds", "value": null, "op": "not_existing", "expect": true},
     {
       "id": "not-existing-on-string-does-not-hold",
       "value": "a",
@@ -193,6 +195,7 @@
       "operand": "a",
       "expect": false
     },
+    {"id": "eq-on-null-does-not-hold", "value": null, "op": "eq", "operand": "a", "expect": false},
     {
       "id": "eq-on-string-holds",
       "value": "a",
@@ -306,6 +309,7 @@
       "operand": "a",
       "expect": false
     },
+    {"id": "ne-on-null-does-not-hold", "value": null, "op": "ne", "operand": "a", "expect": false},
     {
       "id": "ne-on-string-does-not-hold",
       "value": "a",
@@ -418,6 +422,7 @@
       "operand": 2,
       "expect": false
     },
+    {"id": "lt-on-null-does-not-hold", "value": null, "op": "lt", "operand": 2, "expect": false},
     {
       "id": "lt-on-string-does-not-hold",
       "value": "a",
@@ -511,6 +516,7 @@
       "operand": 1,
       "expect": false
     },
+    {"id": "lte-on-null-does-not-hold", "value": null, "op": "lte", "operand": 1, "expect": false},
     {
       "id": "lte-on-string-does-not-hold",
       "value": "a",
@@ -604,6 +610,7 @@
       "operand": 0,
       "expect": false
     },
+    {"id": "gt-on-null-does-not-hold", "value": null, "op": "gt", "operand": 0, "expect": false},
     {
       "id": "gt-on-string-does-not-hold",
       "value": "a",
@@ -693,6 +700,7 @@
       "operand": 1,
       "expect": false
     },
+    {"id": "gte-on-null-does-not-hold", "value": null, "op": "gte", "operand": 1, "expect": false},
     {
       "id": "gte-on-string-does-not-hold",
       "value": "a",
@@ -786,6 +794,7 @@
       "operand": ["a", 1],
       "expect": false
     },
+    {"id": "in-on-null-does-not-hold", "value": null, "op": "in", "operand": ["a", 1], "expect": false},
     {
       "id": "in-on-string-holds",
       "value": "a",
@@ -816,11 +825,7 @@
     },
     {
       "id": "in-on-a-list-holding-a-null-does-not-hold",
-      "value": [
-        {
-          "marker": "absent"
-        }
-      ],
+      "value": [null],
       "op": "in",
       "operand": [0],
       "expect": false
@@ -897,6 +902,7 @@
       "operand": "a",
       "expect": false
     },
+    {"id": "contains-on-null-does-not-hold", "value": null, "op": "contains", "operand": "a", "expect": false},
     {
       "id": "contains-on-string-does-not-hold",
       "note": "Not a substring test: only a list contains.",
@@ -991,6 +997,7 @@
       "operand": "a",
       "expect": false
     },
+    {"id": "not-contains-on-null-does-not-hold", "value": null, "op": "not_contains", "operand": "a", "expect": false},
     {
       "id": "not-contains-on-string-does-not-hold",
       "value": "a",
@@ -1084,6 +1091,7 @@
       "operand": "a*",
       "expect": false
     },
+    {"id": "matches-on-null-does-not-hold", "value": null, "op": "matches", "operand": "a*", "expect": false},
     {
       "id": "matches-on-string-holds",
       "value": "a",
@@ -1305,12 +1313,7 @@
     },
     {
       "id": "eq-on-a-list-holding-a-null-does-not-hold",
-      "value": [
-        "a",
-        {
-          "marker": "absent"
-        }
-      ],
+      "value": ["a", null],
       "op": "eq",
       "operand": "a",
       "expect": false
@@ -1368,12 +1371,7 @@
     },
     {
       "id": "ne-on-a-list-holding-a-null-holds",
-      "value": [
-        "a",
-        {
-          "marker": "absent"
-        }
-      ],
+      "value": ["a", null],
       "op": "ne",
       "operand": "a",
       "expect": true
@@ -1523,6 +1521,13 @@
       "expect": false
     },
     {
+      "id": "in-a-null-operand-item-on-null-does-not-hold",
+      "value": null,
+      "op": "in",
+      "operand": [null],
+      "expect": false
+    },
+    {
       "id": "in-on-a-list-any-item-a-member-holds",
       "value": ["c", 1],
       "op": "in",
@@ -1538,12 +1543,7 @@
     },
     {
       "id": "in-on-a-list-of-nulls-and-bools-does-not-hold",
-      "value": [
-        {
-          "marker": "absent"
-        },
-        true
-      ],
+      "value": [null, true],
       "op": "in",
       "operand": ["a", 1],
       "expect": false
@@ -1905,13 +1905,7 @@
     },
     {
       "id": "matches-on-a-list-of-non-strings-does-not-hold",
-      "value": [
-        true,
-        {
-          "marker": "absent"
-        },
-        1
-      ],
+      "value": [true, null, 1],
       "op": "matches",
       "operand": "*",
       "expect": false

@@ -23,4 +23,4 @@ pub use grammar::{
     TicketPath,
 };
 pub(crate) use path::resolve_path;
-pub use value::{BodyUnread, Items, Lookup};
+pub use value::{BodyUnread, Fields, Items, Lookup, ValueMarker};
