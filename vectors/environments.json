@@ -133,6 +133,14 @@
       "body": "42",
       "body_bytes": 2
     },
+    "capture-body-key-holding-a-nul": {
+      "for": "capture",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": "/mcp",
+      "body": "{\"a\\u0000\": 1, \"b\": 2}",
+      "body_bytes": 22
+    },
     "capture-body-empty": {
       "for": "capture",
       "authority": "mcp.example.com",

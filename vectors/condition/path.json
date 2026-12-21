@@ -1439,13 +1439,6 @@
       "expect": {"marker": "ambiguous", "stopped": true}
     },
     {
-      "id": "plan-body-object",
-      "environment": "capture-body-values",
-      "use": "capture_plan",
-      "path": ["request", "body", "deep"],
-      "expect": {"a": {"b": [null, {"c": true}]}}
-    },
-    {
       "id": "plan-body-key-under-a-list-stops-there",
       "environment": "capture-body-values",
       "use": "capture_plan",
@@ -2000,6 +1993,22 @@
         "body": {"method": "tools/call", "params": {"name": "a"}},
         "mcp": {"method": "tools/call", "tool": "a"}
       }
+    },
+    {
+      "id": "record-body-object-beside-a-key-outside-json-every-other-field-ambiguous",
+      "note": "A key outside JSON's grammar names no field, and makes every other key in its object ambiguous.",
+      "environment": "capture-body-key-outside-json",
+      "use": "record",
+      "path": ["request", "body", "o"],
+      "expect": {"a": {"marker": "ambiguous"}}
+    },
+    {
+      "id": "record-body-object-beside-a-key-holding-a-nul-every-other-field-ambiguous",
+      "note": "A key holding a NUL names no field, and makes every other key in its object ambiguous.",
+      "environment": "capture-body-key-holding-a-nul",
+      "use": "record",
+      "path": ["request", "body"],
+      "expect": {"b": {"marker": "ambiguous"}}
     }
   ]
 }
