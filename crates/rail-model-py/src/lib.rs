@@ -15,7 +15,7 @@ mod _native {
     use rail_model::body::{BodyRead, ByteBudget, Unread, keep_whole};
     use rail_model::capture::{Window, accept_plan};
     use rail_model::condition::{
-        Budget, ConditionUse, Environment, Evaluation, LocationSegment, Lookup, Refusal,
+        Budget, ConditionUse, Environment, Evaluation, Items, LocationSegment, Lookup, Refusal,
         TicketClaimsSchema, ValueMarker, Verdict,
     };
     use rail_model::endpoint::Endpoint;
@@ -446,65 +446,69 @@ mod _native {
 
     impl From<&Lookup<'_>> for ResolvedValue {
         fn from(lookup: &Lookup) -> Self {
-            let (kind, value) = match lookup {
-                Lookup::Null => ("null", None),
-                Lookup::Bool(value) => ("bool", Some(Value::from(*value))),
-                Lookup::Number(number) => ("number", Some(Value::from(*number))),
-                Lookup::String(text) => ("string", Some(Value::from(text.as_ref()))),
-                Lookup::List(items) => {
-                    let items = items.iter().map(|item| write_item(&item));
-                    ("list", Some(Value::Array(items.collect())))
+            let (value, stopped) = match lookup {
+                Lookup::Null => (None, false),
+                Lookup::Marker { marker, stopped }
+                    if !matches!(marker, ValueMarker::RequestLine(_)) =>
+                {
+                    (None, *stopped)
                 }
-                Lookup::Object(fields) => {
-                    let members = fields.members().into_iter();
-                    let members =
-                        members.map(|(key, value)| (key.into_owned(), write_item(&value)));
-                    ("object", Some(Value::Object(members.collect())))
-                }
-                Lookup::Marker { marker, stopped } => {
-                    let kind = match marker {
-                        ValueMarker::Absent => "absent",
-                        // Never for a sample, which has no body.
-                        ValueMarker::Ambiguous => "ambiguous",
-                        ValueMarker::TypeMismatch => "type_mismatch",
-                        ValueMarker::BodyUnread(_) => "body_unread",
-                        // Only `request.host`'s `[unparseable]`, spelled as a condition compares it.
-                        ValueMarker::RequestLine(marker) => {
-                            return Self::from(&Lookup::String(marker.as_str().into()));
-                        }
-                    };
-                    return Self {
-                        kind,
-                        value: None,
-                        stopped: *stopped,
-                    };
-                }
+                lookup => (Some(write_value(lookup)), false),
             };
             Self {
-                kind,
+                kind: get_kind(lookup),
                 value,
-                stopped: false,
+                stopped,
             }
         }
     }
 
-    // A list's item or an object's member, as a trace writes it: a marker as `{"marker": kind}`.
-    fn write_item(lookup: &Lookup) -> Value {
-        if let Lookup::Null = lookup {
-            return Value::Null;
+    fn get_kind(lookup: &Lookup) -> &'static str {
+        match lookup {
+            Lookup::Null => "null",
+            Lookup::Bool(_) => "bool",
+            Lookup::Number(_) => "number",
+            Lookup::String(_) => "string",
+            Lookup::List(_) => "list",
+            Lookup::Object(_) => "object",
+            // Spelled as a condition compares it: only `request.host`'s `[unparseable]`.
+            Lookup::Marker {
+                marker: ValueMarker::RequestLine(_),
+                ..
+            } => "string",
+            // `ambiguous` and `body_unread` never come from a sample.
+            Lookup::Marker { marker, .. } => marker.name(),
         }
-        let ResolvedValue {
-            kind,
-            value,
-            stopped,
-        } = ResolvedValue::from(lookup);
-        value.unwrap_or_else(|| {
-            let mut marker = json!({"marker": kind});
-            if stopped {
-                marker["stopped"] = json!(true);
+    }
+
+    // As JSON, a marker as `{"marker": kind}`; a ticket's value as the ticket holds it, so a
+    // number keeps its precision.
+    fn write_value(lookup: &Lookup) -> Value {
+        match lookup {
+            Lookup::Null => Value::Null,
+            Lookup::Bool(value) => Value::from(*value),
+            Lookup::Number(number) => Value::from(*number),
+            Lookup::String(text) => Value::from(text.as_ref()),
+            Lookup::List(Items::Values(values)) => Value::Array(values.to_vec()),
+            Lookup::List(items) => {
+                Value::Array(items.iter().map(|item| write_value(&item)).collect())
             }
-            marker
-        })
+            Lookup::Object(fields) => match fields.as_json() {
+                Some(fields) => Value::Object(fields.clone()),
+                None => Value::Object(
+                    fields
+                        .members()
+                        .into_iter()
+                        .map(|(key, value)| (key.into_owned(), write_value(&value)))
+                        .collect(),
+                ),
+            },
+            Lookup::Marker {
+                marker: ValueMarker::RequestLine(marker),
+                ..
+            } => Value::from(marker.as_str()),
+            Lookup::Marker { marker, .. } => json!({"marker": marker.name()}),
+        }
     }
 
     #[derive(Serialize)]

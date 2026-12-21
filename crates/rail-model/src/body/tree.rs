@@ -9,6 +9,7 @@
 //! but the `n`th item of an array takes `n` hops, not one.
 
 use std::borrow::Cow;
+use std::collections::HashMap;
 use std::fmt;
 
 use super::Unparsed;
@@ -266,6 +267,36 @@ impl<'a> Node<'a> {
             }
         }
         found
+    }
+
+    /// Each key that decodes, in order, with what [`Node::get`] finds under it, read in one pass;
+    /// none for any other value.
+    pub(crate) fn fields(&self) -> Vec<(Cow<'a, str>, Member<'a>)> {
+        let mut fields = Vec::new();
+        let mut counts: HashMap<String, usize> = HashMap::new();
+        let mut all_ambiguous = false;
+        for (name, value) in self.members() {
+            let Some(name) = name.text() else {
+                // As `get` reads it: a key outside the grammar may be any key.
+                all_ambiguous |= !(self.tree.conforms)(name.raw());
+                continue;
+            };
+            all_ambiguous |= name.contains('\0');
+            let folded: String = fold_case(&name).collect();
+            *counts.entry(folded.clone()).or_default() += 1;
+            fields.push((name, folded, value));
+        }
+        fields
+            .into_iter()
+            .map(|(name, folded, value)| {
+                let member = if all_ambiguous || counts[&folded] > 1 {
+                    Member::Ambiguous
+                } else {
+                    Member::Found(value)
+                };
+                (name, member)
+            })
+            .collect()
     }
 
     /// The value at `steps` from this one: a key, ambiguous if repeated with letter case ignored,

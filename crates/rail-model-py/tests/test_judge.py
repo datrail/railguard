@@ -251,6 +251,20 @@ def test_traces_what_each_path_resolved_to():
     ]
 
 
+def test_traces_a_claims_numbers_as_sent():
+    compiled = _compile_bundle(
+        [_build_policy(1, {"path": "ticket.ids", "op": "eq", "value": 1}, action="alert")]
+    )
+
+    judgement = judge_sample(
+        compiled, endpoint_key="keyless", claims={"ids": [9007199254740993, 2, {"n": 3}]}
+    )
+
+    items = judgement.trace[0].resolved.value
+    assert items == [9007199254740993, 2, {"n": 3}]
+    assert [type(item) for item in (items[0], items[1], items[2]["n"])] == [int, int, int]
+
+
 def test_traces_a_refusal_with_nothing_resolved():
     compiled = _compile_bundle(
         [

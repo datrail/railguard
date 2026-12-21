@@ -140,6 +140,7 @@ A path's value:
 - An object is written whole, without its absent members. The whole request holds each field as its own path reads it:
   `endpoint_key`, `host`, `method`, `path`, `redacted_path`, `query`, `headers`, `body`, `mcp`.
 - A marker where the path stopped, before its last step, also holds `"stopped": true`.
+- `type_mismatch` and `"stopped"` appear only in a path's answer, never in an input.
 
 A list or an object given as a value is written as a body and read as one, so an item that can't be told is a string
 that doesn't decode, and one past a double is written past it; an item is never absent.

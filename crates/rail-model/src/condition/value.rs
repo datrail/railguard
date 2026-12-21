@@ -15,6 +15,10 @@ use crate::body::{Unparsed, Unread};
 use crate::request::Headers;
 use crate::request_line::{Marker, Unreadable};
 
+/// What a path resolves to, with the body's node it was read from, if it was one: a record's
+/// `size` and key read the body's text as sent.
+pub(crate) type Resolved<'a> = (Lookup<'a>, Option<tree::Node<'a>>);
+
 /// What a path resolves to, borrowed from the environment where it can be.
 #[derive(Clone, Debug)]
 pub enum Lookup<'a> {
@@ -29,7 +33,7 @@ pub enum Lookup<'a> {
     /// which may hold anything.
     List(Items<'a>),
     Object(Fields<'a>),
-    /// In a value's place; `stopped` where the path ended before its last step.
+    /// In a value's place; `stopped` where the path stopped before its last step.
     Marker {
         marker: ValueMarker,
         stopped: bool,
@@ -49,13 +53,26 @@ pub enum ValueMarker {
     RequestLine(Marker),
 }
 
+impl ValueMarker {
+    /// Its snake-case name; a request line's marker by its own.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Absent => "absent",
+            Self::Ambiguous => "ambiguous",
+            Self::TypeMismatch => "type_mismatch",
+            Self::BodyUnread(_) => "body_unread",
+            Self::RequestLine(marker) => marker.name(),
+        }
+    }
+}
+
 impl<'a> Lookup<'a> {
     pub const ABSENT: Self = Self::Marker {
         marker: ValueMarker::Absent,
         stopped: false,
     };
 
-    /// `marker`, where the path ended before its last step.
+    /// `marker`, where the path stopped before its last step.
     pub(super) fn stop(marker: ValueMarker) -> Self {
         Self::Marker {
             marker,
@@ -106,9 +123,14 @@ impl<'a> Items<'a> {
 
 /// An object's fields, from where it's read, each read on demand.
 #[derive(Clone, Copy)]
-pub enum Fields<'a> {
+pub struct Fields<'a>(pub(crate) View<'a>);
+
+/// Where an object's fields are read from.
+#[derive(Clone, Copy)]
+pub(crate) enum View<'a> {
     Ticket(&'a Map<String, Value>),
     Body(tree::Node<'a>),
+    /// Without its ticket, which isn't a request field.
     Request(Environment<'a>),
     Headers(&'a Headers),
     Query(&'a BTreeMap<String, Vec<Value>>),
@@ -118,13 +140,13 @@ pub enum Fields<'a> {
 // The content can hold credentials.
 impl fmt::Debug for Fields<'_> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let source = match self {
-            Self::Ticket(_) => "Ticket",
-            Self::Body(_) => "Body",
-            Self::Request(_) => "Request",
-            Self::Headers(_) => "Headers",
-            Self::Query(_) => "Query",
-            Self::Mcp(_) => "Mcp",
+        let source = match self.0 {
+            View::Ticket(_) => "Ticket",
+            View::Body(_) => "Body",
+            View::Request(_) => "Request",
+            View::Headers(_) => "Headers",
+            View::Query(_) => "Query",
+            View::Mcp(_) => "Mcp",
         };
         write!(formatter, "Fields({source})")
     }
@@ -133,18 +155,18 @@ impl fmt::Debug for Fields<'_> {
 impl<'a> Fields<'a> {
     /// What a field on it gives, matched exactly; a body's as [`tree::Node::get`] finds it.
     pub(crate) fn get(self, key: &str) -> Lookup<'a> {
-        match self {
-            Self::Ticket(claims) => claims.get(key).map_or(Lookup::ABSENT, read_value),
-            Self::Body(node) => read_member(node.get(key)).0,
-            // Headers past the byte budget, which a path to them refuses, hold nothing here.
-            Self::Request(environment) => {
+        match self.0 {
+            View::Ticket(claims) => claims.get(key).map_or(Lookup::ABSENT, read_value),
+            View::Body(node) => read_member(node.get(key)).0,
+            // Never refused: the whole request is resolved only once its headers are read.
+            View::Request(environment) => {
                 read_request_field(&environment, key).unwrap_or(Lookup::ABSENT)
             }
-            Self::Headers(headers) => headers.get(key).map_or(Lookup::ABSENT, read_parts),
-            Self::Query(query) => query
+            View::Headers(headers) => headers.get(key).map_or(Lookup::ABSENT, read_parts),
+            View::Query(query) => query
                 .get(key)
                 .map_or(Lookup::ABSENT, |parts| read_parts(parts)),
-            Self::Mcp(reading) => {
+            View::Mcp(reading) => {
                 let text = match key {
                     "method" => reading.method(),
                     "tool" => reading.tool(),
@@ -157,23 +179,29 @@ impl<'a> Fields<'a> {
 
     /// Each field it holds, in order, as a field on it reads it; none absent.
     pub fn members(self) -> Vec<(Cow<'a, str>, Lookup<'a>)> {
-        let keys: Vec<Cow<'a, str>> = match self {
-            Self::Ticket(claims) => claims
+        let keys: Vec<Cow<'a, str>> = match self.0 {
+            View::Ticket(claims) => claims
                 .keys()
                 .map(|key| Cow::Borrowed(key.as_str()))
                 .collect(),
-            // A key that doesn't decode is one no field names.
-            Self::Body(node) => node.members().filter_map(|(key, _)| key.text()).collect(),
-            Self::Request(_) => REQUEST_FIELDS
+            // In one pass, not a lookup per key.
+            View::Body(node) => {
+                let fields = node.fields().into_iter();
+                return fields
+                    .map(|(key, member)| (key, read_member(member).0))
+                    .filter(|(_, value)| !value.is_absent())
+                    .collect();
+            }
+            View::Request(_) => REQUEST_FIELDS
                 .iter()
                 .map(|&key| Cow::Borrowed(key))
                 .collect(),
-            Self::Headers(headers) => headers.names().map(Cow::Borrowed).collect(),
-            Self::Query(query) => query
+            View::Headers(headers) => headers.names().map(Cow::Borrowed).collect(),
+            View::Query(query) => query
                 .keys()
                 .map(|key| Cow::Borrowed(key.as_str()))
                 .collect(),
-            Self::Mcp(_) => vec![Cow::Borrowed("method"), Cow::Borrowed("tool")],
+            View::Mcp(_) => vec![Cow::Borrowed("method"), Cow::Borrowed("tool")],
         };
         keys.into_iter()
             .map(|key| {
@@ -182,6 +210,14 @@ impl<'a> Fields<'a> {
             })
             .filter(|(_, value)| !value.is_absent())
             .collect()
+    }
+
+    /// The object as JSON, where it's held as JSON: the ticket's.
+    pub fn as_json(self) -> Option<&'a Map<String, Value>> {
+        match self.0 {
+            View::Ticket(claims) => Some(claims),
+            _ => None,
+        }
     }
 }
 
@@ -204,7 +240,7 @@ pub(super) fn read_value(value: &Value) -> Lookup<'_> {
         Value::Number(number) => number.as_f64().map_or(Lookup::ABSENT, Lookup::Number),
         Value::String(text) => Lookup::String(Cow::Borrowed(text)),
         Value::Array(values) => Lookup::List(Items::Values(values)),
-        Value::Object(fields) => Lookup::Object(Fields::Ticket(fields)),
+        Value::Object(fields) => Lookup::Object(Fields(View::Ticket(fields))),
     }
 }
 
@@ -230,12 +266,12 @@ pub(super) fn read_node(node: tree::Node<'_>) -> Lookup<'_> {
             .text()
             .map_or(ValueMarker::Ambiguous.into(), Lookup::String),
         Kind::Array => Lookup::List(Items::Body(node)),
-        Kind::Object => Lookup::Object(Fields::Body(node)),
+        Kind::Object => Lookup::Object(Fields(View::Body(node))),
     }
 }
 
 /// What a body's lookup found, with its node where it found one.
-pub(super) fn read_member(member: Member<'_>) -> (Lookup<'_>, Option<tree::Node<'_>>) {
+pub(super) fn read_member(member: Member<'_>) -> Resolved<'_> {
     match member {
         Member::Found(node) => (read_node(node), Some(node)),
         Member::Absent => (Lookup::ABSENT, None),

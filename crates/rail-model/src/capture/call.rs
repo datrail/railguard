@@ -5,9 +5,8 @@ use sha2::{Digest, Sha256};
 
 use super::compile::{CompiledEntry, CompiledPlan, EntryRefusal};
 use super::plan::{CatchAll, Entry, KeyFunction, Measure, MeasureFunction, Record};
-use crate::body::tree::Node;
 use crate::condition::{
-    BodyPath, BodyUnread, Budget, Environment, Items, Lookup, Path, Refusal, RequestPath,
+    BodyPath, BodyUnread, Budget, Environment, Items, Lookup, Path, Refusal, RequestPath, Resolved,
     ValueMarker, Verdict, evaluate_condition, resolve_path,
 };
 use crate::redaction::is_secret_token;
@@ -67,7 +66,7 @@ pub(crate) enum MeasureReading {
 #[derive(Debug, PartialEq)]
 pub(crate) enum PathReading<T> {
     Found(T),
-    /// Nothing there, or a JSON `null`.
+    /// Nothing there, a JSON `null`, or a type mismatch.
     Absent,
     /// A value that can't be told: readers differ on it; for a context key, a query parameter sent
     /// several times; for a measure, what can't be read in the value's place.
@@ -292,12 +291,12 @@ fn read_is_set(path: &Path, environment: &Environment, budget: &mut Budget) -> P
     }
 }
 
-// Until records tell them apart, `null` and `type_mismatch` read as nothing there.
+// Until records tell them apart, `null` and `type_mismatch` read as absent.
 fn resolve_for_record<'a>(
     path: &Path,
     environment: &Environment<'a>,
     budget: &mut Budget,
-) -> Result<(Lookup<'a>, Option<Node<'a>>), Refusal> {
+) -> Result<Resolved<'a>, Refusal> {
     let (lookup, node) = resolve_path(path, environment, budget)?;
     if matches!(lookup, Lookup::Null) || lookup.marker() == Some(ValueMarker::TypeMismatch) {
         return Ok((Lookup::ABSENT, None));
@@ -340,22 +339,28 @@ fn read_size_in_bytes(
         Ok(found) => found,
         Err(refusal) => return PathReading::Refused(refusal),
     };
-    let bytes = match (lookup.marker(), lookup, node) {
-        (Some(ValueMarker::Absent), ..) => return PathReading::Absent,
-        (Some(ValueMarker::BodyUnread(why)), ..) => return PathReading::BodyUnread(why),
-        // What the call sent isn't told, so neither is its size.
-        (Some(ValueMarker::RequestLine(_)), ..) => return PathReading::Ambiguous,
-        // Read from the body: its bytes whether or not they decode.
-        (_, _, Some(node)) => node.raw().len(),
-        (Some(_), _, None) => return PathReading::Ambiguous,
-        (_, Lookup::String(text), None) => text.len(),
+    let bytes = match (&lookup, node) {
+        (Lookup::Marker { marker, .. }, _) => {
+            return match (marker, node) {
+                (ValueMarker::BodyUnread(why), _) => PathReading::BodyUnread(*why),
+                // What the call sent isn't told, so neither is its size.
+                (ValueMarker::RequestLine(_), _) => PathReading::Ambiguous,
+                // In the body: its bytes whether or not they decode.
+                (ValueMarker::Ambiguous, Some(node)) => PathReading::Found(node.raw().len() as u64),
+                (ValueMarker::Ambiguous, None) => PathReading::Ambiguous,
+                _ => PathReading::Absent,
+            };
+        }
+        // Read from the body: its bytes as sent.
+        (_, Some(node)) => node.raw().len(),
+        (Lookup::String(text), None) => text.len(),
         // A query parameter's values, each a string.
-        (_, Lookup::List(Items::Values(values)), None) => values
+        (Lookup::List(Items::Values(values)), None) => values
             .iter()
             .map(|value| value.as_str().map_or(0, str::len))
             .sum(),
         // Only the body's values are other than strings; a record reads no other.
-        (_, _, None) => 0,
+        (_, None) => 0,
     };
     PathReading::Found(bytes as u64)
 }

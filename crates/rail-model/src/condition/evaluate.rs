@@ -130,7 +130,7 @@ fn start<'c>(
 // What can't be told, or isn't read, is its own verdict whatever the op. A list's items are read
 // once, so the ops see them as values; one that can't be told makes the list so.
 fn apply(op: &Op, value: &Lookup, budget: &mut Budget) -> Verdict {
-    let value = &*read_as_today(value);
+    let value = &*read_for_ops(value);
     let mut items = None;
     match (value.marker(), value) {
         (Some(ValueMarker::Ambiguous), _) => return Verdict::Ambiguous,
@@ -158,8 +158,8 @@ fn apply(op: &Op, value: &Lookup, budget: &mut Budget) -> Verdict {
     holds(op, value, items.as_deref(), budget).into()
 }
 
-// Until verdicts tell them apart, `null` and `type_mismatch` read as nothing there.
-fn read_as_today<'v, 'a>(value: &'v Lookup<'a>) -> Cow<'v, Lookup<'a>> {
+// Until verdicts tell them apart, `null` and `type_mismatch` read as absent.
+fn read_for_ops<'v, 'a>(value: &'v Lookup<'a>) -> Cow<'v, Lookup<'a>> {
     if matches!(value, Lookup::Null) || value.marker() == Some(ValueMarker::TypeMismatch) {
         return Cow::Owned(Lookup::ABSENT);
     }

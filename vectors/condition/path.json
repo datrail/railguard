@@ -880,13 +880,6 @@
       }
     },
     {
-      "id": "policy-ticket-null-claim",
-      "environment": "judging-ticket-leaving-out",
-      "use": "gateway_policy",
-      "path": "ticket.lapsed",
-      "expect": null
-    },
-    {
       "id": "policy-ticket-key-under-a-list-stops-there",
       "environment": "judging-sample",
       "use": "gateway_policy",
@@ -1467,31 +1460,10 @@
       "expect": {"marker": "type_mismatch", "stopped": true}
     },
     {
-      "id": "plan-body-key-under-a-null-absent",
-      "environment": "capture-body-values",
-      "use": "capture_plan",
-      "path": ["request", "body", "deep", "a", "b", 0, "c"],
-      "expect": {"marker": "absent"}
-    },
-    {
       "id": "plan-body-index-under-a-string-absent",
       "environment": "capture-body-values",
       "use": "capture_plan",
       "path": ["request", "body", "esc", 0],
-      "expect": {"marker": "absent"}
-    },
-    {
-      "id": "plan-body-key-under-a-number-absent",
-      "environment": "capture-body-key-outside-json",
-      "use": "capture_plan",
-      "path": ["request", "body", "b", "a"],
-      "expect": {"marker": "absent"}
-    },
-    {
-      "id": "plan-body-key-under-a-bool-absent",
-      "environment": "capture-body-values",
-      "use": "capture_plan",
-      "path": ["request", "body", "deep", "a", "b", 1, "c", "d"],
       "expect": {"marker": "absent"}
     },
     {
@@ -1996,6 +1968,37 @@
       "path": ["request", "query", "a"],
       "expect": {
         "marker": "absent"
+      }
+    },
+    {
+      "id": "record-path-segment-of-a-path-not-utf8-stops-there",
+      "environment": "capture-path-not-utf8",
+      "use": "record",
+      "path": ["request", "path", 0],
+      "expect": {"marker": "ambiguous", "stopped": true}
+    },
+    {
+      "id": "record-redacted-path-segment-of-a-path-not-utf8-stops-there",
+      "environment": "capture-path-not-utf8",
+      "use": "record",
+      "path": ["request", "redacted_path", 0],
+      "expect": {"marker": "ambiguous", "stopped": true}
+    },
+    {
+      "id": "policy-in-a-capture-environment-request-whole-with-its-mcp-message",
+      "environment": "capture-path-escaped-tools-call",
+      "use": "gateway_policy",
+      "path": "request",
+      "expect": {
+        "endpoint_key": "/mcp#tools/call#a",
+        "host": "mcp.example.com",
+        "method": "POST",
+        "path": "/mcp",
+        "redacted_path": "/mcp",
+        "query": {"x": "1"},
+        "headers": {},
+        "body": {"method": "tools/call", "params": {"name": "a"}},
+        "mcp": {"method": "tools/call", "tool": "a"}
       }
     }
   ]

@@ -249,6 +249,22 @@ fn test_refuses_headers_past_the_budget() {
     }
 }
 
+// The whole request holds its headers, so it's refused as a path to them is.
+#[test]
+fn test_refuses_the_whole_request_with_headers_past_the_budget() {
+    let commas = ",".repeat(64 << 10);
+    let budget = ByteBudget::new(1 << 20);
+    let request = crate::request_on(&budget, b"{}", &[("x-a", &commas)]);
+    let condition = json!({"path": "request", "op": "existing"});
+    let compiled = compile_condition(
+        &serde_json::from_value(condition).unwrap(),
+        ConditionUse::GatewayPolicy,
+    );
+    let environment = Environment::of(&request, None);
+    let evaluation = evaluate_condition(&compiled, &environment, &mut Budget::default());
+    assert_eq!(evaluation.verdict, Verdict::Refused(Refusal::PastBudget));
+}
+
 // Charged whatever the body's state: beside a body kept outside the budget, and beside one unread.
 #[test]
 fn test_charges_the_headers_whatever_the_body() {
