@@ -8,12 +8,12 @@ use std::fmt;
 use serde_json::{Map, Value};
 
 use super::environment::Environment;
-use super::path::{REQUEST_FIELDS, read_request_field};
+use super::request_fields::{REQUEST_FIELDS, read_request_field};
 use crate::body::mcp::McpReading;
 use crate::body::tree::{self, Kind, Member};
 use crate::body::{Unparsed, Unread};
 use crate::request::Headers;
-use crate::request_line::Marker;
+use crate::request_line::{Marker, Unreadable};
 
 /// What a path resolves to, borrowed from the environment where it can be.
 #[derive(Clone, Debug)]
@@ -240,5 +240,20 @@ pub(super) fn read_member(member: Member<'_>) -> (Lookup<'_>, Option<tree::Node<
         Member::Found(node) => (read_node(node), Some(node)),
         Member::Absent => (Lookup::ABSENT, None),
         Member::Ambiguous => (ValueMarker::Ambiguous.into(), None),
+    }
+}
+
+impl From<Marker> for ValueMarker {
+    fn from(marker: Marker) -> Self {
+        Self::RequestLine(marker)
+    }
+}
+
+impl From<Unreadable> for ValueMarker {
+    fn from(why: Unreadable) -> Self {
+        match why {
+            Unreadable::Ambiguous => Self::Ambiguous,
+            Unreadable::Marker(marker) => Self::RequestLine(marker),
+        }
     }
 }
