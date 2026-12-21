@@ -33,7 +33,8 @@ _PATH_CASES = [
     # A step limit is the native reader's; `test_refuses_past_the_step_limit` passes one through.
     and "step_limit" not in case
 ]
-_ABSENT = {"marker": "absent"}
+# What an op reads as absent until verdicts tell them apart.
+_READ_AS_ABSENT = {"absent", "type_mismatch"}
 
 # A trace writes a marker as its spelling: the only one a policy can read.
 _MARKER_SPELLINGS = {"unparseable_host": "[unparseable]"}
@@ -86,39 +87,35 @@ def _format_outcome(judgement):
 
 def _get_expected(expect):
     # The decision, refusal and trace's value a case expects: `existing` holds on whatever is
-    # found, so the block policy denies; a refusal refuses the call with nothing resolved.
+    # found, but for what it reads as absent, so the block policy denies; a refusal refuses the
+    # call with nothing resolved. A trace holds no marker's `why`.
     if isinstance(expect, dict) and expect.keys() == {"refused_reading"}:
         return "refused", expect["refused_reading"], None
-    if expect == _ABSENT:
-        return "allowed", None, _ABSENT
-    if isinstance(expect, dict) and "marker" in expect:
+    expect = _drop_whys(expect)
+    if expect is None:
+        return "allowed", None, None
+    if isinstance(expect, dict) and expect.get("marker") in _READ_AS_ABSENT:
+        return "allowed", None, expect
+    if isinstance(expect, dict) and expect.get("marker") in _MARKER_SPELLINGS:
         return "denied", None, _MARKER_SPELLINGS[expect["marker"]]
     return "denied", None, expect
 
 
-def _write_item(item):
-    # As the vectors write a list's items: `null` reads as absent, an object as `{}`.
-    if item is None:
-        return _ABSENT
-    if isinstance(item, dict):
-        return {}
-    if isinstance(item, list):
-        return [_write_item(inner) for inner in item]
-    return item
+def _drop_whys(value):
+    if isinstance(value, list):
+        return [_drop_whys(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _drop_whys(item) for key, item in value.items() if key != "why"}
+    return value
 
 
 def _write_resolved(resolved):
     # As the vectors write a value, so a whole value is compared, not only its kind.
-    if resolved is None:
+    if resolved is None or resolved.kind == "null":
         return None
-    if resolved.kind in {"absent", "ambiguous", "body_unread"}:
-        # A trace holds no `body_unread`'s why, so it matches no case.
-        return {"marker": resolved.kind}
-    if resolved.kind == "object":
-        # Until the value type holds an object's content, an object is written `{}`.
-        return {}
-    if resolved.kind == "list":
-        return [_write_item(item) for item in resolved.value]
+    if resolved.value is None:
+        marker = {"marker": resolved.kind}
+        return {**marker, "stopped": True} if resolved.stopped else marker
     return resolved.value
 
 
@@ -223,6 +220,8 @@ def test_traces_what_each_path_resolved_to():
         {"path": "ticket.posture", "op": "eq", "value": 1},
         {"path": "request.endpoint_key", "op": "eq", "value": 1},
         {"path": "ticket.flag", "op": "eq", "value": 1},
+        {"path": "ticket.note", "op": "eq", "value": 1},
+        {"path": "ticket.roles.admin", "op": "eq", "value": 1},
     ]
     compiled = _compile_bundle(
         [_build_policy(n, c, action="alert") for n, c in enumerate(conditions, 1)]
@@ -231,15 +230,24 @@ def test_traces_what_each_path_resolved_to():
     judgement = judge_sample(
         compiled,
         endpoint_key="/mcp#tools/call#t",
-        claims={"name": "a", "score": 1.5, "posture": {}, "flag": False},
+        claims={
+            "name": "a",
+            "score": 1.5,
+            "posture": {"level": 2, "tags": ["x", None]},
+            "flag": False,
+            "note": None,
+            "roles": ["reader"],
+        },
     )
 
     assert [step.resolved for step in judgement.trace] == [
         ResolvedValue(kind="string", value="a"),
         ResolvedValue(kind="number", value=1.5),
-        ResolvedValue(kind="object"),
+        ResolvedValue(kind="object", value={"level": 2, "tags": ["x", None]}),
         ResolvedValue(kind="string", value="/mcp#tools/call#t"),
         ResolvedValue(kind="bool", value=False),
+        ResolvedValue(kind="null"),
+        ResolvedValue(kind="type_mismatch", stopped=True),
     ]
 
 

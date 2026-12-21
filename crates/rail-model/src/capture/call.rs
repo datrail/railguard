@@ -5,9 +5,10 @@ use sha2::{Digest, Sha256};
 
 use super::compile::{CompiledEntry, CompiledPlan, EntryRefusal};
 use super::plan::{CatchAll, Entry, KeyFunction, Measure, MeasureFunction, Record};
+use crate::body::tree::Node;
 use crate::condition::{
-    BodyPath, BodyUnread, Budget, Environment, Items, Lookup, Path, Refusal, RequestPath, Verdict,
-    evaluate_condition, resolve_path,
+    BodyPath, BodyUnread, Budget, Environment, Items, Lookup, Path, Refusal, RequestPath,
+    ValueMarker, Verdict, evaluate_condition, resolve_path,
 };
 use crate::redaction::is_secret_token;
 use crate::request::ObservedRequest;
@@ -233,7 +234,7 @@ fn read_key(
     environment: &Environment,
     budget: &mut Budget,
 ) -> PathReading<KeptValue> {
-    let (lookup, node) = match resolve_path(path, environment, budget) {
+    let (lookup, node) = match resolve_for_record(path, environment, budget) {
         Ok(found) => found,
         Err(refusal) => return PathReading::Refused(refusal),
     };
@@ -247,15 +248,17 @@ fn read_key(
         {
             return PathReading::Ambiguous;
         }
-        // A number or a bool is only ever the body's.
-        (Lookup::Number(_) | Lookup::Bool(_) | Lookup::List(_) | Lookup::Object, _) => {
-            return PathReading::Found(KeptValue::NotText);
+        (Lookup::Marker { marker, .. }, _) => {
+            return match marker {
+                // Kept so the loss still reads as one.
+                ValueMarker::RequestLine(marker) => PathReading::Found(KeptValue::Marker(marker)),
+                ValueMarker::Ambiguous => PathReading::Ambiguous,
+                ValueMarker::BodyUnread(why) => PathReading::BodyUnread(why),
+                _ => PathReading::Absent,
+            };
         }
-        // Kept so the loss still reads as one.
-        (Lookup::Marker(marker), _) => return PathReading::Found(KeptValue::Marker(marker)),
-        (Lookup::Absent, _) => return PathReading::Absent,
-        (Lookup::Ambiguous, _) => return PathReading::Ambiguous,
-        (Lookup::BodyUnread(why), _) => return PathReading::BodyUnread(why),
+        // A list or an object; a number or a bool is only ever the body's.
+        _ => return PathReading::Found(KeptValue::NotText),
     };
     PathReading::Found(match function {
         // Within DNS's longest name already, and written as the hosts' totals write it.
@@ -270,17 +273,36 @@ fn read_key(
 
 // Any value but a JSON `null`: a parameter sent several times is set, whichever a server reads.
 fn read_is_set(path: &Path, environment: &Environment, budget: &mut Budget) -> PathReading<bool> {
-    match resolve_path(path, environment, budget) {
-        Ok((Lookup::Absent, _)) => PathReading::Found(false),
-        Ok((Lookup::BodyUnread(why), _)) => PathReading::BodyUnread(why),
+    let (lookup, node) = match resolve_for_record(path, environment, budget) {
+        Ok(found) => found,
+        Err(refusal) => return PathReading::Refused(refusal),
+    };
+    let Lookup::Marker { marker, .. } = lookup else {
+        return PathReading::Found(true);
+    };
+    match (marker, node) {
+        (ValueMarker::Absent, _) => PathReading::Found(false),
+        (ValueMarker::BodyUnread(why), _) => PathReading::BodyUnread(why),
         // Not in the body: one in it is there whether or not it decodes. Nor a segment or a parameter
         // of a path or a query that can't be read.
-        Ok((Lookup::Ambiguous | Lookup::Marker(Marker::UnparseableTarget), None)) => {
+        (ValueMarker::Ambiguous | ValueMarker::RequestLine(Marker::UnparseableTarget), None) => {
             PathReading::Ambiguous
         }
-        Ok(_) => PathReading::Found(true),
-        Err(refusal) => PathReading::Refused(refusal),
+        _ => PathReading::Found(true),
     }
+}
+
+// Until records tell them apart, `null` and `type_mismatch` read as nothing there.
+fn resolve_for_record<'a>(
+    path: &Path,
+    environment: &Environment<'a>,
+    budget: &mut Budget,
+) -> Result<(Lookup<'a>, Option<Node<'a>>), Refusal> {
+    let (lookup, node) = resolve_path(path, environment, budget)?;
+    if matches!(lookup, Lookup::Null) || lookup.marker() == Some(ValueMarker::TypeMismatch) {
+        return Ok((Lookup::ABSENT, None));
+    }
+    Ok((lookup, node))
 }
 
 fn keep(text: &str) -> KeptValue {
@@ -314,26 +336,26 @@ fn read_size_in_bytes(
     {
         return PathReading::Found(body_bytes);
     }
-    let (lookup, node) = match resolve_path(path, environment, budget) {
+    let (lookup, node) = match resolve_for_record(path, environment, budget) {
         Ok(found) => found,
         Err(refusal) => return PathReading::Refused(refusal),
     };
-    let bytes = match (lookup, node) {
-        (Lookup::Absent, _) => return PathReading::Absent,
-        (Lookup::BodyUnread(why), _) => return PathReading::BodyUnread(why),
+    let bytes = match (lookup.marker(), lookup, node) {
+        (Some(ValueMarker::Absent), ..) => return PathReading::Absent,
+        (Some(ValueMarker::BodyUnread(why)), ..) => return PathReading::BodyUnread(why),
         // What the call sent isn't told, so neither is its size.
-        (Lookup::Marker(_), _) => return PathReading::Ambiguous,
+        (Some(ValueMarker::RequestLine(_)), ..) => return PathReading::Ambiguous,
         // Read from the body: its bytes whether or not they decode.
-        (_, Some(node)) => node.raw().len(),
-        (Lookup::Ambiguous, None) => return PathReading::Ambiguous,
-        (Lookup::String(text), None) => text.len(),
+        (_, _, Some(node)) => node.raw().len(),
+        (Some(_), _, None) => return PathReading::Ambiguous,
+        (_, Lookup::String(text), None) => text.len(),
         // A query parameter's values, each a string.
-        (Lookup::List(Items::Values(values)), None) => values
+        (_, Lookup::List(Items::Values(values)), None) => values
             .iter()
             .map(|value| value.as_str().map_or(0, str::len))
             .sum(),
         // Only the body's values are other than strings; a record reads no other.
-        (_, None) => 0,
+        (_, _, None) => 0,
     };
     PathReading::Found(bytes as u64)
 }

@@ -15,8 +15,8 @@ mod _native {
     use rail_model::body::{BodyRead, ByteBudget, Unread, keep_whole};
     use rail_model::capture::{Window, accept_plan};
     use rail_model::condition::{
-        Budget, ConditionUse, Environment, Evaluation, Items, LocationSegment, Lookup, Refusal,
-        TicketClaimsSchema, Verdict,
+        Budget, ConditionUse, Environment, Evaluation, LocationSegment, Lookup, Refusal,
+        TicketClaimsSchema, ValueMarker, Verdict,
     };
     use rail_model::endpoint::Endpoint;
     use rail_model::policy::{
@@ -26,7 +26,7 @@ mod _native {
     use rail_model::request::{Headers, ObservedRequest};
     use rail_model::sanitize::sanitize;
     use serde::Serialize;
-    use serde_json::{Map, Value};
+    use serde_json::{Map, Value, json};
     use uuid::Uuid;
 
     #[pymodule_export]
@@ -438,40 +438,73 @@ mod _native {
 
     /// Owned, since a trace outlives the call's environment.
     #[derive(Serialize)]
-    #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
-    enum ResolvedValue {
-        Absent,
-        String(String),
-        Number(f64),
-        Bool(bool),
-        List(Vec<Value>),
-        Object,
-        Ambiguous,
-        BodyUnread,
+    struct ResolvedValue {
+        kind: &'static str,
+        value: Option<Value>,
+        stopped: bool,
     }
 
     impl From<&Lookup<'_>> for ResolvedValue {
         fn from(lookup: &Lookup) -> Self {
-            match lookup {
-                Lookup::Absent => Self::Absent,
-                Lookup::String(text) => Self::String(text.to_string()),
-                Lookup::Number(number) => Self::Number(*number),
-                Lookup::Bool(value) => Self::Bool(*value),
-                Lookup::List(Items::Values(values)) => Self::List(values.to_vec()),
-                // Never here, since a sample has no body; read as JSON, as a ticket's list is.
-                Lookup::List(Items::Body(node)) => Self::List(
-                    node.items()
-                        .map(|item| serde_json::from_slice(item.raw()).unwrap_or(Value::Null))
-                        .collect(),
-                ),
-                Lookup::Object => Self::Object,
-                // Never for a sample either.
-                Lookup::Ambiguous => Self::Ambiguous,
-                Lookup::BodyUnread(_) => Self::BodyUnread,
-                // Only `request.host`'s `[unparseable]`, spelled as a condition compares it.
-                Lookup::Marker(marker) => Self::String(marker.as_str().to_owned()),
+            let (kind, value) = match lookup {
+                Lookup::Null => ("null", None),
+                Lookup::Bool(value) => ("bool", Some(Value::from(*value))),
+                Lookup::Number(number) => ("number", Some(Value::from(*number))),
+                Lookup::String(text) => ("string", Some(Value::from(text.as_ref()))),
+                Lookup::List(items) => {
+                    let items = items.iter().map(|item| write_item(&item));
+                    ("list", Some(Value::Array(items.collect())))
+                }
+                Lookup::Object(fields) => {
+                    let members = fields.members().into_iter();
+                    let members =
+                        members.map(|(key, value)| (key.into_owned(), write_item(&value)));
+                    ("object", Some(Value::Object(members.collect())))
+                }
+                Lookup::Marker { marker, stopped } => {
+                    let kind = match marker {
+                        ValueMarker::Absent => "absent",
+                        // Never for a sample, which has no body.
+                        ValueMarker::Ambiguous => "ambiguous",
+                        ValueMarker::TypeMismatch => "type_mismatch",
+                        ValueMarker::BodyUnread(_) => "body_unread",
+                        // Only `request.host`'s `[unparseable]`, spelled as a condition compares it.
+                        ValueMarker::RequestLine(marker) => {
+                            return Self::from(&Lookup::String(marker.as_str().into()));
+                        }
+                    };
+                    return Self {
+                        kind,
+                        value: None,
+                        stopped: *stopped,
+                    };
+                }
+            };
+            Self {
+                kind,
+                value,
+                stopped: false,
             }
         }
+    }
+
+    // A list's item or an object's member, as a trace writes it: a marker as `{"marker": kind}`.
+    fn write_item(lookup: &Lookup) -> Value {
+        if let Lookup::Null = lookup {
+            return Value::Null;
+        }
+        let ResolvedValue {
+            kind,
+            value,
+            stopped,
+        } = ResolvedValue::from(lookup);
+        value.unwrap_or_else(|| {
+            let mut marker = json!({"marker": kind});
+            if stopped {
+                marker["stopped"] = json!(true);
+            }
+            marker
+        })
     }
 
     #[derive(Serialize)]

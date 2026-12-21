@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use super::value::{Bytes, encode_lookup, encode_read, encode_unmatchable};
 use super::{Outcome, read_cases, run_each};
-use crate::condition::Lookup;
+use crate::condition::{Lookup, ValueMarker};
 use crate::request_line::RequestLine;
 
 #[derive(Deserialize)]
@@ -46,7 +46,7 @@ fn run_case(case: &Case) -> Result<Value, String> {
             .map_while(|index| line.redacted_path_segment(index))
             .map(|segment| match segment {
                 Ok(segment) => json!({"read": segment}),
-                Err(why) => encode_lookup(&why.into()),
+                Err(why) => encode_lookup(&ValueMarker::from(why).into()),
             })
             .collect::<Vec<_>>()
     });
@@ -63,9 +63,9 @@ fn run_case(case: &Case) -> Result<Value, String> {
 }
 
 // Bare where it's read, so a path's cases stay short.
-fn encode_readable<'a>(read: Result<impl Serialize, impl Into<Lookup<'a>>>) -> Value {
+fn encode_readable(read: Result<impl Serialize, impl Into<ValueMarker>>) -> Value {
     match read {
         Ok(read) => json!(read),
-        Err(why) => encode_lookup(&why.into()),
+        Err(why) => encode_lookup(&Lookup::from(why.into())),
     }
 }

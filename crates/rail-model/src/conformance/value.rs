@@ -7,8 +7,9 @@ use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
 use super::DEFAULT_BYTE_BUDGET;
+use crate::body::tree::Kind;
 use crate::body::{ByteBudget, RequestBody, Unparsed, Unread, keep_whole};
-use crate::condition::{BodyUnread, Items, Lookup, Refusal, Verdict};
+use crate::condition::{BodyUnread, Fields, Items, Lookup, Refusal, ValueMarker, Verdict};
 use crate::request_line::{Marker, Unmatchable};
 
 /// Bytes as a vector writes them: text, or `{"hex": …}` for bytes that aren't UTF-8.
@@ -46,7 +47,7 @@ fn decode_hex(hex: &str) -> Result<Vec<u8>, String> {
 
 pub(super) fn encode_lookup(lookup: &Lookup) -> Value {
     match lookup {
-        Lookup::Absent => encode_absent(),
+        Lookup::Null => Value::Null,
         Lookup::String(text) => json!(text),
         Lookup::Number(number) => encode_number(*number),
         Lookup::Bool(value) => json!(value),
@@ -59,11 +60,30 @@ pub(super) fn encode_lookup(lookup: &Lookup) -> Value {
             let items = items.iter().take(most + 1);
             json!(items.map(|item| encode_lookup(&item)).collect::<Vec<_>>())
         }
-        // A resolved object holds no content until the value type does.
-        Lookup::Object => json!({}),
-        Lookup::Ambiguous => encode_ambiguous(),
-        Lookup::BodyUnread(why) => encode_body_unread_marker(*why),
-        Lookup::Marker(marker) => encode_marker(*marker),
+        Lookup::Object(fields) => Value::Object(
+            fields
+                .members()
+                .into_iter()
+                .map(|(key, value)| (key.into_owned(), encode_lookup(&value)))
+                .collect(),
+        ),
+        Lookup::Marker { marker, stopped } => {
+            let mut encoded = encode_value_marker(*marker);
+            if *stopped {
+                encoded["stopped"] = json!(true);
+            }
+            encoded
+        }
+    }
+}
+
+fn encode_value_marker(marker: ValueMarker) -> Value {
+    match marker {
+        ValueMarker::Absent => encode_absent(),
+        ValueMarker::Ambiguous => encode_ambiguous(),
+        ValueMarker::TypeMismatch => format_marker("type_mismatch"),
+        ValueMarker::BodyUnread(why) => encode_body_unread_marker(why),
+        ValueMarker::RequestLine(marker) => encode_marker(marker),
     }
 }
 
@@ -183,21 +203,24 @@ fn decode_unparsed(name: &str) -> Option<Unparsed> {
 
 /// A value as a vector writes it, decoded and held, for a `Lookup` to borrow.
 pub(super) enum HeldValue {
-    Absent,
+    Null,
     String(String),
     Number(f64),
     Bool(bool),
-    /// Its items written as a body and read as one, so an item reads as a body's does.
-    List(RequestBody),
-    Object,
-    Ambiguous,
-    BodyUnread(BodyUnread),
-    Marker(Marker),
+    /// A list or an object, written as a body and read as one, so an item reads as a body's does.
+    Composite(RequestBody),
+    Marker(ValueMarker),
 }
 
 impl HeldValue {
     pub(super) fn decode(value: &Value) -> Result<Self, String> {
+        if let Value::Object(fields) = value
+            && let Some(held) = decode_object(fields)?
+        {
+            return Ok(held);
+        }
         Ok(match value {
+            Value::Null => Self::Null,
             Value::String(text) => Self::String(text.clone()),
             Value::Number(number) => Self::Number(
                 number
@@ -205,36 +228,34 @@ impl HeldValue {
                     .ok_or_else(|| format!("not a number: {number}"))?,
             ),
             Value::Bool(value) => Self::Bool(*value),
-            Value::Array(_) => {
+            Value::Array(_) | Value::Object(_) => {
                 let mut text = String::new();
                 write_body_text(value, &mut text)?;
                 let body = keep_whole(text.as_bytes(), &ByteBudget::new(DEFAULT_BYTE_BUDGET))
                     .map_err(|why| format!("{why:?}"))?;
                 // `lookup` reads it back as JSON.
                 if body.json().is_err() {
-                    return Err(format!("not a list: {value}"));
+                    return Err(format!("not a value: {value}"));
                 }
-                Self::List(body)
+                Self::Composite(body)
             }
-            Value::Object(fields) => decode_object(fields)?.unwrap_or(Self::Object),
-            // Absent is written only as its marker.
-            Value::Null => return Err(format!("not a value: {value}")),
         })
     }
 
     pub(super) fn lookup(&self) -> Lookup<'_> {
         match self {
-            Self::Absent => Lookup::Absent,
+            Self::Null => Lookup::Null,
             Self::String(text) => Lookup::String(Cow::Borrowed(text)),
             Self::Number(number) => Lookup::Number(*number),
             Self::Bool(value) => Lookup::Bool(*value),
-            Self::List(body) => {
-                Lookup::List(Items::Body(body.json().expect("a list written as JSON")))
+            Self::Composite(body) => {
+                let node = body.json().expect("a value written as JSON");
+                match node.kind() {
+                    Kind::Array => Lookup::List(Items::Body(node)),
+                    _ => Lookup::Object(Fields::Body(node)),
+                }
             }
-            Self::Object => Lookup::Object,
-            Self::Ambiguous => Lookup::Ambiguous,
-            Self::BodyUnread(why) => Lookup::BodyUnread(*why),
-            Self::Marker(marker) => Lookup::Marker(*marker),
+            Self::Marker(marker) => (*marker).into(),
         }
     }
 }
@@ -267,17 +288,16 @@ fn decode_object(fields: &Map<String, Value>) -> Result<Option<HeldValue>, Strin
     let Some(name) = fields.get("marker") else {
         return Ok(None);
     };
-    Ok(Some(
-        match (name.as_str(), fields.get("why"), fields.len()) {
-            (Some("absent"), None, 1) => HeldValue::Absent,
-            (Some("ambiguous"), None, 1) => HeldValue::Ambiguous,
-            (Some("body_unread"), Some(why), 2) => HeldValue::BodyUnread(decode_body_unread(why)?),
-            (Some(name), None, 1) => {
-                HeldValue::Marker(decode_marker(name).ok_or_else(not_a_value)?)
-            }
-            _ => return Err(not_a_value()),
-        },
-    ))
+    let marker = match (name.as_str(), fields.get("why"), fields.len()) {
+        (Some("absent"), None, 1) => ValueMarker::Absent,
+        (Some("ambiguous"), None, 1) => ValueMarker::Ambiguous,
+        (Some("body_unread"), Some(why), 2) => ValueMarker::BodyUnread(decode_body_unread(why)?),
+        (Some(name), None, 1) => {
+            ValueMarker::RequestLine(decode_marker(name).ok_or_else(not_a_value)?)
+        }
+        _ => return Err(not_a_value()),
+    };
+    Ok(Some(HeldValue::Marker(marker)))
 }
 
 fn decode_body_unread(why: &Value) -> Result<BodyUnread, String> {
@@ -312,14 +332,23 @@ fn write_body_text(value: &Value, text: &mut String) -> Result<(), String> {
             text.push(']');
         }
         Value::Object(fields) => match decode_object(fields)? {
-            None => text.push_str(&value.to_string()),
+            None => {
+                text.push('{');
+                for (index, (key, item)) in fields.iter().enumerate() {
+                    if index > 0 {
+                        text.push(',');
+                    }
+                    text.push_str(&Value::from(key.as_str()).to_string());
+                    text.push(':');
+                    write_body_text(item, text)?;
+                }
+                text.push('}');
+            }
             Some(HeldValue::Number(f64::INFINITY)) => text.push_str("1e400"),
             Some(HeldValue::Number(f64::NEG_INFINITY)) => text.push_str("-1e400"),
-            Some(HeldValue::Absent) => text.push_str("null"),
-            Some(HeldValue::Ambiguous) => text.push_str(r#""\ud800""#),
-            Some(_) => return Err(format!("not a list's item: {value}")),
+            Some(HeldValue::Marker(ValueMarker::Ambiguous)) => text.push_str(r#""\ud800""#),
+            Some(_) => return Err(format!("not an item: {value}")),
         },
-        Value::Null => return Err(format!("not a value: {value}")),
         scalar => text.push_str(&scalar.to_string()),
     }
     Ok(())

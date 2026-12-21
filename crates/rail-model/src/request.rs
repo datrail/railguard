@@ -200,4 +200,8 @@ impl Headers {
     pub(crate) fn get(&self, name: &str) -> Option<&[Value]> {
         self.0.get(name).map(Vec::as_slice)
     }
+
+    pub(crate) fn names(&self) -> impl Iterator<Item = &str> {
+        self.0.keys().map(String::as_str)
+    }
 }

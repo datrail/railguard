@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -6,7 +7,7 @@ use serde::Serialize;
 use super::environment::Environment;
 use super::grammar::{Condition, ConditionUse, Op, Path, Predicate, RequestPath, Scalar};
 use super::path::resolve_path;
-use super::value::{BodyUnread, Lookup};
+use super::value::{BodyUnread, Lookup, ValueMarker};
 
 /// The steps one judgement may take, unless the caller sets its own.
 pub const DEFAULT_STEP_LIMIT: u64 = 100_000;
@@ -197,11 +198,12 @@ fn start<'c>(
 // What can't be told, or isn't read, is its own verdict whatever the op. A list's items are read
 // once, so the ops see them as values; one that can't be told makes the list so.
 fn apply(op: &Op, value: &Lookup, budget: &mut Budget) -> Verdict {
+    let value = &*read_as_today(value);
     let mut items = None;
-    match value {
-        Lookup::Ambiguous => return Verdict::Ambiguous,
-        Lookup::BodyUnread(why) => return Verdict::BodyUnread(*why),
-        Lookup::List(list) => {
+    match (value.marker(), value) {
+        (Some(ValueMarker::Ambiguous), _) => return Verdict::Ambiguous,
+        (Some(ValueMarker::BodyUnread(why)), _) => return Verdict::BodyUnread(why),
+        (_, Lookup::List(list)) => {
             // Charged as read, so a body's long list is refused before it's held whole.
             let read = match list
                 .iter()
@@ -211,7 +213,10 @@ fn apply(op: &Op, value: &Lookup, budget: &mut Budget) -> Verdict {
                 Ok(read) => read,
                 Err(refusal) => return Verdict::Refused(refusal),
             };
-            if read.iter().any(|item| matches!(item, Lookup::Ambiguous)) {
+            if read
+                .iter()
+                .any(|item| item.marker() == Some(ValueMarker::Ambiguous))
+            {
                 return Verdict::Ambiguous;
             }
             items = Some(read);
@@ -221,6 +226,14 @@ fn apply(op: &Op, value: &Lookup, budget: &mut Budget) -> Verdict {
     holds(op, value, items.as_deref(), budget).into()
 }
 
+// Until verdicts tell them apart, `null` and `type_mismatch` read as nothing there.
+fn read_as_today<'v, 'a>(value: &'v Lookup<'a>) -> Cow<'v, Lookup<'a>> {
+    if matches!(value, Lookup::Null) || value.marker() == Some(ValueMarker::TypeMismatch) {
+        return Cow::Owned(Lookup::ABSENT);
+    }
+    Cow::Borrowed(value)
+}
+
 fn holds(
     op: &Op,
     value: &Lookup,
@@ -228,8 +241,8 @@ fn holds(
     budget: &mut Budget,
 ) -> Result<bool, Refusal> {
     Ok(match (op, value, items) {
-        (Op::Existing, value, _) => !matches!(value, Lookup::Absent),
-        (Op::NotExisting, value, _) => matches!(value, Lookup::Absent),
+        (Op::Existing, value, _) => !value.is_absent(),
+        (Op::NotExisting, value, _) => value.is_absent(),
         (Op::Eq { value: operand }, value, items) => equals_every(value, items, operand),
         // Where `eq` compares the value, and doesn't hold.
         (Op::Ne { value: operand }, value, items) => {
@@ -282,10 +295,7 @@ fn equals_every(value: &Lookup, items: Option<&[Lookup]>, operand: &Scalar) -> b
 
 /// A string, a number or a marker: the only kinds that compare, a marker as its spelling.
 fn is_scalar(value: &Lookup) -> bool {
-    matches!(
-        value,
-        Lookup::String(_) | Lookup::Number(_) | Lookup::Marker(_)
-    )
+    matches!(value, Lookup::String(_) | Lookup::Number(_)) || spelling(value).is_some()
 }
 
 fn equals(value: &Lookup, operand: &Scalar) -> bool {
@@ -300,8 +310,10 @@ fn equals(value: &Lookup, operand: &Scalar) -> bool {
 fn spelling<'v>(value: &'v Lookup) -> Option<&'v str> {
     match value {
         Lookup::String(text) => Some(text),
-        Lookup::Marker(marker) => Some(marker.as_str()),
-        _ => None,
+        _ => match value.marker() {
+            Some(ValueMarker::RequestLine(marker)) => Some(marker.as_str()),
+            _ => None,
+        },
     }
 }
 
