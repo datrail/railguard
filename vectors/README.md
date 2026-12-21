@@ -51,6 +51,8 @@ reaches only the call records).
 | `condition/path`: `request`, `request.host`, and paths under `ticket`, `request.headers`, `request.endpoint_key` | `bundle`  |
 | `condition/path`: `request.method`, `path`, `redacted_path`, `query`, `mcp`, `body`                              | `capture` |
 
+A transform's rules are `bundle`'s, whichever field it's on: a policy's path takes one too.
+
 ## The layers
 
 A call is read first (its request line, its MCP message); then a condition and a record share a path's resolution. A
