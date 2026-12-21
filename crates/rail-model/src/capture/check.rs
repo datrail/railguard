@@ -10,7 +10,7 @@ use serde_json::{Map, Value};
 use super::plan::{Entry, UnacceptedPlan, accept_plan};
 use crate::condition::{
     Condition, ConditionUse, LocationSegment, Op, OperandShape, Path, Predicate, ProblemCode,
-    ProblemScope, RequestPath, Scalar, TicketClaimsSchema, check_condition,
+    ProblemScope, RequestField, Scalar, Source, TicketClaimsSchema, check_condition,
 };
 use crate::loc;
 use crate::redaction::{normalise_path, redact_path};
@@ -122,7 +122,7 @@ fn check_entry(
     endpoints: &mut HashMap<[String; 3], String>,
     problems: &mut Vec<PlanProblem>,
 ) {
-    let request_path = Path::Request(RequestPath::Path(None));
+    let request_path = Path::from(RequestField::Path(None));
     let predicates: Vec<&Predicate> = entry
         .conditions
         .iter()
@@ -145,7 +145,7 @@ fn check_entry(
         let Condition::Valid(Predicate { path, op }) = condition else {
             continue;
         };
-        if let Path::Request(RequestPath::Header(_) | RequestPath::Headers) = path {
+        if let Source::Request(RequestField::Header(_) | RequestField::Headers) = path.source {
             problems.push(build_problem(
                 join(&condition_at, loc!["path"]),
                 PlanCode::HeaderCondition,
@@ -164,8 +164,8 @@ fn check_entry(
             ));
         }
     }
-    let read_eq = |field: RequestPath| {
-        let field = Path::Request(field);
+    let read_eq = |field: RequestField| {
+        let field = Path::from(field);
         predicates.iter().find_map(|predicate| match &predicate.op {
             Op::Eq {
                 value: Scalar::String(value),
@@ -173,7 +173,7 @@ fn check_entry(
             _ => None,
         })
     };
-    let host = read_eq(RequestPath::Host);
+    let host = read_eq(RequestField::Host);
     if host.is_none() {
         problems.push(build_problem(
             join(at, loc!["match"]),
@@ -182,13 +182,13 @@ fn check_entry(
             "no eq on request.host".to_owned(),
         ));
     }
-    let redacted_path = read_eq(RequestPath::RedactedPath(None));
-    let tool = read_eq(RequestPath::McpTool);
+    let redacted_path = read_eq(RequestField::RedactedPath(None));
+    let tool = read_eq(RequestField::McpTool);
     let pins_path = predicates.iter().any(|predicate| {
         predicate.path == request_path && matches!(predicate.op, Op::Eq { .. } | Op::Matches { .. })
     });
     let is_mcp = redacted_path.is_some() && tool.is_some();
-    if !is_mcp && !(read_eq(RequestPath::Method).is_some() && pins_path) {
+    if !is_mcp && !(read_eq(RequestField::Method).is_some() && pins_path) {
         problems.push(build_problem(
             join(at, loc!["match"]),
             PlanCode::NotOneEndpoint,

@@ -6,7 +6,7 @@ use sha2::{Digest, Sha256};
 use super::compile::{CompiledEntry, CompiledPlan, EntryRefusal};
 use super::plan::{CatchAll, Entry, KeyFunction, Measure, MeasureFunction, Record};
 use crate::condition::{
-    BodyPath, BodyUnread, Budget, Environment, Items, Lookup, Path, Refusal, RequestPath, Resolved,
+    BodyUnread, Budget, Environment, Items, Lookup, Path, Refusal, RequestField, Resolved,
     ValueMarker, Verdict, evaluate_condition, resolve_path,
 };
 use crate::redaction::is_secret_token;
@@ -241,12 +241,9 @@ fn read_key(
         (Lookup::String(text), _) => text,
         // A number or a bool as the body writes it, so a numeric id is kept.
         (Lookup::Number(_) | Lookup::Bool(_), Some(node)) => String::from_utf8_lossy(node.raw()),
-        // A parameter sent several times: which one a server reads differs.
-        (Lookup::List(_), _)
-            if matches!(path, Path::Request(RequestPath::Query { index: None, .. })) =>
-        {
-            return PathReading::Ambiguous;
-        }
+        // A parameter sent several times, or a transform's parts: which one a server reads
+        // differs.
+        (Lookup::List(Items::Values(_) | Items::Parts(_)), _) => return PathReading::Ambiguous,
         (Lookup::Marker { marker, .. }, _) => {
             return match marker {
                 // Kept so the loss still reads as one.
@@ -261,7 +258,7 @@ fn read_key(
     };
     PathReading::Found(match function {
         // Within DNS's longest name already, and written as the hosts' totals write it.
-        KeyFunction::None if matches!(path, Path::Request(RequestPath::Host)) => {
+        KeyFunction::None if path.request_field() == Some(&RequestField::Host) => {
             KeptValue::String(text.into_owned())
         }
         KeyFunction::None => keep(&text),
@@ -330,9 +327,7 @@ fn read_size_in_bytes(
     budget: &mut Budget,
 ) -> PathReading<u64> {
     // The whole body, as sent, which needs no parse.
-    if let Path::Request(RequestPath::Body(BodyPath(steps))) = path
-        && steps.is_empty()
-    {
+    if path.request_field() == Some(&RequestField::Body) {
         return PathReading::Found(body_bytes);
     }
     let (lookup, node) = match resolve_for_record(path, environment, budget) {
@@ -359,10 +354,13 @@ fn read_size_in_bytes(
         ) => return PathReading::Ambiguous,
         (Lookup::Marker { .. }, None) => return PathReading::Absent,
         (Lookup::String(text), None) => text.len(),
-        // A query parameter's values, each a string.
-        (Lookup::List(Items::Values(values)), None) => values
+        // A query parameter's values, or a transform's parts: its strings by their text.
+        (Lookup::List(items @ (Items::Values(_) | Items::Parts(_))), None) => items
             .iter()
-            .map(|value| value.as_str().map_or(0, str::len))
+            .map(|item| match item {
+                Lookup::String(text) => text.len(),
+                _ => 0,
+            })
             .sum(),
         // Only the body's values are other than strings; a record reads no other.
         (_, None) => 0,

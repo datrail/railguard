@@ -3,7 +3,7 @@ use rail_model::capture::{
     ContextKey, KeyFunction, Measure, MeasureFunction, OnMaxGroups, Plan, PlanCode,
     PlanProblemCode, UnacceptedPlan, accept_plan, check_plan,
 };
-use rail_model::condition::{BodyPath, BodyStep, Condition, Path, RequestPath};
+use rail_model::condition::{Condition, Path, RequestField, Source, Step};
 use rail_model::schema_version::SchemaVersion;
 use serde::Deserialize;
 use serde_json::Value;
@@ -27,11 +27,11 @@ fn read_example() -> Plan {
 fn test_reads_the_worked_example_as_written() {
     let plan = read_example();
     let body = |keys: &[&str]| {
-        let steps = keys
-            .iter()
-            .map(|key| BodyStep::Key((*key).into()))
-            .collect();
-        Path::Request(RequestPath::Body(BodyPath(steps)))
+        let steps = keys.iter().map(|key| Step::Field((*key).into())).collect();
+        Path {
+            source: Source::Request(RequestField::Body),
+            steps,
+        }
     };
 
     assert_eq!(plan.schema_version, SchemaVersion { major: 1, minor: 0 });
@@ -73,7 +73,7 @@ fn test_reads_the_worked_example_as_written() {
             Measure {
                 name: "call_count".into(),
                 function: MeasureFunction::IsSet,
-                paths: vec![Path::Request(RequestPath::Whole)],
+                paths: vec![Path::from(RequestField::Whole)],
             },
             Measure {
                 name: "request_bytes".into(),
@@ -90,17 +90,17 @@ fn test_reads_the_worked_example_as_written() {
     assert_eq!(plan.catch_all.id, "catch_all");
     let key = |name: &str, path| ContextKey {
         name: name.into(),
-        path: Path::Request(path),
+        path: Path::from(path),
         field_type: None,
         function: KeyFunction::None,
     };
     assert_eq!(
         plan.catch_all.record.context_keys,
         [
-            key("host", RequestPath::Host),
-            key("segment", RequestPath::RedactedPath(Some(0))),
-            key("method", RequestPath::Method),
-            key("operation", RequestPath::McpTool),
+            key("host", RequestField::Host),
+            key("segment", RequestField::RedactedPath(Some(0))),
+            key("method", RequestField::Method),
+            key("operation", RequestField::McpTool),
         ]
     );
     assert_eq!(
@@ -109,7 +109,7 @@ fn test_reads_the_worked_example_as_written() {
             Measure {
                 name: "call_count".into(),
                 function: MeasureFunction::IsSet,
-                paths: vec![Path::Request(RequestPath::Whole)],
+                paths: vec![Path::from(RequestField::Whole)],
             },
             Measure {
                 name: "request_bytes".into(),
