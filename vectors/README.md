@@ -65,7 +65,7 @@ the call, and a window writes them.
 | `mcp.json`                 | 2. What a body names as an MCP message                       | `body`; `path` as sent, read as the gateway reads it                                                                   | `mcp`, the reading; `endpoint`, what it and the path resolve to                                                                                                                                                                                                                                                                                                                            |
 | `condition/path.json`      | 3. A path, read for a use, resolved                          | `environment`; `use`: `gateway_policy`, `capture_plan` or `record`; `path`, either spelling; `step_limit`              | the value, a stop, or a refusal as read                                                                                                                                                                                                                                                                                                                                                    |
 | `condition/condition.json` | 4. A condition read, compiled for a use, checked             | `condition` as sent; `use`; the file's `ticket_claims_schema`                                                          | `reading`; `compiled`: `evaluable`, or the verdict it gives wherever evaluated; `problems`, `check_condition`'s, each without its wording                                                                                                                                                                                                                                                  |
-| `condition/op.json`        | 5. An op on a value                                          | `value`; `op`; `operand`, none for no operand; `step_limit`                                                            | a verdict or a stop                                                                                                                                                                                                                                                                                                                                                                        |
+| `condition/op.json`        | 5. An op, or a node, on a value                              | `value`; `op`; `operand`, none for no operand; `child`, a node's; `step_limit`                                         | a verdict or a stop                                                                                                                                                                                                                                                                                                                                                                        |
 | `capture/entry.json`       | 6. An entry's "and"                                          | `environment`; `match`, an entry's conditions; `step_limit`                                                            | a verdict or a stop                                                                                                                                                                                                                                                                                                                                                                        |
 | `capture/record.json`      | 7. What a record reads of a call                             | `environment`; `record`, as a plan writes it, an entry's and the catch-all's read alike; `step_limit`                  | `context_keys` and `measures`, each reading by its name                                                                                                                                                                                                                                                                                                                                    |
 | `capture/matching.json`    | 8. A plan compiled, and the record taking a call             | `plan`; `entries`; `call`; `step_limit`                                                                                | `entries_skipped`, `taken`                                                                                                                                                                                                                                                                                                                                                                 |
@@ -167,8 +167,16 @@ Layer 9's `sent` is what the sender gives the document: `document_id`, `generate
 - **Layer 6** compiles a one-entry plan, which puts the request line's conditions before the body's; within a step limit
   that order decides whether the body is read at all. It never decides the answer: of the conditions `undecided`, the
   lowest in `match` is. A condition this reader can't use is evaluated with the request line's conditions, first.
-- **Layer 5** wraps the op in a condition on `ticket.value` for a gateway policy, never resolved; an unknown op is
-  undecided before the value is looked at.
+- **Layer 5** wraps the op, with its operand or its `child`, in a condition on `ticket.value` for a gateway policy,
+  never resolved; an unknown op is undecided before the value is looked at. A path that stopped before its end isn't a
+  value, so `is_set` and the nodes on one are layer 6's.
+- **Old forms:** `existing`, `not_existing` and `ne` are read as `is_set`, `not(is_set)` and `any(not(eq))`; layer 5's
+  cases spelled both ways (`existing-on-…` and `is-set-on-…`, `not-existing-on-…` and `not-is-set-on-…`, `ne-on-…` and
+  `any-not-eq-on-…`) show where the two agree.
+- **A record's `is_set` measure** differs from the condition:
+  - on a path stopped before its end, the condition is `undecided`; the measure says not set where it stopped at a
+    `type_mismatch`, else reads the marker it stopped at (`ambiguous`, `body_unread`, or set);
+  - on `ambiguous` outside the body, the measure says `ambiguous`; the condition holds.
 - **What stays a Rust test,** not a vector:
   - the Rust API (types, sharing, never panicking);
   - this reader's own limits' arithmetic (a vector pins a boundary's outcome, not its charges);
@@ -246,7 +254,7 @@ The files are JSON, so a question about the behaviours is a query:
 
 ```sh
 # Every op on a list, and what it answers
-jq -c '.cases[] | select(.value | type == "array") | {id, op, operand, expect}' vectors/condition/op.json
+jq -c '.cases[] | select(.value | type == "array") | {id, op, operand, child, expect}' vectors/condition/op.json
 # Every case where a value can't be told
 jq -c '.cases[] | select(.expect | tostring | test("ambiguous")) | .id' vectors/condition/path.json
 # Every bundle-language path case: ticket, headers, endpoint key, host

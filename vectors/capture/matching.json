@@ -1774,6 +1774,23 @@
           "entry": "e1"
         }
       }
+    },
+    {
+      "id": "an-entry-whose-host-is-under-a-node-takes-a-call-to-another-host",
+      "plan": "matching",
+      "entries": [
+        {
+          "id": "e1",
+          "match": [
+            {"path": ["request", "host"], "op": "not", "child": {"op": "eq", "value": "a.example"}},
+            {"path": ["request", "method"], "op": "eq", "value": "POST"},
+            {"path": ["request", "path"], "op": "eq", "value": "/x"}
+          ],
+          "record": {"context_keys": [], "measures": []}
+        }
+      ],
+      "call": {"authority": "b.example", "method": "POST", "path": "/x", "body": "", "body_bytes": 0},
+      "expect": {"entries_skipped": 0, "taken": {"entry": "e1"}}
     }
   ]
 }

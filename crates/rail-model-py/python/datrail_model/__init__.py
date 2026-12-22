@@ -136,7 +136,7 @@ class TraceStep:
     resolved: ResolvedValue | None
     # `None` when the evaluation stopped.
     verdict: Literal["true", "false", "undecided"] | None
-    # Why `undecided` (`ambiguous` and `body_unread` as for `ResolvedValue`); `None` otherwise.
+    # Why `undecided`, as the README lists; `None` otherwise.
     reason: _Undecided | None
     # The budget the evaluation stopped on; `None` unless it stopped.
     stopped: _Stop | None
@@ -299,7 +299,8 @@ def check_plan(plan: Mapping[str, Any]) -> PlanCheckReport:
     """Every problem with a capture plan, as found: why the proxy refuses it, alone, if it does;
     else, entry by entry, each condition as `check_condition` reads it for a plan's match and the
     authoring rules, stricter than the proxy's (one endpoint per entry, none pinned twice, a host
-    `eq`, no header condition, no path value that normalising or redacting changes).
+    `eq` at a condition's top, no header condition, no path value that normalising or redacting
+    changes).
 
     Odd input is reported as `check_condition` reports it: infinity or NaN as `unwritable_number`
     where it is, the rest still checked; nesting too deep, or a number JSON can't write, as

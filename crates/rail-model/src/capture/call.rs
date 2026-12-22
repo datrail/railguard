@@ -6,8 +6,9 @@ use sha2::{Digest, Sha256};
 use super::compile::{CompiledEntry, CompiledPlan};
 use super::plan::{CatchAll, Entry, KeyFunction, Measure, MeasureFunction, Record};
 use crate::condition::{
-    BodyUnread, Budget, Environment, Items, Lookup, Path, RequestField, Resolved, Stop, Unanswered,
-    Undecided, ValueMarker, Verdict, evaluate_condition, resolve_path, split_unanswered,
+    BodyUnread, Budget, Environment, Items, Logic, Lookup, Path, RequestField, Resolved, Stop,
+    Unanswered, ValueMarker, Verdict, combine_verdicts, evaluate_condition, resolve_path,
+    split_unanswered,
 };
 use crate::redaction::is_secret_token;
 use crate::request::ObservedRequest;
@@ -161,19 +162,11 @@ pub(crate) fn answer(
     environment: &Environment,
     budget: &mut Budget,
 ) -> Result<Verdict, Stop> {
-    let mut lowest: Option<(usize, Undecided)> = None;
-    for (position, condition) in entry.conditions() {
-        match evaluate_condition(condition, environment, budget).verdict? {
-            Verdict::True => {}
-            Verdict::False => return Ok(Verdict::False),
-            Verdict::Undecided(why) => {
-                if lowest.is_none_or(|(at, _)| *position < at) {
-                    lowest = Some((*position, why));
-                }
-            }
-        }
-    }
-    Ok(lowest.map_or(Verdict::True, |(_, why)| Verdict::Undecided(why)))
+    let verdicts = entry.conditions().iter().map(|(position, condition)| {
+        let verdict = evaluate_condition(condition, environment, budget).verdict?;
+        Ok((*position, verdict))
+    });
+    combine_verdicts(verdicts, Logic::And)
 }
 
 pub(crate) fn read_record(

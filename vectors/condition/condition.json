@@ -5306,6 +5306,406 @@
       "condition": {"path": ["ticket", "skills", 0, "b"], "op": "existing"},
       "use": "gateway_policy",
       "expect": {"reading": "valid", "compiled": "evaluable", "problems": []}
+    },
+    {
+      "id": "reads-is-set",
+      "condition": {
+        "path": ["ticket", "agent_id"],
+        "op": "is_set"
+      },
+      "use": "gateway_policy",
+      "expect": {
+        "reading": "valid",
+        "compiled": "evaluable",
+        "problems": []
+      }
+    },
+    {
+      "id": "reads-not",
+      "condition": {
+        "path": ["ticket", "posture", "overall", "level"],
+        "op": "not",
+        "child": {
+          "op": "eq",
+          "value": "high"
+        }
+      },
+      "use": "gateway_policy",
+      "expect": {
+        "reading": "valid",
+        "compiled": "evaluable",
+        "problems": []
+      }
+    },
+    {
+      "id": "reads-any",
+      "condition": {
+        "path": ["ticket", "skills"],
+        "op": "any",
+        "child": {
+          "op": "eq",
+          "value": "a"
+        }
+      },
+      "use": "gateway_policy",
+      "expect": {
+        "reading": "valid",
+        "compiled": "evaluable",
+        "problems": []
+      }
+    },
+    {
+      "id": "reads-all",
+      "condition": {
+        "path": ["ticket", "skills"],
+        "op": "all",
+        "child": {
+          "op": "eq",
+          "value": "a"
+        }
+      },
+      "use": "gateway_policy",
+      "expect": {
+        "reading": "valid",
+        "compiled": "evaluable",
+        "problems": []
+      }
+    },
+    {
+      "id": "reads-nodes-nested",
+      "condition": {
+        "path": ["ticket", "skills"],
+        "op": "any",
+        "child": {
+          "op": "not",
+          "child": {
+            "op": "eq",
+            "value": "a"
+          }
+        }
+      },
+      "use": "gateway_policy",
+      "expect": {
+        "reading": "valid",
+        "compiled": "evaluable",
+        "problems": []
+      }
+    },
+    {
+      "id": "reads-a-node-over-is-set",
+      "condition": {
+        "path": ["ticket", "skills"],
+        "op": "not",
+        "child": {
+          "op": "is_set"
+        }
+      },
+      "use": "gateway_policy",
+      "expect": {
+        "reading": "valid",
+        "compiled": "evaluable",
+        "problems": []
+      }
+    },
+    {
+      "id": "reads-a-node-in-a-plan",
+      "condition": {
+        "path": ["request", "method"],
+        "op": "not",
+        "child": {
+          "op": "in",
+          "value": ["GET"]
+        }
+      },
+      "use": "capture_plan",
+      "expect": {
+        "reading": "valid",
+        "compiled": "evaluable",
+        "problems": []
+      }
+    },
+    {
+      "id": "invalid-a-node-without-a-child",
+      "condition": {
+        "path": ["ticket", "skills"],
+        "op": "any"
+      },
+      "use": "gateway_policy",
+      "expect": {
+        "reading": "invalid",
+        "compiled": {
+          "undecided": "invalid"
+        },
+        "problems": [
+          {
+            "location": ["child"],
+            "code": "not_an_object",
+            "scope": "enforcement"
+          }
+        ]
+      }
+    },
+    {
+      "id": "invalid-a-child-not-an-object",
+      "condition": {
+        "path": ["ticket", "skills"],
+        "op": "not",
+        "child": "eq"
+      },
+      "use": "gateway_policy",
+      "expect": {
+        "reading": "invalid",
+        "compiled": {
+          "undecided": "invalid"
+        },
+        "problems": [
+          {
+            "location": ["child"],
+            "code": "not_an_object",
+            "scope": "enforcement"
+          }
+        ]
+      }
+    },
+    {
+      "id": "invalid-a-child-holding-a-path",
+      "note": "A child reads its node's value or each item.",
+      "condition": {
+        "path": ["ticket", "skills"],
+        "op": "any",
+        "child": {
+          "path": ["ticket", "skills"],
+          "op": "eq",
+          "value": "a"
+        }
+      },
+      "use": "gateway_policy",
+      "expect": {
+        "reading": "invalid",
+        "compiled": {
+          "undecided": "invalid"
+        },
+        "problems": [
+          {
+            "location": ["child", "path"],
+            "code": "unknown_path",
+            "scope": "enforcement"
+          }
+        ]
+      }
+    },
+    {
+      "id": "invalid-a-child-without-an-op",
+      "condition": {
+        "path": ["ticket", "skills"],
+        "op": "not",
+        "child": {
+          "value": "a"
+        }
+      },
+      "use": "gateway_policy",
+      "expect": {
+        "reading": "invalid",
+        "compiled": {
+          "undecided": "invalid"
+        },
+        "problems": [
+          {
+            "location": ["child", "op"],
+            "code": "unknown_op",
+            "scope": "enforcement"
+          }
+        ]
+      }
+    },
+    {
+      "id": "invalid-a-nested-operand",
+      "condition": {
+        "path": ["ticket", "skills"],
+        "op": "any",
+        "child": {
+          "op": "not",
+          "child": {
+            "op": "lt",
+            "value": "a"
+          }
+        }
+      },
+      "use": "gateway_policy",
+      "expect": {
+        "reading": "invalid",
+        "compiled": {
+          "undecided": "invalid"
+        },
+        "problems": [
+          {
+            "location": ["child", "child", "value"],
+            "code": "operand_shape",
+            "scope": "enforcement",
+            "expected_shape": "number"
+          }
+        ]
+      }
+    },
+    {
+      "id": "invalid-a-nested-node-without-a-child",
+      "condition": {
+        "path": ["ticket", "skills"],
+        "op": "any",
+        "child": {
+          "op": "all"
+        }
+      },
+      "use": "gateway_policy",
+      "expect": {
+        "reading": "invalid",
+        "compiled": {
+          "undecided": "invalid"
+        },
+        "problems": [
+          {
+            "location": ["child", "child"],
+            "code": "not_an_object",
+            "scope": "enforcement"
+          }
+        ]
+      }
+    },
+    {
+      "id": "unknown-an-op-in-a-child",
+      "condition": {
+        "path": ["ticket", "skills"],
+        "op": "not",
+        "child": {
+          "op": "starts_with",
+          "value": "a"
+        }
+      },
+      "use": "gateway_policy",
+      "expect": {
+        "reading": "unknown",
+        "compiled": {
+          "undecided": "unknown_op"
+        },
+        "problems": [
+          {
+            "location": ["child", "op"],
+            "code": "unknown_op",
+            "scope": "authoring"
+          }
+        ]
+      }
+    },
+    {
+      "id": "unknown-an-op-in-a-child-whatever-the-rest-holds",
+      "note": "A newer reader may read the rest otherwise.",
+      "condition": {
+        "path": "session.a",
+        "op": "any",
+        "child": {
+          "path": "x",
+          "op": "not",
+          "child": {
+            "op": "starts_with"
+          }
+        }
+      },
+      "use": "gateway_policy",
+      "expect": {
+        "reading": "unknown",
+        "compiled": {
+          "undecided": "unknown_op"
+        },
+        "problems": [
+          {
+            "location": ["path"],
+            "code": "unknown_source",
+            "scope": "authoring"
+          },
+          {
+            "location": ["child", "path"],
+            "code": "unknown_path",
+            "scope": "authoring"
+          },
+          {
+            "location": ["child", "child", "op"],
+            "code": "unknown_op",
+            "scope": "authoring"
+          }
+        ]
+      }
+    },
+    {
+      "id": "is-set-on-a-bool-path-accepted",
+      "condition": {
+        "path": ["ticket", "posture", "admin"],
+        "op": "is_set"
+      },
+      "use": "gateway_policy",
+      "expect": {
+        "reading": "valid",
+        "compiled": "evaluable",
+        "problems": []
+      }
+    },
+    {
+      "id": "not-on-a-bool-path-accepted",
+      "note": "A node's child isn't checked against the path's kind.",
+      "condition": {
+        "path": ["ticket", "posture", "admin"],
+        "op": "not",
+        "child": {
+          "op": "eq",
+          "value": "a"
+        }
+      },
+      "use": "gateway_policy",
+      "expect": {
+        "reading": "valid",
+        "compiled": "evaluable",
+        "problems": []
+      }
+    },
+    {
+      "id": "any-on-an-object-path-accepted",
+      "condition": {
+        "path": ["ticket", "posture"],
+        "op": "any",
+        "child": {
+          "op": "eq",
+          "value": "a"
+        }
+      },
+      "use": "gateway_policy",
+      "expect": {
+        "reading": "valid",
+        "compiled": "evaluable",
+        "problems": []
+      }
+    },
+    {
+      "id": "authoring-empty-in-in-a-child-in-a-plan",
+      "condition": {
+        "path": ["request", "method"],
+        "op": "any",
+        "child": {
+          "op": "in",
+          "value": []
+        }
+      },
+      "use": "capture_plan",
+      "expect": {
+        "reading": "valid",
+        "compiled": "evaluable",
+        "problems": [
+          {
+            "location": ["child", "value"],
+            "code": "operand_shape",
+            "scope": "authoring",
+            "expected_shape": "list"
+          }
+        ]
+      }
     }
   ]
 }

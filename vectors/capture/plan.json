@@ -1119,6 +1119,109 @@
         {"op": "replace", "path": "/redaction_version", "value": 2}
       ],
       "expect": {"refusal": "invalid_plan"}
+    },
+    {
+      "id": "a-host-under-any-pins-no-host",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/entries/0/match/0",
+          "value": {"path": ["request", "host"], "op": "any", "child": {"op": "eq", "value": "api.github.com"}}
+        }
+      ],
+      "expect": {
+        "conditions": ["valid", "valid", "valid", "valid"],
+        "problems": [{"location": ["entries", 0, "match"], "code": "no_host_eq"}]
+      }
+    },
+    {
+      "id": "a-path-condition-two-nodes-down-with-a-segment-the-redaction-rule-changes",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/entries/0/match/-",
+          "value": {
+            "path": ["request", "path"],
+            "op": "any",
+            "child": {"op": "not", "child": {"op": "eq", "value": "/mcp/sk-live-abc12345/sse"}}
+          }
+        }
+      ],
+      "expect": {
+        "problems": [
+          {"location": ["entries", 0, "match", 4, "child", "child", "value"], "code": "redactable_path_value"}
+        ]
+      }
+    },
+    {
+      "id": "an-http-entry-whose-path-is-under-a-node-pins-no-path",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/entries/0/match",
+          "value": [
+            {"path": ["request", "host"], "op": "eq", "value": "hooks.slack.com"},
+            {"path": ["request", "method"], "op": "eq", "value": "POST"},
+            {"path": ["request", "path"], "op": "any", "child": {"op": "eq", "value": "/a"}}
+          ]
+        }
+      ],
+      "expect": {"problems": [{"location": ["entries", 0, "match"], "code": "not_one_endpoint"}]}
+    },
+    {
+      "id": "an-http-entry-whose-path-is-in-a-list-pins-no-path",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/entries/0/match",
+          "value": [
+            {"path": ["request", "host"], "op": "eq", "value": "hooks.slack.com"},
+            {"path": ["request", "method"], "op": "eq", "value": "POST"},
+            {"path": ["request", "path"], "op": "in", "value": ["/a", "/b"]}
+          ]
+        }
+      ],
+      "expect": {"problems": [{"location": ["entries", 0, "match"], "code": "not_one_endpoint"}]}
+    },
+    {
+      "id": "a-host-under-not-pins-no-host",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/entries/0/match/0",
+          "value": {"path": ["request", "host"], "op": "not", "child": {"op": "eq", "value": "api.github.com"}}
+        }
+      ],
+      "expect": {"problems": [{"location": ["entries", 0, "match"], "code": "no_host_eq"}]}
+    },
+    {
+      "id": "a-host-under-all-pins-no-host",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/entries/0/match/0",
+          "value": {"path": ["request", "host"], "op": "all", "child": {"op": "eq", "value": "api.github.com"}}
+        }
+      ],
+      "expect": {"problems": [{"location": ["entries", 0, "match"], "code": "no_host_eq"}]}
+    },
+    {
+      "id": "a-host-eq-on-a-number-pins-no-host",
+      "patch": [
+        {"op": "replace", "path": "/entries/0/match/0", "value": {"path": ["request", "host"], "op": "eq", "value": 1}}
+      ],
+      "expect": {"problems": [{"location": ["entries", 0, "match"], "code": "no_host_eq"}]}
+    },
+    {
+      "id": "a-host-eq-after-a-host-matches-pins-the-host",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/entries/0/match/0",
+          "value": {"path": ["request", "host"], "op": "matches", "value": "*.github.com"}
+        }
+      ],
+      "expect": {"problems": []}
     }
   ]
 }
