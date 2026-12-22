@@ -1121,8 +1121,7 @@
       "expect": {"refusal": "invalid_plan"}
     },
     {
-      "id": "a-host-under-a-node-pins-no-host",
-      "note": "Only an eq at a condition's top pins its host.",
+      "id": "a-host-under-any-pins-no-host",
       "patch": [
         {
           "op": "replace",
@@ -1136,7 +1135,7 @@
       }
     },
     {
-      "id": "a-path-node-two-levels-down-with-a-segment-the-redaction-rule-changes",
+      "id": "a-path-condition-two-nodes-down-with-a-segment-the-redaction-rule-changes",
       "patch": [
         {
           "op": "add",
@@ -1185,7 +1184,7 @@
       "expect": {"problems": [{"location": ["entries", 0, "match"], "code": "not_one_endpoint"}]}
     },
     {
-      "id": "a-host-only-under-not-pins-no-host",
+      "id": "a-host-under-not-pins-no-host",
       "patch": [
         {
           "op": "replace",
@@ -1196,7 +1195,7 @@
       "expect": {"problems": [{"location": ["entries", 0, "match"], "code": "no_host_eq"}]}
     },
     {
-      "id": "a-host-only-under-all-pins-no-host",
+      "id": "a-host-under-all-pins-no-host",
       "patch": [
         {
           "op": "replace",
