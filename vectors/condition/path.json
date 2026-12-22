@@ -2392,9 +2392,17 @@
     {
       "id": "record-query-name-folding-into-ascii-read",
       "note": "ſ folds to s, so ſid names SID.",
-      "environment": "capture-query-name-in-upper-case",
+      "environment": "capture-query-names-in-either-case",
       "use": "record",
       "path": ["request", "query", "ſid"],
+      "expect": "1"
+    },
+    {
+      "id": "record-query-name-holding-a-dotted-capital-i-read",
+      "note": "İ folds to i alone, so İd names id.",
+      "environment": "capture-query-names-in-either-case",
+      "use": "record",
+      "path": ["request", "query", "İd"],
       "expect": "1"
     },
     {
@@ -2414,8 +2422,8 @@
       "expect": {"marker": "ambiguous"}
     },
     {
-      "id": "policy-query-listed-by-names-as-sent",
-      "environment": "capture-query-name-in-upper-case",
+      "id": "policy-query-listed-by-names-as-sent-those-folding-to-one-ambiguous",
+      "environment": "capture-query-names-in-either-case",
       "use": "gateway_policy",
       "path": "request",
       "expect": {
@@ -2423,33 +2431,39 @@
         "method": "POST",
         "path": "/mcp",
         "redacted_path": "/mcp",
-        "query": {"SID": "1"},
+        "query": {"A": {"marker": "ambiguous"}, "SID": "1", "a": {"marker": "ambiguous"}, "id": "1"},
         "headers": {},
         "mcp": {}
       }
     },
     {
-      "id": "policy-query-names-differing-only-in-case-listed-ambiguous",
-      "environment": "capture-query-names-differing-only-in-case",
-      "use": "gateway_policy",
-      "path": "request",
-      "expect": {
-        "host": "mcp.example.com",
-        "method": "POST",
-        "path": "/mcp",
-        "redacted_path": "/mcp",
-        "query": {"A": {"marker": "ambiguous"}, "a": {"marker": "ambiguous"}},
-        "headers": {},
-        "mcp": {}
-      }
-    },
-    {
-      "id": "plan-body-keys-folding-to-one-past-ascii-listed-ambiguous",
-      "note": "ſ folds to s: a server may read the two as one.",
-      "environment": "capture-body-keys-folding-to-one-past-ascii",
+      "id": "plan-body-keys-folding-to-one-listed-ambiguous",
+      "note": "É and é fold to one, as İd and id do: a server may read either.",
+      "environment": "capture-body-keys-folded",
       "use": "capture_plan",
       "path": ["request", "body"],
-      "expect": {"ſ": {"marker": "ambiguous"}, "s": {"marker": "ambiguous"}}
+      "expect": {
+        "É": {"marker": "ambiguous"},
+        "é": {"marker": "ambiguous"},
+        "İd": {"marker": "ambiguous"},
+        "id": {"marker": "ambiguous"}
+      }
+    },
+    {
+      "id": "plan-body-key-folding-into-ascii-read",
+      "note": "ſ folds to s, so ſize names size.",
+      "environment": "capture-sample",
+      "use": "capture_plan",
+      "path": ["request", "body", "params", "arguments", "ſize"],
+      "expect": 12
+    },
+    {
+      "id": "plan-body-key-holding-a-dotted-capital-i-read",
+      "note": "İ folds to i alone, so İd names id.",
+      "environment": "capture-sample",
+      "use": "capture_plan",
+      "path": ["request", "body", "İd"],
+      "expect": 7
     },
     {
       "id": "policy-source-in-another-case-invalid",
@@ -2479,6 +2493,14 @@
       "use": "gateway_policy",
       "path": ["request", "headers", "x-s"],
       "expect": "1"
+    },
+    {
+      "id": "policy-header-name-read-by-a-dotted-capital-i",
+      "note": "İ folds to i alone, so x-İ names X-I.",
+      "environment": "judging-headers-folding-letters",
+      "use": "gateway_policy",
+      "path": ["request", "headers", "x-İ"],
+      "expect": "2"
     },
     {
       "id": "policy-header-name-read-by-a-dotless-i",

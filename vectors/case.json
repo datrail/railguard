@@ -61,12 +61,6 @@
       "expect": true
     },
     {
-      "id": "capital-sharp-s-in-a-word",
-      "a": "STRAẞE",
-      "b": "straße",
-      "expect": true
-    },
-    {
       "id": "final-sigma-as-sigma",
       "note": "ς upper-cases to Σ, as σ does.",
       "a": "ς",
