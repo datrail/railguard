@@ -321,11 +321,11 @@ impl<'a> Member<'a> {
         }
     }
 
-    /// The value under `key`, matched without letter case ([`Node::get`]), in an object found;
-    /// absent or ambiguous as this is otherwise.
-    pub fn get(self, key: &str) -> Member<'a> {
+    /// The value under `folded`, a key folded ([`Node::get`]), in an object found; absent or
+    /// ambiguous as this is otherwise.
+    pub(crate) fn get(self, folded: &str) -> Member<'a> {
         match self {
-            Self::Found(node) => node.get(&fold_key(key)),
+            Self::Found(node) => node.get(folded),
             Self::Absent | Self::Ambiguous => self,
         }
     }
