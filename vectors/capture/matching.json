@@ -2532,6 +2532,20 @@
           "why": "no_entry"
         }
       }
+    },
+    {
+      "id": "an-entry-on-a-split-host-implies-no-host",
+      "note": "Only an eq on the host itself implies it: x.x split on dots is all x, so the entry takes a call to x.x.",
+      "plan": "matching",
+      "entries": [
+        {
+          "id": "e1",
+          "match": [{"path": ["request", "host", {"op": "split", "on": "."}], "op": "eq", "value": "x"}],
+          "record": {"context_keys": [], "measures": []}
+        }
+      ],
+      "call": {"authority": "x.x", "method": "POST", "path": "/mcp", "body": "{}", "body_bytes": 2},
+      "expect": {"refused": [], "entries_skipped": 0, "taken": {"entry": "e1"}}
     }
   ]
 }

@@ -75,6 +75,25 @@
         ["x-b", "a,,b "]
       ]
     },
+    "judging-headers-folding-letters": {
+      "for": "judging",
+      "ticket": null,
+      "endpoint": "keyless",
+      "headers": [
+        ["X-ſ", "1"],
+        ["X-I", "2"]
+      ]
+    },
+    "judging-ticket-for-transforms": {
+      "for": "judging",
+      "ticket": {
+        "tags": ["a", null],
+        "word": "a",
+        "long": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "endpoint": "keyless",
+      "headers": []
+    },
     "judging-ticket-dotted-claim": {
       "for": "judging",
       "ticket": {
@@ -368,6 +387,14 @@
       "path": "/mcp?q=a&Q=b&tags=x,%20y",
       "body": "{\"csv\": \"a, b\", \"nbsp\": \"admin\\u00a0,ops\", \"gaps\": \"a,,b\", \"lists\": [\"a,b\", \"c\"], \"with_null\": [\"a,b\", null], \"with_bad\": [\"a,b\", \"\\ud800\"], \"nothing\": null, \"num\": 12, \"mixed\": [\"a\", 1], \"pair\": [\"a\", \"b\"], \"one\": \"a\", \"null_inside\": [\"a\", null, \"b\"], \"obj\": {\"x\": 1}, \"Repo\": \"payroll\"}",
       "body_bytes": 288
+    },
+    "capture-body-keys-folding-letters": {
+      "for": "capture",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": "/mcp",
+      "body": "{\"\\u0130x\": 1, \"\\u017fcope\": 2, \"\\u212aey\": 3, \"stra\\u00dfe\": 4, \"\\u03c2\": 5}",
+      "body_bytes": 77
     },
     "capture-body-key-outside-json": {
       "for": "capture",
