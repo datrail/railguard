@@ -27,3 +27,5 @@ pub(crate) use value::Resolved;
 #[cfg(feature = "conformance")]
 pub(crate) use value::read_node;
 pub use value::{BodyUnread, Fields, Items, Lookup, ValueMarker};
+
+pub use crate::case::FoldedKey;

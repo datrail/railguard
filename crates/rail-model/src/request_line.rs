@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, HashMap};
 use serde_json::Value;
 
 use crate::authority::parse_authority;
-use crate::case::fold_key;
+use crate::case::FoldedKey;
 use crate::redaction::{REDACTED, normalise_path, redact_path, segments};
 
 // What a host, a path or a query that can't be read reads as, compared and reported.
@@ -39,10 +39,17 @@ pub(crate) struct RequestLine {
 
 /// A query's parameters, names and values decoded.
 pub(crate) struct Query {
-    /// Each parameter's values by its name as sent, in the order sent.
-    parameters: BTreeMap<String, Vec<Value>>,
+    /// Each parameter by its name as sent.
+    parameters: BTreeMap<String, Parameter>,
     /// Each name folded, with the name sent that folds to it; `None` where several do.
-    folded: HashMap<String, Option<String>>,
+    folded: HashMap<FoldedKey, Option<String>>,
+}
+
+struct Parameter {
+    /// In the order sent.
+    values: Vec<Value>,
+    /// Another name sent folds to this one's, so a server may read either.
+    ambiguous: bool,
 }
 
 /// Why a path gives no value.
@@ -274,35 +281,60 @@ fn segment(path: &str, index: usize) -> Option<&str> {
 
 impl Query {
     /// Each parameter's values by its name as sent.
-    pub(crate) fn parameters(&self) -> &BTreeMap<String, Vec<Value>> {
-        &self.parameters
+    #[cfg(feature = "conformance")]
+    pub(crate) fn parameters(&self) -> BTreeMap<&str, &[Value]> {
+        let parameters = self.parameters.iter();
+        parameters
+            .map(|(name, parameter)| (name.as_str(), parameter.values.as_slice()))
+            .collect()
     }
 
-    /// A parameter's values by its name folded, as a rule holds it; ambiguous where several names
-    /// sent fold to it.
-    pub(crate) fn get(&self, folded: &str) -> Result<Option<&[Value]>, Unreadable> {
-        match self.folded.get(folded) {
+    /// A parameter's values by its name; ambiguous where several names sent fold to it.
+    pub(crate) fn get(&self, name: &FoldedKey) -> Result<Option<&[Value]>, Unreadable> {
+        match self.folded.get(name) {
             None => Ok(None),
             Some(None) => Err(Unreadable::Ambiguous),
-            Some(Some(name)) => Ok(Some(&self.parameters[name])),
+            Some(Some(sent)) => Ok(Some(&self.parameters[sent].values)),
         }
+    }
+
+    /// Each parameter by its name as sent, with its values; ambiguous where another name sent
+    /// folds to its.
+    pub(crate) fn members(&self) -> impl Iterator<Item = (&str, Result<&[Value], Unreadable>)> {
+        self.parameters.iter().map(|(name, parameter)| {
+            let values = if parameter.ambiguous {
+                Err(Unreadable::Ambiguous)
+            } else {
+                Ok(parameter.values.as_slice())
+            };
+            (name.as_str(), values)
+        })
     }
 }
 
 // As the URL standard parses `application/x-www-form-urlencoded`, which a query is read as.
 fn read_query(query: &[u8]) -> Query {
-    let mut parameters: BTreeMap<String, Vec<Value>> = BTreeMap::new();
+    let mut sent: BTreeMap<String, Vec<Value>> = BTreeMap::new();
     for (name, value) in form_urlencoded::parse(query) {
         let value = Value::String(value.into_owned());
-        parameters.entry(name.into_owned()).or_default().push(value);
+        sent.entry(name.into_owned()).or_default().push(value);
     }
+    let names: Vec<FoldedKey> = sent.keys().map(|name| FoldedKey::new(name)).collect();
     let mut folded = HashMap::new();
-    for name in parameters.keys() {
+    for (name, key) in sent.keys().zip(&names) {
         folded
-            .entry(fold_key(name))
+            .entry(key.clone())
             .and_modify(|sent| *sent = None)
             .or_insert_with(|| Some(name.clone()));
     }
+    let parameters = sent
+        .into_iter()
+        .zip(&names)
+        .map(|((name, values), key)| {
+            let ambiguous = folded[key].is_none();
+            (name, Parameter { values, ambiguous })
+        })
+        .collect();
     Query { parameters, folded }
 }
 
