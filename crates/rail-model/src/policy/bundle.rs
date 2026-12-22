@@ -77,7 +77,7 @@ pub struct Enforcement {
     pub mode: EnforcementMode,
 }
 
-/// How much of a verdict is acted on: `observe` judges and reports but refuses nothing.
+/// How much of a decision is acted on: `observe` judges and reports but refuses nothing.
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum EnforcementMode {

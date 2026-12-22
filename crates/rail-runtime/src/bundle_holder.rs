@@ -31,13 +31,13 @@ pub struct HeldBundle {
     pub ticket_audience: Option<String>,
 }
 
-/// How much of a verdict is acted on, and what the fallbacks decide, as the bundle says.
+/// How much of a decision is acted on, and what the fallbacks decide, as the bundle says.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Posture {
     pub mode: EnforcementMode,
     pub binding_fallback: Fallback,
     pub ticket_fallback: Fallback,
-    /// For a call no verdict was reached for, acted on at `enforce`. Rail Center doesn't publish
+    /// For a call no decision was reached for, acted on at `enforce`. Rail Center doesn't publish
     /// it yet, so it's `block`, as for a refusal.
     pub judge_fallback: Fallback,
 }
@@ -255,7 +255,7 @@ fn log_posture(posture: Posture) {
         ),
         EnforcementMode::Observe => tracing::info!(
             enforcement = "observe",
-            "posture: every request is judged and its verdict logged; nothing is refused"
+            "posture: every request is judged and its decision logged; nothing is refused"
         ),
         EnforcementMode::Enforce => tracing::info!(
             enforcement = "enforce",

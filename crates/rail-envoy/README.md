@@ -170,7 +170,8 @@ restart), another reason not to capture, the clock stepping back over a minute, 
 is applied is only logged, the one applied capturing on.
 
 Capture logs its faults as [repeats are](../../GATEWAY.md#what-it-logs): a call the catch-all took for its body unread,
-at `warn` per reason, and a recording that panicked, at `error`.
+at `warn` per reason, and a recording that panicked, at `error`. An entry holding a condition the proxy can't use is
+said once per plan, at `error`.
 
 The body read is the one Envoy sends, up to `RAIL_MAX_BODY_MB` (1 MiB by default): ext_authz's (`with_request_body`,
 with `pack_as_bytes: true`, so a body that isn't UTF-8 arrives unchanged), or ext_proc's `BUFFERED` or
