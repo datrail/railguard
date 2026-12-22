@@ -46,13 +46,19 @@ async fn a_call_an_entry_cant_take_for_an_unknown_op_is_not_warned_of() {
     let (_capture, sender) = capture(&clock, move |_| ok(&unknown), &center);
 
     until(&clock, 1).await;
+    // Unread, yet the unknown op, lower in `match` than the body's conditions, gives the reason.
     sender.send(post("/mcp", BodyRead::Unread(Unread::NotSent)));
-    until(&clock, 2).await;
+    until(&clock, 901).await;
 
     let logs = logs.text();
     assert!(
         lines_with(&logs, "went to the catch-all").is_empty(),
         "{logs}"
+    );
+    let document = &center.documents()[0];
+    assert_eq!(
+        document["truncated"]["body_unread"]["unusable"], 1,
+        "{document}"
     );
 }
 
