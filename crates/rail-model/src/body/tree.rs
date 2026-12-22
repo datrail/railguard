@@ -13,7 +13,7 @@ use std::collections::HashMap;
 use std::fmt;
 
 use super::Unparsed;
-pub(crate) use crate::case::{fold_case, same_but_case};
+use crate::case::{fold_case, same_but_case};
 
 // Past this, content isn't read.
 const MAX_NESTING: usize = 256;

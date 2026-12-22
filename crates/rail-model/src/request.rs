@@ -6,8 +6,8 @@ use std::sync::{Arc, OnceLock};
 
 use serde_json::Value;
 
-use crate::body::tree::fold_case;
 use crate::body::{BodyRead, ByteBudget, Charge, Unread};
+use crate::case::fold_case;
 use crate::endpoint::{Resolution, resolve_endpoint};
 use crate::request_line::RequestLine;
 

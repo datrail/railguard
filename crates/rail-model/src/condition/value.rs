@@ -12,8 +12,9 @@ use super::budget::Refusal;
 use super::environment::Environment;
 use super::request_fields::{REQUEST_FIELDS, read_request_field};
 use crate::body::mcp::McpReading;
-use crate::body::tree::{self, Kind, Member, same_but_case};
+use crate::body::tree::{self, Kind, Member};
 use crate::body::{Unparsed, Unread};
+use crate::case::same_but_case;
 use crate::request::Headers;
 use crate::request_line::{Marker, Unreadable};
 
