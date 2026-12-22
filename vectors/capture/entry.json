@@ -280,13 +280,13 @@
       "expect": {"undecided": "ambiguous"}
     },
     {
-      "id": "an-unknown-op-and-the-rest-holding-is-undecided-where-it-sits",
+      "id": "an-unknown-op-and-the-rest-holding-is-undecided",
       "environment": "capture-sample",
       "match": [
         {"path": ["request", "host"], "op": "eq", "value": "api.github.com"},
         {"path": ["request", "method"], "op": "starts_with", "value": "P"}
       ],
-      "expect": {"undecided": "unknown_op", "at": [1]}
+      "expect": {"undecided": "unknown_op"}
     },
     {
       "id": "an-unknown-op-then-not-holding-does-not-hold",
@@ -299,13 +299,13 @@
       "expect": false
     },
     {
-      "id": "a-path-not-for-a-plans-match-is-undecided-where-it-sits",
+      "id": "a-path-not-for-a-plans-match-is-undecided",
       "environment": "capture-sample",
       "match": [
         {"path": ["request", "host"], "op": "eq", "value": "api.github.com"},
         {"path": ["request", "headers", "x-team"], "op": "existing"}
       ],
-      "expect": {"undecided": "not_for_use", "at": [1]}
+      "expect": {"undecided": "not_for_use"}
     },
     {
       "id": "the-lowest-undecided-in-match-is-the-answer-whatever-is-evaluated-first",

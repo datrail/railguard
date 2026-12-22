@@ -158,8 +158,7 @@ pub(crate) fn capture_environment(call: &ObservedRequest) -> Environment<'_> {
 }
 
 // The entry's "and", by three-valued logic: a `false` decides it, wherever it is; else the
-// `undecided` lowest in `match`, said of the entry, whatever order they're evaluated in. A stop
-// ends it.
+// `undecided` lowest in `match`, whatever order they're evaluated in. A stop ends it.
 pub(crate) fn answer(
     entry: &CompiledEntry,
     environment: &Environment,
@@ -177,10 +176,7 @@ pub(crate) fn answer(
             }
         }
     }
-    Ok(match lowest {
-        Some((position, why)) => Verdict::Undecided(why.locate_within(position)),
-        None => Verdict::True,
-    })
+    Ok(lowest.map_or(Verdict::True, |(_, why)| Verdict::Undecided(why)))
 }
 
 pub(crate) fn read_record(

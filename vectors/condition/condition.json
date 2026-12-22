@@ -94,8 +94,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -117,8 +116,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -136,8 +134,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -162,8 +159,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -585,8 +581,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -604,8 +599,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -628,8 +622,7 @@
       "expect": {
         "reading": "unknown",
         "compiled": {
-          "undecided": "unknown_op",
-          "at": []
+          "undecided": "unknown_op"
         },
         "problems": [
           {
@@ -649,8 +642,7 @@
       "expect": {
         "reading": "unknown",
         "compiled": {
-          "undecided": "unknown_op",
-          "at": []
+          "undecided": "unknown_op"
         },
         "problems": [
           {
@@ -677,8 +669,7 @@
       "expect": {
         "reading": "unknown",
         "compiled": {
-          "undecided": "unknown_op",
-          "at": []
+          "undecided": "unknown_op"
         },
         "problems": [
           {
@@ -705,8 +696,7 @@
       "expect": {
         "reading": "unknown",
         "compiled": {
-          "undecided": "unknown_op",
-          "at": []
+          "undecided": "unknown_op"
         },
         "problems": [
           {
@@ -729,8 +719,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -748,8 +737,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -772,8 +760,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -791,8 +778,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -810,8 +796,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -836,8 +821,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -857,8 +841,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -879,8 +862,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -901,8 +883,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -923,8 +904,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -945,8 +925,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -967,8 +946,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -989,8 +967,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -1011,8 +988,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -1033,8 +1009,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -1055,8 +1030,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -1079,8 +1053,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -1103,8 +1076,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -1127,8 +1099,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -1151,8 +1122,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -1175,8 +1145,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -1199,8 +1168,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -1226,8 +1194,7 @@
       "expect": {
         "reading": "valid",
         "compiled": {
-          "undecided": "not_for_use",
-          "at": []
+          "undecided": "not_for_use"
         },
         "problems": [
           {
@@ -1248,8 +1215,7 @@
       "expect": {
         "reading": "valid",
         "compiled": {
-          "undecided": "not_for_use",
-          "at": []
+          "undecided": "not_for_use"
         },
         "problems": [
           {
@@ -1270,8 +1236,7 @@
       "expect": {
         "reading": "valid",
         "compiled": {
-          "undecided": "not_for_use",
-          "at": []
+          "undecided": "not_for_use"
         },
         "problems": [
           {
@@ -1292,8 +1257,7 @@
       "expect": {
         "reading": "valid",
         "compiled": {
-          "undecided": "not_for_use",
-          "at": []
+          "undecided": "not_for_use"
         },
         "problems": [
           {
@@ -1314,8 +1278,7 @@
       "expect": {
         "reading": "valid",
         "compiled": {
-          "undecided": "not_for_use",
-          "at": []
+          "undecided": "not_for_use"
         },
         "problems": [
           {
@@ -1336,8 +1299,7 @@
       "expect": {
         "reading": "valid",
         "compiled": {
-          "undecided": "not_for_use",
-          "at": []
+          "undecided": "not_for_use"
         },
         "problems": [
           {
@@ -1359,8 +1321,7 @@
       "expect": {
         "reading": "valid",
         "compiled": {
-          "undecided": "not_for_use",
-          "at": []
+          "undecided": "not_for_use"
         },
         "problems": [
           {
@@ -1382,8 +1343,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -1411,8 +1371,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -5074,8 +5033,7 @@
       "expect": {
         "reading": "valid",
         "compiled": {
-          "undecided": "not_for_use",
-          "at": []
+          "undecided": "not_for_use"
         },
         "problems": [
           {
@@ -5103,8 +5061,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -5127,8 +5084,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -5151,8 +5107,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -5175,8 +5130,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -5199,8 +5153,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -5223,8 +5176,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -5247,8 +5199,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -5270,8 +5221,7 @@
       "expect": {
         "reading": "invalid",
         "compiled": {
-          "undecided": "invalid",
-          "at": []
+          "undecided": "invalid"
         },
         "problems": [
           {
@@ -5290,7 +5240,7 @@
       "use": "gateway_policy",
       "expect": {
         "reading": "invalid",
-        "compiled": {"undecided": "invalid", "at": []},
+        "compiled": {"undecided": "invalid"},
         "problems": [{"location": ["path"], "code": "unknown_path", "scope": "enforcement"}]
       }
     },
@@ -5300,7 +5250,7 @@
       "use": "gateway_policy",
       "expect": {
         "reading": "invalid",
-        "compiled": {"undecided": "invalid", "at": []},
+        "compiled": {"undecided": "invalid"},
         "problems": [{"location": ["path"], "code": "unknown_path", "scope": "enforcement"}]
       }
     },

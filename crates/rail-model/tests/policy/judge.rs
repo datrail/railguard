@@ -207,7 +207,7 @@ fn test_traces_an_undecided_or_a_stop_with_nothing_resolved() {
             (
                 "02".into(),
                 None,
-                Ok(Verdict::Undecided(Undecided::Invalid { at: Vec::new() }))
+                Ok(Verdict::Undecided(Undecided::Invalid))
             ),
         ]
     );
@@ -223,7 +223,7 @@ fn test_traces_an_undecided_or_a_stop_with_nothing_resolved() {
         outcome.chain().unwrap().decision,
         Decision::Refused {
             policy: "5c8f1e42-0000-4000-8000-000000000001".parse().unwrap(),
-            why: Unanswered::Undecided(Undecided::NotForUse { at: Vec::new() })
+            why: Unanswered::Undecided(Undecided::NotForUse)
         }
     );
 

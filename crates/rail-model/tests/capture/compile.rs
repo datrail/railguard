@@ -1,6 +1,6 @@
 use rail_model::capture::{accept_plan, compile_plan};
 use rail_model::condition::{
-    ConditionUse, LocationSegment, ProblemCode, ProblemScope, TicketClaimsSchema, check_condition,
+    ConditionUse, ProblemCode, ProblemScope, TicketClaimsSchema, check_condition,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -66,14 +66,13 @@ fn test_skips_at_the_conditions_check_condition_says_every_reader_cant_use() {
         for (entry, written) in compiled.plan().entries.iter().zip(written) {
             let unusable = compiled
                 .skipped_entries()
-                .find(|(skipped, _)| skipped.id() == entry.id)
-                .map(|(_, why)| why.at().unwrap().to_vec());
+                .find(|(skipped, ..)| skipped.id() == entry.id)
+                .map(|(_, position, _)| position);
             let first = written["match"]
                 .as_array()
                 .unwrap()
                 .iter()
-                .position(unusable_by_readers)
-                .map(|position| vec![LocationSegment::Index(position)]);
+                .position(unusable_by_readers);
             if first != unusable {
                 failures.push(format!("{}: {}: {first:?}", case.id, entry.id));
             }

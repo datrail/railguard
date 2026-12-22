@@ -15,8 +15,8 @@ mod _native {
     use rail_model::body::{BodyRead, ByteBudget, Unread, keep_whole};
     use rail_model::capture::{Window, accept_plan};
     use rail_model::condition::{
-        Budget, ConditionUse, Environment, Evaluation, Items, LocationSegment, Lookup, Stop,
-        TicketClaimsSchema, Unanswered, ValueMarker, Verdict,
+        Budget, ConditionUse, Environment, Evaluation, Items, Lookup, Stop, TicketClaimsSchema,
+        Unanswered, ValueMarker, Verdict,
     };
     use rail_model::endpoint::Endpoint;
     use rail_model::policy::{
@@ -437,14 +437,12 @@ mod _native {
     #[derive(Default, Serialize)]
     struct UnansweredFields {
         reason: Option<&'static str>,
-        at: Option<Vec<LocationSegment>>,
         stopped: Option<&'static str>,
     }
 
     fn build_unanswered(why: &Unanswered) -> UnansweredFields {
         UnansweredFields {
             reason: why.reason(),
-            at: why.at().map(<[LocationSegment]>::to_vec),
             stopped: why.stop().map(Stop::as_str),
         }
     }
@@ -550,7 +548,7 @@ mod _native {
                 Ok(Verdict::False) => (Some("false"), UnansweredFields::default()),
                 Ok(Verdict::Undecided(why)) => (
                     Some("undecided"),
-                    build_unanswered(&Unanswered::Undecided(why.clone())),
+                    build_unanswered(&Unanswered::Undecided(*why)),
                 ),
                 Err(stop) => (None, build_unanswered(&Unanswered::Stopped(*stop))),
             };
