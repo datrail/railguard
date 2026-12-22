@@ -10,7 +10,8 @@ use serde_json::{Map, Value};
 use super::plan::{Entry, UnacceptedPlan, accept_plan};
 use crate::condition::{
     Condition, ConditionUse, LocationSegment, Op, OperandShape, Path, Predicate, ProblemCode,
-    ProblemScope, RequestField, Scalar, Source, TicketClaimsSchema, check_condition, find_compared,
+    ProblemScope, RequestField, Scalar, Source, TicketClaimsSchema, check_condition,
+    find_compared_op,
 };
 use crate::loc;
 use crate::redaction::{normalise_path, redact_path};
@@ -155,7 +156,7 @@ fn check_entry(
             ));
         }
         if *path == request_path
-            && let Some((op, value_at)) = find_compared(text.get())
+            && let Some((op, value_at)) = find_compared_op(text.get())
             && read_strings(&op).into_iter().any(is_redactable)
         {
             problems.push(build_problem(

@@ -4,17 +4,16 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 
 use super::grammar::{
-    ConditionUse, NODE_OPS, OPS, Op, Path, RequestField, Source, Step, Transform, holds_unknown_op,
-    list_levels, read_test,
+    ConditionUse, NODE_OPS, OPS, Op, Path, RequestField, Source, Step, Transform, holds_child_path,
+    holds_unknown_op, list_levels, read_level_test,
 };
 use crate::sanitize::sanitize;
 
 /// The authoring rules nest a condition no deeper than this.
 const MAX_AUTHORING_DEPTH: usize = 32;
 
-/// Ops that can hold for any kind: a node's child decides on the value or each item, its kind
-/// unchecked.
-const ANY_KIND_OPS: [&str; 6] = ["is_set", "not", "any", "all", "existing", "not_existing"];
+/// Besides the nodes, whose child decides on the value or each item, ops that can hold for any kind.
+const SET_OPS: [&str; 3] = ["is_set", "existing", "not_existing"];
 
 /// Something wrong with a condition, and who refuses it for that.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -215,9 +214,10 @@ struct Parsed<'a> {
     path: Option<(String, Path)>,
 }
 
+/// One condition object down the `child` chain.
 struct Level<'a> {
     location: Vec<LocationSegment>,
-    value: &'a Value,
+    object: &'a Value,
     op: Option<&'a str>,
 }
 
@@ -235,6 +235,7 @@ fn check_grammar<'a>(
     } else {
         ProblemScope::Enforcement
     };
+    let last = levels.len() - 1;
     let mut path = None;
     let mut parsed = Vec::new();
     for (depth, level) in levels.into_iter().enumerate() {
@@ -242,7 +243,7 @@ fn check_grammar<'a>(
         let op = check_op(level, join_key(&location, "op"), problems);
         if depth == 0 {
             path = check_path(level.get("path"), use_case, scope, problems);
-        } else if level.get("path").is_some() {
+        } else if holds_child_path(depth, level) {
             let message = "a child reads its node's value, not a path".to_string();
             problems.push(build_problem(
                 join_key(&location, "path"),
@@ -252,11 +253,11 @@ fn check_grammar<'a>(
             ));
         }
         if let Some(op) = op {
-            check_operand(level, op, &location, problems);
+            check_operand(level, op, depth == last, &location, problems);
         }
         parsed.push(Level {
             location,
-            value: level,
+            object: level,
             op,
         });
     }
@@ -295,16 +296,18 @@ fn check_op<'a>(
     }
 }
 
-// As a reader reads it: with the op known, only its `value`, or a node's `child`, can fail; either
-// at the last level, under known ops only, so the reader reads it as `Invalid`.
+// Only the last level can fail here: higher levels are nodes with an object child. A failure reads
+// as `Invalid`, so it's an enforcement problem.
 fn check_operand(
     level: &Value,
     op: &str,
+    is_last: bool,
     location: &[LocationSegment],
     problems: &mut Vec<ConditionProblem>,
 ) {
     if NODE_OPS.contains(&op) {
-        if !level.get("child").is_some_and(Value::is_object) {
+        // The walk stops at a node only where its child isn't an object.
+        if is_last {
             let message = format!("{op} takes a child, a condition as an object");
             problems.push(build_problem(
                 join_key(location, "child"),
@@ -314,7 +317,7 @@ fn check_operand(
             ));
         }
     } else if let Some(expected) = get_operand_shape(op)
-        && read_test(level).is_none()
+        && read_level_test(level).is_none()
     {
         problems.push(ConditionProblem {
             expected_shape: Some(expected),
@@ -413,7 +416,7 @@ fn check_authoring(
     for level in &parsed.levels {
         if level.op == Some("in")
             && use_case == ConditionUse::CapturePlan
-            && level.value["value"].as_array().is_some_and(Vec::is_empty)
+            && level.object["value"].as_array().is_some_and(Vec::is_empty)
         {
             problems.push(ConditionProblem {
                 expected_shape: Some(OperandShape::List),
@@ -491,12 +494,13 @@ fn locate_level(depth: usize) -> Vec<LocationSegment> {
 }
 
 /// The comparing op a condition as written ends on, below any nodes, with where its `value` is
-/// written; `ne` holds its own. `None` for a condition no reader parses, or one ending on no
-/// comparing op.
-pub(crate) fn find_compared(text: &str) -> Option<(Op, Vec<LocationSegment>)> {
+/// written; for an old-form `ne`, the `eq` it's read as, located at the `ne`'s own `value`. `None`
+/// for a condition no reader parses, or one ending on no comparing op.
+pub(crate) fn find_compared_op(text: &str) -> Option<(Op, Vec<LocationSegment>)> {
     let condition: Value = serde_json::from_str(text).ok()?;
     let levels = list_levels(&condition);
-    let op = read_test(levels.last()?)?.read_compared()?;
+    let test = read_level_test(levels.last()?)?;
+    let op = test.read_innermost_compared()?.clone();
     Some((op, join_key(&locate_level(levels.len() - 1), "value")))
 }
 
@@ -540,7 +544,7 @@ fn is_op_for(kind: Kind, op: &str) -> bool {
         Kind::List | Kind::Header => &["eq", "ne", "in", "matches", "contains", "not_contains"],
         Kind::Any => return true,
     };
-    ANY_KIND_OPS.contains(&op) || ops.contains(&op)
+    NODE_OPS.contains(&op) || SET_OPS.contains(&op) || ops.contains(&op)
 }
 
 fn format_shape(shape: OperandShape) -> &'static str {
