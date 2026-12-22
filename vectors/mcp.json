@@ -230,18 +230,21 @@
       }
     },
     {
-      "id": "mcp-method-only-in-another-case-names-none",
+      "id": "mcp-method-only-in-another-case-read",
+      "note": "Its keys are matched without letter case, as a body path's.",
       "body": "{\"Method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
       "path": "/mcp",
       "expect": {
         "mcp": {
           "read": {
-            "method": null,
-            "tool": null
+            "method": "tools/call",
+            "tool": "a"
           }
         },
         "endpoint": {
-          "judged": "unrecognised"
+          "judged": {
+            "resolved": "/mcp#tools/call#a"
+          }
         }
       }
     },
@@ -303,19 +306,21 @@
       }
     },
     {
-      "id": "mcp-params-spelled-with-a-long-s-alone-names-no-tool",
-      "note": "A key folding to params only makes a repeat; it's never the key read.",
+      "id": "mcp-params-spelled-with-a-long-s-alone-read",
+      "note": "A key folding to params is read as params, as a body path reads it.",
       "body": "{\"method\": \"tools/call\", \"paramſ\": {\"name\": \"a\"}}",
       "path": "/mcp",
       "expect": {
         "mcp": {
           "read": {
             "method": "tools/call",
-            "tool": null
+            "tool": "a"
           }
         },
         "endpoint": {
-          "judged": "unrecognised"
+          "judged": {
+            "resolved": "/mcp#tools/call#a"
+          }
         }
       }
     },
