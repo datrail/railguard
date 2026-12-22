@@ -230,19 +230,7 @@ impl<'a> Node<'a> {
 
     /// The value under `key`, matched without letter case; ambiguous ([`Member::Ambiguous`]).
     pub(crate) fn get(&self, key: &str) -> Member<'a> {
-        self.find(key, |_| true)
-    }
-
-    /// The value under `key`, matched exactly: absent if only there in another letter case,
-    /// ambiguous as [`Node::get`] finds it.
-    pub(crate) fn get_exact(&self, key: &str) -> Member<'a> {
-        self.find(key, |name| name == key)
-    }
-
-    // The value under the one key matching `key` without letter case, if `is_found` takes it.
-    fn find(&self, key: &str, is_found: impl Fn(&str) -> bool) -> Member<'a> {
         let mut found = Member::Absent;
-        let mut seen = false;
         for (name, value) in self.members() {
             let name = match read_key(self.tree, name) {
                 Key::Read(name) => name,
@@ -252,13 +240,10 @@ impl<'a> Node<'a> {
             if !same_but_case(&name, key) {
                 continue;
             }
-            if seen {
+            if found.found().is_some() {
                 return Member::Ambiguous;
             }
-            seen = true;
-            if is_found(&name) {
-                found = Member::Found(value);
-            }
+            found = Member::Found(value);
         }
         found
     }
@@ -334,11 +319,11 @@ impl<'a> Member<'a> {
         }
     }
 
-    /// The value under `key`, matched exactly ([`Node::get_exact`]), in an object found; absent
-    /// or ambiguous as this is otherwise.
-    pub fn get_exact(self, key: &str) -> Member<'a> {
+    /// The value under `key`, matched without letter case ([`Node::get`]), in an object found;
+    /// absent or ambiguous as this is otherwise.
+    pub fn get(self, key: &str) -> Member<'a> {
         match self {
-            Self::Found(node) => node.get_exact(key),
+            Self::Found(node) => node.get(key),
             Self::Absent | Self::Ambiguous => self,
         }
     }

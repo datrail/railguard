@@ -6,7 +6,8 @@ use super::tree::{Kind, Member, Node};
 /// What a body names as an MCP message. Each case but `Read` names nothing, for its own reason.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum McpReading {
-    /// An empty body, or a JSON value: `method` and `tool` are absent where it doesn't name them.
+    /// An empty body, or a JSON value, its keys matched without letter case: `method` and `tool`
+    /// are absent where it doesn't name them.
     Read {
         method: Option<String>,
         tool: Option<String>,
@@ -49,11 +50,10 @@ impl McpReading {
         if root.kind() == Kind::Array {
             return Self::Batch;
         }
-        // Its keys as JSON-RPC spells them.
-        let method = root.get_exact("method");
-        let params = root.get_exact("params");
-        let name = params.get_exact("name");
-        if [method, params, name, params.get_exact("arguments")]
+        let method = root.get("method");
+        let params = root.get("params");
+        let name = params.get("name");
+        if [method, params, name, params.get("arguments")]
             .into_iter()
             .any(Member::is_ambiguous)
         {
