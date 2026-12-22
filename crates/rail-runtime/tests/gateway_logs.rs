@@ -165,9 +165,9 @@ async fn a_call_forwarded_as_it_should_be_is_said_at_debug() {
     }
 }
 
-// One drift line already says Rail Center and this gateway disagree, whichever call met it.
+// One line already says the policy can't be applied, whichever call met it.
 #[tokio::test(start_paused = true)]
-async fn policy_drift_is_an_error_said_once() {
+async fn a_policy_not_applied_is_an_error_said_once() {
     for (mode, answer, refused) in [
         ("enforce", Answer::CannotApply, "refused=true"),
         ("observe", Answer::Forward, "refused=false"),
@@ -183,7 +183,7 @@ async fn policy_drift_is_an_error_said_once() {
         }
 
         let logs = logs.text();
-        let lines = lines_with(&logs, "may have drifted");
+        let lines = lines_with(&logs, "the policy can't be applied to the call");
         assert_eq!(lines.len(), 1, "{mode}: {logs}");
         for field in [
             "ERROR",
@@ -198,7 +198,7 @@ async fn policy_drift_is_an_error_said_once() {
     }
 }
 
-// A judgement past the step limit is refused as drift is, the budget named in place of a reason.
+// A judgement past the step limit is refused, its log line naming the budget in `stopped=`.
 #[tokio::test(start_paused = true)]
 async fn a_judgement_past_the_step_limit_says_it_stopped() {
     let logs = Logs::default();
@@ -222,7 +222,7 @@ async fn a_judgement_past_the_step_limit_says_it_stopped() {
     );
 
     let logs = logs.text();
-    let lines = lines_with(&logs, "may have drifted");
+    let lines = lines_with(&logs, "the policy can't be applied to the call");
     assert_eq!(lines.len(), 1, "{logs}");
     assert!(lines[0].contains(r#"stopped="steps""#), "{logs}");
     assert!(!lines[0].contains("undecided="), "{logs}");
@@ -289,7 +289,7 @@ async fn a_judged_calls_outcome_is_logged() {
     }
 }
 
-// A host that can't be read is logged; at observe the call is still judged, its policy's verdict
+// A host that can't be read is logged; at observe the call is still judged, its policy's decision
 // logged too.
 #[tokio::test(start_paused = true)]
 async fn a_host_that_cant_be_read_is_logged() {
@@ -387,7 +387,7 @@ async fn a_call_past_the_memory_budget_says_what_passed_it() {
 // On real time: a worker holds back paused time, so a deadline can't pass while it runs. Judged,
 // the calls would be forwarded too, so only the log shows they went unjudged.
 #[tokio::test]
-async fn a_call_with_no_verdict_by_its_deadline_is_forwarded_at_observe() {
+async fn a_call_with_no_decision_by_its_deadline_is_forwarded_at_observe() {
     let logs = Logs::default();
     let _logging = logs.capture();
     let clock = TestClock::new();

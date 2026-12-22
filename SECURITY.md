@@ -53,7 +53,7 @@ Anything that gets a call past the gateway that its rules deny:
   past 100,000 steps is refused, 503, at `enforce`);
 - **a call forwarded unjudged** other than in the cases below;
 - **header smuggling:** a call that presents differently to the gateway than to the MCP server. The gateway removes
-  every `x-rail` and `x-rail-*` header, and every header whose name has an `_`, whatever the verdict, so an MCP server
+  every `x-rail` and `x-rail-*` header, and every header whose name has an `_`, whatever the decision, so an MCP server
   never sees the ticket;
 - **the denial reports:** anything that suppresses or forges them, since they're the audit trail. Past 64 reports in
   flight, 16 of them naming no policy, a report is dropped and logged; the call stays denied.
@@ -85,7 +85,7 @@ first chunk (rail-envoy's [Caveats](crates/rail-envoy/README.md#caveats)).
 
 **The callout's port.** It receives every header and the body, bearer token included, and logs no header value. Neither
 gateway authenticates its caller, so only Apigee, Envoy or the load balancer in front of it may reach it: a caller could
-otherwise ask for verdicts, and send denial reports under this gateway's name.
+otherwise ask for decisions, and send denial reports under this gateway's name.
 
 - rail-apigee on Cloud Run: grant `roles/run.invoker` to the Apigee proxy's service account alone.
 - rail-envoy behind the load balancer: the Service Extension needs the service to allow unauthenticated calls, so its
