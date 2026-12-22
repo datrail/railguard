@@ -161,8 +161,8 @@ impl<S: CapturePlanSource> Kind for CapturePlans<S> {
                     "holding a capture plan"
                 );
                 // Once per plan: each calls for its own fix in the plan.
-                for (entry, why) in plan.skipped_entries() {
-                    log_skipped_entry(entry, &why);
+                for (entry, position, why) in plan.skipped_entries() {
+                    log_skipped_entry(entry, position, why);
                 }
             }
             Outcome::NoPlan => log_at!(
@@ -195,13 +195,12 @@ fn not_capturing(held: &Held, agent: &AgentId, why: NotApplied) -> Option<Held> 
     })))
 }
 
-// Named as the vectors write it: the reason, and where in its `match` as a list.
-fn log_skipped_entry(entry: &CompiledEntry, why: &Undecided) {
-    let at = serde_json::to_string(why.at().unwrap_or_default()).unwrap_or_default();
+// Named as the vectors name a reason; where in its `match`, as a location writes it.
+fn log_skipped_entry(entry: &CompiledEntry, position: usize, why: Undecided) {
     tracing::error!(
         entry_id = entry.id(),
         undecided = why.as_str(),
-        at,
+        at = format!("[{position}]"),
         "a capture plan entry takes no call: a condition in it can't be used"
     );
 }

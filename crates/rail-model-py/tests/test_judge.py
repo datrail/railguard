@@ -103,13 +103,12 @@ def _get_expected(expect):
     return "denied", None, expect
 
 
-def _build_step(n, resolved, verdict, *, reason=None, at=None, stopped=None):
+def _build_step(n, resolved, verdict, *, reason=None, stopped=None):
     return TraceStep(
         policy=_get_policy_id(n),
         resolved=resolved,
         verdict=verdict,
         reason=reason,
-        at=at,
         stopped=stopped,
     )
 
@@ -206,7 +205,6 @@ def test_traces_each_policy_evaluated_until_one_decides():
             decision="denied",
             policy=_get_policy_id(3),
             reason=None,
-            at=None,
             stopped=None,
             alerts=(_get_policy_id(1),),
         ),
@@ -306,18 +304,17 @@ def test_traces_an_invalid_condition_with_nothing_resolved():
         decision="refused",
         policy=_get_policy_id(1),
         reason="invalid",
-        at=(),
         stopped=None,
         alerts=(),
     )
-    assert judgement.trace == (_build_step(1, None, "undecided", reason="invalid", at=()),)
+    assert judgement.trace == (_build_step(1, None, "undecided", reason="invalid"),)
 
 
 def test_refuses_on_an_unknown_op_with_its_reason():
     condition = {"path": "ticket.score", "op": "newer_op", "value": 1}
     compiled = _compile_bundle([_build_policy(1, condition)])
     judgement = judge_sample(compiled, endpoint_key="keyless", claims={"score": 10})
-    assert (judgement.chain.reason, judgement.chain.at) == ("unknown_op", ())
+    assert judgement.chain.reason == "unknown_op"
 
 
 def test_refuses_past_the_step_limit():
@@ -331,7 +328,6 @@ def test_refuses_past_the_step_limit():
         decision="refused",
         policy=_get_policy_id(2),
         reason=None,
-        at=None,
         stopped="steps",
         alerts=(),
     )

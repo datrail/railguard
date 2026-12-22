@@ -675,7 +675,6 @@
           "catch_all": "catch_all",
           "why": {
             "undecided": "unknown_op",
-            "at": [3],
             "entry": "e1"
           }
         }
@@ -1255,7 +1254,6 @@
           "catch_all": "catch_all",
           "why": {
             "undecided": "unknown_op",
-            "at": [3],
             "entry": "e1"
           }
         }
@@ -1342,7 +1340,6 @@
           "catch_all": "catch_all",
           "why": {
             "undecided": "not_for_use",
-            "at": [4],
             "entry": "e2"
           }
         }
@@ -1425,7 +1422,6 @@
           "catch_all": "catch_all",
           "why": {
             "undecided": "invalid",
-            "at": [4],
             "entry": "e2"
           }
         }
@@ -1512,7 +1508,6 @@
           "catch_all": "catch_all",
           "why": {
             "undecided": "unknown_op",
-            "at": [2],
             "entry": "e2"
           }
         }
@@ -1619,7 +1614,6 @@
           "catch_all": "catch_all",
           "why": {
             "undecided": "invalid",
-            "at": [0],
             "entry": "e1"
           }
         }

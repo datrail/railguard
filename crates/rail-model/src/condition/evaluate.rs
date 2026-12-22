@@ -1,7 +1,6 @@
 use std::borrow::Cow;
 
 use super::budget::{BYTES_PER_STEP, Budget, Stop};
-use super::check::LocationSegment;
 use super::environment::Environment;
 use super::grammar::{Condition, ConditionUse, Op, Predicate, RequestField, Scalar, Source};
 use super::path::resolve_path;
@@ -42,14 +41,13 @@ impl CompiledCondition {
 /// `condition` as its `use_case` evaluates it: one this reader can't use is known here, but
 /// `undecided` only where it's evaluated, so one never reached costs nothing.
 pub fn compile_condition(condition: &Condition, use_case: ConditionUse) -> CompiledCondition {
-    let at = Vec::new();
     let predicate = match condition {
         Condition::Valid(predicate) => predicate,
-        Condition::Unknown(_) => return CompiledCondition(Err(Undecided::UnknownOp { at })),
-        Condition::Invalid(_) => return CompiledCondition(Err(Undecided::Invalid { at })),
+        Condition::Unknown(_) => return CompiledCondition(Err(Undecided::UnknownOp)),
+        Condition::Invalid(_) => return CompiledCondition(Err(Undecided::Invalid)),
     };
     if !use_case.reads(&predicate.path) {
-        return CompiledCondition(Err(Undecided::NotForUse { at }));
+        return CompiledCondition(Err(Undecided::NotForUse));
     }
     CompiledCondition(Ok(predicate.clone()))
 }
@@ -74,25 +72,18 @@ pub enum Verdict {
 }
 
 /// Why a verdict is `undecided`.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Undecided {
     /// The value read can't be told.
     Ambiguous,
     BodyUnread(BodyUnread),
-    // The last three: a condition this reader can't use, and where it sits, `[]` for the one
-    // evaluated.
+    // The last three: a condition this reader can't use.
     /// An op this reader doesn't know, which a newer Rail Center can publish.
-    UnknownOp {
-        at: Vec<LocationSegment>,
-    },
+    UnknownOp,
     /// Not a condition in this reader's grammar otherwise.
-    Invalid {
-        at: Vec<LocationSegment>,
-    },
+    Invalid,
     /// A path its use doesn't read.
-    NotForUse {
-        at: Vec<LocationSegment>,
-    },
+    NotForUse,
 }
 
 impl Undecided {
@@ -101,31 +92,15 @@ impl Undecided {
         match self {
             Self::Ambiguous => "ambiguous",
             Self::BodyUnread(_) => "body_unread",
-            Self::UnknownOp { .. } => "unknown_op",
-            Self::Invalid { .. } => "invalid",
-            Self::NotForUse { .. } => "not_for_use",
+            Self::UnknownOp => "unknown_op",
+            Self::Invalid => "invalid",
+            Self::NotForUse => "not_for_use",
         }
-    }
-
-    /// Where the condition sits, for one this reader can't use; `None` for the others.
-    pub fn at(&self) -> Option<&[LocationSegment]> {
-        match self {
-            Self::UnknownOp { at } | Self::Invalid { at } | Self::NotForUse { at } => Some(at),
-            Self::Ambiguous | Self::BodyUnread(_) => None,
-        }
-    }
-
-    /// As said of the condition holding this one at `position`.
-    pub(crate) fn locate_within(mut self, position: usize) -> Self {
-        if let Self::UnknownOp { at } | Self::Invalid { at } | Self::NotForUse { at } = &mut self {
-            at.insert(0, LocationSegment::Index(position));
-        }
-        self
     }
 }
 
 /// Why an evaluation gave neither `true` nor `false`: its verdict `undecided`, or it stopped.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Unanswered {
     Undecided(Undecided),
     Stopped(Stop),
@@ -136,14 +111,6 @@ impl Unanswered {
     pub fn reason(&self) -> Option<&'static str> {
         match self {
             Self::Undecided(why) => Some(why.as_str()),
-            Self::Stopped(_) => None,
-        }
-    }
-
-    /// Where a condition this reader can't use sits; `None` for the others.
-    pub fn at(&self) -> Option<&[LocationSegment]> {
-        match self {
-            Self::Undecided(why) => why.at(),
             Self::Stopped(_) => None,
         }
     }
@@ -168,7 +135,7 @@ pub fn evaluate_condition<'a>(
     };
     let predicate = match start(condition, budget) {
         Ok(Ok(predicate)) => predicate,
-        Ok(Err(why)) => return unresolved(Ok(Verdict::Undecided(why.clone()))),
+        Ok(Err(why)) => return unresolved(Ok(Verdict::Undecided(*why))),
         Err(stop) => return unresolved(Err(stop)),
     };
     let value = match resolve_path(&predicate.path, environment, budget) {
@@ -192,7 +159,7 @@ pub(crate) fn apply_condition(
 ) -> Result<Verdict, Stop> {
     match start(condition, budget)? {
         Ok(predicate) => apply(&predicate.op, value, budget),
-        Err(why) => Ok(Verdict::Undecided(why.clone())),
+        Err(why) => Ok(Verdict::Undecided(*why)),
     }
 }
 

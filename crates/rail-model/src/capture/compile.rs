@@ -34,14 +34,13 @@ impl CompiledEntry {
         &self.id
     }
 
-    // Why the first condition in its `match` this reader can't use is so, located there: such an
+    // The position in its `match` of the first condition this reader can't use, and why: such an
     // entry takes no call, its "and" never `true`.
-    fn find_unusable(&self) -> Option<Undecided> {
+    fn find_unusable(&self) -> Option<(usize, Undecided)> {
         self.conditions
             .iter()
-            .filter_map(|(position, condition)| Some((*position, condition.unusable()?)))
+            .filter_map(|(position, condition)| Some((*position, *condition.unusable()?)))
             .min_by_key(|(position, _)| *position)
-            .map(|(position, why)| why.clone().locate_within(position))
     }
 
     pub(super) fn conditions(&self) -> &[(usize, CompiledCondition)] {
@@ -54,12 +53,13 @@ impl CompiledPlan {
         &self.plan
     }
 
-    /// The entries holding a condition this reader can't use, in plan order, each with why, at the
-    /// first such condition in its `match`: none takes a call.
-    pub fn skipped_entries(&self) -> impl Iterator<Item = (&CompiledEntry, Undecided)> {
-        self.entries
-            .iter()
-            .filter_map(|entry| Some((entry, entry.find_unusable()?)))
+    /// The entries holding a condition this reader can't use, in plan order, each with the first
+    /// such condition's position in its `match` and why: none takes a call.
+    pub fn skipped_entries(&self) -> impl Iterator<Item = (&CompiledEntry, usize, Undecided)> {
+        self.entries.iter().filter_map(|entry| {
+            let (position, why) = entry.find_unusable()?;
+            Some((entry, position, why))
+        })
     }
 
     /// How many entries `skipped_entries` gives.

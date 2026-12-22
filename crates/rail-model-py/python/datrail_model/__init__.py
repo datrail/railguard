@@ -138,9 +138,6 @@ class TraceStep:
     verdict: Literal["true", "false", "undecided"] | None
     # Why `undecided`, `ambiguous` and `body_unread` as for `ResolvedValue`; `None` otherwise.
     reason: _Undecided | None
-    # Where the condition the reader can't use sits, `()` for the policy's own; `None` unless
-    # `unknown_op`, `invalid` or `not_for_use`.
-    at: tuple[str | int, ...] | None
     # The budget the evaluation stopped on; `None` unless it stopped.
     stopped: _Stop | None
 
@@ -153,7 +150,6 @@ class ChainOutcome:
     # Why `refused`, as `TraceStep`'s: the policy's condition `undecided`, or its evaluation
     # stopped; each `None` that doesn't apply.
     reason: _Undecided | None
-    at: tuple[str | int, ...] | None
     stopped: _Stop | None
     alerts: tuple[UUID, ...]
 
@@ -580,7 +576,6 @@ def _read_chain(chain: dict[str, Any]) -> ChainOutcome:
         decision=chain["decision"],
         policy=None if policy is None else UUID(policy),
         reason=chain["reason"],
-        at=_read_at(chain["at"]),
         stopped=chain["stopped"],
         alerts=tuple(UUID(alert) for alert in chain["alerts"]),
     )
@@ -593,13 +588,8 @@ def _read_step(step: dict[str, Any]) -> TraceStep:
         resolved=None if resolved is None else ResolvedValue(**resolved),
         verdict=step["verdict"],
         reason=step["reason"],
-        at=_read_at(step["at"]),
         stopped=step["stopped"],
     )
-
-
-def _read_at(at: list[str | int] | None) -> tuple[str | int, ...] | None:
-    return None if at is None else tuple(at)
 
 
 def read_ticket(

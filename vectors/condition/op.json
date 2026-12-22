@@ -2089,8 +2089,7 @@
       "op": "like",
       "operand": "a",
       "expect": {
-        "undecided": "unknown_op",
-        "at": []
+        "undecided": "unknown_op"
       }
     },
     {
@@ -2105,8 +2104,7 @@
       "op": "lt",
       "operand": "x",
       "expect": {
-        "undecided": "invalid",
-        "at": []
+        "undecided": "invalid"
       }
     },
     {

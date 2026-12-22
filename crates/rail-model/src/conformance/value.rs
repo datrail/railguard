@@ -176,9 +176,6 @@ pub(super) fn encode_undecided(why: &Undecided) -> Value {
     if let Undecided::BodyUnread(why) = why {
         encoded["why"] = encode_body_unread(*why);
     }
-    if let Some(at) = why.at() {
-        encoded["at"] = json!(at);
-    }
     encoded
 }
 

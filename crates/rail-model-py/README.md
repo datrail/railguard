@@ -23,8 +23,7 @@ A bundle or a plan to apply is given as JSON text, as a host reads it; one to ch
   traces the policies evaluated (`Judgement`, `NotJudged` or `UnreadableSample`), each condition's verdict `true`,
   `false` or `undecided`; a policy `undecided` refuses the call, and so does an evaluation stopped. A refusal says why:
   - the `reason` the condition is `undecided`: `unknown_op`, `invalid` (failing the rest of the syntax check) or
-    `not_for_use` (a path a policy doesn't read), with where it sits (`at`); `ambiguous` and `body_unread` never come
-    from a sample;
+    `not_for_use` (a path a policy doesn't read); `ambiguous` and `body_unread` never come from a sample;
   - or the budget its evaluation `stopped` on: `steps`, or `bytes` (the gateway's memory budget, never a sample call's);
 - **`read_ticket(raw_ticket, *, now, keys, issuer, audience)`** reads an `x-rail` value into the claims `judge_sample`
   takes (`TicketReading`); `now` is a timezone-aware `datetime`, `keys` each `kid`'s 32-byte Ed25519 public key,
