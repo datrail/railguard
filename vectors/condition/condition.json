@@ -1556,7 +1556,7 @@
       }
     },
     {
-      "id": "ne-on-the-ticket-source-path-accepted",
+      "id": "ne-on-the-ticket-source-path-refused-by-the-writer",
       "condition": {
         "path": "ticket",
         "op": "ne",
@@ -1566,7 +1566,13 @@
       "expect": {
         "reading": "valid",
         "compiled": "evaluable",
-        "problems": []
+        "problems": [
+          {
+            "location": ["op"],
+            "code": "op_not_for_path",
+            "scope": "authoring"
+          }
+        ]
       }
     },
     {
@@ -1776,7 +1782,7 @@
       }
     },
     {
-      "id": "ne-on-an-object-path-accepted",
+      "id": "ne-on-an-object-path-refused-by-the-writer",
       "condition": {
         "path": "ticket.posture",
         "op": "ne",
@@ -1786,7 +1792,13 @@
       "expect": {
         "reading": "valid",
         "compiled": "evaluable",
-        "problems": []
+        "problems": [
+          {
+            "location": ["op"],
+            "code": "op_not_for_path",
+            "scope": "authoring"
+          }
+        ]
       }
     },
     {
@@ -1996,8 +2008,7 @@
       }
     },
     {
-      "id": "ne-on-a-bool-path-accepted",
-      "note": "Read as any(not(eq …)), which can hold on any kind.",
+      "id": "ne-on-a-bool-path-refused-by-the-writer",
       "condition": {
         "path": "ticket.posture.admin",
         "op": "ne",
@@ -2007,7 +2018,13 @@
       "expect": {
         "reading": "valid",
         "compiled": "evaluable",
-        "problems": []
+        "problems": [
+          {
+            "location": ["op"],
+            "code": "op_not_for_path",
+            "scope": "authoring"
+          }
+        ]
       }
     },
     {
@@ -3185,7 +3202,7 @@
       }
     },
     {
-      "id": "ne-on-the-headers-path-accepted",
+      "id": "ne-on-the-headers-path-refused-by-the-writer",
       "condition": {
         "path": "request.headers",
         "op": "ne",
@@ -3195,7 +3212,13 @@
       "expect": {
         "reading": "valid",
         "compiled": "evaluable",
-        "problems": []
+        "problems": [
+          {
+            "location": ["op"],
+            "code": "op_not_for_path",
+            "scope": "authoring"
+          }
+        ]
       }
     },
     {
@@ -3405,7 +3428,7 @@
       }
     },
     {
-      "id": "ne-on-the-request-path-accepted",
+      "id": "ne-on-the-request-path-refused-by-the-writer",
       "condition": {
         "path": "request",
         "op": "ne",
@@ -3415,7 +3438,13 @@
       "expect": {
         "reading": "valid",
         "compiled": "evaluable",
-        "problems": []
+        "problems": [
+          {
+            "location": ["op"],
+            "code": "op_not_for_path",
+            "scope": "authoring"
+          }
+        ]
       }
     },
     {
