@@ -15,13 +15,13 @@ mod _native {
     use rail_model::body::{BodyRead, ByteBudget, Unread, keep_whole};
     use rail_model::capture::{Window, accept_plan};
     use rail_model::condition::{
-        Budget, ConditionUse, Environment, Evaluation, Items, LocationSegment, Lookup, Refusal,
-        TicketClaimsSchema, ValueMarker, Verdict,
+        Budget, ConditionUse, Environment, Evaluation, Items, LocationSegment, Lookup, Stop,
+        TicketClaimsSchema, Undecided, ValueMarker, Verdict,
     };
     use rail_model::endpoint::Endpoint;
     use rail_model::policy::{
-        Decision, EnforcementMode, FallbackDenial, JudgingMode, TicketConfig, TicketState, Tracer,
-        accept_bundle, judge_traced, parse_ticket,
+        Decision, EnforcementMode, FallbackDenial, JudgingMode, Refusal, TicketConfig, TicketState,
+        Tracer, accept_bundle, judge_traced, parse_ticket,
     };
     use rail_model::request::{Headers, ObservedRequest};
     use rail_model::sanitize::sanitize;
@@ -88,7 +88,7 @@ mod _native {
 
     #[derive(IntoPyObject)]
     enum CompiledCapture {
-        /// The plan, and its refused entries and `entries_skipped` as JSON text.
+        /// The plan, and its `entries_skipped` as JSON text.
         Plan(PlanHandle, String),
         Unusable(String),
     }
@@ -99,16 +99,7 @@ mod _native {
         match accept_plan(json) {
             Ok(plan) => {
                 let compiled = rail_model::capture::compile_plan(plan);
-                let refused = compiled
-                    .refused()
-                    .map(|(entry, refusal)| EntryRefusal {
-                        entry: entry.id().to_owned(),
-                        location: refusal.location.clone(),
-                        refusal: refusal.refusal,
-                    })
-                    .collect();
                 let description = write_json(&PlanDescription {
-                    refused,
                     entries_skipped: compiled.entries_skipped(),
                 });
                 CompiledCapture::Plan(
@@ -408,21 +399,28 @@ mod _native {
     struct ChainOutcome {
         decision: &'static str,
         policy: Option<Uuid>,
-        refusal: Option<Refusal>,
+        #[serde(flatten)]
+        unanswered: Unanswered,
         alerts: Vec<Uuid>,
     }
 
     impl From<&rail_model::policy::ChainOutcome> for ChainOutcome {
         fn from(chain: &rail_model::policy::ChainOutcome) -> Self {
-            let (decision, policy, refusal) = match chain.decision {
-                Decision::Allowed => ("allowed", None, None),
-                Decision::Denied(policy) => ("denied", Some(policy), None),
-                Decision::Refused { policy, refusal } => ("refused", Some(policy), Some(refusal)),
+            let (decision, policy, unanswered) = match &chain.decision {
+                Decision::Allowed => ("allowed", None, Unanswered::default()),
+                Decision::Denied(policy) => ("denied", Some(*policy), Unanswered::default()),
+                Decision::Refused { policy, refusal } => {
+                    let unanswered = match refusal {
+                        Refusal::Undecided(why) => build_unanswered(Ok(why)),
+                        Refusal::Stopped(stop) => build_unanswered(Err(*stop)),
+                    };
+                    ("refused", Some(*policy), unanswered)
+                }
             };
             Self {
                 decision,
                 policy,
-                refusal,
+                unanswered,
                 alerts: chain.alerts.clone(),
             }
         }
@@ -432,8 +430,36 @@ mod _native {
     struct TraceStep {
         policy: Uuid,
         resolved: Option<ResolvedValue>,
-        verdict: &'static str,
-        refusal: Option<Refusal>,
+        // `None` where the evaluation stopped.
+        verdict: Option<&'static str>,
+        #[serde(flatten)]
+        unanswered: Unanswered,
+    }
+
+    /// Why a condition gave neither `true` nor `false`: its reason, and where a condition this
+    /// reader can't use sits; or the budget its evaluation stopped on.
+    #[derive(Default, Serialize)]
+    struct Unanswered {
+        reason: Option<&'static str>,
+        at: Option<Vec<LocationSegment>>,
+        stopped: Option<Stop>,
+    }
+
+    fn build_unanswered(evaluated: Result<&Undecided, Stop>) -> Unanswered {
+        match evaluated {
+            Ok(why) => Unanswered {
+                reason: Some(why.as_str()),
+                at: match why {
+                    Undecided::Unusable { at, .. } => Some(at.clone()),
+                    Undecided::Ambiguous | Undecided::BodyUnread(_) => None,
+                },
+                stopped: None,
+            },
+            Err(stop) => Unanswered {
+                stopped: Some(stop),
+                ..Unanswered::default()
+            },
+        }
     }
 
     /// Owned, since a trace outlives the call's environment.
@@ -505,7 +531,7 @@ mod _native {
                             .collect(),
                     ),
                     // Never for a sample, whose headers no byte budget holds.
-                    Err(refusal) => json!({"refused": refusal}),
+                    Err(stop) => json!({"stopped": stop}),
                 },
             },
             // A request's field: its host spelled as a condition compares it.
@@ -519,15 +545,7 @@ mod _native {
 
     #[derive(Serialize)]
     struct PlanDescription {
-        refused: Vec<EntryRefusal>,
         entries_skipped: usize,
-    }
-
-    #[derive(Serialize)]
-    struct EntryRefusal {
-        entry: String,
-        location: Vec<LocationSegment>,
-        refusal: Refusal,
     }
 
     #[derive(Serialize)]
@@ -540,19 +558,17 @@ mod _native {
 
     impl Tracer for Recorder {
         fn record(&mut self, policy: Uuid, evaluation: &Evaluation) {
-            let (verdict, refusal) = match evaluation.verdict {
-                Verdict::Holds => ("holds", None),
-                Verdict::DoesNotHold => ("does_not_hold", None),
-                // Never for a sample, which has no body.
-                Verdict::Ambiguous => ("ambiguous", None),
-                Verdict::BodyUnread(_) => ("body_unread", None),
-                Verdict::Refused(refusal) => ("refused", Some(refusal)),
+            let (verdict, unanswered) = match &evaluation.verdict {
+                Ok(Verdict::True) => (Some("true"), Unanswered::default()),
+                Ok(Verdict::False) => (Some("false"), Unanswered::default()),
+                Ok(Verdict::Undecided(why)) => (Some("undecided"), build_unanswered(Ok(why))),
+                Err(stop) => (None, build_unanswered(Err(*stop))),
             };
             self.0.push(TraceStep {
                 policy,
                 resolved: evaluation.resolved.as_ref().map(ResolvedValue::from),
                 verdict,
-                refusal,
+                unanswered,
             });
         }
     }
