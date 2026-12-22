@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use super::budget::{Budget, Refusal};
+use super::budget::{BYTES_PER_STEP, Budget, Refusal};
 use super::environment::Environment;
 use super::grammar::{Condition, ConditionUse, Op, Predicate, RequestField, Scalar, Source};
 use super::path::resolve_path;
@@ -266,7 +266,7 @@ fn is_member(value: &Lookup, operand: &[Scalar]) -> bool {
 /// stars is matched at its earliest place.
 fn matches_glob(pattern: &str, value: &str, budget: &mut Budget) -> Result<bool, Refusal> {
     // Charged with the pattern, since each literal searched costs its length too.
-    budget.charge(1 + (value.len() + pattern.len()) as u64 / 64)?;
+    budget.charge(1 + ((value.len() + pattern.len()) / BYTES_PER_STEP) as u64)?;
     let Some((first, rest)) = pattern.split_once('*') else {
         return Ok(pattern == value);
     };

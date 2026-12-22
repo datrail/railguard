@@ -8,6 +8,9 @@ use serde::Serialize;
 /// The steps one judgement may take, unless the caller sets its own.
 pub const DEFAULT_STEP_LIMIT: u64 = 100_000;
 
+/// One step per 64 bytes of text scanned or copied.
+pub(super) const BYTES_PER_STEP: usize = 64;
+
 /// Counts the work of one judgement, so a hostile input stops at the same step on every host.
 #[derive(Debug)]
 pub struct Budget {

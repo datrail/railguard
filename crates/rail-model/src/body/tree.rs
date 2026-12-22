@@ -229,7 +229,8 @@ impl<'a> Node<'a> {
         })
     }
 
-    /// The value under `key`, matched without letter case; ambiguous ([`Member::Ambiguous`]).
+    /// The value under `key`, matched without letter case; absent, or ambiguous
+    /// ([`Member::Ambiguous`]) where several keys match.
     pub(crate) fn get(&self, key: &str) -> Member<'a> {
         let mut found = Member::Absent;
         for (name, value) in self.members() {
@@ -305,7 +306,7 @@ impl<'a> Node<'a> {
 pub enum Member<'a> {
     Found(Node<'a>),
     Absent,
-    /// Can't be told: the key is there more than once, letter case ignored, and readers differ on
+    /// Can't be told: the key is there more than once without letter case, and readers differ on
     /// which they keep; or the object holds a key outside its format's grammar, or one holding a
     /// NUL, which readers differ on.
     Ambiguous,

@@ -166,7 +166,8 @@ impl Path {
         let takes_steps = match &source {
             Source::Ticket | Source::Request(RequestField::Body) => true,
             Source::Request(RequestField::Whole | RequestField::Headers) => steps.is_empty(),
-            // Only a string, or a list of strings, is there: a field or an index finds nothing.
+            // A field holding a string, or a header's or a parameter's values: past its fixed
+            // part, only a transform follows.
             Source::Request(_) => matches!(steps.first(), None | Some(Step::Transform(_))),
         };
         takes_steps.then_some(Self { source, steps })
@@ -244,7 +245,7 @@ pub enum RequestField {
     Whole,
     EndpointKey,
     Headers,
-    /// By its name in any letter case.
+    /// By its name without letter case.
     Header(String),
     Host,
     Method,
@@ -254,7 +255,7 @@ pub enum RequestField {
     /// The path redacted, or one of its segments, from 0: `["request", "redacted_path", <n>]`; a
     /// segment that looked like a secret reads `[redacted]`.
     RedactedPath(Option<usize>),
-    /// A query parameter's values by its name in any letter case, or one of them, from 0:
+    /// A query parameter's values by its name without letter case, or one of them, from 0:
     /// `["request", "query", "<name>", <n>]`.
     Query {
         name: String,
@@ -319,10 +320,12 @@ impl RequestField {
 
 // An index first in `steps`, as a field's fixed part takes one, and the steps past it.
 fn read_optional_index(steps: &[Value]) -> (Option<usize>, &[Value]) {
-    match steps {
-        [index, rest @ ..] if read_index(index).is_some() => (read_index(index), rest),
-        _ => (None, steps),
+    if let [first, rest @ ..] = steps
+        && let Some(index) = read_index(first)
+    {
+        return (Some(index), rest);
     }
+    (None, steps)
 }
 
 /// A step into a value: a field on an object, an index on a list from 0, or a transform.
@@ -355,10 +358,11 @@ pub enum Transform {
 impl Transform {
     /// `{"op": "split", "on": <string>}` or `{"op": "join", "with": <string>}`, and no other key.
     fn read(fields: &Map<String, Value>) -> Option<Self> {
+        if fields.len() != 2 {
+            return None;
+        }
         let argument = |name: &str| match fields.get(name)? {
-            Value::String(argument) if !argument.is_empty() && fields.len() == 2 => {
-                Some(argument.clone())
-            }
+            Value::String(argument) if !argument.is_empty() => Some(argument.clone()),
             _ => None,
         };
         match fields.get("op")?.as_str()? {

@@ -253,7 +253,7 @@ pub(super) fn read_value(value: &Value) -> Lookup<'_> {
     }
 }
 
-/// A query parameter's values, or the one at `index`, by its name in any letter case; ambiguous
+/// A query parameter's values, or the one at `index`, by its name without letter case; ambiguous
 /// where names differing only in case were sent, which a server may read as one.
 pub(super) fn read_parameter<'a>(
     query: &'a BTreeMap<String, Vec<Value>>,
@@ -264,12 +264,18 @@ pub(super) fn read_parameter<'a>(
         .iter()
         .filter(|(sent, _)| same_but_case(sent, name))
         .map(|(_, values)| values);
-    match (found.next(), found.next(), index) {
-        (None, _, _) => Lookup::ABSENT,
-        (Some(_), Some(_), None) => ValueMarker::Ambiguous.into(),
-        (Some(_), Some(_), Some(_)) => Lookup::stop(ValueMarker::Ambiguous),
-        (Some(values), None, None) => read_parts(values),
-        (Some(values), None, Some(index)) => values.get(index).map_or(Lookup::ABSENT, read_value),
+    let Some(values) = found.next() else {
+        return Lookup::ABSENT;
+    };
+    if found.next().is_some() {
+        return match index {
+            Some(_) => Lookup::stop(ValueMarker::Ambiguous),
+            None => ValueMarker::Ambiguous.into(),
+        };
+    }
+    match index {
+        Some(index) => values.get(index).map_or(Lookup::ABSENT, read_value),
+        None => read_parts(values),
     }
 }
 
