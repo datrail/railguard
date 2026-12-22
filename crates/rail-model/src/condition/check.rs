@@ -293,15 +293,13 @@ fn check_path(
     }
     let shown = sanitize(&text);
     let (code, message) = if under_a_source {
-        // Only a `request` path can fail: any `ticket` path is a policy's.
-        let reads = match use_case {
-            ConditionUse::GatewayPolicy => "a request carries",
-            ConditionUse::CapturePlan => "a plan's match reads",
+        // A `ticket` path fails only on a step; a `request` path on its field or its use too.
+        let why = match (source, use_case) {
+            (Some("ticket"), _) => "a step this reader doesn't know",
+            (_, ConditionUse::GatewayPolicy) => "names nothing a request carries",
+            (_, ConditionUse::CapturePlan) => "names nothing a plan's match reads",
         };
-        (
-            ProblemCode::UnknownPath,
-            format!("\"{shown}\": names nothing {reads}"),
-        )
+        (ProblemCode::UnknownPath, format!("\"{shown}\": {why}"))
     } else {
         (
             ProblemCode::UnknownSource,
@@ -389,13 +387,9 @@ fn get_path_kind(
         Source::Ticket => ticket_claims_schema
             .get_kind(&keys)
             .ok_or_else(|| format!("\"{shown}\": names nothing a ticket carries"))?,
-        // Held lower case, so written so; another spelling reads the same header.
-        Source::Request(RequestField::Header(name))
-            if name.is_empty() || name.to_lowercase() != *name =>
-        {
-            return Err(format!(
-                "\"{shown}\": a header name is lowercase and not empty"
-            ));
+        // No header has an empty name.
+        Source::Request(RequestField::Header(name)) if name.is_empty() => {
+            return Err(format!("\"{shown}\": a header name is not empty"));
         }
         Source::Request(RequestField::Whole | RequestField::Headers) => Kind::Object,
         Source::Request(

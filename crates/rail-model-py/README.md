@@ -42,8 +42,8 @@ A bundle or a plan to apply is given as JSON text, as a host reads it; one to ch
   (`body_unread`), and when it's received; the document as Rail Center reads it from `POST /v1/call-records`, though the
   proxy drops one whose JSON is past 4 MiB, the most Rail Center takes.
 
-A condition's path takes fields, indexes and transforms (`split`, `join`), as [`rail-model`](../rail-model/README.md)
-reads it; a key the client sends matches without letter case, a ticket's exactly.
+A condition's path takes fields, indexes and transforms (`split`, `join`); a key the client sends matches without letter
+case, and any other exactly.
 
 `step_limit` defaults to `DEFAULT_STEP_LIMIT`, the hosts' own. A bundle or plan that can't be used is a result
 (`UnusableBundle`, `UnusablePlan`), never an exception; an argument of the wrong type or out of range raises `TypeError`
