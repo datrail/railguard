@@ -235,7 +235,7 @@
       "expect": false
     },
     {
-      "id": "a-refusal-decides-after-what-cant-be-told",
+      "id": "a-stop-ends-it-after-what-cant-be-told",
       "note": "dup costs 11 steps and can't be told; esc then passes the limit.",
       "environment": "capture-body-values",
       "match": [

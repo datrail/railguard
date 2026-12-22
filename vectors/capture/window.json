@@ -3749,7 +3749,7 @@
       }
     },
     {
-      "id": "a-refused-entry-counted-in-entries-skipped",
+      "id": "an-entry-with-an-unknown-op-counted-in-entries-skipped-and-invalid",
       "plan": "worked-example",
       "entries": [
         {

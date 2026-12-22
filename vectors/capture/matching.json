@@ -880,7 +880,7 @@
       }
     },
     {
-      "id": "a-refused-entry-implying-no-host-stops-no-walk-before-it",
+      "id": "an-entry-with-an-unknown-op-implying-no-host-ends-no-walk-before-it",
       "plan": "matching",
       "entries": [
         {
@@ -1107,7 +1107,7 @@
       }
     },
     {
-      "id": "an-entry-implying-no-host-is-reached-past-a-refusal-on-another-host",
+      "id": "an-entry-implying-no-host-is-reached-past-an-unknown-op-on-another-host",
       "plan": "matching",
       "entries": [
         {
@@ -1262,7 +1262,7 @@
       }
     },
     {
-      "id": "a-condition-not-for-a-plans-match-refuses-its-entry",
+      "id": "a-condition-not-for-a-plans-match-leaves-its-entry-undecided",
       "plan": "matching",
       "entries": [
         {
@@ -1349,7 +1349,7 @@
       }
     },
     {
-      "id": "a-condition-that-isnt-one-refuses-its-entry",
+      "id": "a-condition-that-isnt-one-leaves-its-entry-undecided",
       "plan": "matching",
       "entries": [
         {
@@ -1432,7 +1432,7 @@
       }
     },
     {
-      "id": "the-first-refused-condition-is-the-entrys-refusal",
+      "id": "the-first-unusable-condition-is-the-entrys-reason",
       "plan": "matching",
       "entries": [
         {
