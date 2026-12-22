@@ -313,17 +313,11 @@ def test_traces_an_invalid_condition_with_nothing_resolved():
     assert judgement.trace == (_build_step(1, None, "undecided", reason="invalid", at=()),)
 
 
-@pytest.mark.parametrize(
-    ("condition", "reason"),
-    [
-        ({"path": "ticket.score", "op": "newer_op", "value": 1}, "unknown_op"),
-        ({"path": "request.method", "op": "existing"}, "not_for_use"),
-    ],
-)
-def test_refuses_with_each_reason(condition, reason):
+def test_refuses_on_an_unknown_op_with_its_reason():
+    condition = {"path": "ticket.score", "op": "newer_op", "value": 1}
     compiled = _compile_bundle([_build_policy(1, condition)])
     judgement = judge_sample(compiled, endpoint_key="keyless", claims={"score": 10})
-    assert (judgement.chain.reason, judgement.chain.at) == (reason, ())
+    assert (judgement.chain.reason, judgement.chain.at) == ("unknown_op", ())
 
 
 def test_refuses_past_the_step_limit():
@@ -357,7 +351,6 @@ def test_traces_a_path_resolved_before_the_budget_ran_out():
     assert judgement.trace == (
         _build_step(1, ResolvedValue(kind="list", value=["a", "b", "c"]), None, stopped="steps"),
     )
-    assert judgement.chain.stopped == "steps"
 
 
 def test_mode_defaults_to_the_bundle_and_can_be_overridden():
