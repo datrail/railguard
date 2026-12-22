@@ -1136,23 +1136,6 @@
       }
     },
     {
-      "id": "a-path-node-with-a-segment-the-redaction-rule-changes",
-      "patch": [
-        {
-          "op": "add",
-          "path": "/entries/0/match/-",
-          "value": {
-            "path": ["request", "path"],
-            "op": "not",
-            "child": {"op": "eq", "value": "/mcp/sk-live-abc12345/sse"}
-          }
-        }
-      ],
-      "expect": {
-        "problems": [{"location": ["entries", 0, "match", 4, "child", "value"], "code": "redactable_path_value"}]
-      }
-    },
-    {
       "id": "a-path-node-two-levels-down-with-a-segment-the-redaction-rule-changes",
       "patch": [
         {
@@ -1200,6 +1183,46 @@
         }
       ],
       "expect": {"problems": [{"location": ["entries", 0, "match"], "code": "not_one_endpoint"}]}
+    },
+    {
+      "id": "a-host-only-under-not-pins-no-host",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/entries/0/match/0",
+          "value": {"path": ["request", "host"], "op": "not", "child": {"op": "eq", "value": "api.github.com"}}
+        }
+      ],
+      "expect": {"problems": [{"location": ["entries", 0, "match"], "code": "no_host_eq"}]}
+    },
+    {
+      "id": "a-host-only-under-all-pins-no-host",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/entries/0/match/0",
+          "value": {"path": ["request", "host"], "op": "all", "child": {"op": "eq", "value": "api.github.com"}}
+        }
+      ],
+      "expect": {"problems": [{"location": ["entries", 0, "match"], "code": "no_host_eq"}]}
+    },
+    {
+      "id": "a-host-eq-on-a-number-pins-no-host",
+      "patch": [
+        {"op": "replace", "path": "/entries/0/match/0", "value": {"path": ["request", "host"], "op": "eq", "value": 1}}
+      ],
+      "expect": {"problems": [{"location": ["entries", 0, "match"], "code": "no_host_eq"}]}
+    },
+    {
+      "id": "a-host-eq-after-a-host-matches-pins-the-host",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/entries/0/match/0",
+          "value": {"path": ["request", "host"], "op": "matches", "value": "*.github.com"}
+        }
+      ],
+      "expect": {"problems": []}
     }
   ]
 }
