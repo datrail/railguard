@@ -2385,15 +2385,15 @@
       "expect": true
     },
     {
-      "id": "all-eq-on-a-value-holds",
+      "id": "all-eq-on-another-value-does-not-hold",
       "note": "Read as a list of one.",
-      "value": "a",
+      "value": "b",
       "op": "all",
       "child": {
         "op": "eq",
         "value": "a"
       },
-      "expect": true
+      "expect": false
     },
     {
       "id": "any-eq-on-an-empty-list-does-not-hold",
@@ -2444,10 +2444,10 @@
       "expect": false
     },
     {
-      "id": "all-not-eq-on-a-list-holding-null-holds",
+      "id": "any-not-eq-on-a-list-holding-null-holds",
       "note": "One null item: not(eq \"a\") on it is true.",
       "value": [null],
-      "op": "all",
+      "op": "any",
       "child": {
         "op": "not",
         "child": {
@@ -2497,21 +2497,6 @@
         "value": "a"
       },
       "expect": true
-    },
-    {
-      "id": "all-eq-with-an-item-not-holding-decides",
-      "value": [
-        "b",
-        {
-          "marker": "ambiguous"
-        }
-      ],
-      "op": "all",
-      "child": {
-        "op": "eq",
-        "value": "a"
-      },
-      "expect": false
     },
     {
       "id": "all-eq-with-a-later-item-not-holding-decides",

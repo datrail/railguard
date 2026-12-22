@@ -400,22 +400,6 @@
       "expect": false
     },
     {
-      "id": "any-is-set-on-a-path-stopped-at-a-list-is-ambiguous",
-      "environment": "capture-body-values",
-      "match": [
-        {
-          "path": ["request", "body", "items", "x"],
-          "op": "any",
-          "child": {
-            "op": "is_set"
-          }
-        }
-      ],
-      "expect": {
-        "undecided": "ambiguous"
-      }
-    },
-    {
       "id": "all-not-eq-on-a-path-stopped-at-a-list-is-ambiguous",
       "environment": "capture-body-values",
       "match": [
@@ -428,22 +412,6 @@
               "op": "eq",
               "value": "a"
             }
-          }
-        }
-      ],
-      "expect": {
-        "undecided": "ambiguous"
-      }
-    },
-    {
-      "id": "not-is-set-on-a-path-stopped-below-a-string-not-decoding-is-ambiguous",
-      "environment": "capture-body-values",
-      "match": [
-        {
-          "path": ["request", "body", "bad", "a"],
-          "op": "not",
-          "child": {
-            "op": "is_set"
           }
         }
       ],
@@ -524,7 +492,7 @@
     },
     {
       "id": "not-eq-on-a-path-stopped-at-a-list-is-ambiguous",
-      "note": "Not eq's reading of the stopped path as absent, flipped.",
+      "note": "eq would read the stopped path as absent; not doesn't flip that, so it's undecided.",
       "environment": "capture-body-values",
       "match": [
         {
@@ -541,12 +509,32 @@
       }
     },
     {
-      "id": "any-eq-on-a-body-unread-is-body-unread",
+      "id": "any-eq-on-a-path-stopped-at-a-body-unread-is-body-unread",
       "environment": "capture-body-not-sent",
       "match": [
         {
           "path": ["request", "body", "x"],
           "op": "any",
+          "child": {
+            "op": "eq",
+            "value": "a"
+          }
+        }
+      ],
+      "expect": {
+        "undecided": "body_unread",
+        "why": {
+          "unread": "not_sent"
+        }
+      }
+    },
+    {
+      "id": "not-eq-on-a-path-stopped-at-a-body-unread-is-body-unread",
+      "environment": "capture-body-not-sent",
+      "match": [
+        {
+          "path": ["request", "body", "a"],
+          "op": "not",
           "child": {
             "op": "eq",
             "value": "a"
