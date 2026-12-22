@@ -2390,6 +2390,68 @@
       "expect": {"marker": "ambiguous", "stopped": true}
     },
     {
+      "id": "record-query-name-folding-into-ascii-read",
+      "note": "ſ folds to s, so ſid names SID.",
+      "environment": "capture-query-name-in-upper-case",
+      "use": "record",
+      "path": ["request", "query", "ſid"],
+      "expect": "1"
+    },
+    {
+      "id": "record-query-name-sent-folding-into-ascii-read",
+      "note": "`?%C5%BFid=1`: ſid, sent, folds to sid.",
+      "environment": "capture-query-name-folding-into-ascii",
+      "use": "record",
+      "path": ["request", "query", "sid"],
+      "expect": "1"
+    },
+    {
+      "id": "record-query-names-folding-to-one-past-ascii-ambiguous",
+      "note": "`?sid=1&%C5%BFid=2`: a server may read the two as one.",
+      "environment": "capture-query-names-folding-to-one-past-ascii",
+      "use": "record",
+      "path": ["request", "query", "sid"],
+      "expect": {"marker": "ambiguous"}
+    },
+    {
+      "id": "policy-query-listed-by-names-as-sent",
+      "environment": "capture-query-name-in-upper-case",
+      "use": "gateway_policy",
+      "path": "request",
+      "expect": {
+        "host": "mcp.example.com",
+        "method": "POST",
+        "path": "/mcp",
+        "redacted_path": "/mcp",
+        "query": {"SID": "1"},
+        "headers": {},
+        "mcp": {}
+      }
+    },
+    {
+      "id": "policy-query-names-differing-only-in-case-listed-ambiguous",
+      "environment": "capture-query-names-differing-only-in-case",
+      "use": "gateway_policy",
+      "path": "request",
+      "expect": {
+        "host": "mcp.example.com",
+        "method": "POST",
+        "path": "/mcp",
+        "redacted_path": "/mcp",
+        "query": {"A": {"marker": "ambiguous"}, "a": {"marker": "ambiguous"}},
+        "headers": {},
+        "mcp": {}
+      }
+    },
+    {
+      "id": "plan-body-keys-folding-to-one-past-ascii-listed-ambiguous",
+      "note": "ſ folds to s: a server may read the two as one.",
+      "environment": "capture-body-keys-folding-to-one-past-ascii",
+      "use": "capture_plan",
+      "path": ["request", "body"],
+      "expect": {"ſ": {"marker": "ambiguous"}, "s": {"marker": "ambiguous"}}
+    },
+    {
       "id": "policy-source-in-another-case-invalid",
       "environment": "judging-sample",
       "use": "gateway_policy",
