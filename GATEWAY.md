@@ -162,7 +162,7 @@ flowchart TD
   chain --> walk
   bound --> walk
   walk -->|"a block policy holds"| deny
-  walk -->|"a condition can't be read, 100,000 steps spent,<br>or the headers past the 256 MiB memory budget;<br>no alert logged"| refused
+  walk -->|"a condition undecided, 100,000 steps spent,<br>or the headers past the 256 MiB memory budget;<br>no alert logged"| refused
   walk -->|"no block policy holds"| allow
   deny -->|enforce| r1
   deny -->|observe| f1
