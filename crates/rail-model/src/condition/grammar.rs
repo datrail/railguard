@@ -19,8 +19,8 @@ pub(crate) const OPS: [&str; 12] = [
     "matches",
 ];
 
-/// A policy's or a plan entry's condition. The last two refuse what they're compiled for, never the
-/// bundle or the plan.
+/// A policy's or a plan entry's condition. The last two evaluate as `undecided`, reason `invalid`,
+/// never refusing the bundle or the plan.
 #[derive(Debug, PartialEq)]
 pub enum Condition {
     Valid(Predicate),

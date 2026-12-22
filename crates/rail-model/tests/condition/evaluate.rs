@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use rail_model::body::{BodyBuffer, BodyRead, ByteBudget, Unread};
 use rail_model::condition::{
-    Budget, Condition, ConditionUse, Environment, Refusal, Verdict, compile_condition,
+    Budget, Condition, ConditionUse, Environment, Stop, Verdict, compile_condition,
     evaluate_condition,
 };
 use rail_model::endpoint::Endpoint;
@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 
 use crate::{keep_body, observed};
 
-fn evaluate_on_header(condition: Value, value: &str, budget: &mut Budget) -> Verdict {
+fn evaluate_on_header(condition: Value, value: &str, budget: &mut Budget) -> Result<Verdict, Stop> {
     let condition: Condition = serde_json::from_value(condition).unwrap();
     let headers = Headers::from_lines([("x-a", value)]);
     let environment = Environment::for_judging(None, &Endpoint::Keyless, &headers);
@@ -31,11 +31,11 @@ fn test_refuses_past_the_step_limit_and_not_before() {
     // One step for the condition, and one for each of the three values.
     assert_eq!(
         evaluate_on_header(condition.clone(), "a,a,a", &mut Budget::new(4)),
-        Verdict::Holds
+        Ok(Verdict::True)
     );
     assert_eq!(
         evaluate_on_header(condition, "a,a,a", &mut Budget::new(3)),
-        Verdict::Refused(Refusal::BudgetExceeded)
+        Err(Stop::Steps)
     );
 }
 
@@ -56,12 +56,8 @@ fn test_refuses_an_in_or_a_match_past_the_step_limit_and_not_before() {
     for (condition, value, steps) in cases {
         let at = |steps| evaluate_on_header(condition.clone(), &value, &mut Budget::new(steps));
 
-        assert_eq!(at(steps), Verdict::Holds, "{condition} {steps}");
-        assert_eq!(
-            at(steps - 1),
-            Verdict::Refused(Refusal::BudgetExceeded),
-            "{condition} {steps}"
-        );
+        assert_eq!(at(steps), Ok(Verdict::True), "{condition} {steps}");
+        assert_eq!(at(steps - 1), Err(Stop::Steps), "{condition} {steps}");
     }
 }
 
@@ -74,9 +70,9 @@ fn test_a_stopped_budget_refuses_at_its_next_step() {
         evaluate_on_header(condition.clone(), "a", &mut budget)
     };
 
-    assert_eq!(evaluate(), Verdict::Holds);
+    assert_eq!(evaluate(), Ok(Verdict::True));
     stop.store(true, Ordering::Relaxed);
-    assert_eq!(evaluate(), Verdict::Refused(Refusal::BudgetExceeded));
+    assert_eq!(evaluate(), Err(Stop::Steps));
 }
 
 #[test]
@@ -90,7 +86,7 @@ fn test_matches_a_hostile_pattern_in_one_scan() {
     let started = std::time::Instant::now();
     assert_eq!(
         evaluate_on_header(condition, &value, &mut budget),
-        Verdict::DoesNotHold
+        Ok(Verdict::False)
     );
     assert!(
         started.elapsed().as_millis() < 100,
@@ -107,16 +103,20 @@ fn test_charges_a_long_value_by_its_length() {
     // 102 steps: refused at a limit of 101, held at 102.
     assert_eq!(
         evaluate_on_header(condition.clone(), &value, &mut Budget::new(101)),
-        Verdict::Refused(Refusal::BudgetExceeded)
+        Err(Stop::Steps)
     );
     assert_eq!(
         evaluate_on_header(condition, &value, &mut Budget::new(102)),
-        Verdict::Holds
+        Ok(Verdict::True)
     );
 }
 
 // As a plan writes a condition, its path a list.
-fn evaluate_on_call(condition: Value, body: &BodyRead, budget: &mut Budget) -> Verdict {
+fn evaluate_on_call(
+    condition: Value,
+    body: &BodyRead,
+    budget: &mut Budget,
+) -> Result<Verdict, Stop> {
     let request = observed(
         "mcp.example",
         "POST",
@@ -150,20 +150,20 @@ fn test_charges_an_index_by_the_items_it_passes() {
     };
     assert_eq!(
         evaluate_on_call(at(8), &body, &mut Budget::new(11)),
-        Verdict::Holds
+        Ok(Verdict::True)
     );
     assert_eq!(
         evaluate_on_call(at(9), &body, &mut Budget::new(11)),
-        Verdict::Refused(Refusal::BudgetExceeded)
+        Err(Stop::Steps)
     );
     // Charged only what it passes: past the end, and past any number a step can hold.
     assert_eq!(
         evaluate_on_call(at(200_000), &body, &mut Budget::new(12)),
-        Verdict::DoesNotHold
+        Ok(Verdict::False)
     );
     assert_eq!(
         evaluate_on_call(at(usize::MAX), &body, &mut Budget::new(12)),
-        Verdict::DoesNotHold
+        Ok(Verdict::False)
     );
 }
 
@@ -176,11 +176,11 @@ fn test_charges_a_key_by_the_members_it_reads() {
     let first = || condition(json!(["request", "body", "a"]), "existing", json!(null));
     assert_eq!(
         evaluate_on_call(first(), &body, &mut Budget::new(11)),
-        Verdict::Holds
+        Ok(Verdict::True)
     );
     assert_eq!(
         evaluate_on_call(first(), &body, &mut Budget::new(10)),
-        Verdict::Refused(Refusal::BudgetExceeded)
+        Err(Stop::Steps)
     );
 }
 
@@ -224,7 +224,7 @@ fn test_reads_a_policys_headers_from_an_observed_request() {
             &mut Budget::default(),
         )
         .verdict;
-        assert_eq!(verdict, Verdict::Holds, "{authority:?} {lines:?}");
+        assert_eq!(verdict, Ok(Verdict::True), "{authority:?} {lines:?}");
     }
 }
 
@@ -234,13 +234,10 @@ fn test_refuses_headers_past_the_budget() {
     let long = "a".repeat(256 << 10);
     let commas = |count: usize| ",".repeat(count);
     let cases: [(&[(&str, &str)], _); 4] = [
-        (
-            &[("x-a", &commas(64 << 10))],
-            Verdict::Refused(Refusal::PastBudget),
-        ),
-        (&[("x-a", &commas(4 << 10))], Verdict::Holds),
-        (&[("x-a", &long)], Verdict::Holds),
-        (&[("x-a", "1"), (&long, "1")], Verdict::Holds),
+        (&[("x-a", &commas(64 << 10))], Err(Stop::Bytes)),
+        (&[("x-a", &commas(4 << 10))], Ok(Verdict::True)),
+        (&[("x-a", &long)], Ok(Verdict::True)),
+        (&[("x-a", "1"), (&long, "1")], Ok(Verdict::True)),
     ];
     for (lines, verdict) in cases {
         let budget = ByteBudget::new(1 << 20);
@@ -264,12 +261,9 @@ fn test_reads_the_request_and_its_headers_as_there_past_the_budget() {
         );
         evaluate_condition(&compiled, &environment, &mut Budget::default()).verdict
     };
-    assert_eq!(evaluate("request"), Verdict::Holds);
-    assert_eq!(evaluate("request.headers"), Verdict::Holds);
-    assert_eq!(
-        evaluate("request.headers.x-a"),
-        Verdict::Refused(Refusal::PastBudget)
-    );
+    assert_eq!(evaluate("request"), Ok(Verdict::True));
+    assert_eq!(evaluate("request.headers"), Ok(Verdict::True));
+    assert_eq!(evaluate("request.headers.x-a"), Err(Stop::Bytes));
 }
 
 // Charged whatever the body's state: beside a body kept outside the budget, and beside one unread.
@@ -277,14 +271,14 @@ fn test_reads_the_request_and_its_headers_as_there_past_the_budget() {
 fn test_charges_the_headers_whatever_the_body() {
     let budget = ByteBudget::new(1 << 10);
     let outside = crate::request_on(&budget, &[b' '; 2 << 10], &[("x-a", "1")]);
-    assert_eq!(read_x_a(&outside), Verdict::Holds);
+    assert_eq!(read_x_a(&outside), Ok(Verdict::True));
 
     let lines = vec![(b"x-a".to_vec(), b"1".to_vec())];
     let (method, path) = (b"POST".to_vec(), b"/mcp".to_vec());
     let unread = BodyRead::Unread(Unread::CutShort);
     let budget = ByteBudget::new(16);
     let request = ObservedRequest::new(Vec::new(), method, path, lines, unread, 2, &budget);
-    assert_eq!(read_x_a(&request), Verdict::Refused(Refusal::PastBudget));
+    assert_eq!(read_x_a(&request), Err(Stop::Bytes));
 }
 
 // Their charge held while the request is, and given back with it.
@@ -298,14 +292,14 @@ fn test_holds_the_headers_charge_until_the_request_is_dropped() {
         other.is_kept()
     };
     assert!(fits());
-    assert_eq!(read_x_a(&request), Verdict::Holds);
+    assert_eq!(read_x_a(&request), Ok(Verdict::True));
     assert!(!fits());
     drop(request);
     assert!(fits());
 }
 
 // Whether `request` has an `x-a` header, as a policy reads it.
-fn read_x_a(request: &ObservedRequest) -> Verdict {
+fn read_x_a(request: &ObservedRequest) -> Result<Verdict, Stop> {
     let condition = json!({"path": "request.headers.x-a", "op": "existing"});
     let compiled = compile_condition(
         &serde_json::from_value(condition).unwrap(),

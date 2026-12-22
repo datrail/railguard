@@ -183,7 +183,12 @@ async fn policy_drift_is_an_error_said_once() {
     let logs = logs.text();
     let lines = lines_with(&logs, "may have drifted");
     assert_eq!(lines.len(), 1, "{logs}");
-    for field in ["ERROR", r#"ticket="absent""#, "policy="] {
+    for field in [
+        "ERROR",
+        r#"ticket="absent""#,
+        "policy=",
+        r#"undecided="invalid""#,
+    ] {
         assert!(lines[0].contains(field), "{field}: {logs}");
     }
 }

@@ -1,5 +1,6 @@
 //! The vectors' encoding of this reader's values and verdicts: a value as plain JSON, a marker as
-//! `{"marker": name, …}`, a verdict as `true`, `false` or `{"undecided": reason, …}`.
+//! `{"marker": name, …}`, a verdict as `true`, `false` or `{"undecided": reason, …}`, a stop as
+//! `{"stopped": budget}`.
 
 use std::borrow::Cow;
 
@@ -8,7 +9,9 @@ use serde_json::{Map, Value, json};
 
 use super::DEFAULT_BYTE_BUDGET;
 use crate::body::{ByteBudget, RequestBody, Unparsed, Unread, keep_whole};
-use crate::condition::{BodyUnread, Items, Lookup, Refusal, ValueMarker, Verdict, read_node};
+use crate::condition::{
+    BodyUnread, Items, Lookup, Stop, Undecided, ValueMarker, Verdict, read_node,
+};
 use crate::request_line::{Marker, Unmatchable};
 
 /// Bytes as a vector writes them: text, or `{"hex": …}` for bytes that aren't UTF-8.
@@ -67,7 +70,7 @@ pub(super) fn encode_lookup(lookup: &Lookup) -> Value {
                     .map(|(key, value)| (key.into_owned(), encode_lookup(&value)))
                     .collect(),
             ),
-            Err(refusal) => encode_refusal(refusal),
+            Err(stop) => encode_stop(stop),
         },
         Lookup::Marker { marker, stopped } => {
             let mut encoded = encode_value_marker(*marker);
@@ -146,19 +149,27 @@ pub(super) fn encode_unparsed(why: Unparsed) -> &'static str {
     }
 }
 
-pub(super) fn encode_refusal(refusal: Refusal) -> Value {
-    json!({"refused": refusal})
+pub(super) fn encode_stop(stop: Stop) -> Value {
+    json!({"stopped": stop})
 }
 
-pub(super) fn encode_verdict(verdict: Verdict) -> Value {
-    match verdict {
-        Verdict::Holds => json!(true),
-        Verdict::DoesNotHold => json!(false),
-        Verdict::Ambiguous => json!({"undecided": "ambiguous"}),
-        Verdict::BodyUnread(why) => {
-            json!({"undecided": "body_unread", "why": encode_body_unread(why)})
+/// A verdict, or `{"stopped": budget}` where the evaluation stopped first.
+pub(super) fn encode_evaluated(evaluated: Result<Verdict, Stop>) -> Value {
+    match evaluated {
+        Ok(Verdict::True) => json!(true),
+        Ok(Verdict::False) => json!(false),
+        Ok(Verdict::Undecided(why)) => encode_undecided(&why),
+        Err(stop) => encode_stop(stop),
+    }
+}
+
+pub(super) fn encode_undecided(why: &Undecided) -> Value {
+    match why {
+        Undecided::Ambiguous => json!({"undecided": "ambiguous"}),
+        Undecided::BodyUnread(why) => {
+            json!({"undecided": "body_unread", "why": encode_body_unread(*why)})
         }
-        Verdict::Refused(refusal) => encode_refusal(refusal),
+        Undecided::Unusable { why, at } => json!({"undecided": why, "at": at}),
     }
 }
 

@@ -13,7 +13,7 @@ use super::document::{
 };
 use super::plan::{ContextKey, Measure, OVERFLOW_ID, Plan, Record};
 use crate::body::{Unparsed, Unread};
-use crate::condition::{BodyUnread, Budget};
+use crate::condition::{BodyUnread, Budget, Undecided};
 use crate::request::ObservedRequest;
 use crate::request_line::Marker;
 use crate::timestamp::Timestamp;
@@ -129,8 +129,8 @@ impl Window {
         }
     }
 
-    /// Counts `call`, received at `at`; why its body's values weren't told, if an entry could have
-    /// taken it.
+    /// Counts `call`, received at `at`; why an entry that could have taken it was undecided, if one
+    /// was.
     pub fn record(&mut self, call: &ObservedRequest, at: SystemTime) -> Option<BodyUnreadReason> {
         self.record_within(call, at, Budget::default())
     }
@@ -295,7 +295,7 @@ impl Window {
         };
         let mut lost = keys_lost.join(written.measures_lost);
         // Only an entry's calls are of one kind, so a path finding nothing elsewhere is no sign of
-        // a loss; one the step budget refused still is.
+        // a loss; one the step budget stopped still is.
         lost.found_nothing &= matches!(record, RecordAt::Entry(_));
         self.truncated.path_unresolved += u64::from(lost.found_nothing || lost.budget_spent);
         self.truncated.values_replaced += lost.values_replaced;
@@ -352,7 +352,7 @@ fn body_unread_reason(taken: &Taken) -> Option<BodyUnreadReason> {
         return None;
     };
     Some(match why {
-        Untaken::BodyUnread(_, why) => match why {
+        Untaken::Undecided(_, Undecided::BodyUnread(why)) => match why {
             BodyUnread::Unread(Unread::PastCap) => BodyUnreadReason::PastCap,
             BodyUnread::Unread(Unread::PastBudget) => BodyUnreadReason::PastBudget,
             BodyUnread::Unread(Unread::NotSent) => BodyUnreadReason::NotSent,
@@ -361,9 +361,10 @@ fn body_unread_reason(taken: &Taken) -> Option<BodyUnreadReason> {
             BodyUnread::Unparsed(Unparsed::PastBudget) => BodyUnreadReason::PastBudget,
             BodyUnread::Batch => BodyUnreadReason::Batch,
         },
-        Untaken::Ambiguous(_) => BodyUnreadReason::Ambiguous,
+        Untaken::Undecided(_, Undecided::Ambiguous) => BodyUnreadReason::Ambiguous,
+        Untaken::Undecided(_, Undecided::Unusable { .. }) => BodyUnreadReason::Invalid,
         Untaken::Stopped(..) => BodyUnreadReason::StepBudget,
-        Untaken::NoEntry | Untaken::Unmatchable(_) | Untaken::Refused(..) => return None,
+        Untaken::NoEntry | Untaken::Unmatchable(_) => return None,
     })
 }
 
@@ -406,7 +407,7 @@ fn add_up<T>(paths: &[PathReading<T>], number: impl Fn(&T) -> u64, lost: &mut Lo
                 lost.found_nothing = true;
                 0
             }
-            PathReading::Refused(_) => {
+            PathReading::Stopped(_) => {
                 lost.budget_spent = true;
                 0
             }
@@ -445,7 +446,7 @@ fn write_value(reading: &PathReading<KeptValue>, lost: &mut Lost) -> KeyValue {
         }
         PathReading::Found(KeptValue::NotText) => Loss::NotText,
         PathReading::BodyUnread(_) => Loss::BodyUnread,
-        PathReading::Refused(_) => Loss::Budget,
+        PathReading::Stopped(_) => Loss::Budget,
     };
     lost.found_nothing |= matches!(loss, Loss::NotText | Loss::BodyUnread);
     lost.budget_spent |= loss == Loss::Budget;

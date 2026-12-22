@@ -2035,7 +2035,7 @@
       "operand": "a",
       "step_limit": 2,
       "expect": {
-        "refused": "budget_exceeded"
+        "stopped": "steps"
       }
     },
     {
@@ -2071,30 +2071,31 @@
     },
     {
       "id": "unknown-op-past-the-step-limit-is-refused-for-its-steps",
-      "note": "The condition's step is charged before its refusal is told.",
+      "note": "The condition's step is charged before it's told undecided.",
       "value": "a",
       "op": "nope",
       "operand": "a",
       "step_limit": 0,
       "expect": {
-        "refused": "budget_exceeded"
+        "stopped": "steps"
       }
     },
     {
       "id": "unknown-op-on-what-cant-be-told-is-refused",
-      "note": "A refusal comes before what the value is.",
+      "note": "An unknown op is undecided for itself, whatever the value is.",
       "value": {
         "marker": "ambiguous"
       },
       "op": "like",
       "operand": "a",
       "expect": {
-        "refused": "unknown_op"
+        "undecided": "invalid",
+        "at": []
       }
     },
     {
       "id": "invalid-condition-on-a-body-unread-is-refused",
-      "note": "A refusal comes before a body unread.",
+      "note": "An invalid condition is undecided for itself, before a body unread.",
       "value": {
         "marker": "body_unread",
         "why": {
@@ -2104,7 +2105,8 @@
       "op": "lt",
       "operand": "x",
       "expect": {
-        "refused": "invalid"
+        "undecided": "invalid",
+        "at": []
       }
     },
     {
@@ -2123,7 +2125,7 @@
       "operand": "a",
       "step_limit": 3,
       "expect": {
-        "refused": "budget_exceeded"
+        "stopped": "steps"
       }
     },
     {
@@ -2132,7 +2134,7 @@
       "op": "existing",
       "step_limit": 0,
       "expect": {
-        "refused": "budget_exceeded"
+        "stopped": "steps"
       }
     },
     {
@@ -2151,7 +2153,7 @@
       "operand": "*",
       "step_limit": 101,
       "expect": {
-        "refused": "budget_exceeded"
+        "stopped": "steps"
       }
     },
     {
@@ -2170,7 +2172,7 @@
       "operand": "a*a",
       "step_limit": 5,
       "expect": {
-        "refused": "budget_exceeded"
+        "stopped": "steps"
       }
     },
     {
@@ -2189,7 +2191,7 @@
       "operand": ["a", "b", "c"],
       "step_limit": 3,
       "expect": {
-        "refused": "budget_exceeded"
+        "stopped": "steps"
       }
     },
     {
@@ -2200,7 +2202,7 @@
       "operand": ["a", "b", "c"],
       "step_limit": 8,
       "expect": {
-        "refused": "budget_exceeded"
+        "stopped": "steps"
       }
     },
     {

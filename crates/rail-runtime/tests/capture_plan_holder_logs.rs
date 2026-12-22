@@ -10,14 +10,14 @@ async fn log_of(answers: Vec<Answer>) -> String {
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_plan_applied_is_said_with_its_hash_version_window_and_refused_entries() {
+async fn a_plan_applied_is_said_with_its_hash_version_window_and_skipped_entries() {
     let a = hash('a');
     let mut applied = plan(&a, json!({}));
-    // A second entry, refused for an op the proxy doesn't know.
-    let mut refused = applied["entries"][0].clone();
-    refused["id"] = json!("e2");
-    refused["match"][0]["op"] = json!("resembles");
-    applied["entries"].as_array_mut().unwrap().push(refused);
+    // A second entry, skipped for an op the proxy doesn't know.
+    let mut skipped = applied["entries"][0].clone();
+    skipped["id"] = json!("e2");
+    skipped["match"][0]["op"] = json!("resembles");
+    applied["entries"].as_array_mut().unwrap().push(skipped);
     let logs = log_of(vec![ok(&applied)]).await;
 
     let line = lines_with(&logs, "holding a capture plan");
@@ -28,20 +28,19 @@ async fn a_plan_applied_is_said_with_its_hash_version_window_and_refused_entries
         "plan_version=7",
         "window_seconds=900",
         "entries=2",
-        "refused_entries=1",
         "entries_skipped=1",
     ] {
         assert!(line[0].contains(field), "{field}: {logs}");
     }
-    let refused = lines_with(&logs, "a capture plan entry takes no call");
-    assert_eq!(refused.len(), 1, "{logs}");
+    let skipped = lines_with(&logs, "a capture plan entry takes no call");
+    assert_eq!(skipped.len(), 1, "{logs}");
     for field in [
         "ERROR",
         r#"entry_id="e2""#,
         r#"location="[0]""#,
-        r#"refusal="unknown_op""#,
+        r#"reason="invalid""#,
     ] {
-        assert!(refused[0].contains(field), "{field}: {logs}");
+        assert!(skipped[0].contains(field), "{field}: {logs}");
     }
 }
 

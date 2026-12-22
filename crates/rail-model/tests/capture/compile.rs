@@ -1,6 +1,6 @@
-use rail_model::capture::{accept_plan, compile_plan};
+use rail_model::capture::{CompiledEntry, accept_plan, compile_plan};
 use rail_model::condition::{
-    ConditionUse, LocationSegment, ProblemCode, ProblemScope, TicketClaimsSchema, check_condition,
+    ConditionUse, ProblemCode, ProblemScope, TicketClaimsSchema, check_condition,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -64,17 +64,17 @@ fn test_refuses_the_conditions_check_condition_says_every_reader_refuses() {
             .collect();
         assert_eq!(ids, written_ids, "{}", case.id);
         for (entry, written) in compiled.plan().entries.iter().zip(written) {
-            let refused = compiled
-                .refused()
-                .find(|(refused, _)| refused.id() == entry.id)
-                .map(|(_, refusal)| refusal.location.clone());
+            let unusable = compiled
+                .skipped_entries()
+                .find(|skipped| skipped.id() == entry.id)
+                .and_then(CompiledEntry::unusable)
+                .map(|(position, _)| position);
             let first = written["match"]
                 .as_array()
                 .unwrap()
                 .iter()
-                .position(refused_by_readers)
-                .map(|position| vec![LocationSegment::Index(position)]);
-            if first != refused {
+                .position(refused_by_readers);
+            if first != unusable {
                 failures.push(format!("{}: {}: {first:?}", case.id, entry.id));
             }
         }

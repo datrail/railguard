@@ -145,9 +145,9 @@ fn test_bad_notation_is_refused() {
     }
 }
 
-// A condition's reading, refusal and problems agree, so a case can't be wrong in one alone.
+// A condition's reading, compiling and problems agree, so a case can't be wrong in one alone.
 #[test]
-fn test_a_conditions_refusal_agrees_with_its_reading_and_problems() {
+fn test_a_conditions_compiling_agrees_with_its_reading_and_problems() {
     let outcomes = run_vectors("condition/condition.json", &read_texts()).unwrap();
     assert!(!outcomes.is_empty());
     for outcome in outcomes {
@@ -160,12 +160,12 @@ fn test_a_conditions_refusal_agrees_with_its_reading_and_problems() {
             enforced || unknown_op,
             "{id}"
         );
-        let refusal = &got["compiled"]["refused"];
+        let undecided = &got["compiled"]["undecided"];
         match got["reading"].as_str().unwrap() {
-            "invalid" => assert!(enforced && refusal == "invalid", "{id}"),
-            "unknown" => assert!(unknown_op && !enforced && refusal == "unknown_op", "{id}"),
+            "invalid" => assert!(enforced && undecided == "invalid", "{id}"),
+            "unknown" => assert!(unknown_op && !enforced && undecided == "invalid", "{id}"),
             _ => assert!(
-                !unknown_op && (got["compiled"] == "evaluable" || refusal == "not_for_use"),
+                !unknown_op && (got["compiled"] == "evaluable" || undecided == "not_for_use"),
                 "{id}"
             ),
         }

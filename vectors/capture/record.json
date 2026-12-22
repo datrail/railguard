@@ -2408,7 +2408,7 @@
       "expect": {
         "context_keys": {
           "k": {
-            "refused": "budget_exceeded"
+            "stopped": "steps"
           }
         },
         "measures": {}
@@ -2435,7 +2435,7 @@
           "m": {
             "size_in_bytes": [
               {
-                "refused": "budget_exceeded"
+                "stopped": "steps"
               }
             ]
           }
@@ -2463,7 +2463,7 @@
           "m": {
             "is_set": [
               {
-                "refused": "budget_exceeded"
+                "stopped": "steps"
               }
             ]
           }
@@ -2529,7 +2529,7 @@
             }
           },
           "j": {
-            "refused": "budget_exceeded"
+            "stopped": "steps"
           }
         },
         "measures": {}

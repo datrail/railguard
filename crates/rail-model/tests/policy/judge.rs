@@ -1,9 +1,9 @@
 use rail_model::body::{BodyRead, ByteBudget, Unread};
-use rail_model::condition::{Budget, Environment, Evaluation, Refusal, Verdict};
+use rail_model::condition::{Budget, Environment, Evaluation, Stop, Undecided, Unusable, Verdict};
 use rail_model::endpoint::Endpoint;
 use rail_model::policy::{
     Decision, EnforcementMode, FallbackDenial, JudgingEnd, JudgingMode, Outcome, PassedBudget,
-    Tracer, accept_bundle, compile_bundle, judge, judge_traced,
+    Refusal, Tracer, accept_bundle, compile_bundle, judge, judge_traced,
 };
 use rail_model::request::Headers;
 use serde_json::{Value, json};
@@ -52,7 +52,7 @@ fn test_shares_one_budget_across_the_walk() {
         judge_with(2),
         Decision::Refused {
             policy: "5c8f1e42-0000-4000-8000-000000000003".parse().unwrap(),
-            refusal: Refusal::BudgetExceeded,
+            refusal: Refusal::Stopped(Stop::Steps),
         }
     );
 }
@@ -72,7 +72,7 @@ fn test_judges_nothing_at_mode_none() {
 
 /// Each step as `(policy's last two digits, what was resolved, result)`.
 #[derive(Default)]
-struct Recorder(Vec<(String, Option<String>, Verdict)>);
+struct Recorder(Vec<(String, Option<String>, Result<Verdict, Stop>)>);
 
 impl Tracer for Recorder {
     fn record(&mut self, policy: Uuid, evaluation: &Evaluation) {
@@ -81,8 +81,11 @@ impl Tracer for Recorder {
             .resolved
             .as_ref()
             .map(|lookup| format!("{lookup:?}"));
-        self.0
-            .push((id[id.len() - 2..].to_string(), resolved, evaluation.verdict));
+        self.0.push((
+            id[id.len() - 2..].to_string(),
+            resolved,
+            evaluation.verdict.clone(),
+        ));
     }
 }
 
@@ -159,16 +162,16 @@ fn test_traces_each_policy_evaluated_until_one_decides() {
     assert_eq!(
         recorder.0,
         [
-            ("01".into(), Some("Bool(true)".into()), Verdict::Holds),
+            ("01".into(), Some("Bool(true)".into()), Ok(Verdict::True)),
             (
                 "02".into(),
                 Some("Marker { marker: Absent, stopped: false }".into()),
-                Verdict::DoesNotHold
+                Ok(Verdict::False)
             ),
             (
                 "03".into(),
                 Some(r#"List(Values([String("b"), String("c")]))"#.into()),
-                Verdict::Holds
+                Ok(Verdict::True)
             ),
         ]
     );
@@ -198,12 +201,19 @@ fn test_traces_a_refusal_with_nothing_resolved() {
     assert_eq!(
         recorder.0,
         [
-            ("01".into(), Some("Number(10.0)".into()), Verdict::Holds),
-            ("02".into(), None, Verdict::Refused(Refusal::Invalid)),
+            ("01".into(), Some("Number(10.0)".into()), Ok(Verdict::True)),
+            (
+                "02".into(),
+                None,
+                Ok(Verdict::Undecided(Undecided::Unusable {
+                    why: Unusable::Invalid,
+                    at: Vec::new()
+                }))
+            ),
         ]
     );
 
-    // A path a policy doesn't read refuses the call, as any refusal does.
+    // A path a policy doesn't read refuses the call, as any `undecided` does.
     let method = json!([traced_policy(
         1,
         json!({"path": "request.method", "op": "existing"}),
@@ -214,16 +224,16 @@ fn test_traces_a_refusal_with_nothing_resolved() {
         outcome.chain().unwrap().decision,
         Decision::Refused {
             policy: "5c8f1e42-0000-4000-8000-000000000001".parse().unwrap(),
-            refusal: Refusal::NotForUse
+            refusal: Refusal::Undecided(Undecided::Unusable {
+                why: Unusable::NotForUse,
+                at: Vec::new()
+            })
         }
     );
 
     // The first step is past the limit, so no path is resolved.
     let (_, recorder) = trace_bundle(policies, json!([]), 0);
-    assert_eq!(
-        recorder.0,
-        [("01".into(), None, Verdict::Refused(Refusal::BudgetExceeded))]
-    );
+    assert_eq!(recorder.0, [("01".into(), None, Err(Stop::Steps))]);
 }
 
 #[test]
@@ -250,11 +260,7 @@ fn test_traces_only_the_policies_a_binding_allows() {
 
     assert_eq!(
         recorder.0,
-        [(
-            "02".into(),
-            Some("Number(10.0)".into()),
-            Verdict::DoesNotHold
-        )]
+        [("02".into(), Some("Number(10.0)".into()), Ok(Verdict::False))]
     );
 }
 

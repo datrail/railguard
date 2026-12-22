@@ -1,4 +1,4 @@
-//! The steps one judgement may take, and why a condition is refused.
+//! The steps one judgement may take, and why an evaluation stops.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -36,7 +36,7 @@ impl Budget {
         }
     }
 
-    pub(super) fn charge(&mut self, steps: u64) -> Result<(), Refusal> {
+    pub(super) fn charge(&mut self, steps: u64) -> Result<(), Stop> {
         self.steps = self.steps.saturating_add(steps);
         let stopped = || {
             self.stop
@@ -44,7 +44,7 @@ impl Budget {
                 .is_some_and(|stop| stop.load(Ordering::Relaxed))
         };
         if self.steps > self.limit || stopped() {
-            return Err(Refusal::BudgetExceeded);
+            return Err(Stop::Steps);
         }
         Ok(())
     }
@@ -56,19 +56,22 @@ impl Default for Budget {
     }
 }
 
-/// Why a condition couldn't be evaluated, written as its snake-case name. Never a deny, and never
-/// a condition that didn't hold.
+/// Why an evaluation ended before a verdict: a budget its caller set, spent. Never a verdict.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Refusal {
-    /// An op this reader doesn't know, which a newer Rail Center can publish.
-    UnknownOp,
-    /// Not a condition in this reader's grammar.
-    Invalid,
-    /// A path its use doesn't read.
-    NotForUse,
+pub enum Stop {
     /// The step budget spent, or the evaluation stopped by its caller.
-    BudgetExceeded,
+    Steps,
     /// What it reads would pass the byte budget.
-    PastBudget,
+    Bytes,
+}
+
+impl Stop {
+    /// Its snake-case name.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Steps => "steps",
+            Self::Bytes => "bytes",
+        }
+    }
 }
