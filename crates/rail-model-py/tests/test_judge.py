@@ -33,7 +33,6 @@ _PATH_CASES = [
     # A step limit is the native reader's; `test_refuses_past_the_step_limit` passes one through.
     and "step_limit" not in case
 ]
-# What an op reads as absent.
 # A trace step with no path resolved, told apart from one that resolved to `null`.
 _NOTHING_RESOLVED = object()
 

@@ -303,7 +303,7 @@
     },
     {
       "id": "ne-on-marker-holds",
-      "note": "A marker is a string to ne, so another string differs from it.",
+      "note": "A marker is a string to eq, so not(eq) on another string holds.",
       "value": {
         "marker": "unparseable_host"
       },
@@ -1327,7 +1327,7 @@
     },
     {
       "id": "ne-on-a-string-and-a-number-holds",
-      "note": "A string and a number never equal, so they differ; a value neither never differs.",
+      "note": "A string and a number never equal, so they differ.",
       "value": "a",
       "op": "ne",
       "operand": 1,
