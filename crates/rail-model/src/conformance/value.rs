@@ -158,7 +158,7 @@ pub(super) fn encode_evaluated(evaluated: Result<Verdict, Stop>) -> Value {
     match evaluated {
         Ok(Verdict::True) => json!(true),
         Ok(Verdict::False) => json!(false),
-        Ok(Verdict::Undecided(why)) => encode_undecided(&why),
+        Ok(Verdict::Undecided(why)) => encode_undecided(why),
         Err(stop) => encode_stop(stop),
     }
 }
@@ -166,15 +166,15 @@ pub(super) fn encode_evaluated(evaluated: Result<Verdict, Stop>) -> Value {
 /// An `undecided` verdict, or `{"stopped": budget}`.
 pub(super) fn encode_unanswered(why: &Unanswered) -> Value {
     match why {
-        Unanswered::Undecided(why) => encode_undecided(why),
+        Unanswered::Undecided(why) => encode_undecided(*why),
         Unanswered::Stopped(stop) => encode_stop(*stop),
     }
 }
 
-pub(super) fn encode_undecided(why: &Undecided) -> Value {
+pub(super) fn encode_undecided(why: Undecided) -> Value {
     let mut encoded = json!({"undecided": why.as_str()});
     if let Undecided::BodyUnread(why) = why {
-        encoded["why"] = encode_body_unread(*why);
+        encoded["why"] = encode_body_unread(why);
     }
     encoded
 }

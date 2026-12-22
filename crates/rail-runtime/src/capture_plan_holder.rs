@@ -195,7 +195,7 @@ fn not_capturing(held: &Held, agent: &AgentId, why: NotApplied) -> Option<Held> 
     })))
 }
 
-// Named as the vectors name a reason; where in its `match`, as a location writes it.
+// `undecided=` takes a reason's vector name; `at=` uses a location's notation.
 fn log_skipped_entry(entry: &CompiledEntry, position: usize, why: Undecided) {
     tracing::error!(
         entry_id = entry.id(),

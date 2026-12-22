@@ -5,8 +5,8 @@ use uuid::Uuid;
 
 use super::bundle::{Action, BindingMode, Bundle, EnforcementMode, Fallback};
 use crate::condition::{
-    Budget, CompiledCondition, ConditionUse, Environment, Evaluation, Stop, Unanswered, Verdict,
-    compile_condition, evaluate_condition,
+    Budget, CompiledCondition, ConditionUse, Environment, Evaluation, Stop, Unanswered,
+    compile_condition, evaluate_condition, split_unanswered,
 };
 use crate::endpoint::{Endpoint, ResolvedKey};
 
@@ -264,18 +264,17 @@ fn walk<'a>(
     for policy in policies {
         let evaluation = evaluate_condition(&policy.condition, environment, budget);
         tracer.record(policy.id, &evaluation);
-        let why = match evaluation.verdict {
-            Ok(Verdict::False) => continue,
-            Ok(Verdict::True) if policy.action == Action::Alert => {
+        let why = match split_unanswered(evaluation.verdict) {
+            Ok(false) => continue,
+            Ok(true) if policy.action == Action::Alert => {
                 alerts.push(policy.id);
                 continue;
             }
-            Ok(Verdict::True) => {
+            Ok(true) => {
                 let decision = Decision::Denied(policy.id);
                 return ChainOutcome { decision, alerts };
             }
-            Ok(Verdict::Undecided(why)) => Unanswered::Undecided(why),
-            Err(stop) => Unanswered::Stopped(stop),
+            Err(why) => why,
         };
         // A refused call reports nothing, its alerts included.
         let decision = Decision::Refused {

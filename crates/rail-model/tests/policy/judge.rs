@@ -83,11 +83,8 @@ impl Tracer for Recorder {
             .resolved
             .as_ref()
             .map(|lookup| format!("{lookup:?}"));
-        self.0.push((
-            id[id.len() - 2..].to_string(),
-            resolved,
-            evaluation.verdict.clone(),
-        ));
+        self.0
+            .push((id[id.len() - 2..].to_string(), resolved, evaluation.verdict));
     }
 }
 

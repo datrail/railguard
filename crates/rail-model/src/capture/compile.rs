@@ -34,12 +34,12 @@ impl CompiledEntry {
         &self.id
     }
 
-    // The position in its `match` of the first condition this reader can't use, and why: such an
+    // The lowest position in its `match` of a condition this reader can't use, and why: such an
     // entry takes no call, its "and" never `true`.
     fn find_unusable(&self) -> Option<(usize, Undecided)> {
         self.conditions
             .iter()
-            .filter_map(|(position, condition)| Some((*position, *condition.unusable()?)))
+            .filter_map(|(position, condition)| Some((*position, condition.unusable()?)))
             .min_by_key(|(position, _)| *position)
     }
 
@@ -53,7 +53,7 @@ impl CompiledPlan {
         &self.plan
     }
 
-    /// The entries holding a condition this reader can't use, in plan order, each with the first
+    /// The entries holding a condition this reader can't use, in plan order, each with the lowest
     /// such condition's position in its `match` and why: none takes a call.
     pub fn skipped_entries(&self) -> impl Iterator<Item = (&CompiledEntry, usize, Undecided)> {
         self.entries.iter().filter_map(|entry| {

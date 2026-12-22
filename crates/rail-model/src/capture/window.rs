@@ -364,8 +364,12 @@ fn body_unread_reason(taken: &Taken) -> Option<BodyUnreadReason> {
         Untaken::Unanswered(_, Unanswered::Undecided(Undecided::Ambiguous)) => {
             BodyUnreadReason::Ambiguous
         }
-        // The rest: a condition the proxy can't use.
-        Untaken::Unanswered(_, Unanswered::Undecided(_)) => BodyUnreadReason::Invalid,
+        Untaken::Unanswered(
+            _,
+            Unanswered::Undecided(Undecided::UnknownOp | Undecided::Invalid | Undecided::NotForUse),
+        ) => BodyUnreadReason::Invalid,
+        // Only on steps: a plan's `match` reads no header, the only thing read within the byte
+        // budget.
         Untaken::Unanswered(_, Unanswered::Stopped(_)) => BodyUnreadReason::StepBudget,
         Untaken::NoEntry | Untaken::Unmatchable(_) => return None,
     })
