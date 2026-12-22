@@ -1,4 +1,4 @@
-use rail_model::condition::{Condition, Op, Path, Predicate, Source, Step};
+use rail_model::condition::{Condition, Op, Path, Predicate, Source, Step, Test};
 use rail_model::policy::{
     Action, BindingMode, EndpointKey, EnforcementMode, Fallback, TicketClaim, UnacceptedBundle,
     accept_bundle,
@@ -58,7 +58,7 @@ fn test_reads_every_field_rail_center_publishes() {
     assert_eq!(policy.action, Action::Block);
     let Condition::Valid(Predicate {
         path,
-        op: Op::Lt { value },
+        test: Test::Compare(Op::Lt { value }),
     }) = &policy.condition
     else {
         panic!("{:?}", policy.condition);
@@ -109,7 +109,7 @@ fn test_reads_an_operand_as_the_nearest_double() {
     let bundle = EXAMPLE.replace(r#""value": 40"#, r#""value": 6.934698245112694e276"#);
     let bundle = accept_bundle(&bundle).unwrap();
     let Condition::Valid(Predicate {
-        op: Op::Lt { value },
+        test: Test::Compare(Op::Lt { value }),
         ..
     }) = &bundle.policies[0].condition
     else {

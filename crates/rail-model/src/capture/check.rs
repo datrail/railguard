@@ -10,7 +10,8 @@ use serde_json::{Map, Value};
 use super::plan::{Entry, UnacceptedPlan, accept_plan};
 use crate::condition::{
     Condition, ConditionUse, LocationSegment, Op, OperandShape, Path, Predicate, ProblemCode,
-    ProblemScope, RequestField, Scalar, Source, TicketClaimsSchema, check_condition,
+    ProblemScope, RequestField, Scalar, Source, Test, TicketClaimsSchema, check_condition,
+    list_levels, read_test,
 };
 use crate::loc;
 use crate::redaction::{normalise_path, redact_path};
@@ -142,7 +143,7 @@ fn check_entry(
                 message: found.message,
             });
         }
-        let Condition::Valid(Predicate { path, op }) = condition else {
+        let Condition::Valid(Predicate { path, .. }) = condition else {
             continue;
         };
         if let Source::Request(RequestField::Header(_) | RequestField::Headers) = path.source {
@@ -153,9 +154,12 @@ fn check_entry(
                 "a header leaves the proxy only hashed, so no condition compares one".to_owned(),
             ));
         }
-        if *path == request_path && read_strings(op).into_iter().any(is_redactable) {
+        if *path == request_path
+            && let Some(depth) = find_redactable_value(text.get())
+        {
+            let value_at = [vec![LocationSegment::from("child"); depth], loc!["value"]].concat();
             problems.push(build_problem(
-                join(&condition_at, loc!["value"]),
+                join(&condition_at, value_at),
                 PlanCode::RedactablePathValue,
                 ProblemScope::Authoring,
                 "a segment normalising or redacting a path would change: write it normalised, \
@@ -166,12 +170,14 @@ fn check_entry(
     }
     let read_eq = |field: RequestField| {
         let field = Path::from(field);
-        predicates.iter().find_map(|predicate| match &predicate.op {
-            Op::Eq {
-                value: Scalar::String(value),
-            } if predicate.path == field => Some(value.as_str()),
-            _ => None,
-        })
+        predicates
+            .iter()
+            .find_map(|predicate| match &predicate.test {
+                Test::Compare(Op::Eq {
+                    value: Scalar::String(value),
+                }) if predicate.path == field => Some(value.as_str()),
+                _ => None,
+            })
     };
     let host = read_eq(RequestField::Host);
     if host.is_none() {
@@ -185,7 +191,11 @@ fn check_entry(
     let redacted_path = read_eq(RequestField::RedactedPath(None));
     let tool = read_eq(RequestField::McpTool);
     let pins_path = predicates.iter().any(|predicate| {
-        predicate.path == request_path && matches!(predicate.op, Op::Eq { .. } | Op::Matches { .. })
+        predicate.path == request_path
+            && matches!(
+                predicate.test,
+                Test::Compare(Op::Eq { .. } | Op::Matches { .. })
+            )
     });
     let is_mcp = redacted_path.is_some() && tool.is_some();
     if !is_mcp && !(read_eq(RequestField::Method).is_some() && pins_path) {
@@ -236,16 +246,28 @@ fn join(at: &[LocationSegment], steps: Vec<LocationSegment>) -> Vec<LocationSegm
     [at.to_vec(), steps].concat()
 }
 
-// An op's strings: its operand, or a list's.
+// How deep, as written, the comparing op is that takes a string a path changes, if one does.
+fn find_redactable_value(text: &str) -> Option<usize> {
+    let condition: Value = serde_json::from_str(text).ok()?;
+    let levels = list_levels(&condition);
+    let test = read_test(levels.last()?)?;
+    let op = test.compared()?;
+    let depth = levels.len() - 1;
+    read_strings(op)
+        .into_iter()
+        .any(is_redactable)
+        .then_some(depth)
+}
+
+// The strings a comparing op takes: its operand, or a list's.
 fn read_strings(op: &Op) -> Vec<&str> {
     match op {
-        Op::Eq { value }
-        | Op::Ne { value }
-        | Op::Contains { value }
-        | Op::NotContains { value } => read_text(value).into_iter().collect(),
+        Op::Eq { value } | Op::Contains { value } | Op::NotContains { value } => {
+            read_text(value).into_iter().collect()
+        }
         Op::In { value } => value.iter().filter_map(read_text).collect(),
         Op::Matches { value } => vec![value.as_str()],
-        _ => Vec::new(),
+        Op::Lt { .. } | Op::Lte { .. } | Op::Gt { .. } | Op::Gte { .. } => Vec::new(),
     }
 }
 

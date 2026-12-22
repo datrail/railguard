@@ -1119,6 +1119,49 @@
         {"op": "replace", "path": "/redaction_version", "value": 2}
       ],
       "expect": {"refusal": "invalid_plan"}
+    },
+    {
+      "id": "a-host-under-a-node-pins-no-host",
+      "note": "Only an eq at a condition's top pins its host.",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/entries/0/match/0",
+          "value": {"path": ["request", "host"], "op": "any", "child": {"op": "eq", "value": "api.github.com"}}
+        }
+      ],
+      "expect": {
+        "conditions": ["valid", "valid", "valid", "valid"],
+        "problems": [{"location": ["entries", 0, "match"], "code": "no_host_eq"}]
+      }
+    },
+    {
+      "id": "a-path-node-with-a-segment-the-redaction-rule-changes",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/entries/0/match/-",
+          "value": {
+            "path": ["request", "path"],
+            "op": "not",
+            "child": {"op": "eq", "value": "/mcp/sk-live-abc12345/sse"}
+          }
+        }
+      ],
+      "expect": {
+        "problems": [{"location": ["entries", 0, "match", 4, "child", "value"], "code": "redactable_path_value"}]
+      }
+    },
+    {
+      "id": "a-path-ne-with-a-segment-the-redaction-rule-changes",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/entries/0/match/-",
+          "value": {"path": ["request", "path"], "op": "ne", "value": "/mcp/sk-live-abc12345/sse"}
+        }
+      ],
+      "expect": {"problems": [{"location": ["entries", 0, "match", 4, "value"], "code": "redactable_path_value"}]}
     }
   ]
 }
