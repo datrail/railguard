@@ -367,7 +367,7 @@ fn body_unread_reason(taken: &Taken) -> Option<BodyUnreadReason> {
         Untaken::Unanswered(
             _,
             Unanswered::Undecided(Undecided::UnknownOp | Undecided::Invalid | Undecided::NotForUse),
-        ) => BodyUnreadReason::Invalid,
+        ) => BodyUnreadReason::Unusable,
         // Only on steps: a plan's `match` reads no header, the only thing read within the byte
         // budget.
         Untaken::Unanswered(_, Unanswered::Stopped(_)) => BodyUnreadReason::StepBudget,
