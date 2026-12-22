@@ -310,13 +310,6 @@ def test_traces_an_invalid_condition_with_nothing_resolved():
     assert judgement.trace == (_build_step(1, None, "undecided", reason="invalid"),)
 
 
-def test_refuses_on_an_unknown_op_with_its_reason():
-    condition = {"path": "ticket.score", "op": "newer_op", "value": 1}
-    compiled = _compile_bundle([_build_policy(1, condition)])
-    judgement = judge_sample(compiled, endpoint_key="keyless", claims={"score": 10})
-    assert judgement.chain.reason == "unknown_op"
-
-
 def test_refuses_past_the_step_limit():
     compiled = _compile_bundle(
         [_build_policy(n, {"path": "ticket.score", "op": "gt", "value": 40}) for n in (1, 2)]

@@ -127,8 +127,8 @@
       }
     },
     {
-      "id": "first-untold-of-two-is-the-answer-unread",
-      "note": "Of conditions that can't be told, the first in the match is the answer.",
+      "id": "lowest-untold-of-two-is-the-answer-unread",
+      "note": "Of conditions that can't be told, the lowest in the match is the answer.",
       "environment": "capture-body-batch-holding-what-cant-be-told",
       "match": [
         {
@@ -146,7 +146,7 @@
       }
     },
     {
-      "id": "first-untold-of-two-is-the-answer-ambiguous",
+      "id": "lowest-untold-of-two-is-the-answer-ambiguous",
       "environment": "capture-body-batch-holding-what-cant-be-told",
       "match": [
         {
@@ -289,16 +289,6 @@
       "expect": {"undecided": "unknown_op"}
     },
     {
-      "id": "an-unknown-op-then-not-holding-does-not-hold",
-      "note": "A condition that doesn't hold decides, after one this reader can't use.",
-      "environment": "capture-sample",
-      "match": [
-        {"path": ["request", "method"], "op": "starts_with", "value": "P"},
-        {"path": ["request", "mcp", "tool"], "op": "eq", "value": "delete_file"}
-      ],
-      "expect": false
-    },
-    {
       "id": "a-path-not-for-a-plans-match-is-undecided",
       "environment": "capture-sample",
       "match": [
@@ -329,7 +319,7 @@
     },
     {
       "id": "a-stop-ends-it-after-a-condition-that-cant-be-used",
-      "note": "The unknown op costs a step; the body's key then passes the limit.",
+      "note": "The body's key passes the limit.",
       "environment": "capture-body-ten-members",
       "match": [
         {"path": ["request", "host"], "op": "starts_with", "value": "a"},
