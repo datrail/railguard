@@ -553,6 +553,24 @@
         }
       ],
       "expect": true
+    },
+    {
+      "id": "not-eq-on-a-path-stopped-at-a-list-is-ambiguous",
+      "note": "Not eq's reading of the stopped path as absent, flipped.",
+      "environment": "capture-body-values",
+      "match": [
+        {
+          "path": ["request", "body", "items", "x"],
+          "op": "not",
+          "child": {
+            "op": "eq",
+            "value": "a"
+          }
+        }
+      ],
+      "expect": {
+        "undecided": "ambiguous"
+      }
     }
   ]
 }
