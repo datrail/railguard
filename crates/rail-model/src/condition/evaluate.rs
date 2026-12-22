@@ -2,7 +2,7 @@ use std::borrow::Cow;
 
 use super::budget::{BYTES_PER_STEP, Budget, Stop};
 use super::environment::Environment;
-use super::grammar::{Condition, ConditionUse, Op, Predicate, RequestField, Scalar, Source};
+use super::grammar::{Condition, ConditionUse, Op, Predicate, RequestField, Scalar, Source, Test};
 use super::path::resolve_path;
 use super::value::{BodyUnread, Lookup, ValueMarker};
 
@@ -29,9 +29,10 @@ impl CompiledCondition {
         match &self.0 {
             Ok(Predicate {
                 path,
-                op: Op::Eq {
-                    value: Scalar::String(host),
-                },
+                test:
+                    Test::Compare(Op::Eq {
+                        value: Scalar::String(host),
+                    }),
             }) if path.request_field() == Some(&RequestField::Host) => Some(host),
             _ => None,
         }
@@ -154,7 +155,7 @@ pub fn evaluate_condition<'a>(
         Ok((value, _)) => value,
         Err(stop) => return unresolved(Err(stop)),
     };
-    let verdict = apply(&predicate.op, &value, budget);
+    let verdict = apply(&predicate.test, &value, budget);
     Evaluation {
         resolved: Some(value),
         verdict,
@@ -171,14 +172,76 @@ pub(crate) fn apply_condition(
 ) -> Result<Verdict, Stop> {
     budget.charge(1)?;
     match &condition.0 {
-        Ok(predicate) => apply(&predicate.op, value, budget),
+        Ok(predicate) => apply(&predicate.test, value, budget),
         Err(why) => Ok(Verdict::Undecided(*why)),
+    }
+}
+
+// A comparing op reads the value its own way; `is_set` and the nodes read it as it is.
+fn apply(test: &Test, value: &Lookup, budget: &mut Budget) -> Result<Verdict, Stop> {
+    match test {
+        Test::Compare(op) => compare(op, value, budget),
+        Test::IsSet => Ok(match value {
+            Lookup::Null => Verdict::False,
+            Lookup::Marker {
+                marker,
+                stopped: true,
+            } => Verdict::Undecided(get_stopped_reason(*marker)),
+            value => build_verdict(!value.is_absent()),
+        }),
+        Test::Not(child) => Ok(match apply(child, value, budget)? {
+            Verdict::True => Verdict::False,
+            Verdict::False => Verdict::True,
+            undecided => undecided,
+        }),
+        Test::Any(child) => apply_each(child, value, true, budget),
+        Test::All(child) => apply_each(child, value, false, budget),
+    }
+}
+
+// `child` on each item, until one gives `deciding`; else the lowest item `undecided`, if any.
+fn apply_each(
+    child: &Test,
+    value: &Lookup,
+    deciding: bool,
+    budget: &mut Budget,
+) -> Result<Verdict, Stop> {
+    let items = match value {
+        Lookup::Null => return Ok(Verdict::False),
+        Lookup::Marker {
+            marker,
+            stopped: true,
+        } => return Ok(Verdict::Undecided(get_stopped_reason(*marker))),
+        value if value.is_absent() => return Ok(Verdict::False),
+        Lookup::List(list) => list.iter(),
+        value => Box::new(std::iter::once(value.clone())),
+    };
+    let mut lowest = None;
+    for item in items {
+        // Charged as read, so a body's long list stops before it's held whole.
+        budget.charge(1)?;
+        match apply(child, &item, budget)? {
+            Verdict::Undecided(why) => {
+                lowest.get_or_insert(why);
+            }
+            verdict if verdict == build_verdict(deciding) => return Ok(verdict),
+            _ => {}
+        }
+    }
+    Ok(lowest.map_or(build_verdict(!deciding), Verdict::Undecided))
+}
+
+// Where the path stopped, what is there is unknown: a body unread, else a value that can't be told.
+fn get_stopped_reason(marker: ValueMarker) -> Undecided {
+    match marker {
+        ValueMarker::BodyUnread(why) => Undecided::BodyUnread(why),
+        _ => Undecided::Ambiguous,
     }
 }
 
 // What can't be told, or isn't read, is its own verdict whatever the op. A list's items are read
 // once, so the ops see them as values; one that can't be told makes the list so.
-fn apply(op: &Op, value: &Lookup, budget: &mut Budget) -> Result<Verdict, Stop> {
+fn compare(op: &Op, value: &Lookup, budget: &mut Budget) -> Result<Verdict, Stop> {
     let value = &*read_for_ops(value);
     let mut items = None;
     match value {
@@ -228,14 +291,7 @@ fn holds(
     budget: &mut Budget,
 ) -> Result<bool, Stop> {
     Ok(match (op, value, items) {
-        (Op::Existing, value, _) => !value.is_absent(),
-        (Op::NotExisting, value, _) => value.is_absent(),
         (Op::Eq { value: operand }, value, items) => equals_every(value, items, operand),
-        // Where `eq` compares the value, and doesn't hold.
-        (Op::Ne { value: operand }, value, items) => {
-            let compares = items.map_or(is_scalar(value), |items| !items.is_empty());
-            compares && !equals_every(value, items, operand)
-        }
         (Op::Lt { value: operand }, Lookup::Number(number), _) => number < operand,
         (Op::Lte { value: operand }, Lookup::Number(number), _) => number <= operand,
         (Op::Gt { value: operand }, Lookup::Number(number), _) => number > operand,
@@ -278,11 +334,6 @@ fn equals_every(value: &Lookup, items: Option<&[Lookup]>, operand: &Scalar) -> b
         Some(items) => !items.is_empty() && items.iter().all(|item| equals(item, operand)),
         None => equals(value, operand),
     }
-}
-
-/// A string, a number or a marker: the only kinds that compare, a marker as its spelling.
-fn is_scalar(value: &Lookup) -> bool {
-    matches!(value, Lookup::String(_) | Lookup::Number(_)) || spelling(value).is_some()
 }
 
 fn equals(value: &Lookup, operand: &Scalar) -> bool {

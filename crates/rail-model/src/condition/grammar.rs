@@ -4,11 +4,12 @@ use serde_json::{Map, Value};
 
 use crate::case::FoldedKey;
 
-pub(crate) const OPS: [&str; 12] = [
-    "existing",
-    "not_existing",
+pub(crate) const OPS: [&str; 16] = [
+    "is_set",
+    "not",
+    "any",
+    "all",
     "eq",
-    "ne",
     "lt",
     "lte",
     "gt",
@@ -17,14 +18,21 @@ pub(crate) const OPS: [&str; 12] = [
     "contains",
     "not_contains",
     "matches",
+    // Old forms, read through their rewrites.
+    "existing",
+    "not_existing",
+    "ne",
 ];
+
+/// The ops that take a `child` condition in place of an operand.
+pub(crate) const NODE_OPS: [&str; 3] = ["not", "any", "all"];
 
 /// A policy's or a plan entry's condition. The last two evaluate as `undecided`, reason
 /// `unknown_op` or `invalid`, never refusing the bundle or the plan.
 #[derive(Debug, PartialEq)]
 pub enum Condition {
     Valid(Predicate),
-    /// Its `op` isn't one this reader knows, which a newer Rail Center can publish.
+    /// An `op` in it isn't one this reader knows, which a newer Rail Center can publish.
     Unknown(Value),
     /// As sent, since it may not read as a `Value` at all: a number past a double, or deep nesting.
     Invalid(String),
@@ -44,36 +52,105 @@ impl<'de> Deserialize<'de> for Condition {
 // Either spelling of its path; which paths a use reads is checked when compiling.
 fn read_condition(value: Value, raw: &str) -> Condition {
     // Not only for `op`: a positional array would otherwise read as an `Op`.
-    let Some(op) = value["op"].as_str() else {
+    if !value["op"].is_string() {
         return Condition::Invalid(raw.to_string());
-    };
-    if !OPS.contains(&op) {
+    }
+    // Whatever the rest holds, as a newer reader may read it otherwise.
+    if holds_unknown_op(&list_levels(&value)) {
         return Condition::Unknown(value);
     }
     let path = value.get("path").and_then(Path::read);
-    match (path, Op::deserialize(&value)) {
-        (Some(path), Ok(op)) => Condition::Valid(Predicate { path, op }),
+    match (path, read_test(&value)) {
+        (Some(path), Some(test)) => Condition::Valid(Predicate { path, test }),
         _ => Condition::Invalid(raw.to_string()),
     }
 }
 
-/// `{path, op, value}`: what the path resolves to, tested by the op.
+/// A condition and each child below it, from its top: a node's `child` is followed where it's an
+/// object.
+pub(crate) fn list_levels(condition: &Value) -> Vec<&Value> {
+    let mut levels = vec![condition];
+    let mut level = condition;
+    while level["op"]
+        .as_str()
+        .is_some_and(|op| NODE_OPS.contains(&op))
+        && let Some(child) = level.get("child").filter(|child| child.is_object())
+    {
+        levels.push(child);
+        level = child;
+    }
+    levels
+}
+
+/// Whether an op at any of `levels` is one this reader doesn't know.
+pub(crate) fn holds_unknown_op(levels: &[&Value]) -> bool {
+    levels
+        .iter()
+        .any(|level| level["op"].as_str().is_some_and(|op| !OPS.contains(&op)))
+}
+
+// A level's test, its old forms rewritten; `None` where it isn't one, or a child holds a `path`.
+pub(crate) fn read_test(level: &Value) -> Option<Test> {
+    let read_child = || {
+        let child = level.get("child").filter(|child| child.is_object())?;
+        // A child reads its node's value, never a path of its own.
+        if child.get("path").is_some() {
+            return None;
+        }
+        read_test(child).map(Box::new)
+    };
+    Some(match level["op"].as_str()? {
+        "is_set" | "existing" => Test::IsSet,
+        "not_existing" => Test::Not(Box::new(Test::IsSet)),
+        "not" => Test::Not(read_child()?),
+        "any" => Test::Any(read_child()?),
+        "all" => Test::All(read_child()?),
+        "ne" => {
+            let value = Scalar::deserialize(level.get("value")?).ok()?;
+            let eq = Test::Compare(Op::Eq { value });
+            Test::Any(Box::new(Test::Not(Box::new(eq))))
+        }
+        _ => Test::Compare(Op::deserialize(level).ok()?),
+    })
+}
+
+/// `{path, op, …}`: what the path resolves to, tested.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Predicate {
     pub path: Path,
-    pub op: Op,
+    pub test: Test,
 }
 
-/// An op and the `value` it takes, tagged on `op`; compiled as read.
+/// What a condition tests its value with: a comparing op, or a node taking a child test.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Test {
+    Compare(Op),
+    /// Whether the path reached its last step.
+    IsSet,
+    /// The child on the same value, `true` and `false` swapped.
+    Not(Box<Test>),
+    /// The child on each item, combined by or; a value that isn't a list is a list of one.
+    Any(Box<Test>),
+    /// The child on each item, combined by and; a value that isn't a list is a list of one.
+    All(Box<Test>),
+}
+
+impl Test {
+    /// The comparing op it ends on, below any nodes, if it ends on one.
+    pub(crate) fn compared(&self) -> Option<&Op> {
+        match self {
+            Self::Compare(op) => Some(op),
+            Self::IsSet => None,
+            Self::Not(child) | Self::Any(child) | Self::All(child) => child.compared(),
+        }
+    }
+}
+
+/// A comparing op and the `value` it takes, tagged on `op`; compiled as read.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 pub enum Op {
-    Existing,
-    NotExisting,
     Eq {
-        value: Scalar,
-    },
-    Ne {
         value: Scalar,
     },
     Lt {
@@ -93,9 +170,11 @@ pub enum Op {
         #[serde(deserialize_with = "read_scalars")]
         value: Vec<Scalar>,
     },
+    /// Holds only on a list.
     Contains {
         value: Scalar,
     },
+    /// Holds only on a list.
     NotContains {
         value: Scalar,
     },

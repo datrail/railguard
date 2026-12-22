@@ -23,8 +23,10 @@ pub use evaluate::{
     evaluate_condition, split_unanswered,
 };
 pub use grammar::{
-    Condition, ConditionUse, Op, Path, Predicate, RequestField, Scalar, Source, Step, Transform,
+    Condition, ConditionUse, Op, Path, Predicate, RequestField, Scalar, Source, Step, Test,
+    Transform,
 };
+pub(crate) use grammar::{list_levels, read_test};
 pub(crate) use path::resolve_path;
 pub(crate) use value::Resolved;
 #[cfg(feature = "conformance")]

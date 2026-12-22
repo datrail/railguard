@@ -1,15 +1,28 @@
 use std::collections::BTreeMap;
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::{Map, Value};
 
-use super::grammar::{ConditionUse, OPS, Op, Path, RequestField, Source, Step, Transform};
+use super::grammar::{
+    ConditionUse, NODE_OPS, OPS, Path, RequestField, Source, Step, Transform, holds_unknown_op,
+    list_levels, read_test,
+};
 use crate::sanitize::sanitize;
 
 /// The authoring rules nest a condition no deeper than this.
 const MAX_AUTHORING_DEPTH: usize = 32;
 
-const EXISTENCE_OPS: [&str; 2] = ["existing", "not_existing"];
+/// Ops that can hold for any kind: `ne` read as `any(not(eq))`, and a node's child decides on the
+/// value or each item, its kind unchecked.
+const ANY_KIND_OPS: [&str; 7] = [
+    "is_set",
+    "not",
+    "any",
+    "all",
+    "existing",
+    "not_existing",
+    "ne",
+];
 
 /// Something wrong with a condition, and who refuses it for that.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -203,23 +216,74 @@ pub fn check_condition(
 
 /// What a reader parsed, for the authoring rules' checks.
 struct Parsed<'a> {
-    /// `None` where the op is missing or unknown.
-    op: Option<&'a str>,
+    /// Each level of the condition, from its top, with its location and its op, `None` where the
+    /// op is missing or unknown.
+    levels: Vec<Level<'a>>,
     /// With its text as sent, or `None` where it doesn't parse.
     path: Option<(String, Path)>,
 }
 
-/// As a reader parses and compiles a condition: the op, then the path and the operand.
+struct Level<'a> {
+    location: Vec<LocationSegment>,
+    condition: &'a Value,
+    op: Option<&'a str>,
+}
+
+/// As a reader parses and compiles a condition: at each level from its top, the op, then the path
+/// at the top or none below, then the operand or the child.
 fn check_grammar<'a>(
     condition: &'a Value,
     use_case: ConditionUse,
     problems: &mut Vec<ConditionProblem>,
 ) -> Parsed<'a> {
-    let op = condition.get("op").and_then(Value::as_str);
-    let known_op = match op {
+    let levels = list_levels(condition);
+    // A reader reads an op it doesn't know, at any level, as `Unknown`, whatever the rest holds.
+    let scope = if holds_unknown_op(&levels) {
+        ProblemScope::Authoring
+    } else {
+        ProblemScope::Enforcement
+    };
+    let mut path = None;
+    let mut parsed = Vec::new();
+    for (depth, level) in levels.into_iter().enumerate() {
+        let location = vec![LocationSegment::from("child"); depth];
+        let op = check_op(level, join_key(&location, "op"), problems);
+        if depth == 0 {
+            path = check_path(level.get("path"), use_case, scope, problems);
+        } else if level.get("path").is_some() {
+            let message = "a child reads its node's value, not a path".to_string();
+            problems.push(build_problem(
+                join_key(&location, "path"),
+                ProblemCode::UnknownPath,
+                scope,
+                message,
+            ));
+        }
+        if let Some(op) = op {
+            check_operand(level, op, &location, scope, problems);
+        }
+        parsed.push(Level {
+            location,
+            condition: level,
+            op,
+        });
+    }
+    Parsed {
+        levels: parsed,
+        path,
+    }
+}
+
+// The op, where it's one this reader knows.
+fn check_op<'a>(
+    level: &'a Value,
+    location: Vec<LocationSegment>,
+    problems: &mut Vec<ConditionProblem>,
+) -> Option<&'a str> {
+    match level.get("op").and_then(Value::as_str) {
         None => {
             problems.push(build_problem(
-                loc!["op"],
+                location,
                 ProblemCode::UnknownOp,
                 ProblemScope::Enforcement,
                 "not a string".to_string(),
@@ -228,7 +292,7 @@ fn check_grammar<'a>(
         }
         Some(op) if !OPS.contains(&op) => {
             problems.push(build_problem(
-                loc!["op"],
+                location,
                 ProblemCode::UnknownOp,
                 ProblemScope::Authoring,
                 format!("\"{}\": not an op this reader knows", sanitize(op)),
@@ -236,30 +300,40 @@ fn check_grammar<'a>(
             None
         }
         Some(op) => Some(op),
-    };
-    // A reader reads an op it doesn't know as `Unknown`, whatever the rest holds.
-    let scope = if op.is_some() && known_op.is_none() {
-        ProblemScope::Authoring
-    } else {
-        ProblemScope::Enforcement
-    };
-    let path = check_path(condition.get("path"), use_case, scope, problems);
-    // As a reader reads it: with the op known, only its `value` can fail.
-    if let Some(op) = known_op
-        && let Some(expected) = get_operand_shape(op)
-        && Op::deserialize(condition).is_err()
+    }
+}
+
+// As a reader reads it: with the op known, only its `value`, or a node's `child`, can fail.
+fn check_operand(
+    level: &Value,
+    op: &str,
+    location: &[LocationSegment],
+    scope: ProblemScope,
+    problems: &mut Vec<ConditionProblem>,
+) {
+    if NODE_OPS.contains(&op) {
+        if !level.get("child").is_some_and(Value::is_object) {
+            let message = format!("{op} takes a child, a condition as an object");
+            problems.push(build_problem(
+                join_key(location, "child"),
+                ProblemCode::NotAnObject,
+                scope,
+                message,
+            ));
+        }
+    } else if let Some(expected) = get_operand_shape(op)
+        && read_test(level).is_none()
     {
         problems.push(ConditionProblem {
             expected_shape: Some(expected),
             ..build_problem(
-                loc!["value"],
+                join_key(location, "value"),
                 ProblemCode::OperandShape,
-                ProblemScope::Enforcement,
+                scope,
                 format!("{op} takes a {}", format_shape(expected)),
             )
         });
     }
-    Parsed { op: known_op, path }
 }
 
 // As a reader reads it: a dotted string, or a list.
@@ -319,10 +393,12 @@ fn check_authoring(
     ticket_claims_schema: &TicketClaimsSchema,
     problems: &mut Vec<ConditionProblem>,
 ) {
+    let top_op = parsed.levels.first().and_then(|level| level.op);
+    // The path's kind decides only the top's op: a child's kind is a node's to give.
     if let Some((text, path)) = &parsed.path {
         match get_path_kind(text, path, ticket_claims_schema) {
             Ok(kind) => {
-                if let Some(op) = parsed.op
+                if let Some(op) = top_op
                     && !is_op_for(kind, op)
                 {
                     problems.push(build_problem(
@@ -342,19 +418,23 @@ fn check_authoring(
         }
     }
     // An empty list holds for nothing: a reader evaluates it, but the authoring rules refuse it.
-    if parsed.op == Some("in")
-        && use_case == ConditionUse::CapturePlan
-        && condition["value"].as_array().is_some_and(Vec::is_empty)
-    {
-        problems.push(ConditionProblem {
-            expected_shape: Some(OperandShape::List),
-            ..build_problem(
-                loc!["value"],
-                ProblemCode::OperandShape,
-                ProblemScope::Authoring,
-                "in takes at least one value in a plan's match".to_string(),
-            )
-        });
+    for level in &parsed.levels {
+        if level.op == Some("in")
+            && use_case == ConditionUse::CapturePlan
+            && level.condition["value"]
+                .as_array()
+                .is_some_and(Vec::is_empty)
+        {
+            problems.push(ConditionProblem {
+                expected_shape: Some(OperandShape::List),
+                ..build_problem(
+                    join_key(&level.location, "value"),
+                    ProblemCode::OperandShape,
+                    ProblemScope::Authoring,
+                    "in takes at least one value in a plan's match".to_string(),
+                )
+            });
+        }
     }
     if get_depth(condition) > MAX_AUTHORING_DEPTH {
         let message = format!("nested deeper than {MAX_AUTHORING_DEPTH} levels");
@@ -415,6 +495,11 @@ fn get_path_kind(
     })
 }
 
+// A key within the level at `location`.
+fn join_key(location: &[LocationSegment], key: &str) -> Vec<LocationSegment> {
+    [location, &[LocationSegment::from(key)]].concat()
+}
+
 fn build_problem(
     location: Vec<LocationSegment>,
     code: ProblemCode,
@@ -445,12 +530,12 @@ fn get_operand_shape(op: &str) -> Option<OperandShape> {
 fn is_op_for(kind: Kind, op: &str) -> bool {
     let ops: &[&str] = match kind {
         Kind::Object | Kind::Bool => &[],
-        Kind::String => &["eq", "ne", "in", "matches"],
-        Kind::Number => &["eq", "ne", "lt", "lte", "gt", "gte", "in"],
-        Kind::List | Kind::Header => &["eq", "ne", "in", "matches", "contains", "not_contains"],
+        Kind::String => &["eq", "in", "matches"],
+        Kind::Number => &["eq", "lt", "lte", "gt", "gte", "in"],
+        Kind::List | Kind::Header => &["eq", "in", "matches", "contains", "not_contains"],
         Kind::Any => return true,
     };
-    EXISTENCE_OPS.contains(&op) || ops.contains(&op)
+    ANY_KIND_OPS.contains(&op) || ops.contains(&op)
 }
 
 fn format_shape(shape: OperandShape) -> &'static str {

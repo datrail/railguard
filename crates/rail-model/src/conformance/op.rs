@@ -1,4 +1,4 @@
-//! Layer 5: an op and its operand, applied to a value.
+//! Layer 5: an op and its operand, or a node and its child, applied to a value.
 
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
@@ -22,6 +22,8 @@ struct Case {
     // Raw, since some operands are past what a `Value` holds; `null` is one, none is no operand.
     #[serde(default, deserialize_with = "read_operand")]
     operand: Option<Box<RawValue>>,
+    // A node's, as sent.
+    child: Option<Box<RawValue>>,
     step_limit: Option<u64>,
     expect: Value,
 }
@@ -43,8 +45,11 @@ fn run_case(case: &Case) -> Result<Value, String> {
     let operand = case.operand.as_ref().map_or(String::new(), |operand| {
         format!(r#", "value": {}"#, operand.get())
     });
+    let child = case.child.as_ref().map_or(String::new(), |child| {
+        format!(r#", "child": {}"#, child.get())
+    });
     let op = Value::from(case.op.as_str());
-    let condition = format!(r#"{{"path": "{PATH}", "op": {op}{operand}}}"#);
+    let condition = format!(r#"{{"path": "{PATH}", "op": {op}{operand}{child}}}"#);
     let condition: Condition = serde_json::from_str(&condition).map_err(|e| e.to_string())?;
     let compiled = compile_condition(&condition, ConditionUse::GatewayPolicy);
     let value = HeldValue::decode(&case.value)?;
