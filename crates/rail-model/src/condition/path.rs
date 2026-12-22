@@ -11,7 +11,7 @@ use super::value::{
 use crate::body::tree::Member;
 use crate::request_line::RequestLine;
 
-/// One step the evaluator takes: a path's, or a field's fixed part's key.
+/// One step the evaluator takes: a path's, or the field its fixed part looks up.
 #[derive(Clone, Copy)]
 enum Walked<'s> {
     Field(&'s str),
@@ -97,7 +97,7 @@ fn walk<'a, 's>(
     Ok(found)
 }
 
-// A field of the request as its fixed part reads it, with the key that part looks up, if any.
+// A field of the request as its fixed part reads it, with the field that part looks up, if any.
 fn resolve_request<'a, 'p>(
     field: &'p RequestField,
     environment: &Environment<'a>,

@@ -1,4 +1,4 @@
-//! Two keys, and whether they're one with letter case ignored, as every lookup without it matches.
+//! Two keys, and whether they're one without letter case.
 
 use serde::Deserialize;
 use serde_json::Value;

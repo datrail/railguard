@@ -368,7 +368,7 @@ fn check_authoring(
 }
 
 /// The path's kind, or why the authoring rules refuse the path: read up to its first index or
-/// transform, then any kind but what its last transform gives.
+/// transform; past that, what a final transform gives, else any kind.
 fn get_path_kind(
     text: &str,
     path: &Path,

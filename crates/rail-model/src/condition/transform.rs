@@ -3,12 +3,9 @@
 use std::borrow::Cow;
 use std::iter;
 
-use super::budget::{Budget, Refusal};
+use super::budget::{BYTES_PER_STEP, Budget, Refusal};
 use super::grammar::Transform;
 use super::value::{Items, Lookup, ValueMarker};
-
-// Text copied per step, as `matches` charges what it scans.
-const BYTES_PER_STEP: usize = 64;
 
 /// What `transform` gives on `value`, which is neither absent nor `null`, nor a marker: those
 /// never reach a step. One step for each part `split` gives and each item `join` reads, and one

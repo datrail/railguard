@@ -2961,6 +2961,23 @@
         ]
       },
       "expect": {"context_keys": {}, "measures": {"m": {"size_in_bytes": [{"found": {"bytes": 2}}]}}}
+    },
+    {
+      "id": "size-of-a-split-holding-what-cant-be-told-ambiguous",
+      "note": "A part that can't be told: neither can the size.",
+      "environment": "capture-transforms",
+      "record": {
+        "context_keys": [],
+        "measures": [
+          {
+            "name": "m",
+            "type": "sum",
+            "function": "size",
+            "paths": [["request", "body", "with_bad", {"op": "split", "on": ","}]]
+          }
+        ]
+      },
+      "expect": {"context_keys": {}, "measures": {"m": {"size_in_bytes": [{"marker": "ambiguous"}]}}}
     }
   ]
 }

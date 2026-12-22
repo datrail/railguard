@@ -354,14 +354,22 @@ fn read_size_in_bytes(
         ) => return PathReading::Ambiguous,
         (Lookup::Marker { .. }, None) => return PathReading::Absent,
         (Lookup::String(text), None) => text.len(),
-        // A query parameter's values, or a split's parts: its strings by their text.
-        (Lookup::List(items @ (Items::Values(_) | Items::Parts(_))), None) => items
-            .iter()
-            .map(|item| match item {
-                Lookup::String(text) => text.len(),
-                _ => 0,
-            })
-            .sum(),
+        // A query parameter's values, or a split's parts: its strings by their text; not told
+        // where one can't be.
+        (Lookup::List(items @ (Items::Values(_) | Items::Parts(_))), None) => {
+            let mut bytes = 0;
+            for item in items.iter() {
+                match item {
+                    Lookup::String(text) => bytes += text.len(),
+                    Lookup::Marker {
+                        marker: ValueMarker::Ambiguous,
+                        ..
+                    } => return PathReading::Ambiguous,
+                    _ => {}
+                }
+            }
+            bytes
+        }
         // Only the body's values are other than strings; a record reads no other.
         (_, None) => 0,
     };

@@ -161,7 +161,7 @@ impl WireText {
     }
 }
 
-/// A call's headers as conditions read them: names with their letter case folded, every value
+/// A call's headers as conditions read them: names matched without letter case, every value
 /// split on commas.
 /// Held as JSON strings, so a header's values read like a list in the ticket.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -201,7 +201,7 @@ impl Headers {
             .sum()
     }
 
-    /// A header's parts by its name in any letter case.
+    /// A header's parts by its name without letter case.
     pub(crate) fn get(&self, name: &str) -> Option<&[Value]> {
         let name: String = fold_case(name).collect();
         self.0.get(&name).map(Vec::as_slice)
