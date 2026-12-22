@@ -1,4 +1,4 @@
-use rail_model::body::tree::{Kind, Member, Node};
+use rail_model::body::tree::{Kind, Node};
 
 use super::keep;
 
@@ -51,7 +51,7 @@ fn test_debugs_a_value_without_its_content() {
     let body = keep(br#"{"token": "s3cret", "list": ["s3cret"]}"#);
     let root = body.json().unwrap();
     for key in ["token", "list"] {
-        let printed = format!("{:?}", Member::Found(get_member(root, key)));
+        let printed = format!("{:?}", get_member(root, key));
         assert!(!printed.contains("s3cret"), "{printed}");
     }
 }

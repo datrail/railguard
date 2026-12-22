@@ -2,6 +2,13 @@
 
 use super::Unparsed;
 use super::tree::{Kind, Member, Node};
+use crate::case::FoldedKey;
+
+// The keys a message names its method and tool by.
+static METHOD: FoldedKey = FoldedKey::from_folded("method");
+static PARAMS: FoldedKey = FoldedKey::from_folded("params");
+static NAME: FoldedKey = FoldedKey::from_folded("name");
+static ARGUMENTS: FoldedKey = FoldedKey::from_folded("arguments");
 
 /// What a body names as an MCP message. Each case but `Read` names nothing, for its own reason.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -50,10 +57,10 @@ impl McpReading {
         if root.kind() == Kind::Array {
             return Self::Batch;
         }
-        let method = root.get("method");
-        let params = root.get("params");
-        let name = params.get("name");
-        if [method, params, name, params.get("arguments")]
+        let method = root.get(&METHOD);
+        let params = root.get(&PARAMS);
+        let name = params.get(&NAME);
+        if [method, params, name, params.get(&ARGUMENTS)]
             .into_iter()
             .any(Member::is_ambiguous)
         {

@@ -64,7 +64,7 @@ fn test_reads_every_field_rail_center_publishes() {
         panic!("{:?}", policy.condition);
     };
     let steps = ["posture", "overall", "score"]
-        .map(|key| Step::Field(key.to_string()))
+        .map(|key| Step::Claim(key.to_string()))
         .to_vec();
     assert_eq!(
         *path,

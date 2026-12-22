@@ -5,7 +5,7 @@ use serde_json::{Map, Value};
 use crate::body::mcp::McpReading;
 use crate::body::{BodyRead, Unparsed, Unread};
 use crate::endpoint::{Endpoint, Resolution};
-use crate::request::{Headers, ObservedRequest};
+use crate::request::{HOST_HEADER, Headers, ObservedRequest};
 use crate::request_line::{Marker, RequestLine, read_sample_host};
 
 /// What a condition reads about one call: its ticket's claims (`None` without a usable ticket),
@@ -64,7 +64,7 @@ impl<'a> Environment<'a> {
                 Some(request.request_line().host_or_marker().map(Cow::Borrowed))
             }
             Request::Sample { headers, .. } => {
-                Some(read_sample_host(headers.get("host")?).map(Cow::Owned))
+                Some(read_sample_host(headers.get(&HOST_HEADER)?).map(Cow::Owned))
             }
         }
     }

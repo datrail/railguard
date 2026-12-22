@@ -436,7 +436,7 @@ pub(crate) fn read_record_path(steps: &Value) -> Result<Path, String> {
     if path
         .steps
         .iter()
-        .any(|step| matches!(step, Step::Field(key) if key.is_empty()))
+        .any(|step| matches!(step, Step::Field(key) if key.as_str().is_empty()))
     {
         return Err("a path with an empty key".to_owned());
     }
