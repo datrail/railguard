@@ -272,6 +272,9 @@ pub enum RequestField {
     Body,
 }
 
+/// The `host` header's name.
+pub(crate) static HOST_HEADER: FoldedKey = FoldedKey::from_folded("host");
+
 impl RequestField {
     /// Whether it's read from the body, which a reader may hold only once the request is whole.
     pub(crate) fn reads_the_body(&self) -> bool {

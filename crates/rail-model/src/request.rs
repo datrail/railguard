@@ -167,9 +167,6 @@ impl WireText {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Headers(BTreeMap<FoldedKey, Vec<Value>>);
 
-/// The `host` header's name.
-pub(crate) static HOST_HEADER: FoldedKey = FoldedKey::from_folded("host");
-
 impl Headers {
     /// From each line as sent, in order. Lines sharing a name pool their parts.
     pub fn from_lines<N, V>(lines: impl IntoIterator<Item = (N, V)>) -> Self
