@@ -157,7 +157,7 @@ impl<S: CapturePlanSource> Kind for CapturePlans<S> {
                     plan_version = read.plan_version,
                     window_seconds = read.window_seconds,
                     entries = read.entries.len(),
-                    entries_skipped = plan.entries_skipped(),
+                    entries_skipped = plan.skipped_entries().count(),
                     "holding a capture plan"
                 );
                 // Once per plan: each calls for its own fix in the plan.

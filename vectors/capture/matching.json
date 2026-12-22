@@ -439,7 +439,7 @@
       }
     },
     {
-      "id": "an-undecided-entry-ends-its-hosts-walk",
+      "id": "an-undecided-entry-ends-the-walk",
       "note": "So an entry meant to be narrower is never passed over for a broader one after it. starts_with is an op this reader doesn't know, and the rest of e1 holds.",
       "plan": "matching",
       "entries": [

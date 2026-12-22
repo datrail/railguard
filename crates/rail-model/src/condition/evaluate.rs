@@ -77,7 +77,6 @@ pub enum Undecided {
     /// The value read can't be told.
     Ambiguous,
     BodyUnread(BodyUnread),
-    // The last three: a condition this reader can't use.
     /// An op this reader doesn't know, which a newer Rail Center can publish.
     UnknownOp,
     /// Not a condition in this reader's grammar otherwise.
@@ -143,10 +142,13 @@ pub fn evaluate_condition<'a>(
         resolved: None,
         verdict,
     };
-    let predicate = match start(condition, budget) {
-        Ok(Ok(predicate)) => predicate,
-        Ok(Err(why)) => return unresolved(Ok(Verdict::Undecided(*why))),
-        Err(stop) => return unresolved(Err(stop)),
+    // One step for the condition, whether or not this reader can use it.
+    if let Err(stop) = budget.charge(1) {
+        return unresolved(Err(stop));
+    }
+    let predicate = match &condition.0 {
+        Ok(predicate) => predicate,
+        Err(why) => return unresolved(Ok(Verdict::Undecided(*why))),
     };
     let value = match resolve_path(&predicate.path, environment, budget) {
         Ok((value, _)) => value,
@@ -167,19 +169,11 @@ pub(crate) fn apply_condition(
     value: &Lookup,
     budget: &mut Budget,
 ) -> Result<Verdict, Stop> {
-    match start(condition, budget)? {
+    budget.charge(1)?;
+    match &condition.0 {
         Ok(predicate) => apply(&predicate.op, value, budget),
         Err(why) => Ok(Verdict::Undecided(*why)),
     }
-}
-
-// One step for the condition, then its predicate, or why it can't be used.
-fn start<'c>(
-    condition: &'c CompiledCondition,
-    budget: &mut Budget,
-) -> Result<&'c Result<Predicate, Undecided>, Stop> {
-    budget.charge(1)?;
-    Ok(&condition.0)
 }
 
 // What can't be told, or isn't read, is its own verdict whatever the op. A list's items are read

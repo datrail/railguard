@@ -62,11 +62,6 @@ impl CompiledPlan {
         })
     }
 
-    /// How many entries `skipped_entries` gives.
-    pub fn entries_skipped(&self) -> usize {
-        self.skipped_entries().count()
-    }
-
     /// The entry at `index`, in plan order, compiled.
     #[cfg(feature = "conformance")]
     pub(crate) fn entry(&self, index: usize) -> Option<&CompiledEntry> {
