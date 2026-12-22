@@ -171,7 +171,9 @@ Layer 9's `sent` is what the sender gives the document: `document_id`, `generate
   never resolved; an unknown op is undecided before the value is looked at. A path that stopped before its end isn't a
   value, so `is_set` and the nodes on one are layer 6's.
 - **Old forms:** `existing`, `not_existing` and `ne` are read as `is_set`, `not(is_set)` and `any(not(eq))`; layer 5's
-  cases spelled both ways show where the two agree.
+  cases spelled both ways (`existing-on-…` and `is-set-on-…`, `not-existing-on-…` and `not-is-set-on-…`, `ne-on-…` and
+  `any-not-eq-on-…`) show where the two agree.
+- **A record's `is_set` measure** still reads `null` and `type_mismatch` as absent, unlike the condition.
 - **What stays a Rust test,** not a vector:
   - the Rust API (types, sharing, never panicking);
   - this reader's own limits' arithmetic (a vector pins a boundary's outcome, not its charges);

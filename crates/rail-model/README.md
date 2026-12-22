@@ -94,8 +94,8 @@ Stricter than what a host accepts: `check_condition` and `check_plan` report the
 them, while a host applies one that breaks them.
 
 - **A condition's:** an op this version knows; a ticket path whose fields, up to an index or a transform, the ticket
-  claims schema holds; a header name not empty; an op that can hold for the path; in a capture plan, an `in` with at
-  least one value; nesting no deeper than 32.
+  claims schema holds; a header name not empty; an op at a condition's top that can hold for the path; in a capture
+  plan, an `in` with at least one value; nesting no deeper than 32.
 - **A plan's:** one endpoint per entry, none pinned twice, a host `eq` at a condition's top, no header condition, no
   path value that normalising or redacting changes.
 
