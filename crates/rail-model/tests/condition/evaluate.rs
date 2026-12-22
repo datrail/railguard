@@ -25,7 +25,7 @@ fn evaluate_on_header(condition: Value, value: &str, budget: &mut Budget) -> Res
 }
 
 #[test]
-fn test_refuses_past_the_step_limit_and_not_before() {
+fn test_stops_past_the_step_limit_and_not_before() {
     let condition = json!({"path": "request.headers.x-a", "op": "eq", "value": "a"});
 
     // One step for the condition, and one for each of the three values.
@@ -40,7 +40,7 @@ fn test_refuses_past_the_step_limit_and_not_before() {
 }
 
 #[test]
-fn test_refuses_an_in_or_a_match_past_the_step_limit_and_not_before() {
+fn test_stops_an_in_or_a_match_past_the_step_limit_and_not_before() {
     let is_in = json!({"path": "request.headers.x-a", "op": "in", "value": ["b", "c", "a"]});
     let matches = json!({"path": "request.headers.x-a", "op": "matches", "value": "a*a"});
     let long = "a".repeat(200);
@@ -62,7 +62,7 @@ fn test_refuses_an_in_or_a_match_past_the_step_limit_and_not_before() {
 }
 
 #[test]
-fn test_a_stopped_budget_refuses_at_its_next_step() {
+fn test_a_stopped_budget_stops_at_its_next_step() {
     let condition = json!({"path": "request.headers.x-a", "op": "eq", "value": "a"});
     let stop = Arc::new(AtomicBool::new(false));
     let evaluate = || {
@@ -100,7 +100,7 @@ fn test_charges_a_long_value_by_its_length() {
     let condition = json!({"path": "request.headers.x-a", "op": "matches", "value": "*"});
     let value = "a".repeat(6_400);
 
-    // 102 steps: refused at a limit of 101, held at 102.
+    // 102 steps: stopped at a limit of 101, held at 102.
     assert_eq!(
         evaluate_on_header(condition.clone(), &value, &mut Budget::new(101)),
         Err(Stop::Steps)
@@ -230,7 +230,7 @@ fn test_reads_a_policys_headers_from_an_observed_request() {
 
 // Charged to the request's budget, by their size and their comma parts: past it, they can't be read.
 #[test]
-fn test_refuses_headers_past_the_budget() {
+fn test_stops_on_headers_past_the_budget() {
     let long = "a".repeat(256 << 10);
     let commas = |count: usize| ",".repeat(count);
     let cases: [(&[(&str, &str)], _); 4] = [

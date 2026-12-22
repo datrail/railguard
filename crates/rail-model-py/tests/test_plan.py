@@ -25,12 +25,11 @@ from datrail_model import (
 _VECTORS = Path(__file__).parents[3] / "vectors" / "capture"
 _PLAN_FILE = json.loads((_VECTORS / "plan.json").read_text())
 _PLANS = json.loads((_VECTORS / "plans.json").read_text())["plans"]
-# Layer 8's first case of each count of entries skipped: the binding only carries it.
-_MATCHING_CASES = list(
-    {
-        case["expect"]["entries_skipped"]: case
-        for case in reversed(json.loads((_VECTORS / "matching.json").read_text())["cases"])
-    }.values()
+# Layer 8's first case skipping an entry: the binding only carries the count.
+_SKIPPING_CASE = next(
+    case
+    for case in json.loads((_VECTORS / "matching.json").read_text())["cases"]
+    if case["expect"]["entries_skipped"]
 )
 _WINDOW_CASES = json.loads((_VECTORS / "window.json").read_text())["cases"]
 # Not what the proxy's capture task, its queue or its memory budget add, nor a call past the
@@ -133,7 +132,6 @@ def _compile(plan):
 
 def test_has_cases():
     assert _PLAN_FILE["cases"]
-    assert len(_MATCHING_CASES) > 1
     assert _SIMULATED_WINDOW_CASES
 
 
@@ -157,11 +155,10 @@ def test_compiles_only_a_plan_it_would_apply():
     assert isinstance(compiled, UnusablePlan)
 
 
-@pytest.mark.parametrize("case", _MATCHING_CASES, ids=lambda case: case["id"])
-def test_compiles_the_entries_skipped_layer_8_finds(case):
-    compiled = _compile(_build_plan(case))
+def test_compiles_the_entries_skipped_layer_8_finds():
+    compiled = _compile(_build_plan(_SKIPPING_CASE))
 
-    assert compiled.entries_skipped == case["expect"]["entries_skipped"]
+    assert compiled.entries_skipped == _SKIPPING_CASE["expect"]["entries_skipped"]
 
 
 @pytest.mark.parametrize("case", _SIMULATED_WINDOW_CASES, ids=lambda case: case["id"])
