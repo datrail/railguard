@@ -3,7 +3,6 @@ use serde_json::value::RawValue;
 use serde_json::{Map, Value};
 
 use crate::case::FoldedKey;
-use crate::request::HOST_HEADER;
 
 pub(crate) const OPS: [&str; 12] = [
     "existing",
@@ -273,7 +272,7 @@ pub enum RequestField {
 }
 
 /// The `host` header's name.
-pub(crate) static HOST_HEADER: FoldedKey = FoldedKey::from_folded("host");
+pub(super) static HOST_HEADER: FoldedKey = FoldedKey::from_folded("host");
 
 impl RequestField {
     /// Whether it's read from the body, which a reader may hold only once the request is whole.
