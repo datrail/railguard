@@ -2,7 +2,7 @@ use serde::{Deserialize, Deserializer};
 use serde_json::value::RawValue;
 use serde_json::{Map, Value};
 
-use crate::body::tree::same_but_case;
+use crate::case::same_but_case;
 
 pub(crate) const OPS: [&str; 12] = [
     "existing",
