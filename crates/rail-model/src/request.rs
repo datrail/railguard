@@ -7,7 +7,7 @@ use std::sync::{Arc, OnceLock};
 use serde_json::Value;
 
 use crate::body::{BodyRead, ByteBudget, Charge, Unread};
-use crate::case::fold_case;
+use crate::case::fold_key;
 use crate::endpoint::{Resolution, resolve_endpoint};
 use crate::request_line::RequestLine;
 
@@ -176,9 +176,7 @@ impl Headers {
     {
         let mut headers: BTreeMap<String, Vec<Value>> = BTreeMap::new();
         for (name, value) in lines {
-            let parts = headers
-                .entry(fold_case(name.as_ref()).collect())
-                .or_default();
+            let parts = headers.entry(fold_key(name.as_ref())).or_default();
             // Each value trimmed of Unicode whitespace.
             parts.extend(
                 value
@@ -201,10 +199,9 @@ impl Headers {
             .sum()
     }
 
-    /// A header's parts by its name without letter case.
-    pub(crate) fn get(&self, name: &str) -> Option<&[Value]> {
-        let name: String = fold_case(name).collect();
-        self.0.get(&name).map(Vec::as_slice)
+    /// A header's parts by its name folded, as names are held.
+    pub(crate) fn get(&self, folded: &str) -> Option<&[Value]> {
+        self.0.get(folded).map(Vec::as_slice)
     }
 
     pub(crate) fn names(&self) -> impl Iterator<Item = &str> {

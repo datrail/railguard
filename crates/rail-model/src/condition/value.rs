@@ -2,7 +2,6 @@
 //! where the call holds them.
 
 use std::borrow::Cow;
-use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::Arc;
 
@@ -14,9 +13,9 @@ use super::request_fields::{REQUEST_FIELDS, read_request_field};
 use crate::body::mcp::McpReading;
 use crate::body::tree::{self, Kind, Member};
 use crate::body::{Unparsed, Unread};
-use crate::case::same_but_case;
+use crate::case::fold_key;
 use crate::request::Headers;
-use crate::request_line::{Marker, Unreadable};
+use crate::request_line::{Marker, Query, Unreadable};
 
 /// What a path resolves to, with the body's node it was read from, if it was one: a record's
 /// `size` and key read the body's text as sent.
@@ -140,7 +139,7 @@ pub(super) enum View<'a> {
     Request(Environment<'a>),
     /// Read only when a field on them is, which may pass the byte budget.
     Headers(Environment<'a>),
-    Query(&'a BTreeMap<String, Vec<Value>>),
+    Query(&'a Query),
     Mcp(&'a McpReading),
 }
 
@@ -160,8 +159,9 @@ impl fmt::Debug for Fields<'_> {
 }
 
 impl<'a> Fields<'a> {
-    /// What a field on it gives: a key the client sends matched without letter case, any other
-    /// exactly; a body's as [`tree::Node::get`] finds it. Refused for a header past the byte budget.
+    /// What a field on it gives: a key the client sends, given folded, matched without letter
+    /// case, any other exactly; a body's as [`tree::Node::get`] finds it. Refused for a header past
+    /// the byte budget.
     pub(super) fn get(self, key: &str) -> Result<Lookup<'a>, Refusal> {
         Ok(match self.0 {
             View::Ticket(claims) => claims.get(key).map_or(Lookup::ABSENT, read_value),
@@ -205,10 +205,16 @@ impl<'a> Fields<'a> {
                 .names()
                 .map(Cow::Borrowed)
                 .collect(),
-            View::Query(query) => query
-                .keys()
-                .map(|key| Cow::Borrowed(key.as_str()))
-                .collect(),
+            // Listed by the names as sent, each looked up folded.
+            View::Query(query) => {
+                let names = query.parameters().keys();
+                return Ok(names
+                    .map(|name| {
+                        let value = read_parameter(query, &fold_key(name), None);
+                        (Cow::Borrowed(name.as_str()), value)
+                    })
+                    .collect());
+            }
             View::Mcp(_) => vec![Cow::Borrowed("method"), Cow::Borrowed("tool")],
         };
         let mut members = Vec::new();
@@ -253,26 +259,23 @@ pub(super) fn read_value(value: &Value) -> Lookup<'_> {
     }
 }
 
-/// A query parameter's values, or the one at `index`, by its name without letter case; ambiguous
-/// where names differing only in case were sent, which a server may read as one.
+/// A query parameter's values, or the one at `index`, by its name folded; ambiguous where names
+/// differing only in case were sent, which a server may read as one.
 pub(super) fn read_parameter<'a>(
-    query: &'a BTreeMap<String, Vec<Value>>,
-    name: &str,
+    query: &'a Query,
+    folded: &str,
     index: Option<usize>,
 ) -> Lookup<'a> {
-    let mut found = query
-        .iter()
-        .filter(|(sent, _)| same_but_case(sent, name))
-        .map(|(_, values)| values);
-    let Some(values) = found.next() else {
-        return Lookup::ABSENT;
+    let values = match query.get(folded) {
+        Ok(Some(values)) => values,
+        Ok(None) => return Lookup::ABSENT,
+        Err(why) => {
+            return match index {
+                Some(_) => Lookup::stop(why.into()),
+                None => ValueMarker::from(why).into(),
+            };
+        }
     };
-    if found.next().is_some() {
-        return match index {
-            Some(_) => Lookup::stop(ValueMarker::Ambiguous),
-            None => ValueMarker::Ambiguous.into(),
-        };
-    }
     match index {
         Some(index) => values.get(index).map_or(Lookup::ABSENT, read_value),
         None => read_parts(values),
