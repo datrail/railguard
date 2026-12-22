@@ -480,7 +480,7 @@
     },
     {
       "id": "a-host-implied-by-an-eq-anywhere-in-the-match",
-      "note": "Implying its host, the undecided entry ends only that host's walk. starts_with is an op this reader doesn't know.",
+      "note": "e1 implies api.github.com by its eq at [1], not its first condition, so a call to another host isn't tried against it. starts_with is an op this reader doesn't know.",
       "plan": "matching",
       "entries": [
         {
@@ -977,7 +977,7 @@
     },
     {
       "id": "unknown-ops-on-two-hosts-skip-only-their-own-entries",
-      "note": "An entry holding an unknown op hides none after it: e4 takes a call e1 doesn't hold for.",
+      "note": "An entry holding an unknown op hides none after it: e4, on e1's host, takes a call e1's redacted_path doesn't hold for.",
       "plan": "matching",
       "entries": [
         {
@@ -991,7 +991,7 @@
             {
               "path": ["request", "redacted_path"],
               "op": "eq",
-              "value": "/mcp"
+              "value": "/v1/mcp"
             },
             {
               "path": ["request", "mcp", "method"],
@@ -1093,16 +1093,16 @@
         }
       ],
       "call": {
-        "authority": "hooks.slack.com",
+        "authority": "example.com",
         "method": "POST",
-        "path": "/services/T0ABC/B0DEF/abcdefghijklmnopqrstuvwx",
-        "body": "{}",
-        "body_bytes": 2
+        "path": "/mcp",
+        "body": "{\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"tools/call\", \"params\": {\"name\": \"create_or_update_file\", \"arguments\": {}}}",
+        "body_bytes": 113
       },
       "expect": {
         "entries_skipped": 2,
         "taken": {
-          "entry": "e3"
+          "entry": "e4"
         }
       }
     },
