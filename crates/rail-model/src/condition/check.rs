@@ -12,17 +12,9 @@ use crate::sanitize::sanitize;
 /// The authoring rules nest a condition no deeper than this.
 const MAX_AUTHORING_DEPTH: usize = 32;
 
-/// Ops that can hold for any kind: `ne` read as `any(not(eq))`, and a node's child decides on the
-/// value or each item, its kind unchecked.
-const ANY_KIND_OPS: [&str; 7] = [
-    "is_set",
-    "not",
-    "any",
-    "all",
-    "existing",
-    "not_existing",
-    "ne",
-];
+/// Ops that can hold for any kind: a node's child decides on the value or each item, its kind
+/// unchecked.
+const ANY_KIND_OPS: [&str; 6] = ["is_set", "not", "any", "all", "existing", "not_existing"];
 
 /// Something wrong with a condition, and who refuses it for that.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -530,9 +522,9 @@ fn get_operand_shape(op: &str) -> Option<OperandShape> {
 fn is_op_for(kind: Kind, op: &str) -> bool {
     let ops: &[&str] = match kind {
         Kind::Object | Kind::Bool => &[],
-        Kind::String => &["eq", "in", "matches"],
-        Kind::Number => &["eq", "lt", "lte", "gt", "gte", "in"],
-        Kind::List | Kind::Header => &["eq", "in", "matches", "contains", "not_contains"],
+        Kind::String => &["eq", "ne", "in", "matches"],
+        Kind::Number => &["eq", "ne", "lt", "lte", "gt", "gte", "in"],
+        Kind::List | Kind::Header => &["eq", "ne", "in", "matches", "contains", "not_contains"],
         Kind::Any => return true,
     };
     ANY_KIND_OPS.contains(&op) || ops.contains(&op)
