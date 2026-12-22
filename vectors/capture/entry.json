@@ -460,7 +460,7 @@
     },
     {
       "id": "existing-on-a-path-stopped-by-a-transform-on-an-unparseable-host-is-ambiguous",
-      "note": "The split can't read the marker, so the path stopped before its end.",
+      "note": "existing reads as is_set: the split can't read the marker, so the path stopped before its end.",
       "environment": "capture-host-unparseable",
       "match": [
         {
@@ -481,6 +481,7 @@
     },
     {
       "id": "existing-on-an-unparseable-host-holds",
+      "note": "existing reads as is_set: the path ends on a marker.",
       "environment": "capture-host-unparseable",
       "match": [
         {

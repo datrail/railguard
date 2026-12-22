@@ -47,7 +47,6 @@
     },
     {
       "id": "existing-on-ambiguous-holds",
-      "note": "Something is there, even if it can't be told.",
       "value": {
         "marker": "ambiguous"
       },
@@ -56,7 +55,6 @@
     },
     {
       "id": "existing-on-body-unread-holds",
-      "note": "The path reached its last step: a body there, unread.",
       "value": {
         "marker": "body_unread",
         "why": {
@@ -1349,7 +1347,7 @@
     },
     {
       "id": "ne-on-a-list-all-equal-does-not-hold",
-      "note": "Any item must differ.",
+      "note": "No item differs.",
       "value": ["a", "a"],
       "op": "ne",
       "operand": "a",
@@ -2265,6 +2263,7 @@
     },
     {
       "id": "is-set-on-ambiguous-holds",
+      "note": "Something is there, even if it can't be told.",
       "value": {
         "marker": "ambiguous"
       },
@@ -2273,6 +2272,7 @@
     },
     {
       "id": "is-set-on-body-unread-holds",
+      "note": "The path reached its last step: a body there, unread.",
       "value": {
         "marker": "body_unread",
         "why": {
@@ -2561,7 +2561,7 @@
     },
     {
       "id": "any-contains-reads-each-item-as-a-value",
-      "note": "contains holds only on a list: the first item, not the whole.",
+      "note": "Each item is read as a value: contains holds on the first, the list [\"a\"].",
       "value": [["a"], "b"],
       "op": "any",
       "child": {
