@@ -32,8 +32,8 @@ fn get_plan(plans: &Value, case: &Case) -> Value {
     plan
 }
 
-// `check_condition` checks a condition as the proxy compiles it: an entry is skipped at the first
-// condition every reader can't use, or whose op this one doesn't know.
+// `check_condition` checks a condition as the proxy compiles it: an entry is skipped at the lowest
+// condition in its `match` every reader can't use, or whose op this one doesn't know.
 #[test]
 fn test_skips_at_the_conditions_check_condition_says_every_reader_cant_use() {
     let vectors: Vectors = serde_json::from_str(VECTORS).unwrap();
@@ -68,13 +68,13 @@ fn test_skips_at_the_conditions_check_condition_says_every_reader_cant_use() {
                 .skipped_entries()
                 .find(|(skipped, ..)| skipped.id() == entry.id)
                 .map(|(_, position, _)| position);
-            let first = written["match"]
+            let lowest = written["match"]
                 .as_array()
                 .unwrap()
                 .iter()
                 .position(unusable_by_readers);
-            if first != unusable {
-                failures.push(format!("{}: {}: {first:?}", case.id, entry.id));
+            if lowest != unusable {
+                failures.push(format!("{}: {}: {lowest:?}", case.id, entry.id));
             }
         }
     }

@@ -15,8 +15,8 @@ mod _native {
     use rail_model::body::{BodyRead, ByteBudget, Unread, keep_whole};
     use rail_model::capture::{Window, accept_plan};
     use rail_model::condition::{
-        Budget, ConditionUse, Environment, Evaluation, Items, Lookup, Stop, TicketClaimsSchema,
-        Unanswered, ValueMarker, Verdict,
+        Budget, ConditionUse, Environment, Evaluation, Items, Lookup, TicketClaimsSchema,
+        Unanswered, ValueMarker, split_unanswered,
     };
     use rail_model::endpoint::Endpoint;
     use rail_model::policy::{
@@ -432,8 +432,8 @@ mod _native {
         unanswered: UnansweredFields,
     }
 
-    /// Why a condition gave neither `true` nor `false`: its reason, and where a condition this
-    /// reader can't use sits; or the budget its evaluation stopped on.
+    /// Why a condition gave neither `true` nor `false`: its reason, or the budget its evaluation
+    /// stopped on.
     #[derive(Default, Serialize)]
     struct UnansweredFields {
         reason: Option<&'static str>,
@@ -443,7 +443,7 @@ mod _native {
     fn build_unanswered(why: &Unanswered) -> UnansweredFields {
         UnansweredFields {
             reason: why.reason(),
-            stopped: why.stop().map(Stop::as_str),
+            stopped: why.stopped(),
         }
     }
 
@@ -543,14 +543,11 @@ mod _native {
 
     impl Tracer for Recorder {
         fn record(&mut self, policy: Uuid, evaluation: &Evaluation) {
-            let (verdict, unanswered) = match &evaluation.verdict {
-                Ok(Verdict::True) => (Some("true"), UnansweredFields::default()),
-                Ok(Verdict::False) => (Some("false"), UnansweredFields::default()),
-                Ok(Verdict::Undecided(why)) => (
-                    Some("undecided"),
-                    build_unanswered(&Unanswered::Undecided(*why)),
-                ),
-                Err(stop) => (None, build_unanswered(&Unanswered::Stopped(*stop))),
+            let (verdict, unanswered) = match split_unanswered(evaluation.verdict) {
+                Ok(true) => (Some("true"), UnansweredFields::default()),
+                Ok(false) => (Some("false"), UnansweredFields::default()),
+                Err(why @ Unanswered::Undecided(_)) => (Some("undecided"), build_unanswered(&why)),
+                Err(why @ Unanswered::Stopped(_)) => (None, build_unanswered(&why)),
             };
             self.0.push(TraceStep {
                 policy,

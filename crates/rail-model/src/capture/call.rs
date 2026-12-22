@@ -7,7 +7,7 @@ use super::compile::{CompiledEntry, CompiledPlan};
 use super::plan::{CatchAll, Entry, KeyFunction, Measure, MeasureFunction, Record};
 use crate::condition::{
     BodyUnread, Budget, Environment, Items, Lookup, Path, RequestField, Resolved, Stop, Unanswered,
-    Undecided, ValueMarker, Verdict, evaluate_condition, resolve_path,
+    Undecided, ValueMarker, Verdict, evaluate_condition, resolve_path, split_unanswered,
 };
 use crate::redaction::is_secret_token;
 use crate::request::ObservedRequest;
@@ -113,13 +113,10 @@ impl CompiledPlan {
         }
         let environment = capture_environment(call);
         for (index, entry, compiled) in self.entries_for(request_line.host()) {
-            match answer(compiled, &environment, budget) {
-                Ok(Verdict::True) => return Ok((index, entry)),
-                Ok(Verdict::False) => {}
-                Ok(Verdict::Undecided(why)) => {
-                    return Err(Untaken::Unanswered(entry, Unanswered::Undecided(why)));
-                }
-                Err(stop) => return Err(Untaken::Unanswered(entry, Unanswered::Stopped(stop))),
+            match split_unanswered(answer(compiled, &environment, budget)) {
+                Ok(true) => return Ok((index, entry)),
+                Ok(false) => {}
+                Err(why) => return Err(Untaken::Unanswered(entry, why)),
             }
         }
         Err(Untaken::NoEntry)
@@ -170,7 +167,7 @@ pub(crate) fn answer(
             Verdict::True => {}
             Verdict::False => return Ok(Verdict::False),
             Verdict::Undecided(why) => {
-                if lowest.as_ref().is_none_or(|(at, _)| position < at) {
+                if lowest.is_none_or(|(at, _)| *position < at) {
                     lowest = Some((*position, why));
                 }
             }

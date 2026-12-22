@@ -11,9 +11,9 @@ use super::value::{BodyUnread, Lookup, ValueMarker};
 pub struct CompiledCondition(Result<Predicate, Undecided>);
 
 impl CompiledCondition {
-    /// Why this reader can't use it, whatever it's evaluated in, if it can't: its verdict, at `[]`.
-    pub(crate) fn unusable(&self) -> Option<&Undecided> {
-        self.0.as_ref().err()
+    /// Why this reader can't use it, whatever it's evaluated in, if it can't: its verdict.
+    pub(crate) fn unusable(&self) -> Option<Undecided> {
+        self.0.as_ref().err().copied()
     }
 
     /// Whether it reads the body, which a reader may hold only once the request is whole.
@@ -63,7 +63,7 @@ pub struct Evaluation<'a> {
 }
 
 /// A condition's verdict, by three-valued logic.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Verdict {
     True,
     False,
@@ -88,7 +88,7 @@ pub enum Undecided {
 
 impl Undecided {
     /// Its reason's snake-case name.
-    pub fn as_str(&self) -> &'static str {
+    pub fn as_str(self) -> &'static str {
         match self {
             Self::Ambiguous => "ambiguous",
             Self::BodyUnread(_) => "body_unread",
@@ -115,12 +115,22 @@ impl Unanswered {
         }
     }
 
-    /// The budget the evaluation stopped on; `None` for an `undecided`.
-    pub fn stop(&self) -> Option<Stop> {
+    /// The snake-case name of the budget the evaluation stopped on; `None` for an `undecided`.
+    pub fn stopped(&self) -> Option<&'static str> {
         match self {
             Self::Undecided(_) => None,
-            Self::Stopped(stop) => Some(*stop),
+            Self::Stopped(stop) => Some(stop.as_str()),
         }
+    }
+}
+
+/// An evaluation's outcome as a walk reads it: whether the condition holds, else why neither.
+pub fn split_unanswered(evaluated: Result<Verdict, Stop>) -> Result<bool, Unanswered> {
+    match evaluated {
+        Ok(Verdict::True) => Ok(true),
+        Ok(Verdict::False) => Ok(false),
+        Ok(Verdict::Undecided(why)) => Err(Unanswered::Undecided(why)),
+        Err(stop) => Err(Unanswered::Stopped(stop)),
     }
 }
 

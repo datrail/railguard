@@ -20,7 +20,7 @@ pub use environment::Environment;
 pub(crate) use evaluate::apply_condition;
 pub use evaluate::{
     CompiledCondition, Evaluation, Unanswered, Undecided, Verdict, compile_condition,
-    evaluate_condition,
+    evaluate_condition, split_unanswered,
 };
 pub use grammar::{
     Condition, ConditionUse, Op, Path, Predicate, RequestField, Scalar, Source, Step, Transform,
