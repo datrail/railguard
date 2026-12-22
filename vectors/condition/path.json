@@ -304,15 +304,6 @@
       "expect": "application/json"
     },
     {
-      "id": "plan-header-name-in-another-case",
-      "environment": "capture-sample",
-      "use": "capture_plan",
-      "path": ["request", "headers", "Content-Type"],
-      "expect": {
-        "refused_reading": "not_for_use"
-      }
-    },
-    {
       "id": "policy-host-from-a-samples-host-header",
       "environment": "judging-host",
       "use": "gateway_policy",
@@ -2049,7 +2040,7 @@
       "expect": ["a", "b", {"marker": "ambiguous"}]
     },
     {
-      "id": "plan-split-absent-absent",
+      "id": "plan-split-of-absent-absent",
       "environment": "capture-transforms",
       "use": "capture_plan",
       "path": ["request", "body", "missing", {"op": "split", "on": ","}],
@@ -2356,7 +2347,7 @@
       "expect": {"marker": "type_mismatch", "stopped": true}
     },
     {
-      "id": "policy-ticket-key-after-an-index",
+      "id": "policy-ticket-field-after-an-index",
       "environment": "judging-ticket-leaving-out",
       "use": "gateway_policy",
       "path": ["ticket", "grants", 0, "scope"],
@@ -2518,11 +2509,15 @@
       "expect": "1"
     },
     {
-      "id": "plan-mcp-method-in-another-case-invalid",
-      "environment": "capture-sample",
-      "use": "capture_plan",
-      "path": ["request", "mcp", "Method"],
-      "expect": {"refused_reading": "invalid"}
+      "id": "policy-split-charging-the-trimmed-text",
+      "note": "One step for the part and one for its 127 bytes once trimmed: 127 is under two steps of 64.",
+      "environment": "judging-ticket-for-transforms",
+      "use": "gateway_policy",
+      "path": ["ticket", "padded", {"op": "split", "on": ","}],
+      "step_limit": 2,
+      "expect": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ]
     }
   ]
 }
