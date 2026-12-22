@@ -306,9 +306,9 @@ impl<'a> Node<'a> {
 pub enum Member<'a> {
     Found(Node<'a>),
     Absent,
-    /// Can't be told: the key is there more than once without letter case, and readers differ on
-    /// which they keep; or the object holds a key outside its format's grammar, or one holding a
-    /// NUL, which readers differ on.
+    /// Can't be told: several keys sent fold to one, which a server may read as either; or the
+    /// object holds a key outside its format's grammar, or one holding a NUL, which readers differ
+    /// on.
     Ambiguous,
 }
 

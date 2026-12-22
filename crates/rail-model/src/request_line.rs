@@ -41,15 +41,15 @@ pub(crate) struct RequestLine {
 pub(crate) struct Query {
     /// Each parameter by its name as sent.
     parameters: BTreeMap<String, Parameter>,
-    /// Each name folded, with the name sent that folds to it; `None` where several do.
+    /// Each name folded, with the name sent that folds to it; `None` where several names sent
+    /// fold to one, which a server may read as either.
     folded: HashMap<FoldedKey, Option<String>>,
 }
 
 struct Parameter {
     /// In the order sent.
     values: Vec<Value>,
-    /// Another name sent folds to this one's, so a server may read either.
-    ambiguous: bool,
+    folded_name: FoldedKey,
 }
 
 /// Why a path gives no value.
@@ -289,7 +289,8 @@ impl Query {
             .collect()
     }
 
-    /// A parameter's values by its name; ambiguous where several names sent fold to it.
+    /// A parameter's values by its name; ambiguous where several names sent fold to one, which a
+    /// server may read as either.
     pub(crate) fn get(&self, name: &FoldedKey) -> Result<Option<&[Value]>, Unreadable> {
         match self.folded.get(name) {
             None => Ok(None),
@@ -298,14 +299,13 @@ impl Query {
         }
     }
 
-    /// Each parameter by its name as sent, with its values; ambiguous where another name sent
-    /// folds to its.
+    /// Each parameter by its name as sent, with its values; ambiguous where several names sent
+    /// fold to one, which a server may read as either.
     pub(crate) fn members(&self) -> impl Iterator<Item = (&str, Result<&[Value], Unreadable>)> {
         self.parameters.iter().map(|(name, parameter)| {
-            let values = if parameter.ambiguous {
-                Err(Unreadable::Ambiguous)
-            } else {
-                Ok(parameter.values.as_slice())
+            let values = match self.folded[&parameter.folded_name] {
+                Some(_) => Ok(parameter.values.as_slice()),
+                None => Err(Unreadable::Ambiguous),
             };
             (name.as_str(), values)
         })
@@ -314,27 +314,24 @@ impl Query {
 
 // As the URL standard parses `application/x-www-form-urlencoded`, which a query is read as.
 fn read_query(query: &[u8]) -> Query {
-    let mut sent: BTreeMap<String, Vec<Value>> = BTreeMap::new();
+    let mut parameters: BTreeMap<String, Parameter> = BTreeMap::new();
     for (name, value) in form_urlencoded::parse(query) {
         let value = Value::String(value.into_owned());
-        sent.entry(name.into_owned()).or_default().push(value);
+        let parameter = parameters
+            .entry(name.into_owned())
+            .or_insert_with_key(|name| Parameter {
+                values: Vec::new(),
+                folded_name: FoldedKey::new(name),
+            });
+        parameter.values.push(value);
     }
-    let names: Vec<FoldedKey> = sent.keys().map(|name| FoldedKey::new(name)).collect();
     let mut folded = HashMap::new();
-    for (name, key) in sent.keys().zip(&names) {
+    for (name, parameter) in &parameters {
         folded
-            .entry(key.clone())
+            .entry(parameter.folded_name.clone())
             .and_modify(|sent| *sent = None)
             .or_insert_with(|| Some(name.clone()));
     }
-    let parameters = sent
-        .into_iter()
-        .zip(&names)
-        .map(|((name, values), key)| {
-            let ambiguous = folded[key].is_none();
-            (name, Parameter { values, ambiguous })
-        })
-        .collect();
     Query { parameters, folded }
 }
 

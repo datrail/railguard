@@ -6,7 +6,7 @@ use super::grammar::{Path, RequestField, Source, Step, Transform};
 use super::request_fields::{read_body, read_request_field, read_segment};
 use super::transform::apply_transform;
 use super::value::{
-    Fields, Items, Key, Lookup, Resolved, ValueMarker, View, read_member, read_parameter,
+    FieldKey, Fields, Items, Lookup, Resolved, ValueMarker, View, read_member, read_parameter,
     read_value,
 };
 use crate::body::tree::Member;
@@ -15,7 +15,7 @@ use crate::request_line::RequestLine;
 /// One step the evaluator takes: a path's, or the field its fixed part looks up.
 #[derive(Clone, Copy)]
 enum Walked<'s> {
-    Field(Key<'s>),
+    Field(FieldKey<'s>),
     Index(usize),
     Transform(&'s Transform),
 }
@@ -23,8 +23,8 @@ enum Walked<'s> {
 impl<'s> From<&'s Step> for Walked<'s> {
     fn from(step: &'s Step) -> Self {
         match step {
-            Step::Field(key) => Self::Field(Key::Folded(key)),
-            Step::Claim(key) => Self::Field(Key::Exact(key)),
+            Step::Field(key) => Self::Field(FieldKey::Folded(key)),
+            Step::Claim(key) => Self::Field(FieldKey::Exact(key)),
             Step::Index(index) => Self::Index(*index),
             Step::Transform(transform) => Self::Transform(transform),
         }
@@ -76,7 +76,7 @@ fn walk<'a, 's>(
                 return Ok((Lookup::stop(ValueMarker::TypeMismatch), None));
             }
             // Every member read, for a key repeated past the first.
-            (Lookup::Object(Fields(View::Body(node))), Walked::Field(Key::Folded(key))) => {
+            (Lookup::Object(Fields(View::Body(node))), Walked::Field(FieldKey::Folded(key))) => {
                 budget.charge(node.members().count() as u64)?;
                 read_member(node.get(key))
             }
@@ -112,7 +112,9 @@ fn resolve_request<'a, 'p>(
         }
         RequestField::EndpointKey => (read("endpoint_key"), None),
         RequestField::Headers => (read("headers"), None),
-        RequestField::Header(name) => (read("headers"), Some(Walked::Field(Key::Folded(name)))),
+        RequestField::Header(name) => {
+            (read("headers"), Some(Walked::Field(FieldKey::Folded(name))))
+        }
         RequestField::Host => (read("host"), None),
         RequestField::Method => (read("method"), None),
         RequestField::Path(None) => (read("path"), None),
@@ -137,13 +139,13 @@ fn resolve_request<'a, 'p>(
             (Lookup::Object(Fields(View::Query(query))), _) => {
                 ((read_parameter(query, name, Some(*index)), None), None)
             }
-            query => (query, Some(Walked::Field(Key::Folded(name)))),
+            query => (query, Some(Walked::Field(FieldKey::Folded(name)))),
         },
         RequestField::Query { name, index: None } => {
-            (read("query"), Some(Walked::Field(Key::Folded(name))))
+            (read("query"), Some(Walked::Field(FieldKey::Folded(name))))
         }
-        RequestField::McpMethod => (read("mcp"), Some(Walked::Field(Key::Exact("method")))),
-        RequestField::McpTool => (read("mcp"), Some(Walked::Field(Key::Exact("tool")))),
+        RequestField::McpMethod => (read("mcp"), Some(Walked::Field(FieldKey::Exact("method")))),
+        RequestField::McpTool => (read("mcp"), Some(Walked::Field(FieldKey::Exact("tool")))),
         RequestField::Body => (read_body(environment), None),
     }
 }

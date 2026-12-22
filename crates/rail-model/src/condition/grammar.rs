@@ -337,7 +337,8 @@ fn read_optional_index(steps: &[Value]) -> (Option<usize>, &[Value]) {
     (None, steps)
 }
 
-/// A step into a value: a field on an object, an index on a list from 0, or a transform.
+/// A step into a value: a field on an object, an index on a list from 0, or a transform. `Field`
+/// belongs under `request`, `Claim` under `ticket`; a step under the other source reads as absent.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Step {
     /// A key under `request`, the client's to spell: held folded, matched without letter case.

@@ -133,7 +133,7 @@ pub struct Fields<'a>(pub(super) View<'a>);
 
 /// A field's key: folded where the client sends it, else exact.
 #[derive(Clone, Copy)]
-pub(super) enum Key<'s> {
+pub(super) enum FieldKey<'s> {
     Folded(&'s FoldedKey),
     Exact(&'s str),
 }
@@ -168,25 +168,20 @@ impl fmt::Debug for Fields<'_> {
 impl<'a> Fields<'a> {
     /// What a field on it gives: `key` folded where the client sends it, else exact; a body's as
     /// [`tree::Node::get`] finds it. Refused for a header past the byte budget.
-    pub(super) fn get(self, key: Key<'_>) -> Result<Lookup<'a>, Refusal> {
+    pub(super) fn get(self, key: FieldKey<'_>) -> Result<Lookup<'a>, Refusal> {
         Ok(match (self.0, key) {
-            (View::Ticket(claims), Key::Exact(key)) => {
+            (View::Ticket(claims), FieldKey::Exact(key)) => {
                 claims.get(key).map_or(Lookup::ABSENT, read_value)
             }
-            (View::Request(environment), Key::Exact(key)) => read_request_field(&environment, key),
-            (View::Mcp(reading), Key::Exact(key)) => {
-                let text = match key {
-                    "method" => reading.method(),
-                    "tool" => reading.tool(),
-                    _ => None,
-                };
-                text.map_or(Lookup::ABSENT, |text| Lookup::String(Cow::Borrowed(text)))
+            (View::Request(environment), FieldKey::Exact(key)) => {
+                read_request_field(&environment, key)
             }
-            (View::Body(node), Key::Folded(key)) => read_member(node.get(key)).0,
-            (View::Headers(environment), Key::Folded(key)) => read_headers(&environment)?
+            (View::Mcp(reading), FieldKey::Exact(key)) => read_mcp_field(reading, key),
+            (View::Body(node), FieldKey::Folded(key)) => read_member(node.get(key)).0,
+            (View::Headers(environment), FieldKey::Folded(key)) => read_headers(&environment)?
                 .get(key)
                 .map_or(Lookup::ABSENT, read_parts),
-            (View::Query(query), Key::Folded(key)) => read_parameter(query, key, None),
+            (View::Query(query), FieldKey::Folded(key)) => read_parameter(query, key, None),
             // A client's key on the language's or the ticket's fields, or the reverse, names
             // nothing.
             _ => Lookup::ABSENT,
@@ -196,44 +191,38 @@ impl<'a> Fields<'a> {
     /// Each field it holds, in order, as a field on it reads it; none absent. Refused for headers
     /// past the byte budget.
     pub fn members(self) -> Result<Vec<(Cow<'a, str>, Lookup<'a>)>, Refusal> {
-        let keys: Vec<&str> = match self.0 {
-            View::Ticket(claims) => claims.keys().map(String::as_str).collect(),
+        Ok(match self.0 {
+            View::Ticket(claims) => claims
+                .iter()
+                .map(|(key, value)| (Cow::Borrowed(key.as_str()), read_value(value)))
+                .collect(),
             // In one pass, not a lookup per key.
-            View::Body(node) => {
-                let fields = node.fields().into_iter();
-                return Ok(fields
-                    .map(|(key, member)| (key, read_member(member).0))
-                    .collect());
+            View::Body(node) => node
+                .fields()
+                .into_iter()
+                .map(|(key, member)| (key, read_member(member).0))
+                .collect(),
+            View::Request(environment) => {
+                read_present(&REQUEST_FIELDS, |key| read_request_field(&environment, key))
             }
-            View::Request(_) => REQUEST_FIELDS.to_vec(),
-            View::Headers(environment) => {
-                let headers = read_headers(&environment)?.iter();
-                return Ok(headers
-                    .map(|(name, parts)| (Cow::Borrowed(name.as_str()), read_parts(parts)))
-                    .collect());
+            View::Headers(environment) => read_headers(&environment)?
+                .iter()
+                .map(|(name, parts)| (Cow::Borrowed(name.as_str()), read_parts(parts)))
+                .collect(),
+            View::Query(query) => query
+                .members()
+                .map(|(name, values)| {
+                    let value = match values {
+                        Ok(values) => read_parts(values),
+                        Err(why) => ValueMarker::from(why).into(),
+                    };
+                    (Cow::Borrowed(name), value)
+                })
+                .collect(),
+            View::Mcp(reading) => {
+                read_present(&["method", "tool"], |key| read_mcp_field(reading, key))
             }
-            View::Query(query) => {
-                let members = query.members();
-                return Ok(members
-                    .map(|(name, values)| {
-                        let value = match values {
-                            Ok(values) => read_parts(values),
-                            Err(why) => ValueMarker::from(why).into(),
-                        };
-                        (Cow::Borrowed(name), value)
-                    })
-                    .collect());
-            }
-            View::Mcp(_) => vec!["method", "tool"],
-        };
-        let mut members = Vec::new();
-        for key in keys {
-            let value = self.get(Key::Exact(key))?;
-            if !value.is_absent() {
-                members.push((Cow::Borrowed(key), value));
-            }
-        }
-        Ok(members)
+        })
     }
 
     /// The object as JSON, where it's held as JSON: the ticket's.
@@ -243,6 +232,27 @@ impl<'a> Fields<'a> {
             _ => None,
         }
     }
+}
+
+// The fields of `keys` that `read` finds, in order.
+fn read_present<'a>(
+    keys: &[&'static str],
+    read: impl Fn(&str) -> Lookup<'a>,
+) -> Vec<(Cow<'a, str>, Lookup<'a>)> {
+    keys.iter()
+        .map(|&key| (Cow::Borrowed(key), read(key)))
+        .filter(|(_, value)| !value.is_absent())
+        .collect()
+}
+
+// One of an MCP message's fields; absent for any other key.
+fn read_mcp_field<'a>(reading: &'a McpReading, key: &str) -> Lookup<'a> {
+    let text = match key {
+        "method" => reading.method(),
+        "tool" => reading.tool(),
+        _ => None,
+    };
+    text.map_or(Lookup::ABSENT, |text| Lookup::String(Cow::Borrowed(text)))
 }
 
 /// Why a body value isn't read.
@@ -268,8 +278,8 @@ pub(super) fn read_value(value: &Value) -> Lookup<'_> {
     }
 }
 
-/// A query parameter's values, or the one at `index`, by its name; ambiguous where names
-/// differing only in case were sent, which a server may read as one.
+/// A query parameter's values, or the one at `index`, by its name; ambiguous where several names
+/// sent fold to one, which a server may read as either.
 pub(super) fn read_parameter<'a>(
     query: &'a Query,
     name: &FoldedKey,
