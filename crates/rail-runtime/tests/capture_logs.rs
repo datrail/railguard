@@ -50,11 +50,6 @@ async fn a_call_an_entry_cant_take_for_an_unknown_op_is_not_warned_of() {
     until(&clock, 2).await;
 
     let logs = logs.text();
-    assert_eq!(
-        lines_with(&logs, "a capture plan entry takes no call").len(),
-        1,
-        "{logs}"
-    );
     assert!(
         lines_with(&logs, "went to the catch-all").is_empty(),
         "{logs}"
@@ -62,7 +57,7 @@ async fn a_call_an_entry_cant_take_for_an_unknown_op_is_not_warned_of() {
 }
 
 #[tokio::test]
-async fn a_stop_after_its_thread_stopped_is_warned_of() {
+async fn stopping_capture_after_its_thread_is_warned_of() {
     let logs = Logs::default();
     let _logging = logs.capture();
     let clock = TestClock::new();

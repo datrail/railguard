@@ -13,11 +13,15 @@ async fn log_of(answers: Vec<Answer>) -> String {
 async fn a_plan_applied_is_said_with_its_hash_version_window_and_skipped_entries() {
     let a = hash('a');
     let mut applied = plan(&a, json!({}));
-    // A second entry, skipped for an op the proxy doesn't know.
-    let mut skipped = applied["entries"][0].clone();
-    skipped["id"] = json!("e2");
-    skipped["match"][0]["op"] = json!("resembles");
-    applied["entries"].as_array_mut().unwrap().push(skipped);
+    // Two more entries, skipped: one for an op the proxy doesn't know, one for a path that isn't one.
+    let mut unknown = applied["entries"][0].clone();
+    unknown["id"] = json!("e2");
+    unknown["match"][0]["op"] = json!("resembles");
+    let mut invalid = applied["entries"][0].clone();
+    invalid["id"] = json!("e3");
+    invalid["match"][2]["path"] = json!(["request", "nowhere"]);
+    let entries = applied["entries"].as_array_mut().unwrap();
+    entries.extend([unknown, invalid]);
     let logs = log_of(vec![ok(&applied)]).await;
 
     let line = lines_with(&logs, "holding a capture plan");
@@ -27,20 +31,25 @@ async fn a_plan_applied_is_said_with_its_hash_version_window_and_skipped_entries
         &format!(r#"content_hash="{a}""#),
         "plan_version=7",
         "window_seconds=900",
-        "entries=2",
-        "entries_skipped=1",
+        "entries=3",
+        "entries_skipped=2",
     ] {
         assert!(line[0].contains(field), "{field}: {logs}");
     }
     let skipped = lines_with(&logs, "a capture plan entry takes no call");
-    assert_eq!(skipped.len(), 1, "{logs}");
-    for field in [
-        "ERROR",
-        r#"entry_id="e2""#,
-        r#"at="[0]""#,
-        r#"undecided="unknown_op""#,
-    ] {
-        assert!(skipped[0].contains(field), "{field}: {logs}");
+    assert_eq!(skipped.len(), 2, "{logs}");
+    for (line, fields) in skipped.iter().zip([
+        [
+            r#"entry_id="e2""#,
+            r#"undecided="unknown_op""#,
+            r#"at="[0]""#,
+        ],
+        [r#"entry_id="e3""#, r#"undecided="invalid""#, r#"at="[2]""#],
+    ]) {
+        assert!(line.contains("ERROR"), "{logs}");
+        for field in fields {
+            assert!(line.contains(field), "{field}: {logs}");
+        }
     }
 }
 
