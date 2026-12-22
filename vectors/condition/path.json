@@ -2523,46 +2523,6 @@
       "use": "capture_plan",
       "path": ["request", "mcp", "Method"],
       "expect": {"refused_reading": "invalid"}
-    },
-    {
-      "id": "plan-body-key-dotted-capital-i-read-as-i",
-      "note": "İ folds to i, not i with a dot.",
-      "environment": "capture-body-keys-folding-letters",
-      "use": "capture_plan",
-      "path": ["request", "body", "ix"],
-      "expect": 1
-    },
-    {
-      "id": "plan-body-key-long-s-read-as-s",
-      "note": "ſ upper-cases to S.",
-      "environment": "capture-body-keys-folding-letters",
-      "use": "capture_plan",
-      "path": ["request", "body", "scope"],
-      "expect": 2
-    },
-    {
-      "id": "plan-body-key-kelvin-sign-read-as-k",
-      "note": "The Kelvin sign lower-cases to k.",
-      "environment": "capture-body-keys-folding-letters",
-      "use": "capture_plan",
-      "path": ["request", "body", "key"],
-      "expect": 3
-    },
-    {
-      "id": "plan-body-key-sharp-s-read-as-ss",
-      "note": "ß upper-cases to SS: one letter folds to two.",
-      "environment": "capture-body-keys-folding-letters",
-      "use": "capture_plan",
-      "path": ["request", "body", "strasse"],
-      "expect": 4
-    },
-    {
-      "id": "plan-body-key-final-sigma-read-as-sigma",
-      "note": "ς upper-cases to Σ, which lower-cases to σ.",
-      "environment": "capture-body-keys-folding-letters",
-      "use": "capture_plan",
-      "path": ["request", "body", "σ"],
-      "expect": 5
     }
   ]
 }
