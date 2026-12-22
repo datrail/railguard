@@ -13,7 +13,7 @@ use super::document::{
 };
 use super::plan::{ContextKey, Measure, OVERFLOW_ID, Plan, Record};
 use crate::body::{Unparsed, Unread};
-use crate::condition::{BodyUnread, Budget, Undecided};
+use crate::condition::{BodyUnread, Budget, Unanswered, Undecided};
 use crate::request::ObservedRequest;
 use crate::request_line::Marker;
 use crate::timestamp::Timestamp;
@@ -129,8 +129,8 @@ impl Window {
         }
     }
 
-    /// Counts `call`, received at `at`; why an entry that could have taken it was undecided, if one
-    /// was.
+    /// Counts `call`, received at `at`; why an entry that could have taken it was undecided, or its
+    /// evaluation stopped, if one was.
     pub fn record(&mut self, call: &ObservedRequest, at: SystemTime) -> Option<BodyUnreadReason> {
         self.record_within(call, at, Budget::default())
     }
@@ -352,7 +352,7 @@ fn body_unread_reason(taken: &Taken) -> Option<BodyUnreadReason> {
         return None;
     };
     Some(match why {
-        Untaken::Undecided(_, Undecided::BodyUnread(why)) => match why {
+        Untaken::Unanswered(_, Unanswered::Undecided(Undecided::BodyUnread(why))) => match why {
             BodyUnread::Unread(Unread::PastCap) => BodyUnreadReason::PastCap,
             BodyUnread::Unread(Unread::PastBudget) => BodyUnreadReason::PastBudget,
             BodyUnread::Unread(Unread::NotSent) => BodyUnreadReason::NotSent,
@@ -361,10 +361,12 @@ fn body_unread_reason(taken: &Taken) -> Option<BodyUnreadReason> {
             BodyUnread::Unparsed(Unparsed::PastBudget) => BodyUnreadReason::PastBudget,
             BodyUnread::Batch => BodyUnreadReason::Batch,
         },
-        Untaken::Undecided(_, Undecided::Ambiguous) => BodyUnreadReason::Ambiguous,
+        Untaken::Unanswered(_, Unanswered::Undecided(Undecided::Ambiguous)) => {
+            BodyUnreadReason::Ambiguous
+        }
         // The rest: a condition the proxy can't use.
-        Untaken::Undecided(..) => BodyUnreadReason::Invalid,
-        Untaken::Stopped(..) => BodyUnreadReason::StepBudget,
+        Untaken::Unanswered(_, Unanswered::Undecided(_)) => BodyUnreadReason::Invalid,
+        Untaken::Unanswered(_, Unanswered::Stopped(_)) => BodyUnreadReason::StepBudget,
         Untaken::NoEntry | Untaken::Unmatchable(_) => return None,
     })
 }

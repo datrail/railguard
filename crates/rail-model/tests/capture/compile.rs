@@ -1,6 +1,6 @@
-use rail_model::capture::{CompiledEntry, accept_plan, compile_plan};
+use rail_model::capture::{accept_plan, compile_plan};
 use rail_model::condition::{
-    ConditionUse, ProblemCode, ProblemScope, TicketClaimsSchema, check_condition,
+    ConditionUse, LocationSegment, ProblemCode, ProblemScope, TicketClaimsSchema, check_condition,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -32,14 +32,14 @@ fn get_plan(plans: &Value, case: &Case) -> Value {
     plan
 }
 
-// `check_condition` checks a condition as the proxy compiles it: the first an entry refuses is
-// the first every reader refuses, or whose op this one doesn't know.
+// `check_condition` checks a condition as the proxy compiles it: an entry is skipped at the first
+// condition every reader can't use, or whose op this one doesn't know.
 #[test]
-fn test_refuses_the_conditions_check_condition_says_every_reader_refuses() {
+fn test_skips_at_the_conditions_check_condition_says_every_reader_cant_use() {
     let vectors: Vectors = serde_json::from_str(VECTORS).unwrap();
     let plans: Value = serde_json::from_str(PLANS).unwrap();
     let schema = TicketClaimsSchema::from_value(&json!({})).unwrap();
-    let refused_by_readers = |condition: &Value| {
+    let unusable_by_readers = |condition: &Value| {
         check_condition(&condition.to_string(), ConditionUse::CapturePlan, &schema)
             .iter()
             .any(|problem| {
@@ -66,14 +66,14 @@ fn test_refuses_the_conditions_check_condition_says_every_reader_refuses() {
         for (entry, written) in compiled.plan().entries.iter().zip(written) {
             let unusable = compiled
                 .skipped_entries()
-                .find(|skipped| skipped.id() == entry.id)
-                .and_then(CompiledEntry::unusable)
-                .map(|(position, _)| position);
+                .find(|(skipped, _)| skipped.id() == entry.id)
+                .map(|(_, why)| why.at().unwrap().to_vec());
             let first = written["match"]
                 .as_array()
                 .unwrap()
                 .iter()
-                .position(refused_by_readers);
+                .position(unusable_by_readers)
+                .map(|position| vec![LocationSegment::Index(position)]);
             if first != unusable {
                 failures.push(format!("{}: {}: {first:?}", case.id, entry.id));
             }

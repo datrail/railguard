@@ -128,7 +128,7 @@
     },
     {
       "id": "first-untold-of-two-is-the-answer-unread",
-      "note": "Of conditions that can't be told, the first evaluated is the answer.",
+      "note": "Of conditions that can't be told, the first in the match is the answer.",
       "environment": "capture-body-batch-holding-what-cant-be-told",
       "match": [
         {
@@ -308,14 +308,35 @@
       "expect": {"undecided": "not_for_use", "at": [1]}
     },
     {
-      "id": "an-unknown-op-on-the-request-line-is-the-answer-before-the-bodys",
-      "note": "Read with the request line, so before the body's condition, and placed where the plan writes it.",
+      "id": "the-lowest-undecided-in-match-is-the-answer-whatever-is-evaluated-first",
+      "note": "The unknown op is evaluated with the request line, before the body's condition, which sits first in the match.",
       "environment": "capture-body-values",
       "match": [
         {"path": ["request", "body", "dup"], "op": "eq", "value": 1},
-        {"path": ["request", "host"], "op": "starts_with", "value": "a"}
+        {"path": ["request", "host"], "op": "eq", "value": "mcp.example.com"},
+        {"path": ["request", "method"], "op": "starts_with", "value": "P"}
       ],
-      "expect": {"undecided": "unknown_op", "at": [1]}
+      "expect": {"undecided": "ambiguous"}
+    },
+    {
+      "id": "an-invalid-condition-then-not-holding-does-not-hold",
+      "environment": "capture-sample",
+      "match": [
+        {"path": ["request", "nowhere"], "op": "existing"},
+        {"path": ["request", "mcp", "tool"], "op": "eq", "value": "delete_file"}
+      ],
+      "expect": false
+    },
+    {
+      "id": "a-stop-ends-it-after-a-condition-that-cant-be-used",
+      "note": "The unknown op costs a step; the body's key then passes the limit.",
+      "environment": "capture-body-ten-members",
+      "match": [
+        {"path": ["request", "host"], "op": "starts_with", "value": "a"},
+        {"path": ["request", "body", "a"], "op": "existing"}
+      ],
+      "step_limit": 2,
+      "expect": {"stopped": "steps"}
     }
   ]
 }

@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 use super::bundle::{Action, BindingMode, Bundle, EnforcementMode, Fallback};
 use crate::condition::{
-    Budget, CompiledCondition, ConditionUse, Environment, Evaluation, Stop, Undecided, Verdict,
+    Budget, CompiledCondition, ConditionUse, Environment, Evaluation, Stop, Unanswered, Verdict,
     compile_condition, evaluate_condition,
 };
 use crate::endpoint::{Endpoint, ResolvedKey};
@@ -115,14 +115,7 @@ pub enum Decision {
     /// The first `block` policy whose condition held.
     Denied(Uuid),
     /// The walk stopped at this policy: its condition `undecided`, or the step budget spent.
-    Refused { policy: Uuid, refusal: Refusal },
-}
-
-/// Why the gateway refused a call at a policy.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Refusal {
-    Undecided(Undecided),
-    Stopped(Stop),
+    Refused { policy: Uuid, why: Unanswered },
 }
 
 pub fn compile_bundle(bundle: &Bundle) -> CompiledBundle {
@@ -241,7 +234,7 @@ pub fn judge_traced(
         None => walk(bundle.chain.iter(), environment, budget, tracer),
     };
     if let Decision::Refused {
-        refusal: Refusal::Stopped(Stop::Bytes),
+        why: Unanswered::Stopped(Stop::Bytes),
         ..
     } = chain.decision
     {
@@ -271,7 +264,7 @@ fn walk<'a>(
     for policy in policies {
         let evaluation = evaluate_condition(&policy.condition, environment, budget);
         tracer.record(policy.id, &evaluation);
-        let refusal = match evaluation.verdict {
+        let why = match evaluation.verdict {
             Ok(Verdict::False) => continue,
             Ok(Verdict::True) if policy.action == Action::Alert => {
                 alerts.push(policy.id);
@@ -281,13 +274,13 @@ fn walk<'a>(
                 let decision = Decision::Denied(policy.id);
                 return ChainOutcome { decision, alerts };
             }
-            Ok(Verdict::Undecided(why)) => Refusal::Undecided(why),
-            Err(stop) => Refusal::Stopped(stop),
+            Ok(Verdict::Undecided(why)) => Unanswered::Undecided(why),
+            Err(stop) => Unanswered::Stopped(stop),
         };
         // A refused call reports nothing, its alerts included.
         let decision = Decision::Refused {
             policy: policy.id,
-            refusal,
+            why,
         };
         return ChainOutcome {
             decision,

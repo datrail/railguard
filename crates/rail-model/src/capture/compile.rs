@@ -16,7 +16,6 @@ pub struct CompiledPlan {
     hosts: HashMap<String, Vec<usize>>,
     /// The indexes of the entries implying no host, tried for every host.
     any_host: Vec<usize>,
-    entries_skipped: usize,
 }
 
 /// An entry compiled for matching.
@@ -35,13 +34,14 @@ impl CompiledEntry {
         &self.id
     }
 
-    /// The position in its `match` of its first condition this reader can't use, and its verdict
-    /// there: such an entry takes no call, its "and" never `true`.
-    pub fn unusable(&self) -> Option<(usize, &Undecided)> {
+    // Why the first condition in its `match` this reader can't use is so, located there: such an
+    // entry takes no call, its "and" never `true`.
+    fn find_unusable(&self) -> Option<Undecided> {
         self.conditions
             .iter()
             .filter_map(|(position, condition)| Some((*position, condition.unusable()?)))
             .min_by_key(|(position, _)| *position)
+            .map(|(position, why)| why.clone().locate_within(position))
     }
 
     pub(super) fn conditions(&self) -> &[(usize, CompiledCondition)] {
@@ -54,16 +54,17 @@ impl CompiledPlan {
         &self.plan
     }
 
-    /// The entries holding a condition this reader can't use, in plan order: none takes a call.
-    pub fn skipped_entries(&self) -> impl Iterator<Item = &CompiledEntry> {
+    /// The entries holding a condition this reader can't use, in plan order, each with why, at the
+    /// first such condition in its `match`: none takes a call.
+    pub fn skipped_entries(&self) -> impl Iterator<Item = (&CompiledEntry, Undecided)> {
         self.entries
             .iter()
-            .filter(|entry| entry.unusable().is_some())
+            .filter_map(|entry| Some((entry, entry.find_unusable()?)))
     }
 
     /// How many entries `skipped_entries` gives.
     pub fn entries_skipped(&self) -> usize {
-        self.entries_skipped
+        self.skipped_entries().count()
     }
 
     /// The entry at `index`, in plan order, compiled.
@@ -99,16 +100,11 @@ pub fn compile_plan(plan: Plan) -> CompiledPlan {
             None => any_host.push(index),
         }
     }
-    let entries_skipped = entries
-        .iter()
-        .filter(|entry| entry.unusable().is_some())
-        .count();
     CompiledPlan {
         plan,
         entries,
         hosts,
         any_host,
-        entries_skipped,
     }
 }
 

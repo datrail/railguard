@@ -6,6 +6,7 @@ use rail_model::capture::{
     CompiledEntry, CompiledPlan, Held, NotApplied, NotCapturing, UnacceptedPlan, accept_plan,
     compile_plan,
 };
+use rail_model::condition::Undecided;
 use reqwest::StatusCode;
 use serde::Deserialize;
 use serde_json::Value;
@@ -160,8 +161,8 @@ impl<S: CapturePlanSource> Kind for CapturePlans<S> {
                     "holding a capture plan"
                 );
                 // Once per plan: each calls for its own fix in the plan.
-                for entry in plan.skipped_entries() {
-                    log_skipped_entry(entry);
+                for (entry, why) in plan.skipped_entries() {
+                    log_skipped_entry(entry, &why);
                 }
             }
             Outcome::NoPlan => log_at!(
@@ -194,15 +195,13 @@ fn not_capturing(held: &Held, agent: &AgentId, why: NotApplied) -> Option<Held> 
     })))
 }
 
-// Where in its `match`, as a plan writes it, and why: its verdict's reason.
-fn log_skipped_entry(entry: &CompiledEntry) {
-    let Some((position, why)) = entry.unusable() else {
-        return;
-    };
+// Named as the vectors write it: the reason, and where in its `match` as a list.
+fn log_skipped_entry(entry: &CompiledEntry, why: &Undecided) {
+    let at = serde_json::to_string(why.at().unwrap_or_default()).unwrap_or_default();
     tracing::error!(
         entry_id = entry.id(),
-        location = format!("[{position}]"),
-        reason = why.as_str(),
+        undecided = why.as_str(),
+        at,
         "a capture plan entry takes no call: a condition in it can't be used"
     );
 }
