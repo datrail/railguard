@@ -33,7 +33,7 @@ fn run_case(case: &Case, plans: &NamedPlans) -> Result<Value, String> {
     let plan = plans.compile(&case.plan, case.entries.as_ref())?;
     let taken = plan.capture(&case.call.to_call()?, build_budget(case.step_limit));
     Ok(json!({
-        "entries_skipped": plan.entries_skipped(),
+        "entries_skipped": plan.skipped_entries().count(),
         "taken": encode_taken(&taken),
     }))
 }

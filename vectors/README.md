@@ -137,8 +137,7 @@ other encodings write a variant holding nothing as its snake-case name, one hold
 | Taken, and why not       | `{"entry": id}`, `{"catch_all": id, "why": …}`: `"no_entry"`, `{"unmatchable": why}`, or the entry's undecided verdict or stop with its `entry` id                                                                                          |
 
 Resolving a path stops only on `steps`, or `bytes` for headers past a byte budget, which no vector has. `unknown_op`,
-`invalid` and `not_for_use` come from a compiled condition, as evaluated. An `undecided` verdict is its reason alone,
-with `why` for `body_unread`: where a condition sits is the syntax check's to say.
+`invalid` and `not_for_use` come from a compiled condition, as evaluated.
 
 A path's value:
 
@@ -167,7 +166,7 @@ Layer 9's `sent` is what the sender gives the document: `document_id`, `generate
 
 - **Layer 6** compiles a one-entry plan, which puts the request line's conditions before the body's; within a step limit
   that order decides whether the body is read at all. It never decides the answer: of the conditions `undecided`, the
-  lowest in `match` is. A condition this reader can't use goes with the request line's.
+  lowest in `match` is. A condition this reader can't use is evaluated with the request line's conditions, first.
 - **Layer 5** wraps the op in a condition on `ticket.value` for a gateway policy, never resolved; an unknown op is
   undecided before the value is looked at.
 - **What stays a Rust test,** not a vector:

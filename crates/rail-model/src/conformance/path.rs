@@ -32,7 +32,7 @@ pub(super) fn run_cases(text: &str, environments: &Named) -> Result<Vec<Outcome>
 
 fn run_case(case: &Case, environments: &Named) -> Result<Value, String> {
     let built = environments.build(&case.environment)?;
-    // Refused as read, its use never resolving it; or as resolved, in the environment, unless stopped.
+    // Refused as read, its use never resolving it; else resolved in the environment, or stopped.
     let path = match read_path(&case.path, case.use_case) {
         Err(refused) => return Ok(json!({"refused_reading": refused})),
         Ok(path) => path,

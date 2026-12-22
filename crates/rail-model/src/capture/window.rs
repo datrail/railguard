@@ -114,7 +114,7 @@ impl Lost {
 impl Window {
     pub fn open(plan: Arc<CompiledPlan>, start: SystemTime) -> Self {
         let truncated = Truncated {
-            entries_skipped: plan.entries_skipped() as u64,
+            entries_skipped: plan.skipped_entries().count() as u64,
             steps_dropped: Some(0),
             ..Truncated::default()
         };

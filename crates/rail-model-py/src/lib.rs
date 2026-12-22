@@ -16,7 +16,7 @@ mod _native {
     use rail_model::capture::{Window, accept_plan};
     use rail_model::condition::{
         Budget, ConditionUse, Environment, Evaluation, Items, Lookup, TicketClaimsSchema,
-        Unanswered, ValueMarker, split_unanswered,
+        Unanswered, ValueMarker, Verdict,
     };
     use rail_model::endpoint::Endpoint;
     use rail_model::policy::{
@@ -100,7 +100,7 @@ mod _native {
             Ok(plan) => {
                 let compiled = rail_model::capture::compile_plan(plan);
                 let description = write_json(&PlanDescription {
-                    entries_skipped: compiled.entries_skipped(),
+                    entries_skipped: compiled.skipped_entries().count(),
                 });
                 CompiledCapture::Plan(
                     PlanHandle {
@@ -543,11 +543,14 @@ mod _native {
 
     impl Tracer for Recorder {
         fn record(&mut self, policy: Uuid, evaluation: &Evaluation) {
-            let (verdict, unanswered) = match split_unanswered(evaluation.verdict) {
-                Ok(true) => (Some("true"), UnansweredFields::default()),
-                Ok(false) => (Some("false"), UnansweredFields::default()),
-                Err(why @ Unanswered::Undecided(_)) => (Some("undecided"), build_unanswered(&why)),
-                Err(why @ Unanswered::Stopped(_)) => (None, build_unanswered(&why)),
+            let (verdict, unanswered) = match evaluation.verdict {
+                Ok(Verdict::True) => (Some("true"), UnansweredFields::default()),
+                Ok(Verdict::False) => (Some("false"), UnansweredFields::default()),
+                Ok(Verdict::Undecided(why)) => (
+                    Some("undecided"),
+                    build_unanswered(&Unanswered::Undecided(why)),
+                ),
+                Err(stop) => (None, build_unanswered(&Unanswered::Stopped(stop))),
             };
             self.0.push(TraceStep {
                 policy,
