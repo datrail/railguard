@@ -136,8 +136,7 @@ class TraceStep:
     resolved: ResolvedValue | None
     # `None` when the evaluation stopped.
     verdict: Literal["true", "false", "undecided"] | None
-    # Why `undecided`: `ambiguous` where a path stopped before its end; `body_unread` never from a
-    # sample; `None` otherwise.
+    # Why `undecided`, as the README lists; `None` otherwise.
     reason: _Undecided | None
     # The budget the evaluation stopped on; `None` unless it stopped.
     stopped: _Stop | None

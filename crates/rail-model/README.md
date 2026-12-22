@@ -43,6 +43,8 @@ By module; the terms are the [main README's](../../README.md#concepts), the deta
     list. A field matches a key the client sends (a body's key, a header's or a query parameter's name) without letter
     case, and any other exactly. It resolves to a **`Lookup`**, a JSON value or a **`ValueMarker`** in its place, a list
     (**`Items`**) or an object (**`Fields`**) borrowed from where the call holds it, or what a transform gives;
+  - a **`Predicate`** is a path and a **`Test`**: a comparing **`Op`**, `is_set`, or a node (`not`, `any`, `all`) over a
+    `child`; a condition's top is its test under no node;
   - a **`Verdict`** is `True`, `False`, or `Undecided` with a reason (**`Undecided`**): a value that can't be told or a
     path stopped before its end, a body unread, or a condition this reader can't use (an unknown op, one invalid
     otherwise, or a path its use doesn't read); never false. An evaluation spending a budget stops before a verdict
@@ -94,8 +96,8 @@ Stricter than what a host accepts: `check_condition` and `check_plan` report the
 them, while a host applies one that breaks them.
 
 - **A condition's:** an op this version knows; a ticket path whose fields, up to an index or a transform, the ticket
-  claims schema holds; a header name not empty; an op at a condition's top that can hold for the path; in a capture
-  plan, an `in` with at least one value; nesting no deeper than 32.
+  claims schema holds; a header name not empty; an op that can hold for the path, checked at a condition's top only; in
+  a capture plan, an `in` with at least one value; nesting no deeper than 32.
 - **A plan's:** one endpoint per entry, none pinned twice, a host `eq` at a condition's top, no header condition, no
   path value that normalising or redacting changes.
 

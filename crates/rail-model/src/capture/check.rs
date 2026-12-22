@@ -49,7 +49,8 @@ pub enum PlanCode {
     InvalidPlan,
     /// As `UnacceptedPlan::OtherRedaction` says.
     OtherRedaction,
-    /// An entry whose match has no `eq` on a string, at a condition's top, on `["request", "host"]`.
+    /// An entry whose match has no `eq` on `["request", "host"]` taking a string, at a condition's
+    /// top.
     NoHostEq,
     /// An entry whose match pins no one endpoint, each op at a condition's top: an MCP tool by
     /// `eq` on its redacted path and tool, or an HTTP operation by `eq` on its method and `eq` or

@@ -95,7 +95,7 @@ def _get_expected(expect):
     expect = _drop_whys(expect)
     if expect is None:
         return "allowed", None, None
-    if isinstance(expect, dict) and expect.get("stopped"):
+    if isinstance(expect, dict) and expect.get("stopped") is True:
         return "refused", "ambiguous", expect
     if expect == {"marker": "absent"}:
         return "allowed", None, expect
