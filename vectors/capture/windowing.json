@@ -1356,7 +1356,7 @@
                   "batch": 0,
                   "ambiguous": 0,
                   "step_budget": 0,
-                  "invalid": 0
+                  "unusable": 0
                 },
                 "windows_dropped": 0,
                 "path_unresolved": 0,
@@ -1530,7 +1530,7 @@
                   "batch": 0,
                   "ambiguous": 0,
                   "step_budget": 0,
-                  "invalid": 0
+                  "unusable": 0
                 },
                 "windows_dropped": 0,
                 "path_unresolved": 0,
@@ -1576,7 +1576,7 @@
                   "batch": 0,
                   "ambiguous": 0,
                   "step_budget": 0,
-                  "invalid": 0
+                  "unusable": 0
                 },
                 "windows_dropped": 0,
                 "path_unresolved": 0,
@@ -1619,7 +1619,7 @@
                   "batch": 0,
                   "ambiguous": 0,
                   "step_budget": 0,
-                  "invalid": 0
+                  "unusable": 0
                 },
                 "windows_dropped": 0,
                 "path_unresolved": 0,
@@ -1662,7 +1662,7 @@
                   "batch": 0,
                   "ambiguous": 0,
                   "step_budget": 0,
-                  "invalid": 0
+                  "unusable": 0
                 },
                 "windows_dropped": 0,
                 "path_unresolved": 0,
@@ -1748,7 +1748,7 @@
                   "batch": 0,
                   "ambiguous": 0,
                   "step_budget": 0,
-                  "invalid": 0
+                  "unusable": 0
                 },
                 "windows_dropped": 0,
                 "path_unresolved": 0,

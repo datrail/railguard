@@ -262,7 +262,7 @@ impl Task {
         match outcome {
             // Said once per plan, as it's held.
             CallOutcome::Counted {
-                body_unread: Some(BodyUnreadReason::Invalid),
+                body_unread: Some(BodyUnreadReason::Unusable),
             } => {}
             CallOutcome::Counted {
                 body_unread: Some(reason),

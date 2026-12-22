@@ -31,7 +31,7 @@ pub enum BodyUnreadReason {
     StepBudget,
     /// A condition the proxy can't use: `unknown_op`, `invalid` or `not_for_use`. A fact of the
     /// plan, said once when the plan is held, not per call.
-    Invalid,
+    Unusable,
 }
 
 impl BodyUnreadReason {
@@ -46,7 +46,7 @@ impl BodyUnreadReason {
         Self::Batch,
         Self::Ambiguous,
         Self::StepBudget,
-        Self::Invalid,
+        Self::Unusable,
     ];
 
     /// Its name in a document's `truncated.body_unread`.
@@ -60,7 +60,7 @@ impl BodyUnreadReason {
             Self::Batch => "batch",
             Self::Ambiguous => "ambiguous",
             Self::StepBudget => "step_budget",
-            Self::Invalid => "invalid",
+            Self::Unusable => "unusable",
         }
     }
 }

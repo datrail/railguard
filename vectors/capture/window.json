@@ -131,7 +131,7 @@
             "batch": 0,
             "ambiguous": 0,
             "step_budget": 0,
-            "invalid": 0
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 1,
@@ -433,7 +433,7 @@
             "batch": 0,
             "ambiguous": 0,
             "step_budget": 0,
-            "invalid": 0
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 1,
@@ -698,7 +698,7 @@
             "batch": 0,
             "ambiguous": 0,
             "step_budget": 0,
-            "invalid": 0
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -884,7 +884,7 @@
             "batch": 0,
             "ambiguous": 0,
             "step_budget": 0,
-            "invalid": 0
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 1,
@@ -1098,7 +1098,7 @@
             "batch": 0,
             "ambiguous": 0,
             "step_budget": 0,
-            "invalid": 0
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -1266,7 +1266,7 @@
             "batch": 0,
             "ambiguous": 0,
             "step_budget": 0,
-            "invalid": 0
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -1366,7 +1366,7 @@
             "batch": 0,
             "ambiguous": 0,
             "step_budget": 0,
-            "invalid": 0
+            "unusable": 0
           },
           "windows_dropped": 2,
           "path_unresolved": 0,
@@ -1457,7 +1457,7 @@
             "batch": 0,
             "ambiguous": 0,
             "step_budget": 0,
-            "invalid": 0
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -1734,7 +1734,7 @@
             "batch": 0,
             "ambiguous": 0,
             "step_budget": 0,
-            "invalid": 0
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -1957,7 +1957,7 @@
             "batch": 0,
             "ambiguous": 0,
             "step_budget": 0,
-            "invalid": 0
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -2177,7 +2177,7 @@
             "batch": 0,
             "ambiguous": 0,
             "step_budget": 0,
-            "invalid": 0
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -2371,7 +2371,7 @@
             "batch": 0,
             "ambiguous": 0,
             "step_budget": 0,
-            "invalid": 0
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -2531,7 +2531,7 @@
             "batch": 0,
             "ambiguous": 0,
             "step_budget": 0,
-            "invalid": 0
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -2727,7 +2727,7 @@
             "batch": 0,
             "ambiguous": 0,
             "step_budget": 0,
-            "invalid": 0
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -2862,7 +2862,7 @@
             "batch": 0,
             "ambiguous": 0,
             "step_budget": 0,
-            "invalid": 0
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 2,
@@ -3009,7 +3009,7 @@
             "batch": 0,
             "ambiguous": 0,
             "step_budget": 0,
-            "invalid": 0
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 2,
@@ -3125,7 +3125,7 @@
             "batch": 0,
             "ambiguous": 0,
             "step_budget": 0,
-            "invalid": 0
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 1,
@@ -3227,7 +3227,7 @@
             "batch": 0,
             "ambiguous": 0,
             "step_budget": 0,
-            "invalid": 0
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 1,
@@ -3347,7 +3347,7 @@
             "batch": 0,
             "ambiguous": 0,
             "step_budget": 0,
-            "invalid": 0
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -3510,7 +3510,7 @@
             "batch": 0,
             "ambiguous": 0,
             "step_budget": 0,
-            "invalid": 0
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -3694,7 +3694,7 @@
             "batch": 0,
             "ambiguous": 0,
             "step_budget": 0,
-            "invalid": 0
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -3749,7 +3749,7 @@
       }
     },
     {
-      "id": "an-entry-with-an-unknown-op-counted-in-entries-skipped-and-invalid",
+      "id": "an-entry-with-an-unknown-op-counted-in-entries-skipped-and-unusable",
       "plan": "worked-example",
       "entries": [
         {
@@ -3846,7 +3846,7 @@
             "batch": 0,
             "ambiguous": 0,
             "step_budget": 0,
-            "invalid": 1
+            "unusable": 1
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -4015,7 +4015,7 @@
             "batch": 1,
             "ambiguous": 1,
             "step_budget": 0,
-            "invalid": 0
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -4232,7 +4232,7 @@
             "past_budget": 0,
             "past_cap": 0,
             "step_budget": 0,
-            "invalid": 0
+            "unusable": 0
           },
           "calls_coarsened": 0,
           "calls_dropped": 0,
