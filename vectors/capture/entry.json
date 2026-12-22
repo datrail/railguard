@@ -521,6 +521,38 @@
       "expect": {
         "undecided": "ambiguous"
       }
+    },
+    {
+      "id": "existing-on-a-path-stopped-by-a-transform-on-an-unparseable-host-is-ambiguous",
+      "note": "The split can't read the marker, so the path stopped before its end.",
+      "environment": "capture-host-unparseable",
+      "match": [
+        {
+          "path": [
+            "request",
+            "host",
+            {
+              "op": "split",
+              "on": ","
+            }
+          ],
+          "op": "existing"
+        }
+      ],
+      "expect": {
+        "undecided": "ambiguous"
+      }
+    },
+    {
+      "id": "existing-on-an-unparseable-host-holds",
+      "environment": "capture-host-unparseable",
+      "match": [
+        {
+          "path": ["request", "host"],
+          "op": "existing"
+        }
+      ],
+      "expect": true
     }
   ]
 }
