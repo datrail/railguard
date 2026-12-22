@@ -2,10 +2,11 @@ use std::borrow::Cow;
 
 use serde_json::{Map, Value};
 
+use super::grammar::HOST_HEADER;
 use crate::body::mcp::McpReading;
 use crate::body::{BodyRead, Unparsed, Unread};
 use crate::endpoint::{Endpoint, Resolution};
-use crate::request::{HOST_HEADER, Headers, ObservedRequest};
+use crate::request::{Headers, ObservedRequest};
 use crate::request_line::{Marker, RequestLine, read_sample_host};
 
 /// What a condition reads about one call: its ticket's claims (`None` without a usable ticket),
