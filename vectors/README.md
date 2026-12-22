@@ -173,7 +173,10 @@ Layer 9's `sent` is what the sender gives the document: `document_id`, `generate
 - **Old forms:** `existing`, `not_existing` and `ne` are read as `is_set`, `not(is_set)` and `any(not(eq))`; layer 5's
   cases spelled both ways (`existing-on-…` and `is-set-on-…`, `not-existing-on-…` and `not-is-set-on-…`, `ne-on-…` and
   `any-not-eq-on-…`) show where the two agree.
-- **A record's `is_set` measure** still reads `null` and `type_mismatch` as absent, unlike the condition.
+- **A record's `is_set` measure** differs from the condition:
+  - on a path stopped before its end, the condition is `undecided`; the measure says not set where it stopped at a
+    `type_mismatch`, else reads the marker it stopped at (`ambiguous`, `body_unread`, or set);
+  - on `ambiguous` outside the body, the measure says `ambiguous`; the condition holds.
 - **What stays a Rust test,** not a vector:
   - the Rust API (types, sharing, never panicking);
   - this reader's own limits' arithmetic (a vector pins a boundary's outcome, not its charges);
