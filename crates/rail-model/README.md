@@ -43,9 +43,10 @@ By module; the terms are the [main README's](../../README.md#concepts), the deta
     list. A field matches a key the client sends (a body's key, a header's or a query parameter's name) without letter
     case, and any other exactly. It resolves to a **`Lookup`**, a JSON value or a **`ValueMarker`** in its place, a list
     (**`Items`**) or an object (**`Fields`**) borrowed from where the call holds it, or what a transform gives;
-  - a **`Verdict`** is `True`, `False`, or `Undecided` with why (**`Undecided`**): a value that can't be told, a body
-    unread, or a condition this reader can't use (an unknown op, one invalid otherwise, or a path its use doesn't read),
-    where it sits; never false. An evaluation spending a budget stops before a verdict (**`Stop`**).
+  - a **`Verdict`** is `True`, `False`, or `Undecided` with a reason (**`Undecided`**): a value that can't be told, a
+    body unread, or a condition this reader can't use (an unknown op, one invalid otherwise, or a path its use doesn't
+    read), where it sits; never false. An evaluation spending a budget stops before a verdict (**`Stop`**). Neither
+    `true` nor `false`, `undecided` or stopped, is **`Unanswered`**.
 - **`request`:** **`ObservedRequest`**, an agent's request as a host received it, each part read once, when first read:
   its request line, its **`Headers`** as conditions read them, its body, and the endpoint it names.
 - **`endpoint`:** **`Endpoint`**, **`ResolvedKey`**, the endpoint a call asks for, keyed as a bundle binds it, and
