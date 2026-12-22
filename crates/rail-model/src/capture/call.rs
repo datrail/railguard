@@ -6,7 +6,7 @@ use sha2::{Digest, Sha256};
 use super::compile::{CompiledEntry, CompiledPlan};
 use super::plan::{CatchAll, Entry, KeyFunction, Measure, MeasureFunction, Record};
 use crate::condition::{
-    BodyUnread, Budget, Combine, Environment, Items, Lookup, Path, RequestField, Resolved, Stop,
+    BodyUnread, Budget, Environment, Items, Logic, Lookup, Path, RequestField, Resolved, Stop,
     Unanswered, ValueMarker, Verdict, combine_verdicts, evaluate_condition, resolve_path,
     split_unanswered,
 };
@@ -166,7 +166,7 @@ pub(crate) fn answer(
         let verdict = evaluate_condition(condition, environment, budget).verdict?;
         Ok((*position, verdict))
     });
-    combine_verdicts(verdicts, Combine::And)
+    combine_verdicts(verdicts, Logic::And)
 }
 
 pub(crate) fn read_record(

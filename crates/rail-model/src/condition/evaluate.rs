@@ -183,8 +183,8 @@ fn apply(test: &Test, value: &Lookup, budget: &mut Budget) -> Result<Verdict, St
         (_, Some(why)) => Ok(Verdict::Undecided(why)),
         (Test::IsSet, None) => Ok(build_verdict(is_set(value))),
         (Test::Not(child), None) => apply(child, value, budget).map(negate),
-        (Test::Any(child), None) => apply_each(child, value, Combine::Or, budget),
-        (Test::All(child), None) => apply_each(child, value, Combine::And, budget),
+        (Test::Any(child), None) => apply_each(child, value, Logic::Or, budget),
+        (Test::All(child), None) => apply_each(child, value, Logic::And, budget),
     }
 }
 
@@ -193,19 +193,20 @@ fn is_set(value: &Lookup) -> bool {
     !matches!(value, Lookup::Null) && !value.is_absent()
 }
 
-// Where the path stopped before its end, why what is there is unknown.
+// Where the path stopped before its end, why what is there is unknown: past a stop, what's there
+// can't be told; an unread body says why.
 fn read_stop_reason(value: &Lookup) -> Option<Undecided> {
     match value {
         Lookup::Marker {
             marker,
             stopped: true,
-        } => Some(read_untold(*marker).unwrap_or(Undecided::Ambiguous)),
+        } => Some(read_undecided_reason(*marker).unwrap_or(Undecided::Ambiguous)),
         _ => None,
     }
 }
 
 // A marker standing for a value there that can't be told, or isn't read.
-fn read_untold(marker: ValueMarker) -> Option<Undecided> {
+fn read_undecided_reason(marker: ValueMarker) -> Option<Undecided> {
     match marker {
         ValueMarker::Ambiguous => Some(Undecided::Ambiguous),
         ValueMarker::BodyUnread(why) => Some(Undecided::BodyUnread(why)),
@@ -225,7 +226,7 @@ fn negate(verdict: Verdict) -> Verdict {
 fn apply_each(
     child: &Test,
     value: &Lookup,
-    combine: Combine,
+    logic: Logic,
     budget: &mut Budget,
 ) -> Result<Verdict, Stop> {
     if !is_set(value) {
@@ -240,12 +241,12 @@ fn apply_each(
         budget.charge(1)?;
         Ok((position, apply(child, &item, budget)?))
     });
-    combine_verdicts(verdicts, combine)
+    combine_verdicts(verdicts, logic)
 }
 
 /// How verdicts combine.
 #[derive(Clone, Copy)]
-pub(crate) enum Combine {
+pub(crate) enum Logic {
     And,
     Or,
 }
@@ -255,11 +256,11 @@ pub(crate) enum Combine {
 /// other verdict. A stop ends it.
 pub(crate) fn combine_verdicts(
     verdicts: impl IntoIterator<Item = Result<(usize, Verdict), Stop>>,
-    combine: Combine,
+    logic: Logic,
 ) -> Result<Verdict, Stop> {
-    let deciding = match combine {
-        Combine::And => Verdict::False,
-        Combine::Or => Verdict::True,
+    let deciding = match logic {
+        Logic::And => Verdict::False,
+        Logic::Or => Verdict::True,
     };
     let mut lowest: Option<(usize, Undecided)> = None;
     for verdict in verdicts {
@@ -278,7 +279,7 @@ pub(crate) fn combine_verdicts(
 // are read once, so the ops see them as values; one that can't be told makes the list so.
 fn compare(op: &Op, value: &Lookup, budget: &mut Budget) -> Result<Verdict, Stop> {
     let value = &*read_for_ops(value);
-    if let Some(why) = value.marker().and_then(read_untold) {
+    if let Some(why) = value.marker().and_then(read_undecided_reason) {
         return Ok(Verdict::Undecided(why));
     }
     let mut items = None;

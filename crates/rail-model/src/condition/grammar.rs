@@ -60,7 +60,7 @@ fn read_condition(value: Value, raw: &str) -> Condition {
         return Condition::Unknown(value);
     }
     let path = value.get("path").and_then(Path::read);
-    match (path, read_test(&value)) {
+    match (path, read_test(&list_levels(&value))) {
         (Some(path), Some(test)) => Condition::Valid(Predicate { path, test }),
         _ => Condition::Invalid(raw.to_string()),
     }
@@ -89,27 +89,44 @@ pub(super) fn holds_unknown_op(levels: &[&Value]) -> bool {
         .any(|level| level["op"].as_str().is_some_and(|op| !OPS.contains(&op)))
 }
 
-/// A level's test, its old forms rewritten; `None` where it isn't one, or a child holds a `path`.
-pub(super) fn read_test(level: &Value) -> Option<Test> {
-    let read_child = || {
-        let child = level.get("child").filter(|child| child.is_object())?;
-        // A child reads its node's value, never a path of its own.
-        if child.get("path").is_some() {
-            return None;
-        }
-        read_test(child).map(Box::new)
-    };
+/// Whether a level below the top holds a `path`: a child reads its node's value, never a path of
+/// its own.
+pub(super) fn holds_child_path(depth: usize, level: &Value) -> bool {
+    depth > 0 && level.get("path").is_some()
+}
+
+// The test `levels` make, from the last up; `None` where the last is a node, so without a child, a
+// child holds a `path`, or a level isn't one this reader reads.
+fn read_test(levels: &[&Value]) -> Option<Test> {
+    let (last, nodes) = levels.split_last()?;
+    if (levels.iter().enumerate()).any(|(depth, level)| holds_child_path(depth, level)) {
+        return None;
+    }
+    let mut test = read_level_test(last)?;
+    for node in nodes.iter().rev() {
+        let child = Box::new(test);
+        test = match node["op"].as_str()? {
+            "not" => Test::Not(child),
+            "any" => Test::Any(child),
+            "all" => Test::All(child),
+            _ => return None,
+        };
+    }
+    Some(test)
+}
+
+/// A level's own test, its old forms rewritten; `None` for a node, whose test needs its child, or
+/// where its op or operand doesn't read.
+pub(super) fn read_level_test(level: &Value) -> Option<Test> {
     Some(match level["op"].as_str()? {
         "is_set" | "existing" => Test::IsSet,
         "not_existing" => Test::Not(Box::new(Test::IsSet)),
-        "not" => Test::Not(read_child()?),
-        "any" => Test::Any(read_child()?),
-        "all" => Test::All(read_child()?),
         "ne" => {
             let value = Scalar::deserialize(level.get("value")?).ok()?;
             let eq = Test::Compare(Op::Eq { value });
             Test::Any(Box::new(Test::Not(Box::new(eq))))
         }
+        op if NODE_OPS.contains(&op) => return None,
         _ => Test::Compare(Op::deserialize(level).ok()?),
     })
 }
@@ -159,11 +176,13 @@ impl Test {
     }
 
     /// The comparing op it ends on, below any nodes, if it ends on one.
-    pub(super) fn read_compared(self) -> Option<Op> {
+    pub(super) fn read_innermost_compared(&self) -> Option<&Op> {
         match self {
             Self::Compare(op) => Some(op),
             Self::IsSet => None,
-            Self::Not(child) | Self::Any(child) | Self::All(child) => child.read_compared(),
+            Self::Not(child) | Self::Any(child) | Self::All(child) => {
+                child.read_innermost_compared()
+            }
         }
     }
 }
