@@ -66,7 +66,7 @@ pub enum ProblemCode {
     Unreadable,
 }
 
-/// `Enforcement`: every reader refuses it, reading the condition as `Invalid` or compiling it so.
+/// `Enforcement`: no reader can use it, reading the condition as `Invalid` or compiling it so.
 /// `Authoring`: only the writer does, since a reader may be on another version.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]

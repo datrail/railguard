@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 use super::bundle::{Action, BindingMode, Bundle, EnforcementMode, Fallback};
 use crate::condition::{
-    Budget, CompiledCondition, ConditionUse, Environment, Evaluation, Refusal, Verdict,
+    Budget, CompiledCondition, ConditionUse, Environment, Evaluation, Stop, Undecided, Verdict,
     compile_condition, evaluate_condition,
 };
 use crate::endpoint::{Endpoint, ResolvedKey};
@@ -114,8 +114,15 @@ pub enum Decision {
     Allowed,
     /// The first `block` policy whose condition held.
     Denied(Uuid),
-    /// The walk stopped at this policy: its condition can't be read, or the step budget ran out.
+    /// The walk stopped at this policy: its condition `undecided`, or the step budget spent.
     Refused { policy: Uuid, refusal: Refusal },
+}
+
+/// Why the gateway refused a call at a policy.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Refusal {
+    Undecided(Undecided),
+    Stopped(Stop),
 }
 
 pub fn compile_bundle(bundle: &Bundle) -> CompiledBundle {
@@ -234,7 +241,7 @@ pub fn judge_traced(
         None => walk(bundle.chain.iter(), environment, budget, tracer),
     };
     if let Decision::Refused {
-        refusal: Refusal::PastBudget,
+        refusal: Refusal::Stopped(Stop::Bytes),
         ..
     } = chain.decision
     {
@@ -265,18 +272,17 @@ fn walk<'a>(
         let evaluation = evaluate_condition(&policy.condition, environment, budget);
         tracer.record(policy.id, &evaluation);
         let refusal = match evaluation.verdict {
-            Verdict::DoesNotHold => continue,
-            Verdict::Holds if policy.action == Action::Alert => {
+            Ok(Verdict::False) => continue,
+            Ok(Verdict::True) if policy.action == Action::Alert => {
                 alerts.push(policy.id);
                 continue;
             }
-            Verdict::Holds => {
+            Ok(Verdict::True) => {
                 let decision = Decision::Denied(policy.id);
                 return ChainOutcome { decision, alerts };
             }
-            Verdict::Refused(refusal) => refusal,
-            // Never from the gateway, which judges no call whose body is unread.
-            Verdict::Ambiguous | Verdict::BodyUnread(_) => Refusal::NotForUse,
+            Ok(Verdict::Undecided(why)) => Refusal::Undecided(why),
+            Err(stop) => Refusal::Stopped(stop),
         };
         // A refused call reports nothing, its alerts included.
         let decision = Decision::Refused {

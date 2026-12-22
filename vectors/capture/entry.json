@@ -252,7 +252,7 @@
       ],
       "step_limit": 15,
       "expect": {
-        "refused": "budget_exceeded"
+        "stopped": "steps"
       }
     },
     {
@@ -278,6 +278,44 @@
       "environment": "capture-body-values",
       "match": [{"path": ["request", "body", "bad", "a"], "op": "not_existing"}],
       "expect": {"undecided": "ambiguous"}
+    },
+    {
+      "id": "an-unknown-op-and-the-rest-holding-is-undecided-where-it-sits",
+      "environment": "capture-sample",
+      "match": [
+        {"path": ["request", "host"], "op": "eq", "value": "api.github.com"},
+        {"path": ["request", "method"], "op": "starts_with", "value": "P"}
+      ],
+      "expect": {"undecided": "invalid", "at": [1]}
+    },
+    {
+      "id": "an-unknown-op-then-not-holding-does-not-hold",
+      "note": "A condition that doesn't hold decides, after one this reader can't use.",
+      "environment": "capture-sample",
+      "match": [
+        {"path": ["request", "method"], "op": "starts_with", "value": "P"},
+        {"path": ["request", "mcp", "tool"], "op": "eq", "value": "delete_file"}
+      ],
+      "expect": false
+    },
+    {
+      "id": "a-path-not-for-a-plans-match-is-undecided-where-it-sits",
+      "environment": "capture-sample",
+      "match": [
+        {"path": ["request", "host"], "op": "eq", "value": "api.github.com"},
+        {"path": ["request", "headers", "x-team"], "op": "existing"}
+      ],
+      "expect": {"undecided": "not_for_use", "at": [1]}
+    },
+    {
+      "id": "an-unknown-op-on-the-request-line-is-the-answer-before-the-bodys",
+      "note": "Read with the request line, so before the body's condition, and placed where the plan writes it.",
+      "environment": "capture-body-values",
+      "match": [
+        {"path": ["request", "body", "dup"], "op": "eq", "value": 1},
+        {"path": ["request", "host"], "op": "starts_with", "value": "a"}
+      ],
+      "expect": {"undecided": "invalid", "at": [1]}
     }
   ]
 }

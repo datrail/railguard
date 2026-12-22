@@ -3,10 +3,10 @@
 
 use sha2::{Digest, Sha256};
 
-use super::compile::{CompiledEntry, CompiledPlan, EntryRefusal};
+use super::compile::{CompiledEntry, CompiledPlan};
 use super::plan::{CatchAll, Entry, KeyFunction, Measure, MeasureFunction, Record};
 use crate::condition::{
-    BodyUnread, Budget, Environment, Items, Lookup, Path, Refusal, RequestField, Resolved,
+    BodyUnread, Budget, Environment, Items, Lookup, Path, RequestField, Resolved, Stop, Undecided,
     ValueMarker, Verdict, evaluate_condition, resolve_path,
 };
 use crate::redaction::is_secret_token;
@@ -35,14 +35,10 @@ pub(crate) enum Untaken<'p> {
     NoEntry,
     /// Its path matches no entry, whatever their conditions.
     Unmatchable(Unmatchable),
-    /// An entry with a condition that can't be evaluated.
-    Refused(&'p Entry, &'p EntryRefusal),
-    /// An entry whose conditions were refused as they were evaluated: the step budget spent.
-    Stopped(&'p Entry, Refusal),
-    /// An entry's conditions read a body value that can't be told.
-    Ambiguous(&'p Entry),
-    /// An entry's conditions read a body that isn't.
-    BodyUnread(&'p Entry, BodyUnread),
+    /// An entry `undecided` on the call, and why.
+    Undecided(&'p Entry, Undecided),
+    /// An entry whose evaluation stopped: the step budget spent.
+    Stopped(&'p Entry, Stop),
 }
 
 /// What a record reads of a call, in the plan's order.
@@ -73,7 +69,7 @@ pub(crate) enum PathReading<T> {
     Ambiguous,
     BodyUnread(BodyUnread),
     /// The step budget spent.
-    Refused(Refusal),
+    Stopped(Stop),
 }
 
 /// A context key's value found.
@@ -119,15 +115,11 @@ impl CompiledPlan {
         }
         let environment = capture_environment(call);
         for (index, entry, compiled) in self.entries_for(request_line.host()) {
-            if let Some(refused) = compiled.refusal() {
-                return Err(Untaken::Refused(entry, refused));
-            }
             match answer(compiled, &environment, budget) {
-                Verdict::Holds => return Ok((index, entry)),
-                Verdict::DoesNotHold => {}
-                Verdict::Ambiguous => return Err(Untaken::Ambiguous(entry)),
-                Verdict::BodyUnread(why) => return Err(Untaken::BodyUnread(entry, why)),
-                Verdict::Refused(refusal) => return Err(Untaken::Stopped(entry, refusal)),
+                Ok(Verdict::True) => return Ok((index, entry)),
+                Ok(Verdict::False) => {}
+                Ok(Verdict::Undecided(why)) => return Err(Untaken::Undecided(entry, why)),
+                Err(stop) => return Err(Untaken::Stopped(entry, stop)),
             }
         }
         Err(Untaken::NoEntry)
@@ -165,26 +157,26 @@ pub(crate) fn capture_environment(call: &ObservedRequest) -> Environment<'_> {
     Environment::of(call, None)
 }
 
-// The entry's "and": a condition that doesn't hold, or a refusal, decides it; else the first that
-// can't be told.
+// The entry's "and", by Kleene: a `false` decides it, wherever it is; else the first `undecided`,
+// said of the entry. A stop ends it.
 pub(crate) fn answer(
     entry: &CompiledEntry,
     environment: &Environment,
     budget: &mut Budget,
-) -> Verdict {
-    let mut answer = Verdict::Holds;
-    for condition in entry.conditions() {
-        match evaluate_condition(condition, environment, budget).verdict {
-            Verdict::Holds => {}
-            decided @ (Verdict::DoesNotHold | Verdict::Refused(_)) => return decided,
-            untold @ (Verdict::Ambiguous | Verdict::BodyUnread(_)) => {
-                if answer == Verdict::Holds {
-                    answer = untold;
+) -> Result<Verdict, Stop> {
+    let mut answer = Verdict::True;
+    for (position, condition) in entry.conditions() {
+        match evaluate_condition(condition, environment, budget).verdict? {
+            Verdict::True => {}
+            Verdict::False => return Ok(Verdict::False),
+            Verdict::Undecided(why) => {
+                if answer == Verdict::True {
+                    answer = Verdict::Undecided(why.within(*position));
                 }
             }
         }
     }
-    answer
+    Ok(answer)
 }
 
 pub(crate) fn read_record(
@@ -235,7 +227,7 @@ fn read_key(
 ) -> PathReading<KeptValue> {
     let (lookup, node) = match resolve_for_record(path, environment, budget) {
         Ok(found) => found,
-        Err(refusal) => return PathReading::Refused(refusal),
+        Err(stop) => return PathReading::Stopped(stop),
     };
     let text = match (lookup, node) {
         (Lookup::String(text), _) => text,
@@ -271,7 +263,7 @@ fn read_key(
 fn read_is_set(path: &Path, environment: &Environment, budget: &mut Budget) -> PathReading<bool> {
     let (lookup, node) = match resolve_for_record(path, environment, budget) {
         Ok(found) => found,
-        Err(refusal) => return PathReading::Refused(refusal),
+        Err(stop) => return PathReading::Stopped(stop),
     };
     let Lookup::Marker { marker, .. } = lookup else {
         return PathReading::Found(true);
@@ -293,7 +285,7 @@ fn resolve_for_record<'a>(
     path: &Path,
     environment: &Environment<'a>,
     budget: &mut Budget,
-) -> Result<Resolved<'a>, Refusal> {
+) -> Result<Resolved<'a>, Stop> {
     let (lookup, node) = resolve_path(path, environment, budget)?;
     if matches!(lookup, Lookup::Null) || lookup.marker() == Some(ValueMarker::TypeMismatch) {
         return Ok((Lookup::ABSENT, None));
@@ -332,7 +324,7 @@ fn read_size_in_bytes(
     }
     let (lookup, node) = match resolve_for_record(path, environment, budget) {
         Ok(found) => found,
-        Err(refusal) => return PathReading::Refused(refusal),
+        Err(stop) => return PathReading::Stopped(stop),
     };
     let bytes = match (&lookup, node) {
         // Read from the body: its bytes as sent, whether or not they decode.

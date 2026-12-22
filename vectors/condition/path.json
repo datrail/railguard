@@ -1672,7 +1672,7 @@
       "path": ["request", "body", "items", 9],
       "step_limit": 10,
       "expect": {
-        "refused": "budget_exceeded"
+        "stopped": "steps"
       }
     },
     {
@@ -1693,7 +1693,7 @@
       "path": ["request", "body", "items", 200000],
       "step_limit": 10,
       "expect": {
-        "refused": "budget_exceeded"
+        "stopped": "steps"
       }
     },
     {
@@ -1722,7 +1722,7 @@
       "path": ["request", "body", "a"],
       "step_limit": 9,
       "expect": {
-        "refused": "budget_exceeded"
+        "stopped": "steps"
       }
     },
     {
@@ -2229,7 +2229,7 @@
       "use": "gateway_policy",
       "path": ["request", "headers", "x-a", {"op": "join", "with": ","}],
       "step_limit": 2,
-      "expect": {"refused": "budget_exceeded"}
+      "expect": {"stopped": "steps"}
     },
     {
       "id": "policy-split-within-the-step-limit",
@@ -2246,7 +2246,7 @@
       "use": "gateway_policy",
       "path": ["request", "headers", "content-type", {"op": "split", "on": "/"}],
       "step_limit": 1,
-      "expect": {"refused": "budget_exceeded"}
+      "expect": {"stopped": "steps"}
     },
     {
       "id": "plan-transform-op-unknown-invalid",
@@ -2525,7 +2525,7 @@
       "use": "gateway_policy",
       "path": ["ticket", "tags", {"op": "split", "on": ","}],
       "step_limit": 1,
-      "expect": {"refused": "budget_exceeded"}
+      "expect": {"stopped": "steps"}
     },
     {
       "id": "policy-join-of-a-string-within-the-step-limit",
@@ -2542,7 +2542,7 @@
       "use": "gateway_policy",
       "path": ["ticket", "word", {"op": "join", "with": ","}],
       "step_limit": 0,
-      "expect": {"refused": "budget_exceeded"}
+      "expect": {"stopped": "steps"}
     },
     {
       "id": "policy-split-copying-128-bytes-within-the-step-limit",
@@ -2559,7 +2559,7 @@
       "use": "gateway_policy",
       "path": ["ticket", "long", {"op": "split", "on": ","}, 0],
       "step_limit": 2,
-      "expect": {"refused": "budget_exceeded"}
+      "expect": {"stopped": "steps"}
     },
     {
       "id": "policy-join-copying-128-bytes-within-the-step-limit",
@@ -2576,7 +2576,7 @@
       "use": "gateway_policy",
       "path": ["ticket", "long", {"op": "join", "with": ","}],
       "step_limit": 2,
-      "expect": {"refused": "budget_exceeded"}
+      "expect": {"stopped": "steps"}
     },
     {
       "id": "record-split-after-a-query-value",

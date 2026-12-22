@@ -13,7 +13,7 @@ pub use bundle::{
 };
 pub use judge::{
     ChainOutcome, CompiledBundle, Decision, FallbackDenial, JudgingEnd, JudgingMode, Outcome,
-    PassedBudget, Tracer, compile_bundle, judge, judge_traced,
+    PassedBudget, Refusal, Tracer, compile_bundle, judge, judge_traced,
 };
 pub use ticket::{
     DecodedTicket, DroppedKey, ParsedKeySet, TicketConfig, TicketState, decode_ticket,

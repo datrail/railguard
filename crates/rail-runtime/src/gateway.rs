@@ -8,7 +8,7 @@ use rail_model::condition::{Budget, DEFAULT_STEP_LIMIT, Environment};
 use rail_model::endpoint::{Endpoint, Resolution};
 use rail_model::policy::{
     Decision, DecodedTicket, EnforcementMode, Fallback, JudgingEnd, JudgingMode, Outcome,
-    PassedBudget, TicketConfig, TicketState, decode_ticket, judge,
+    PassedBudget, Refusal, TicketConfig, TicketState, decode_ticket, judge,
 };
 use rail_model::request::ObservedRequest;
 use tracing::Level;
@@ -22,7 +22,7 @@ use crate::xrail::{XRAIL, XRAIL_STATUS};
 /// How every call is judged, the same for each.
 #[derive(Clone, Copy, Debug)]
 pub struct UnitSettings {
-    /// The steps one judgement may take before it's refused.
+    /// The steps one judgement may take before its call is refused.
     pub step_limit: u64,
 }
 
@@ -295,7 +295,7 @@ fn log_outcome(outcome: &Outcome, mode: JudgingMode, endpoint: &str, ticket: &st
     for policy in &chain.alerts {
         tracing::warn!(endpoint, ticket, %policy, "a policy alerts");
     }
-    match chain.decision {
+    match &chain.decision {
         Decision::Allowed if outcome.fallback_denials.is_empty() => {
             tracing::debug!(endpoint, ticket, "allowed");
         }
@@ -308,6 +308,10 @@ fn log_outcome(outcome: &Outcome, mode: JudgingMode, endpoint: &str, ticket: &st
         ),
         Decision::Denied(policy) => tracing::warn!(endpoint, ticket, %policy, "denied by a policy"),
         Decision::Refused { policy, refusal } => {
+            let (undecided, stopped) = match refusal {
+                Refusal::Undecided(why) => (Some(why.as_str()), None),
+                Refusal::Stopped(stop) => (None, Some(stop.as_str())),
+            };
             // One per site, whatever the policy: the fix is the same for every one.
             log_gated!(
                 drift,
@@ -315,7 +319,8 @@ fn log_outcome(outcome: &Outcome, mode: JudgingMode, endpoint: &str, ticket: &st
                 endpoint,
                 ticket,
                 %policy,
-                ?refusal,
+                undecided,
+                stopped,
                 refused = !observing,
                 "the policy can't be applied to the call; Rail Center and this gateway may have \
                  drifted"

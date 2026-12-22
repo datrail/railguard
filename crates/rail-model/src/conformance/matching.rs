@@ -5,9 +5,9 @@ use serde_json::{Value, json};
 
 use super::environment::CallSpec;
 use super::plans::{NamedPlans, PlanSpec};
-use super::value::{encode_body_unread, encode_unmatchable};
+use super::value::{encode_stop, encode_undecided, encode_unmatchable};
 use super::{Outcome, build_budget, read_cases, run_each};
-use crate::capture::{CompiledPlan, EntryRefusal, Taken, Untaken};
+use crate::capture::{Taken, Untaken};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -33,20 +33,9 @@ fn run_case(case: &Case, plans: &NamedPlans) -> Result<Value, String> {
     let plan = plans.compile(&case.plan, case.entries.as_ref())?;
     let taken = plan.capture(&case.call.to_call()?, build_budget(case.step_limit));
     Ok(json!({
-        "refused": encode_refused(&plan),
         "entries_skipped": plan.entries_skipped(),
         "taken": encode_taken(&taken),
     }))
-}
-
-fn encode_refused(plan: &CompiledPlan) -> Vec<Value> {
-    plan.refused()
-        .map(|(entry, refusal)| encode_entry_refusal(entry.id(), refusal))
-        .collect()
-}
-
-fn encode_entry_refusal(id: &str, refusal: &EntryRefusal) -> Value {
-    json!({"entry": id, "location": refusal.location, "refusal": refusal.refusal})
 }
 
 fn encode_taken(taken: &Taken) -> Value {
@@ -62,15 +51,13 @@ fn encode_untaken(why: &Untaken) -> Value {
     match why {
         Untaken::NoEntry => json!("no_entry"),
         Untaken::Unmatchable(why) => json!({"unmatchable": encode_unmatchable(*why)}),
-        Untaken::Refused(entry, refusal) => {
-            json!({"refused": encode_entry_refusal(&entry.id, refusal)})
-        }
-        Untaken::Stopped(entry, refusal) => {
-            json!({"stopped": {"entry": entry.id, "refusal": refusal}})
-        }
-        Untaken::Ambiguous(entry) => json!({"ambiguous": {"entry": entry.id}}),
-        Untaken::BodyUnread(entry, why) => {
-            json!({"body_unread": {"entry": entry.id, "why": encode_body_unread(*why)}})
-        }
+        Untaken::Undecided(entry, why) => with_entry(encode_undecided(why), &entry.id),
+        Untaken::Stopped(entry, stop) => with_entry(encode_stop(*stop), &entry.id),
     }
+}
+
+// The entry's verdict or stop, naming the entry.
+fn with_entry(mut encoded: Value, entry: &str) -> Value {
+    encoded["entry"] = json!(entry);
+    encoded
 }

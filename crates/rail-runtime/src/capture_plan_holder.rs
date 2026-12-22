@@ -3,8 +3,8 @@ use std::time::Duration;
 
 use rail_model::agent::AgentId;
 use rail_model::capture::{
-    CompiledEntry, CompiledPlan, EntryRefusal, Held, NotApplied, NotCapturing, UnacceptedPlan,
-    accept_plan, compile_plan,
+    CompiledEntry, CompiledPlan, Held, NotApplied, NotCapturing, UnacceptedPlan, accept_plan,
+    compile_plan,
 };
 use reqwest::StatusCode;
 use serde::Deserialize;
@@ -156,13 +156,12 @@ impl<S: CapturePlanSource> Kind for CapturePlans<S> {
                     plan_version = read.plan_version,
                     window_seconds = read.window_seconds,
                     entries = read.entries.len(),
-                    refused_entries = plan.refused().count(),
                     entries_skipped = plan.entries_skipped(),
                     "holding a capture plan"
                 );
                 // Once per plan: each calls for its own fix in the plan.
-                for (entry, refused) in plan.refused() {
-                    log_refused_entry(entry, refused);
+                for entry in plan.skipped_entries() {
+                    log_skipped_entry(entry);
                 }
             }
             Outcome::NoPlan => log_at!(
@@ -195,15 +194,16 @@ fn not_capturing(held: &Held, agent: &AgentId, why: NotApplied) -> Option<Held> 
     })))
 }
 
-// Where in its `match` and why, as a plan writes them: the location a list, the refusal its name.
-fn log_refused_entry(entry: &CompiledEntry, refused: &EntryRefusal) {
-    let location = serde_json::to_string(&refused.location).unwrap_or_default();
-    let refusal = serde_json::to_value(refused.refusal).unwrap_or_default();
+// Where in its `match`, as a plan writes it, and why: its verdict's reason.
+fn log_skipped_entry(entry: &CompiledEntry) {
+    let Some((position, why)) = entry.unusable() else {
+        return;
+    };
     tracing::error!(
         entry_id = entry.id(),
-        location,
-        refusal = refusal.as_str().unwrap_or_default(),
-        "a capture plan entry takes no call: a condition in it can't be evaluated"
+        location = format!("[{position}]"),
+        reason = why.as_str(),
+        "a capture plan entry takes no call: a condition in it can't be used"
     );
 }
 
