@@ -110,27 +110,21 @@ impl From<ValueMarker> for Lookup<'_> {
 pub enum Items<'a> {
     Values(&'a [Value]),
     Body(tree::Node<'a>),
-    /// What a transform gives, held apart from the call.
+    /// A split's parts, held apart from the call.
     Parts(Arc<[Lookup<'a>]>),
 }
 
 impl<'a> Items<'a> {
     /// Each item as a path to it would resolve.
-    pub fn iter(&self) -> impl Iterator<Item = Lookup<'a>> + use<'a> {
-        let (values, node, parts) = match self {
-            Self::Values(values) => (*values, None, None),
-            Self::Body(node) => (&[][..], Some(*node), None),
-            Self::Parts(parts) => (&[][..], None, Some(Arc::clone(parts))),
-        };
-        let items = node.into_iter().flat_map(|node| node.items());
-        let parts = parts
-            .into_iter()
-            .flat_map(|parts| (0..parts.len()).map(move |index| parts[index].clone()));
-        values
-            .iter()
-            .map(read_value)
-            .chain(items.map(read_node))
-            .chain(parts)
+    pub fn iter(&self) -> Box<dyn Iterator<Item = Lookup<'a>> + 'a> {
+        match self {
+            Self::Values(values) => Box::new(values.iter().map(read_value)),
+            Self::Body(node) => Box::new(node.items().map(read_node)),
+            Self::Parts(parts) => {
+                let parts = Arc::clone(parts);
+                Box::new((0..parts.len()).map(move |index| parts[index].clone()))
+            }
+        }
     }
 }
 

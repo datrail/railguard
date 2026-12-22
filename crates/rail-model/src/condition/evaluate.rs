@@ -18,7 +18,10 @@ impl CompiledCondition {
 
     /// Whether it reads the body, which a reader may hold only once the request is whole.
     pub(crate) fn reads_the_body(&self) -> bool {
-        matches!(&self.0, Ok(Predicate { path, .. }) if matches!(&path.source, Source::Request(field) if field.reads_the_body()))
+        let Ok(Predicate { path, .. }) = &self.0 else {
+            return false;
+        };
+        matches!(&path.source, Source::Request(field) if field.reads_the_body())
     }
 
     /// The host every call it holds for is to, where it requires one: an `eq` on a string.

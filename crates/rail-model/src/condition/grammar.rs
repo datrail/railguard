@@ -122,9 +122,9 @@ pub enum Scalar {
 }
 
 /// What a condition, a context key or a measure reads: a source, then steps into it. Spelled as a
-/// dotted string, `<source>.<key>.<key>`, every step a key; or as a list, `["<source>", <step>, ...]`,
-/// a number step an index, an object a transform. Which paths a condition reads is checked for its
-/// use case when compiling; a record's, when its plan is read.
+/// dotted string, `<source>.<field>.<field>`, every step a field; or as a list,
+/// `["<source>", <step>, ...]`, a number step an index, an object a transform. Which paths a
+/// condition reads is checked for its use case when compiling; a record's, when its plan is read.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Path {
     pub source: Source,
@@ -244,7 +244,7 @@ pub enum RequestField {
     Whole,
     EndpointKey,
     Headers,
-    /// By its name in any letter case, as names are held lower case.
+    /// By its name in any letter case.
     Header(String),
     Host,
     Method,
@@ -277,19 +277,16 @@ impl RequestField {
         Some(match steps {
             [] => (Self::Whole, steps),
             [field, rest @ ..] if field == "body" => (Self::Body, rest),
-            [field, index, rest @ ..] if field == "path" && read_index(index).is_some() => {
-                (Self::Path(read_index(index)), rest)
+            [field, rest @ ..] if field == "path" => {
+                let (index, rest) = read_optional_index(rest);
+                (Self::Path(index), rest)
             }
-            [field, index, rest @ ..]
-                if field == "redacted_path" && read_index(index).is_some() =>
-            {
-                (Self::RedactedPath(read_index(index)), rest)
+            [field, rest @ ..] if field == "redacted_path" => {
+                let (index, rest) = read_optional_index(rest);
+                (Self::RedactedPath(index), rest)
             }
             [field, Value::String(name), rest @ ..] if field == "query" && !name.is_empty() => {
-                let (index, rest) = match rest {
-                    [index, rest @ ..] if read_index(index).is_some() => (read_index(index), rest),
-                    _ => (None, rest),
-                };
+                let (index, rest) = read_optional_index(rest);
                 let name = name.clone();
                 (Self::Query { name, index }, rest)
             }
@@ -301,23 +298,30 @@ impl RequestField {
                     (Self::Header(header.clone()), rest)
                 }
             }
-            [field, method, rest @ ..] if field == "mcp" && method == "method" => {
-                (Self::McpMethod, rest)
-            }
-            [field, tool, rest @ ..] if field == "mcp" && tool == "tool" => (Self::McpTool, rest),
+            [field, Value::String(name), rest @ ..] if field == "mcp" => match name.as_str() {
+                "method" => (Self::McpMethod, rest),
+                "tool" => (Self::McpTool, rest),
+                _ => return None,
+            },
             [field, rest @ ..] => {
                 let field = match field.as_str()? {
                     "endpoint_key" => Self::EndpointKey,
                     "headers" => Self::Headers,
                     "host" => Self::Host,
                     "method" => Self::Method,
-                    "path" => Self::Path(None),
-                    "redacted_path" => Self::RedactedPath(None),
                     _ => return None,
                 };
                 (field, rest)
             }
         })
+    }
+}
+
+// An index first in `steps`, as a field's fixed part takes one, and the steps past it.
+fn read_optional_index(steps: &[Value]) -> (Option<usize>, &[Value]) {
+    match steps {
+        [index, rest @ ..] if read_index(index).is_some() => (read_index(index), rest),
+        _ => (None, steps),
     }
 }
 

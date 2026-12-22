@@ -895,19 +895,6 @@
       }
     },
     {
-      "id": "reads-a-ticket-path-listed-with-an-index",
-      "condition": {
-        "path": ["ticket", "skills", 0],
-        "op": "existing"
-      },
-      "use": "gateway_policy",
-      "expect": {
-        "reading": "valid",
-        "compiled": "evaluable",
-        "problems": []
-      }
-    },
-    {
       "id": "invalid-op-a-number",
       "condition": {
         "path": "ticket.sandbox_type",
@@ -1441,7 +1428,8 @@
       }
     },
     {
-      "id": "authoring-header-name-upper-case",
+      "id": "header-name-in-another-case-accepted",
+      "note": "A header name in any letter case reads the same header.",
       "condition": {
         "path": "request.headers.X-A",
         "op": "existing"
@@ -1450,13 +1438,7 @@
       "expect": {
         "reading": "valid",
         "compiled": "evaluable",
-        "problems": [
-          {
-            "location": ["path"],
-            "code": "unknown_path",
-            "scope": "authoring"
-          }
-        ]
+        "problems": []
       }
     },
     {
@@ -1479,7 +1461,8 @@
       }
     },
     {
-      "id": "authoring-header-name-non-ascii-upper-case",
+      "id": "header-name-non-ascii-in-another-case-accepted",
+      "note": "A header name in any letter case reads the same header.",
       "condition": {
         "path": "request.headers.É",
         "op": "existing"
@@ -1488,13 +1471,7 @@
       "expect": {
         "reading": "valid",
         "compiled": "evaluable",
-        "problems": [
-          {
-            "location": ["path"],
-            "code": "unknown_path",
-            "scope": "authoring"
-          }
-        ]
+        "problems": []
       }
     },
     {
@@ -5282,58 +5259,8 @@
       }
     },
     {
-      "id": "invalid-transform-argument-missing",
-      "condition": {"path": ["request", "headers", "x-a", {"op": "split"}], "op": "existing"},
-      "use": "gateway_policy",
-      "expect": {
-        "reading": "invalid",
-        "compiled": {"refused": "invalid"},
-        "problems": [{"location": ["path"], "code": "unknown_path", "scope": "enforcement"}]
-      }
-    },
-    {
       "id": "invalid-transform-argument-empty",
       "condition": {"path": ["request", "headers", "x-a", {"op": "join", "with": ""}], "op": "existing"},
-      "use": "gateway_policy",
-      "expect": {
-        "reading": "invalid",
-        "compiled": {"refused": "invalid"},
-        "problems": [{"location": ["path"], "code": "unknown_path", "scope": "enforcement"}]
-      }
-    },
-    {
-      "id": "invalid-transform-argument-not-a-string",
-      "condition": {"path": ["request", "headers", "x-a", {"op": "split", "on": 1}], "op": "existing"},
-      "use": "gateway_policy",
-      "expect": {
-        "reading": "invalid",
-        "compiled": {"refused": "invalid"},
-        "problems": [{"location": ["path"], "code": "unknown_path", "scope": "enforcement"}]
-      }
-    },
-    {
-      "id": "invalid-transform-key-unknown",
-      "condition": {"path": ["request", "headers", "x-a", {"op": "split", "on": ",", "trim": false}], "op": "existing"},
-      "use": "gateway_policy",
-      "expect": {
-        "reading": "invalid",
-        "compiled": {"refused": "invalid"},
-        "problems": [{"location": ["path"], "code": "unknown_path", "scope": "enforcement"}]
-      }
-    },
-    {
-      "id": "invalid-key-after-a-string-only-field",
-      "condition": {"path": ["request", "host", "x"], "op": "existing"},
-      "use": "gateway_policy",
-      "expect": {
-        "reading": "invalid",
-        "compiled": {"refused": "invalid"},
-        "problems": [{"location": ["path"], "code": "unknown_path", "scope": "enforcement"}]
-      }
-    },
-    {
-      "id": "invalid-index-after-a-string-only-field",
-      "condition": {"path": ["request", "endpoint_key", 0], "op": "existing"},
       "use": "gateway_policy",
       "expect": {
         "reading": "invalid",

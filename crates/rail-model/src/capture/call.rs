@@ -241,7 +241,7 @@ fn read_key(
         (Lookup::String(text), _) => text,
         // A number or a bool as the body writes it, so a numeric id is kept.
         (Lookup::Number(_) | Lookup::Bool(_), Some(node)) => String::from_utf8_lossy(node.raw()),
-        // A parameter sent several times, or a transform's parts: which one a server reads
+        // A parameter sent several times, or a split's parts: which one a server reads
         // differs.
         (Lookup::List(Items::Values(_) | Items::Parts(_)), _) => return PathReading::Ambiguous,
         (Lookup::Marker { marker, .. }, _) => {
@@ -354,7 +354,7 @@ fn read_size_in_bytes(
         ) => return PathReading::Ambiguous,
         (Lookup::Marker { .. }, None) => return PathReading::Absent,
         (Lookup::String(text), None) => text.len(),
-        // A query parameter's values, or a transform's parts: its strings by their text.
+        // A query parameter's values, or a split's parts: its strings by their text.
         (Lookup::List(items @ (Items::Values(_) | Items::Parts(_))), None) => items
             .iter()
             .map(|item| match item {
