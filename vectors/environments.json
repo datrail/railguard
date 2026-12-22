@@ -381,6 +381,46 @@
       "body": "{\"\\u00c9\": 6, \"\\u00e9\": 7, \"\\u0130d\": 10, \"id\": 11}",
       "body_bytes": 51
     },
+    "capture-body-keys-folding-to-one-past-ascii": {
+      "for": "capture",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": "/mcp",
+      "body": "{\"\\u017f\": 1, \"s\": 2}",
+      "body_bytes": 21
+    },
+    "capture-query-name-in-upper-case": {
+      "for": "capture",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": "/mcp?SID=1",
+      "body": "",
+      "body_bytes": 0
+    },
+    "capture-query-name-folding-into-ascii": {
+      "for": "capture",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": "/mcp?%C5%BFid=1",
+      "body": "",
+      "body_bytes": 0
+    },
+    "capture-query-names-folding-to-one-past-ascii": {
+      "for": "capture",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": "/mcp?sid=1&%C5%BFid=2",
+      "body": "",
+      "body_bytes": 0
+    },
+    "capture-query-names-differing-only-in-case": {
+      "for": "capture",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": "/mcp?a=1&A=2",
+      "body": "",
+      "body_bytes": 0
+    },
     "capture-transforms": {
       "for": "capture",
       "authority": "mcp.example.com",
