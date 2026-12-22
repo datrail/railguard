@@ -1,85 +1,10 @@
 use std::borrow::Cow;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 
-use serde::Serialize;
-use serde_json::Value;
-
+use super::budget::{Budget, Refusal};
 use super::environment::Environment;
-use super::grammar::{
-    BodyPath, BodyStep, Condition, ConditionUse, Op, Path, Predicate, RequestPath, Scalar,
-    TicketPath,
-};
-use crate::body::mcp::McpReading;
-use crate::body::tree::{self, Kind, Member, Step};
-use crate::body::{BodyRead, RequestBody, Unparsed, Unread};
-use crate::endpoint::Endpoint;
-use crate::request_line::{Marker, RequestLine, Unreadable};
-
-/// The steps one judgement may take, unless the caller sets its own.
-pub const DEFAULT_STEP_LIMIT: u64 = 100_000;
-
-/// Counts the work of one judgement, so a hostile input stops at the same step on every host.
-#[derive(Debug)]
-pub struct Budget {
-    limit: u64,
-    steps: u64,
-    stop: Option<Arc<AtomicBool>>,
-}
-
-impl Budget {
-    pub fn new(limit: u64) -> Self {
-        Self {
-            limit,
-            steps: 0,
-            stop: None,
-        }
-    }
-
-    /// Spent at once when `stop` is set: a caller that no longer wants the judgement ends it.
-    pub fn stopped_by(self, stop: Arc<AtomicBool>) -> Self {
-        Self {
-            stop: Some(stop),
-            ..self
-        }
-    }
-
-    fn charge(&mut self, steps: u64) -> Result<(), Refusal> {
-        self.steps = self.steps.saturating_add(steps);
-        let stopped = || {
-            self.stop
-                .as_ref()
-                .is_some_and(|stop| stop.load(Ordering::Relaxed))
-        };
-        if self.steps > self.limit || stopped() {
-            return Err(Refusal::BudgetExceeded);
-        }
-        Ok(())
-    }
-}
-
-impl Default for Budget {
-    fn default() -> Self {
-        Self::new(DEFAULT_STEP_LIMIT)
-    }
-}
-
-/// Why a condition couldn't be evaluated, written as its snake-case name. Never a deny, and never
-/// a condition that didn't hold.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Refusal {
-    /// An op this reader doesn't know, which a newer Rail Center can publish.
-    UnknownOp,
-    /// Not a condition in this reader's grammar.
-    Invalid,
-    /// A path its use doesn't read.
-    NotForUse,
-    /// The step budget spent, or the evaluation stopped by its caller.
-    BudgetExceeded,
-    /// What it reads would pass the byte budget.
-    PastBudget,
-}
+use super::grammar::{Condition, ConditionUse, Op, Path, Predicate, RequestPath, Scalar};
+use super::path::resolve_path;
+use super::value::{BodyUnread, Lookup, ValueMarker};
 
 /// A condition in the form it is evaluated in.
 #[derive(Debug)]
@@ -108,58 +33,6 @@ impl CompiledCondition {
             _ => None,
         }
     }
-}
-
-/// What a path resolves to, borrowed from the environment where it can be.
-#[derive(Clone, Debug)]
-pub enum Lookup<'a> {
-    /// Also a `null`, which a producer may write for a missing claim.
-    Absent,
-    /// Decoded where the body writes it with an escape.
-    String(Cow<'a, str>),
-    /// A body's number past a double saturated to ±inf.
-    Number(f64),
-    /// Never compared: `true == 1` in some languages and not in others.
-    Bool(bool),
-    /// A header or a query parameter with several values, or a list in the ticket or the body,
-    /// which may hold anything.
-    List(Items<'a>),
-    Object,
-    /// A body value, or a path, that can't be told: readers differ on it.
-    Ambiguous,
-    BodyUnread(BodyUnread),
-    /// The request line's value not told as sent, compared as its marker's spelling.
-    Marker(Marker),
-}
-
-/// A list's items, from where it's read.
-#[derive(Clone, Copy, Debug)]
-pub enum Items<'a> {
-    Values(&'a [Value]),
-    Body(tree::Node<'a>),
-}
-
-impl<'a> Items<'a> {
-    /// Each item as a path to it would resolve.
-    pub fn iter(self) -> impl Iterator<Item = Lookup<'a>> {
-        let (values, node) = match self {
-            Self::Values(values) => (values, None),
-            Self::Body(node) => (&[][..], Some(node)),
-        };
-        let items = node.into_iter().flat_map(|node| node.items());
-        values.iter().map(read_value).chain(items.map(read_node))
-    }
-}
-
-/// Why a body value isn't read.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum BodyUnread {
-    /// The body isn't: not kept, not sent, or cut short.
-    Unread(Unread),
-    /// The body is, but not as a tree: not JSON, or its tree past the budget.
-    Unparsed(Unparsed),
-    /// A JSON-RPC batch, for `request.mcp`, which reads one MCP message.
-    Batch,
 }
 
 /// `condition` as its `use_case` evaluates it: one this reader can't evaluate, or whose path
@@ -254,222 +127,20 @@ fn start<'c>(
     condition.0.as_ref().map_err(|refusal| *refusal)
 }
 
-/// What `path` resolves to, with the body's node it was read from, if it was one: a record's
-/// `size` reads a value's text as the body writes it.
-pub(crate) fn resolve_path<'a>(
-    path: &Path,
-    environment: &Environment<'a>,
-    budget: &mut Budget,
-) -> Result<(Lookup<'a>, Option<tree::Node<'a>>), Refusal> {
-    match path {
-        Path::Ticket(path) => resolve_ticket(path, environment).map(|lookup| (lookup, None)),
-        Path::Request(path) => resolve_request(path, environment, budget),
-    }
-}
-
-/// One key at a time, so a step that is missing, `null` or not an object resolves to absent.
-fn resolve_ticket<'a>(
-    path: &TicketPath,
-    environment: &Environment<'a>,
-) -> Result<Lookup<'a>, Refusal> {
-    let Some(claims) = environment.ticket else {
-        return Ok(Lookup::Absent);
-    };
-    let Some((first, rest)) = path.0.split_first() else {
-        return Ok(Lookup::Object);
-    };
-    let mut value = claims.get(first);
-    for key in rest {
-        value = value
-            .and_then(Value::as_object)
-            .and_then(|object| object.get(key));
-    }
-    Ok(value.map_or(Lookup::Absent, read_value))
-}
-
-fn read_value(value: &Value) -> Lookup<'_> {
-    match value {
-        Value::Null => Lookup::Absent,
-        Value::Bool(value) => Lookup::Bool(*value),
-        // Always some double, since serde_json reads no number past one.
-        Value::Number(number) => number.as_f64().map_or(Lookup::Absent, Lookup::Number),
-        Value::String(text) => Lookup::String(Cow::Borrowed(text)),
-        Value::Array(values) => Lookup::List(Items::Values(values)),
-        Value::Object(_) => Lookup::Object,
-    }
-}
-
-fn resolve_request<'a>(
-    path: &RequestPath,
-    environment: &Environment<'a>,
-    budget: &mut Budget,
-) -> Result<(Lookup<'a>, Option<tree::Node<'a>>), Refusal> {
-    // Built only for a path into it.
-    let request_line = || environment.request_line();
-    let lookup = match path {
-        RequestPath::Whole | RequestPath::Headers => Lookup::Object,
-        RequestPath::EndpointKey => match environment.endpoint() {
-            Ok(Some(Endpoint::Resolved(key))) => Lookup::String(Cow::Borrowed(key.as_str())),
-            Ok(_) => Lookup::Absent,
-            Err(why) => Lookup::BodyUnread(BodyUnread::Unread(why)),
-        },
-        RequestPath::Header(name) => {
-            match environment.headers().ok_or(Refusal::PastBudget)?.get(name) {
-                None => Lookup::Absent,
-                Some([value]) => read_value(value),
-                Some(values) => Lookup::List(Items::Values(values)),
-            }
-        }
-        RequestPath::Host => read_marked(environment.host()),
-        RequestPath::Method => read_marked(request_line().map(RequestLine::method_or_marker)),
-        RequestPath::Path(None) => read_marked(request_line().map(RequestLine::path)),
-        RequestPath::RedactedPath(None) => {
-            read_marked(request_line().map(RequestLine::redacted_path))
-        }
-        RequestPath::Path(Some(index)) => {
-            read_marked(request_line().and_then(|line| line.path_segment(*index)))
-        }
-        RequestPath::RedactedPath(Some(index)) => {
-            read_marked(request_line().and_then(|line| line.redacted_path_segment(*index)))
-        }
-        RequestPath::Query { name, index } => {
-            match request_line().map(|line| line.query_values(name)) {
-                None => Lookup::Absent,
-                Some(Err(marker)) => Lookup::Marker(marker),
-                Some(Ok(values)) => match (values, index) {
-                    (values, Some(index)) => values.get(*index).map_or(Lookup::Absent, read_value),
-                    ([], None) => Lookup::Absent,
-                    ([value], None) => read_value(value),
-                    (values, None) => Lookup::List(Items::Values(values)),
-                },
-            }
-        }
-        RequestPath::McpMethod => read_mcp(environment, McpReading::method)?,
-        RequestPath::McpTool => read_mcp(environment, McpReading::tool)?,
-        RequestPath::Body(path) => return resolve_body(path, environment, budget),
-    };
-    Ok((lookup, None))
-}
-
-impl From<Marker> for Lookup<'_> {
-    fn from(marker: Marker) -> Self {
-        Self::Marker(marker)
-    }
-}
-
-impl From<Unreadable> for Lookup<'_> {
-    fn from(why: Unreadable) -> Self {
-        match why {
-            Unreadable::Ambiguous => Self::Ambiguous,
-            Unreadable::Marker(marker) => Self::Marker(marker),
-        }
-    }
-}
-
-// A request line's value, or what it reads as instead; absent where there's no request line.
-fn read_marked<'a>(
-    read: Option<Result<impl Into<Cow<'a, str>>, impl Into<Lookup<'a>>>>,
-) -> Lookup<'a> {
-    match read {
-        Some(Err(why)) => why.into(),
-        Some(Ok(read)) => Lookup::String(read.into()),
-        None => Lookup::Absent,
-    }
-}
-
-// The body kept, or what any path into it resolves to.
-fn read_body<'a>(
-    environment: &Environment<'a>,
-) -> Result<&'a RequestBody, Result<Lookup<'a>, Refusal>> {
-    match environment.body() {
-        BodyRead::Unread(why) => Err(Ok(Lookup::BodyUnread(BodyUnread::Unread(*why)))),
-        BodyRead::Whole(body) => Ok(body),
-    }
-}
-
-fn read_mcp<'a>(
-    environment: &Environment<'a>,
-    read: fn(&McpReading) -> Option<&str>,
-) -> Result<Lookup<'a>, Refusal> {
-    let body = match read_body(environment) {
-        Ok(body) => body,
-        Err(otherwise) => return otherwise,
-    };
-    Ok(match body.mcp() {
-        McpReading::Unparsed(why) => Lookup::BodyUnread(BodyUnread::Unparsed(*why)),
-        McpReading::Batch => Lookup::BodyUnread(BodyUnread::Batch),
-        McpReading::Ambiguous => Lookup::Ambiguous,
-        reading @ McpReading::Read { .. } => {
-            read(reading).map_or(Lookup::Absent, |text| Lookup::String(Cow::Borrowed(text)))
-        }
-    })
-}
-
-/// A step at a time, an index charged one step for each item it passes.
-fn resolve_body<'a>(
-    path: &BodyPath,
-    environment: &Environment<'a>,
-    budget: &mut Budget,
-) -> Result<(Lookup<'a>, Option<tree::Node<'a>>), Refusal> {
-    let body = match read_body(environment) {
-        Ok(body) => body,
-        Err(otherwise) => return otherwise.map(|lookup| (lookup, None)),
-    };
-    // An empty body, as an event stream's `GET` sends, holds nothing.
-    if body.as_bytes().is_empty() {
-        return Ok((Lookup::Absent, None));
-    }
-    let mut member = match body.json() {
-        Ok(root) => Member::Found(root),
-        Err(why) => return Ok((Lookup::BodyUnread(BodyUnread::Unparsed(why)), None)),
-    };
-    for step in &path.0 {
-        let Member::Found(node) = member else {
-            break;
-        };
-        member = match step {
-            // Every member read, for a key repeated past the first.
-            BodyStep::Key(key) => {
-                budget.charge(node.members().count() as u64)?;
-                node.walk(&[Step::Key(key)])
-            }
-            BodyStep::Index(index) => {
-                let mut passed = 0;
-                let found = node.items().inspect(|_| passed += 1).nth(*index);
-                budget.charge(passed)?;
-                found.map_or(Member::Absent, Member::Found)
-            }
-        };
-    }
-    Ok(match member {
-        Member::Found(node) => (read_node(node), Some(node)),
-        Member::Absent => (Lookup::Absent, None),
-        Member::Ambiguous => (Lookup::Ambiguous, None),
-    })
-}
-
-fn read_node(node: tree::Node<'_>) -> Lookup<'_> {
-    match node.kind() {
-        Kind::Null => Lookup::Absent,
-        Kind::Bool(value) => Lookup::Bool(value),
-        Kind::Number => std::str::from_utf8(node.raw())
-            .ok()
-            .and_then(|text| text.parse().ok())
-            .map_or(Lookup::Ambiguous, Lookup::Number),
-        // One that doesn't decode: readers differ on what it holds.
-        Kind::String => node.text().map_or(Lookup::Ambiguous, Lookup::String),
-        Kind::Array => Lookup::List(Items::Body(node)),
-        Kind::Object => Lookup::Object,
-    }
-}
-
 // What can't be told, or isn't read, is its own verdict whatever the op. A list's items are read
 // once, so the ops see them as values; one that can't be told makes the list so.
 fn apply(op: &Op, value: &Lookup, budget: &mut Budget) -> Verdict {
+    let value = &*read_for_ops(value);
     let mut items = None;
     match value {
-        Lookup::Ambiguous => return Verdict::Ambiguous,
-        Lookup::BodyUnread(why) => return Verdict::BodyUnread(*why),
+        Lookup::Marker {
+            marker: ValueMarker::Ambiguous,
+            ..
+        } => return Verdict::Ambiguous,
+        Lookup::Marker {
+            marker: ValueMarker::BodyUnread(why),
+            ..
+        } => return Verdict::BodyUnread(*why),
         Lookup::List(list) => {
             // Charged as read, so a body's long list is refused before it's held whole.
             let read = match list
@@ -480,7 +151,10 @@ fn apply(op: &Op, value: &Lookup, budget: &mut Budget) -> Verdict {
                 Ok(read) => read,
                 Err(refusal) => return Verdict::Refused(refusal),
             };
-            if read.iter().any(|item| matches!(item, Lookup::Ambiguous)) {
+            if read
+                .iter()
+                .any(|item| item.marker() == Some(ValueMarker::Ambiguous))
+            {
                 return Verdict::Ambiguous;
             }
             items = Some(read);
@@ -490,6 +164,14 @@ fn apply(op: &Op, value: &Lookup, budget: &mut Budget) -> Verdict {
     holds(op, value, items.as_deref(), budget).into()
 }
 
+// `null` and `type_mismatch` read as absent.
+fn read_for_ops<'v, 'a>(value: &'v Lookup<'a>) -> Cow<'v, Lookup<'a>> {
+    if matches!(value, Lookup::Null) || value.marker() == Some(ValueMarker::TypeMismatch) {
+        return Cow::Owned(Lookup::ABSENT);
+    }
+    Cow::Borrowed(value)
+}
+
 fn holds(
     op: &Op,
     value: &Lookup,
@@ -497,8 +179,8 @@ fn holds(
     budget: &mut Budget,
 ) -> Result<bool, Refusal> {
     Ok(match (op, value, items) {
-        (Op::Existing, value, _) => !matches!(value, Lookup::Absent),
-        (Op::NotExisting, value, _) => matches!(value, Lookup::Absent),
+        (Op::Existing, value, _) => !value.is_absent(),
+        (Op::NotExisting, value, _) => value.is_absent(),
         (Op::Eq { value: operand }, value, items) => equals_every(value, items, operand),
         // Where `eq` compares the value, and doesn't hold.
         (Op::Ne { value: operand }, value, items) => {
@@ -551,10 +233,7 @@ fn equals_every(value: &Lookup, items: Option<&[Lookup]>, operand: &Scalar) -> b
 
 /// A string, a number or a marker: the only kinds that compare, a marker as its spelling.
 fn is_scalar(value: &Lookup) -> bool {
-    matches!(
-        value,
-        Lookup::String(_) | Lookup::Number(_) | Lookup::Marker(_)
-    )
+    matches!(value, Lookup::String(_) | Lookup::Number(_)) || spelling(value).is_some()
 }
 
 fn equals(value: &Lookup, operand: &Scalar) -> bool {
@@ -569,8 +248,10 @@ fn equals(value: &Lookup, operand: &Scalar) -> bool {
 fn spelling<'v>(value: &'v Lookup) -> Option<&'v str> {
     match value {
         Lookup::String(text) => Some(text),
-        Lookup::Marker(marker) => Some(marker.as_str()),
-        _ => None,
+        _ => match value.marker() {
+            Some(ValueMarker::RequestLine(marker)) => Some(marker.as_str()),
+            _ => None,
+        },
     }
 }
 

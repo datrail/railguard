@@ -109,10 +109,23 @@ class UnusableBundle:
 class ResolvedValue:
     # `ambiguous` and `body_unread` only come from a body or a path, which a sample never has.
     kind: Literal[
-        "absent", "string", "number", "bool", "list", "object", "ambiguous", "body_unread"
+        "null",
+        "string",
+        "number",
+        "bool",
+        "list",
+        "object",
+        "absent",
+        "ambiguous",
+        "type_mismatch",
+        "body_unread",
     ]
-    # The value as JSON; `None` for `absent`, `object`, `ambiguous` and `body_unread`.
+    # The value as JSON, a marker in a list or an object as `{"marker": kind}`; `None` for `null`
+    # and the markers. A request line's marker is a `string`: its spelling as a condition compares
+    # it (`[unparseable]`).
     value: Any = None
+    # Whether a marker is where the path stopped, before its last step.
+    stopped: bool = False
 
 
 @dataclass(frozen=True)
