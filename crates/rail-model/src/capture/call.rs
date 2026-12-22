@@ -6,8 +6,9 @@ use sha2::{Digest, Sha256};
 use super::compile::{CompiledEntry, CompiledPlan};
 use super::plan::{CatchAll, Entry, KeyFunction, Measure, MeasureFunction, Record};
 use crate::condition::{
-    BodyUnread, Budget, Environment, Items, Lookup, Path, RequestField, Resolved, Stop, Unanswered,
-    ValueMarker, Verdict, combine_verdicts, evaluate_condition, resolve_path, split_unanswered,
+    BodyUnread, Budget, Combine, Environment, Items, Lookup, Path, RequestField, Resolved, Stop,
+    Unanswered, ValueMarker, Verdict, combine_verdicts, evaluate_condition, resolve_path,
+    split_unanswered,
 };
 use crate::redaction::is_secret_token;
 use crate::request::ObservedRequest;
@@ -165,7 +166,7 @@ pub(crate) fn answer(
         let verdict = evaluate_condition(condition, environment, budget).verdict?;
         Ok((*position, verdict))
     });
-    combine_verdicts(verdicts, Verdict::False)
+    combine_verdicts(verdicts, Combine::And)
 }
 
 pub(crate) fn read_record(

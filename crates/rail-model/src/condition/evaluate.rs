@@ -24,14 +24,16 @@ impl CompiledCondition {
         matches!(&path.source, Source::Request(field) if field.reads_the_body())
     }
 
-    /// The host every call it holds for is to, where it requires one: an `eq` on a string.
+    /// The host every call it holds for is to, where it requires one: an `eq` on a string at its
+    /// top; a node implies none.
     pub(crate) fn implied_host(&self) -> Option<&str> {
         let Ok(Predicate { path, test }) = &self.0 else {
             return None;
         };
-        (path.request_field() == Some(&RequestField::Host))
-            .then(|| test.read_top_eq_text())
-            .flatten()
+        if path.request_field() != Some(&RequestField::Host) {
+            return None;
+        }
+        test.read_top_eq_text()
     }
 }
 
@@ -173,32 +175,26 @@ pub(crate) fn apply_condition(
     }
 }
 
-// A comparing op reads the value its own way; `is_set` and the nodes read it as it is.
+// A comparing op reads the value its own way; `is_set` and the nodes read it as it is, so a
+// path stopped before its end leaves them `undecided`.
 fn apply(test: &Test, value: &Lookup, budget: &mut Budget) -> Result<Verdict, Stop> {
-    match test {
-        Test::Compare(op) => compare(op, value, budget),
-        Test::IsSet => Ok(read_is_set(value)),
-        // Its child on a stopped path would read it as absent.
-        Test::Not(child) => match read_stopped(value) {
-            Some(why) => Ok(Verdict::Undecided(why)),
-            None => apply(child, value, budget).map(negate),
-        },
-        Test::Any(child) => apply_each(child, value, Verdict::True, budget),
-        Test::All(child) => apply_each(child, value, Verdict::False, budget),
+    match (test, read_stop_reason(value)) {
+        (Test::Compare(op), _) => compare(op, value, budget),
+        (_, Some(why)) => Ok(Verdict::Undecided(why)),
+        (Test::IsSet, None) => Ok(build_verdict(is_set(value))),
+        (Test::Not(child), None) => apply(child, value, budget).map(negate),
+        (Test::Any(child), None) => apply_each(child, value, Combine::Or, budget),
+        (Test::All(child), None) => apply_each(child, value, Combine::And, budget),
     }
 }
 
-// Something there, where the path reached its last step: `undecided` where it stopped before.
-fn read_is_set(value: &Lookup) -> Verdict {
-    match (read_stopped(value), value) {
-        (Some(why), _) => Verdict::Undecided(why),
-        (None, Lookup::Null) => Verdict::False,
-        (None, value) => build_verdict(!value.is_absent()),
-    }
+// Something there, `null` and absent not: where the path reached its last step.
+fn is_set(value: &Lookup) -> bool {
+    !matches!(value, Lookup::Null) && !value.is_absent()
 }
 
 // Where the path stopped before its end, why what is there is unknown.
-fn read_stopped(value: &Lookup) -> Option<Undecided> {
+fn read_stop_reason(value: &Lookup) -> Option<Undecided> {
     match value {
         Lookup::Marker {
             marker,
@@ -225,16 +221,15 @@ fn negate(verdict: Verdict) -> Verdict {
     }
 }
 
-// `child` on each item, a value not a list read as one; nothing there is no item to read.
+// `child` on each item, a value not a list read as one; nothing there is `false`, before any item.
 fn apply_each(
     child: &Test,
     value: &Lookup,
-    deciding: Verdict,
+    combine: Combine,
     budget: &mut Budget,
 ) -> Result<Verdict, Stop> {
-    let set = read_is_set(value);
-    if set != Verdict::True {
-        return Ok(set);
+    if !is_set(value) {
+        return Ok(Verdict::False);
     }
     let items = match value {
         Lookup::List(list) => list.iter(),
@@ -245,15 +240,27 @@ fn apply_each(
         budget.charge(1)?;
         Ok((position, apply(child, &item, budget)?))
     });
-    combine_verdicts(verdicts, deciding)
+    combine_verdicts(verdicts, combine)
 }
 
-/// Verdicts by three-valued logic, each at its position: `deciding` ends it, an `undecided`
-/// doesn't; else the lowest position's `undecided`, else the other verdict. A stop ends it.
+/// How verdicts combine.
+#[derive(Clone, Copy)]
+pub(crate) enum Combine {
+    And,
+    Or,
+}
+
+/// Verdicts by three-valued logic, each at its position: a deciding one (`false` for "and", `true`
+/// for "or") ends it, an `undecided` doesn't; else the lowest position's `undecided`, else the
+/// other verdict. A stop ends it.
 pub(crate) fn combine_verdicts(
     verdicts: impl IntoIterator<Item = Result<(usize, Verdict), Stop>>,
-    deciding: Verdict,
+    combine: Combine,
 ) -> Result<Verdict, Stop> {
+    let deciding = match combine {
+        Combine::And => Verdict::False,
+        Combine::Or => Verdict::True,
+    };
     let mut lowest: Option<(usize, Undecided)> = None;
     for verdict in verdicts {
         match verdict? {

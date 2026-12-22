@@ -89,7 +89,7 @@ pub(super) fn holds_unknown_op(levels: &[&Value]) -> bool {
         .any(|level| level["op"].as_str().is_some_and(|op| !OPS.contains(&op)))
 }
 
-// A level's test, its old forms rewritten; `None` where it isn't one, or a child holds a `path`.
+/// A level's test, its old forms rewritten; `None` where it isn't one, or a child holds a `path`.
 pub(super) fn read_test(level: &Value) -> Option<Test> {
     let read_child = || {
         let child = level.get("child").filter(|child| child.is_object())?;
@@ -128,17 +128,20 @@ pub enum Test {
     /// Whether the path reached its last step, to something but `null`; `undecided` where it
     /// stopped before.
     IsSet,
-    /// The child on the same value, `true` and `false` swapped.
+    /// The child on the same value, `true` and `false` swapped; `undecided` on a path stopped
+    /// before its end.
     Not(Box<Test>),
     /// The child on each item, combined by or; a value that isn't a list is a list of one.
+    /// `false` on absent or `null`, `undecided` on a stopped path, before any item.
     Any(Box<Test>),
     /// The child on each item, combined by and; a value that isn't a list is a list of one.
+    /// `false` on absent or `null`, `undecided` on a stopped path, before any item.
     All(Box<Test>),
 }
 
 impl Test {
     /// Its comparing op, where it's one at the top, under no node.
-    pub(crate) fn compared_at_top(&self) -> Option<&Op> {
+    pub(crate) fn read_top_compared(&self) -> Option<&Op> {
         match self {
             Self::Compare(op) => Some(op),
             _ => None,
@@ -147,7 +150,7 @@ impl Test {
 
     /// The string an `eq` at the top, under no node, takes.
     pub(crate) fn read_top_eq_text(&self) -> Option<&str> {
-        match self.compared_at_top()? {
+        match self.read_top_compared()? {
             Op::Eq {
                 value: Scalar::String(text),
             } => Some(text),
@@ -156,11 +159,11 @@ impl Test {
     }
 
     /// The comparing op it ends on, below any nodes, if it ends on one.
-    pub(super) fn into_compared(self) -> Option<Op> {
+    pub(super) fn read_compared(self) -> Option<Op> {
         match self {
             Self::Compare(op) => Some(op),
             Self::IsSet => None,
-            Self::Not(child) | Self::Any(child) | Self::All(child) => child.into_compared(),
+            Self::Not(child) | Self::Any(child) | Self::All(child) => child.read_compared(),
         }
     }
 }

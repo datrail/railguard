@@ -48,10 +48,11 @@ pub enum PlanCode {
     InvalidPlan,
     /// As `UnacceptedPlan::OtherRedaction` says.
     OtherRedaction,
-    /// An entry whose match has no `eq` on `["request", "host"]`.
+    /// An entry whose match has no `eq` on a string, at a condition's top, on `["request", "host"]`.
     NoHostEq,
-    /// An entry whose match pins no one endpoint: an MCP tool by `eq` on its redacted path and
-    /// tool, or an HTTP operation by `eq` on its method and `eq` or `matches` on its path.
+    /// An entry whose match pins no one endpoint, each op at a condition's top: an MCP tool by
+    /// `eq` on its redacted path and tool, or an HTTP operation by `eq` on its method and `eq` or
+    /// `matches` on its path.
     NotOneEndpoint,
     /// An MCP entry pinning the host, redacted path and tool an entry before it pins.
     DuplicateEndpoint,
@@ -180,7 +181,7 @@ fn check_entry(
             join(at, loc!["match"]),
             PlanCode::NoHostEq,
             ProblemScope::Authoring,
-            "no eq on request.host".to_owned(),
+            "no eq on request.host at a condition's top".to_owned(),
         ));
     }
     let redacted_path = read_eq(RequestField::RedactedPath(None));
@@ -188,7 +189,7 @@ fn check_entry(
     let pins_path = predicates.iter().any(|predicate| {
         predicate.path == request_path
             && matches!(
-                predicate.test.compared_at_top(),
+                predicate.test.read_top_compared(),
                 Some(Op::Eq { .. } | Op::Matches { .. })
             )
     });
@@ -198,8 +199,8 @@ fn check_entry(
             join(at, loc!["match"]),
             PlanCode::NotOneEndpoint,
             ProblemScope::Authoring,
-            "pins no one endpoint: eq on request.redacted_path and request.mcp.tool, or eq on \
-             request.method and eq or matches on request.path"
+            "pins no one endpoint at its conditions' tops: eq on request.redacted_path and \
+             request.mcp.tool, or eq on request.method and eq or matches on request.path"
                 .to_owned(),
         ));
     }

@@ -217,7 +217,7 @@ struct Parsed<'a> {
 
 struct Level<'a> {
     location: Vec<LocationSegment>,
-    condition: &'a Value,
+    value: &'a Value,
     op: Option<&'a str>,
 }
 
@@ -256,7 +256,7 @@ fn check_grammar<'a>(
         }
         parsed.push(Level {
             location,
-            condition: level,
+            value: level,
             op,
         });
     }
@@ -413,9 +413,7 @@ fn check_authoring(
     for level in &parsed.levels {
         if level.op == Some("in")
             && use_case == ConditionUse::CapturePlan
-            && level.condition["value"]
-                .as_array()
-                .is_some_and(Vec::is_empty)
+            && level.value["value"].as_array().is_some_and(Vec::is_empty)
         {
             problems.push(ConditionProblem {
                 expected_shape: Some(OperandShape::List),
@@ -498,7 +496,7 @@ fn locate_level(depth: usize) -> Vec<LocationSegment> {
 pub(crate) fn find_compared(text: &str) -> Option<(Op, Vec<LocationSegment>)> {
     let condition: Value = serde_json::from_str(text).ok()?;
     let levels = list_levels(&condition);
-    let op = read_test(levels.last()?)?.into_compared()?;
+    let op = read_test(levels.last()?)?.read_compared()?;
     Some((op, join_key(&locate_level(levels.len() - 1), "value")))
 }
 
