@@ -286,7 +286,7 @@
         {"path": ["request", "host"], "op": "eq", "value": "api.github.com"},
         {"path": ["request", "method"], "op": "starts_with", "value": "P"}
       ],
-      "expect": {"undecided": "invalid", "at": [1]}
+      "expect": {"undecided": "unknown_op", "at": [1]}
     },
     {
       "id": "an-unknown-op-then-not-holding-does-not-hold",
@@ -315,7 +315,7 @@
         {"path": ["request", "body", "dup"], "op": "eq", "value": 1},
         {"path": ["request", "host"], "op": "starts_with", "value": "a"}
       ],
-      "expect": {"undecided": "invalid", "at": [1]}
+      "expect": {"undecided": "unknown_op", "at": [1]}
     }
   ]
 }

@@ -11,7 +11,7 @@ from datrail_model._native import DEFAULT_STEP_LIMIT, CompiledBundle
 
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 # Why a condition's verdict is `undecided`.
-_Undecided = Literal["ambiguous", "body_unread", "invalid", "not_for_use"]
+_Undecided = Literal["ambiguous", "body_unread", "unknown_op", "invalid", "not_for_use"]
 # The budget an evaluation stopped on, before a verdict: the steps, or the bytes headers are read in.
 _Stop = Literal["steps", "bytes"]
 # Why the proxy wouldn't have read a call's body.
@@ -139,7 +139,7 @@ class TraceStep:
     # Why `undecided`, `ambiguous` and `body_unread` as for `ResolvedValue`; `None` otherwise.
     reason: _Undecided | None
     # Where the condition the reader can't use sits, `()` for the policy's own; `None` unless
-    # `invalid` or `not_for_use`.
+    # `unknown_op`, `invalid` or `not_for_use`.
     at: tuple[str | int, ...] | None
     # The budget the evaluation stopped on; `None` unless it stopped.
     stopped: _Stop | None
@@ -247,8 +247,8 @@ class PlanCheckReport:
 
 @dataclass(frozen=True)
 class CompiledPlan:
-    # The entries holding a condition the proxy can't use (`invalid` or `not_for_use`): none
-    # takes a call.
+    # The entries holding a condition the proxy can't use (`unknown_op`, `invalid` or
+    # `not_for_use`): none takes a call.
     entries_skipped: int
     _handle: Any = field(repr=False, compare=False)
     kind: Literal["compiled_plan"] = "compiled_plan"

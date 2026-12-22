@@ -169,7 +169,7 @@ pub(super) fn encode_undecided(why: &Undecided) -> Value {
         Undecided::BodyUnread(why) => {
             json!({"undecided": "body_unread", "why": encode_body_unread(*why)})
         }
-        Undecided::Unusable { why, at } => json!({"undecided": why, "at": at}),
+        unusable => json!({"undecided": unusable.as_str(), "at": unusable.at()}),
     }
 }
 

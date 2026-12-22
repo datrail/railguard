@@ -449,10 +449,7 @@ mod _native {
         match evaluated {
             Ok(why) => Unanswered {
                 reason: Some(why.as_str()),
-                at: match why {
-                    Undecided::Unusable { at, .. } => Some(at.clone()),
-                    Undecided::Ambiguous | Undecided::BodyUnread(_) => None,
-                },
+                at: why.at().map(<[LocationSegment]>::to_vec),
                 stopped: None,
             },
             Err(stop) => Unanswered {

@@ -163,7 +163,7 @@ fn test_a_conditions_compiling_agrees_with_its_reading_and_problems() {
         let undecided = &got["compiled"]["undecided"];
         match got["reading"].as_str().unwrap() {
             "invalid" => assert!(enforced && undecided == "invalid", "{id}"),
-            "unknown" => assert!(unknown_op && !enforced && undecided == "invalid", "{id}"),
+            "unknown" => assert!(unknown_op && !enforced && undecided == "unknown_op", "{id}"),
             _ => assert!(
                 !unknown_op && (got["compiled"] == "evaluable" || undecided == "not_for_use"),
                 "{id}"

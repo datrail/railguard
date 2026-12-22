@@ -628,7 +628,7 @@
       "expect": {
         "reading": "unknown",
         "compiled": {
-          "undecided": "invalid",
+          "undecided": "unknown_op",
           "at": []
         },
         "problems": [
@@ -649,7 +649,7 @@
       "expect": {
         "reading": "unknown",
         "compiled": {
-          "undecided": "invalid",
+          "undecided": "unknown_op",
           "at": []
         },
         "problems": [
@@ -677,7 +677,7 @@
       "expect": {
         "reading": "unknown",
         "compiled": {
-          "undecided": "invalid",
+          "undecided": "unknown_op",
           "at": []
         },
         "problems": [
@@ -705,7 +705,7 @@
       "expect": {
         "reading": "unknown",
         "compiled": {
-          "undecided": "invalid",
+          "undecided": "unknown_op",
           "at": []
         },
         "problems": [

@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 use super::plan::{Entry, Plan};
-use crate::condition::{CompiledCondition, ConditionUse, Unusable, compile_condition};
+use crate::condition::{CompiledCondition, ConditionUse, Undecided, compile_condition};
 
 /// A plan compiled for matching: built once per plan, then used for every call.
 #[derive(Debug)]
@@ -35,9 +35,9 @@ impl CompiledEntry {
         &self.id
     }
 
-    /// The position in its `match` of its first condition this reader can't use, and why: such an
-    /// entry takes no call, its "and" never `true`.
-    pub fn unusable(&self) -> Option<(usize, Unusable)> {
+    /// The position in its `match` of its first condition this reader can't use, and its verdict
+    /// there: such an entry takes no call, its "and" never `true`.
+    pub fn unusable(&self) -> Option<(usize, &Undecided)> {
         self.conditions
             .iter()
             .filter_map(|(position, condition)| Some((*position, condition.unusable()?)))

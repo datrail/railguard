@@ -316,7 +316,7 @@ def test_traces_an_invalid_condition_with_nothing_resolved():
 @pytest.mark.parametrize(
     ("condition", "reason"),
     [
-        ({"path": "ticket.score", "op": "newer_op", "value": 1}, "invalid"),
+        ({"path": "ticket.score", "op": "newer_op", "value": 1}, "unknown_op"),
         ({"path": "request.method", "op": "existing"}, "not_for_use"),
     ],
 )
