@@ -4,7 +4,7 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 
 use super::grammar::{
-    ConditionUse, NODE_OPS, OPS, Path, RequestField, Source, Step, Transform, holds_unknown_op,
+    ConditionUse, NODE_OPS, OPS, Op, Path, RequestField, Source, Step, Transform, holds_unknown_op,
     list_levels, read_test,
 };
 use crate::sanitize::sanitize;
@@ -238,7 +238,7 @@ fn check_grammar<'a>(
     let mut path = None;
     let mut parsed = Vec::new();
     for (depth, level) in levels.into_iter().enumerate() {
-        let location = vec![LocationSegment::from("child"); depth];
+        let location = locate_level(depth);
         let op = check_op(level, join_key(&location, "op"), problems);
         if depth == 0 {
             path = check_path(level.get("path"), use_case, scope, problems);
@@ -252,7 +252,7 @@ fn check_grammar<'a>(
             ));
         }
         if let Some(op) = op {
-            check_operand(level, op, &location, scope, problems);
+            check_operand(level, op, &location, problems);
         }
         parsed.push(Level {
             location,
@@ -295,12 +295,12 @@ fn check_op<'a>(
     }
 }
 
-// As a reader reads it: with the op known, only its `value`, or a node's `child`, can fail.
+// As a reader reads it: with the op known, only its `value`, or a node's `child`, can fail; either
+// at the last level, under known ops only, so the reader reads it as `Invalid`.
 fn check_operand(
     level: &Value,
     op: &str,
     location: &[LocationSegment],
-    scope: ProblemScope,
     problems: &mut Vec<ConditionProblem>,
 ) {
     if NODE_OPS.contains(&op) {
@@ -309,7 +309,7 @@ fn check_operand(
             problems.push(build_problem(
                 join_key(location, "child"),
                 ProblemCode::NotAnObject,
-                scope,
+                ProblemScope::Enforcement,
                 message,
             ));
         }
@@ -321,7 +321,7 @@ fn check_operand(
             ..build_problem(
                 join_key(location, "value"),
                 ProblemCode::OperandShape,
-                scope,
+                ProblemScope::Enforcement,
                 format!("{op} takes a {}", format_shape(expected)),
             )
         });
@@ -487,6 +487,21 @@ fn get_path_kind(
     })
 }
 
+// Where the level at `depth` is: down each node's `child`.
+fn locate_level(depth: usize) -> Vec<LocationSegment> {
+    vec![LocationSegment::from("child"); depth]
+}
+
+/// The comparing op a condition as written ends on, below any nodes, with where its `value` is
+/// written; `ne` holds its own. `None` for a condition no reader parses, or one ending on no
+/// comparing op.
+pub(crate) fn find_compared(text: &str) -> Option<(Op, Vec<LocationSegment>)> {
+    let condition: Value = serde_json::from_str(text).ok()?;
+    let levels = list_levels(&condition);
+    let op = read_test(levels.last()?)?.into_compared()?;
+    Some((op, join_key(&locate_level(levels.len() - 1), "value")))
+}
+
 // A key within the level at `location`.
 fn join_key(location: &[LocationSegment], key: &str) -> Vec<LocationSegment> {
     [location, &[LocationSegment::from(key)]].concat()
@@ -507,7 +522,7 @@ fn build_problem(
     }
 }
 
-/// As `Op` reads `value`.
+/// As a comparing op, or `ne` through its rewrite, reads `value`.
 fn get_operand_shape(op: &str) -> Option<OperandShape> {
     match op {
         "eq" | "ne" | "contains" | "not_contains" => Some(OperandShape::Scalar),

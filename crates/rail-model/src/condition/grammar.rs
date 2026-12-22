@@ -4,7 +4,7 @@ use serde_json::{Map, Value};
 
 use crate::case::FoldedKey;
 
-pub(crate) const OPS: [&str; 16] = [
+pub(super) const OPS: [&str; 16] = [
     "is_set",
     "not",
     "any",
@@ -25,7 +25,7 @@ pub(crate) const OPS: [&str; 16] = [
 ];
 
 /// The ops that take a `child` condition in place of an operand.
-pub(crate) const NODE_OPS: [&str; 3] = ["not", "any", "all"];
+pub(super) const NODE_OPS: [&str; 3] = ["not", "any", "all"];
 
 /// A policy's or a plan entry's condition. The last two evaluate as `undecided`, reason
 /// `unknown_op` or `invalid`, never refusing the bundle or the plan.
@@ -68,7 +68,7 @@ fn read_condition(value: Value, raw: &str) -> Condition {
 
 /// A condition and each child below it, from its top: a node's `child` is followed where it's an
 /// object.
-pub(crate) fn list_levels(condition: &Value) -> Vec<&Value> {
+pub(super) fn list_levels(condition: &Value) -> Vec<&Value> {
     let mut levels = vec![condition];
     let mut level = condition;
     while level["op"]
@@ -83,14 +83,14 @@ pub(crate) fn list_levels(condition: &Value) -> Vec<&Value> {
 }
 
 /// Whether an op at any of `levels` is one this reader doesn't know.
-pub(crate) fn holds_unknown_op(levels: &[&Value]) -> bool {
+pub(super) fn holds_unknown_op(levels: &[&Value]) -> bool {
     levels
         .iter()
         .any(|level| level["op"].as_str().is_some_and(|op| !OPS.contains(&op)))
 }
 
 // A level's test, its old forms rewritten; `None` where it isn't one, or a child holds a `path`.
-pub(crate) fn read_test(level: &Value) -> Option<Test> {
+pub(super) fn read_test(level: &Value) -> Option<Test> {
     let read_child = || {
         let child = level.get("child").filter(|child| child.is_object())?;
         // A child reads its node's value, never a path of its own.
@@ -125,7 +125,8 @@ pub struct Predicate {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Test {
     Compare(Op),
-    /// Whether the path reached its last step.
+    /// Whether the path reached its last step, to something but `null`; `undecided` where it
+    /// stopped before.
     IsSet,
     /// The child on the same value, `true` and `false` swapped.
     Not(Box<Test>),
@@ -136,12 +137,30 @@ pub enum Test {
 }
 
 impl Test {
+    /// Its comparing op, where it's one at the top, under no node.
+    pub(crate) fn compared_at_top(&self) -> Option<&Op> {
+        match self {
+            Self::Compare(op) => Some(op),
+            _ => None,
+        }
+    }
+
+    /// The string an `eq` at the top, under no node, takes.
+    pub(crate) fn read_top_eq_text(&self) -> Option<&str> {
+        match self.compared_at_top()? {
+            Op::Eq {
+                value: Scalar::String(text),
+            } => Some(text),
+            _ => None,
+        }
+    }
+
     /// The comparing op it ends on, below any nodes, if it ends on one.
-    pub(crate) fn compared(&self) -> Option<&Op> {
+    pub(super) fn into_compared(self) -> Option<Op> {
         match self {
             Self::Compare(op) => Some(op),
             Self::IsSet => None,
-            Self::Not(child) | Self::Any(child) | Self::All(child) => child.compared(),
+            Self::Not(child) | Self::Any(child) | Self::All(child) => child.into_compared(),
         }
     }
 }

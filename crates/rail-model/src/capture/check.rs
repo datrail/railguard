@@ -10,8 +10,7 @@ use serde_json::{Map, Value};
 use super::plan::{Entry, UnacceptedPlan, accept_plan};
 use crate::condition::{
     Condition, ConditionUse, LocationSegment, Op, OperandShape, Path, Predicate, ProblemCode,
-    ProblemScope, RequestField, Scalar, Source, Test, TicketClaimsSchema, check_condition,
-    list_levels, read_test,
+    ProblemScope, RequestField, Scalar, Source, TicketClaimsSchema, check_condition, find_compared,
 };
 use crate::loc;
 use crate::redaction::{normalise_path, redact_path};
@@ -155,9 +154,9 @@ fn check_entry(
             ));
         }
         if *path == request_path
-            && let Some(depth) = find_redactable_value(text.get())
+            && let Some((op, value_at)) = find_compared(text.get())
+            && read_strings(&op).into_iter().any(is_redactable)
         {
-            let value_at = [vec![LocationSegment::from("child"); depth], loc!["value"]].concat();
             problems.push(build_problem(
                 join(&condition_at, value_at),
                 PlanCode::RedactablePathValue,
@@ -172,12 +171,8 @@ fn check_entry(
         let field = Path::from(field);
         predicates
             .iter()
-            .find_map(|predicate| match &predicate.test {
-                Test::Compare(Op::Eq {
-                    value: Scalar::String(value),
-                }) if predicate.path == field => Some(value.as_str()),
-                _ => None,
-            })
+            .filter(|predicate| predicate.path == field)
+            .find_map(|predicate| predicate.test.read_top_eq_text())
     };
     let host = read_eq(RequestField::Host);
     if host.is_none() {
@@ -193,8 +188,8 @@ fn check_entry(
     let pins_path = predicates.iter().any(|predicate| {
         predicate.path == request_path
             && matches!(
-                predicate.test,
-                Test::Compare(Op::Eq { .. } | Op::Matches { .. })
+                predicate.test.compared_at_top(),
+                Some(Op::Eq { .. } | Op::Matches { .. })
             )
     });
     let is_mcp = redacted_path.is_some() && tool.is_some();
@@ -244,19 +239,6 @@ fn build_problem(
 // A location within `at`.
 fn join(at: &[LocationSegment], steps: Vec<LocationSegment>) -> Vec<LocationSegment> {
     [at.to_vec(), steps].concat()
-}
-
-// How deep, as written, the comparing op is that takes a string a path changes, if one does.
-fn find_redactable_value(text: &str) -> Option<usize> {
-    let condition: Value = serde_json::from_str(text).ok()?;
-    let levels = list_levels(&condition);
-    let test = read_test(levels.last()?)?;
-    let op = test.compared()?;
-    let depth = levels.len() - 1;
-    read_strings(op)
-        .into_iter()
-        .any(is_redactable)
-        .then_some(depth)
 }
 
 // The strings a comparing op takes: its operand, or a list's.

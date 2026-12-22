@@ -11,6 +11,7 @@ mod transform;
 mod value;
 
 pub use budget::{Budget, DEFAULT_STEP_LIMIT, Stop};
+pub(crate) use check::find_compared;
 pub use check::{
     ConditionProblem, LocationSegment, OperandShape, ProblemCode, ProblemScope, TicketClaimsSchema,
     check_condition,
@@ -18,6 +19,7 @@ pub use check::{
 pub use environment::Environment;
 #[cfg(feature = "conformance")]
 pub(crate) use evaluate::apply_condition;
+pub(crate) use evaluate::combine_verdicts;
 pub use evaluate::{
     CompiledCondition, Evaluation, Unanswered, Undecided, Verdict, compile_condition,
     evaluate_condition, split_unanswered,
@@ -26,7 +28,6 @@ pub use grammar::{
     Condition, ConditionUse, Op, Path, Predicate, RequestField, Scalar, Source, Step, Test,
     Transform,
 };
-pub(crate) use grammar::{list_levels, read_test};
 pub(crate) use path::resolve_path;
 pub(crate) use value::Resolved;
 #[cfg(feature = "conformance")]
