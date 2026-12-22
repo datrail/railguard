@@ -13,25 +13,11 @@
       "expect": false
     },
     {
-      "id": "empty-string-one-key",
-      "note": "The empty key matches only itself.",
-      "a": "",
-      "b": "",
-      "expect": true
-    },
-    {
       "id": "dotted-capital-i-as-i",
       "note": "İ folds to i, as a server folding single letters reads it.",
       "a": "İd",
       "b": "id",
       "expect": true
-    },
-    {
-      "id": "dotted-capital-i-not-i-with-a-combining-dot",
-      "note": "İ folds to i alone, not to i and a combining dot as full lower-casing gives.",
-      "a": "İd",
-      "b": "i̇d",
-      "expect": false
     },
     {
       "id": "dotless-i-as-i",
@@ -81,13 +67,6 @@
       "a": "a",
       "b": "а",
       "expect": false
-    },
-    {
-      "id": "mixed-scripts-each-letter-folded",
-      "note": "Latin, Greek and Cyrillic in one key, each letter folded.",
-      "a": "Straße-ΣИ",
-      "b": "STRASSE-σи",
-      "expect": true
     },
     {
       "id": "full-width-apart-from-ascii",

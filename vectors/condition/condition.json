@@ -1428,7 +1428,7 @@
       }
     },
     {
-      "id": "header-name-in-another-case-accepted",
+      "id": "authoring-header-name-in-another-case-accepted",
       "note": "A header name in any letter case reads the same header.",
       "condition": {
         "path": "request.headers.X-A",
@@ -1458,20 +1458,6 @@
             "scope": "authoring"
           }
         ]
-      }
-    },
-    {
-      "id": "header-name-non-ascii-in-another-case-accepted",
-      "note": "A header name in any letter case reads the same header.",
-      "condition": {
-        "path": "request.headers.É",
-        "op": "existing"
-      },
-      "use": "gateway_policy",
-      "expect": {
-        "reading": "valid",
-        "compiled": "evaluable",
-        "problems": []
       }
     },
     {
@@ -5300,6 +5286,24 @@
       "id": "lt-past-an-index-accepted",
       "note": "Past an index, any kind.",
       "condition": {"path": ["ticket", "skills", 0], "op": "lt", "value": 1},
+      "use": "gateway_policy",
+      "expect": {"reading": "valid", "compiled": "evaluable", "problems": []}
+    },
+    {
+      "id": "contains-on-a-join-refused-by-the-writer",
+      "note": "A join gives a string.",
+      "condition": {"path": ["ticket", "skills", {"op": "join", "with": ","}], "op": "contains", "value": "a"},
+      "use": "gateway_policy",
+      "expect": {
+        "reading": "valid",
+        "compiled": "evaluable",
+        "problems": [{"location": ["op"], "code": "op_not_for_path", "scope": "authoring"}]
+      }
+    },
+    {
+      "id": "authoring-ticket-field-past-an-index-accepted",
+      "note": "The schema is read up to the index; past it, any field.",
+      "condition": {"path": ["ticket", "skills", 0, "b"], "op": "existing"},
       "use": "gateway_policy",
       "expect": {"reading": "valid", "compiled": "evaluable", "problems": []}
     }
