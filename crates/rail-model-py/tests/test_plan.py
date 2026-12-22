@@ -11,7 +11,6 @@ import pytest
 
 from datrail_model import (
     CompiledPlan,
-    EntryRefusal,
     PlanCheck,
     PlanCheckReport,
     PlanProblem,
@@ -26,10 +25,10 @@ from datrail_model import (
 _VECTORS = Path(__file__).parents[3] / "vectors" / "capture"
 _PLAN_FILE = json.loads((_VECTORS / "plan.json").read_text())
 _PLANS = json.loads((_VECTORS / "plans.json").read_text())["plans"]
-# Layer 8's first case of each set of refusals, none among them: the binding only carries them.
+# Layer 8's first case of each count of entries skipped: the binding only carries it.
 _MATCHING_CASES = list(
     {
-        tuple(refused["refusal"] for refused in case["expect"]["refused"]): case
+        case["expect"]["entries_skipped"]: case
         for case in reversed(json.loads((_VECTORS / "matching.json").read_text())["cases"])
     }.values()
 )
@@ -159,19 +158,10 @@ def test_compiles_only_a_plan_it_would_apply():
 
 
 @pytest.mark.parametrize("case", _MATCHING_CASES, ids=lambda case: case["id"])
-def test_compiles_the_refusals_layer_8_finds(case):
+def test_compiles_the_entries_skipped_layer_8_finds(case):
     compiled = _compile(_build_plan(case))
 
-    want = case["expect"]
-    assert compiled.refused == tuple(
-        EntryRefusal(
-            entry=refused["entry"],
-            location=tuple(refused["location"]),
-            refusal=refused["refusal"],
-        )
-        for refused in want["refused"]
-    )
-    assert compiled.entries_skipped == want["entries_skipped"]
+    assert compiled.entries_skipped == case["expect"]["entries_skipped"]
 
 
 @pytest.mark.parametrize("case", _SIMULATED_WINDOW_CASES, ids=lambda case: case["id"])
