@@ -1,16 +1,16 @@
 //! Letter case, folded one way wherever a key is matched without it.
 //!
-//! - Keys the client sends match without letter case, so a backend ignoring case can't be sent a
-//!   key the rules miss. The fold merges at least what such backends merge, erring toward a match
+//! - Keys the client sends match without letter case, so a server ignoring case can't be sent a
+//!   key the rules miss. The fold merges at least what such servers merge, erring toward a match
 //!   or ambiguous.
-//! - Per character: `İ` read as `i`, `ẞ` as `ß`, then upper-cased, then lower-cased.
-//!   - Upper-casing first merges the letters an upper-casing backend merges (`ſ`, `ı`, `K`).
+//! - Per character, with no whole-string rule such as the final sigma, so other implementations
+//!   reproduce it exactly (`vectors/case.json`): `İ` read as `i`, `ẞ` as `ß`, then upper-cased,
+//!   then lower-cased.
+//!   - Upper-casing first merges the letters an upper-casing server merges (`ſ`, `ı`, `K`).
 //!   - `ẞ` as `ß` keeps the fold stable: it's the one letter whose fold changes when folded again.
-//!   - `İ` as `i` matches a backend folding one letter to one.
-//! - Not Unicode case folding, which keeps `ı` and `İ` apart from `i`, as .NET and Java backends
+//!   - `İ` as `i` matches a server folding one letter to one.
+//! - Not Unicode case folding, which keeps `ı` and `İ` apart from `i`, as .NET and Java servers
 //!   don't.
-//! - Per character, not whole-string lower-casing (no final-sigma rule), so other implementations
-//!   reproduce it exactly; `vectors/case.json` pins it.
 
 use std::borrow::Cow;
 
@@ -51,7 +51,7 @@ impl FoldedKey {
     }
 }
 
-/// Per character: `İ` read as `i` and `ẞ` as `ß`, then upper-cased, then lower-cased.
+/// As the module's doc says.
 fn fold_case(text: &str) -> impl Iterator<Item = char> + '_ {
     text.chars()
         .map(|letter| match letter {
