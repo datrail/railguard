@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 use std::iter;
 
-use super::budget::{BYTES_PER_STEP, Budget, Refusal};
+use super::budget::{BYTES_PER_STEP, Budget, Stop};
 use super::grammar::Transform;
 use super::value::{Items, Lookup, ValueMarker};
 
@@ -14,7 +14,7 @@ pub(super) fn apply_transform<'a>(
     transform: &Transform,
     value: Lookup<'a>,
     budget: &mut Budget,
-) -> Result<Lookup<'a>, Refusal> {
+) -> Result<Lookup<'a>, Stop> {
     let Some(items) = read_items(value) else {
         return Ok(Lookup::stop(ValueMarker::TypeMismatch));
     };
@@ -39,7 +39,7 @@ fn split<'a>(
     items: impl Iterator<Item = Lookup<'a>>,
     on: &str,
     budget: &mut Budget,
-) -> Result<Lookup<'a>, Refusal> {
+) -> Result<Lookup<'a>, Stop> {
     let mut parts = Vec::new();
     let mut copied = 0;
     for item in items {
@@ -69,7 +69,7 @@ fn join<'a>(
     items: impl Iterator<Item = Lookup<'a>>,
     with: &str,
     budget: &mut Budget,
-) -> Result<Lookup<'a>, Refusal> {
+) -> Result<Lookup<'a>, Stop> {
     let mut joined = String::new();
     for (index, item) in items.enumerate() {
         budget.charge(1)?;

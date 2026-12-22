@@ -103,7 +103,7 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
@@ -130,7 +130,8 @@
             "not_json": 0,
             "batch": 0,
             "ambiguous": 0,
-            "step_budget": 0
+            "step_budget": 0,
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 1,
@@ -404,7 +405,7 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
@@ -431,7 +432,8 @@
             "not_json": 0,
             "batch": 0,
             "ambiguous": 0,
-            "step_budget": 0
+            "step_budget": 0,
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 1,
@@ -668,7 +670,7 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
@@ -695,7 +697,8 @@
             "not_json": 0,
             "batch": 0,
             "ambiguous": 0,
-            "step_budget": 0
+            "step_budget": 0,
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -853,7 +856,7 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
@@ -880,7 +883,8 @@
             "not_json": 0,
             "batch": 0,
             "ambiguous": 0,
-            "step_budget": 0
+            "step_budget": 0,
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 1,
@@ -1066,7 +1070,7 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
@@ -1093,7 +1097,8 @@
             "not_json": 0,
             "batch": 0,
             "ambiguous": 0,
-            "step_budget": 0
+            "step_budget": 0,
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -1233,7 +1238,7 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
@@ -1260,7 +1265,8 @@
             "not_json": 0,
             "batch": 0,
             "ambiguous": 0,
-            "step_budget": 0
+            "step_budget": 0,
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -1332,7 +1338,7 @@
         "windows_dropped": 2
       },
       "expect": {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
@@ -1359,7 +1365,8 @@
             "not_json": 0,
             "batch": 0,
             "ambiguous": 0,
-            "step_budget": 0
+            "step_budget": 0,
+            "unusable": 0
           },
           "windows_dropped": 2,
           "path_unresolved": 0,
@@ -1422,7 +1429,7 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
@@ -1449,7 +1456,8 @@
             "not_json": 0,
             "batch": 0,
             "ambiguous": 0,
-            "step_budget": 0
+            "step_budget": 0,
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -1698,7 +1706,7 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
@@ -1725,7 +1733,8 @@
             "not_json": 0,
             "batch": 0,
             "ambiguous": 0,
-            "step_budget": 0
+            "step_budget": 0,
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -1920,7 +1929,7 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
@@ -1947,7 +1956,8 @@
             "not_json": 0,
             "batch": 0,
             "ambiguous": 0,
-            "step_budget": 0
+            "step_budget": 0,
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -2139,7 +2149,7 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
@@ -2166,7 +2176,8 @@
             "not_json": 0,
             "batch": 0,
             "ambiguous": 0,
-            "step_budget": 0
+            "step_budget": 0,
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -2332,7 +2343,7 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
@@ -2359,7 +2370,8 @@
             "not_json": 0,
             "batch": 0,
             "ambiguous": 0,
-            "step_budget": 0
+            "step_budget": 0,
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -2491,7 +2503,7 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
@@ -2518,7 +2530,8 @@
             "not_json": 0,
             "batch": 0,
             "ambiguous": 0,
-            "step_budget": 0
+            "step_budget": 0,
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -2686,7 +2699,7 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
@@ -2713,7 +2726,8 @@
             "not_json": 0,
             "batch": 0,
             "ambiguous": 0,
-            "step_budget": 0
+            "step_budget": 0,
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -2820,7 +2834,7 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
@@ -2847,7 +2861,8 @@
             "not_json": 0,
             "batch": 0,
             "ambiguous": 0,
-            "step_budget": 0
+            "step_budget": 0,
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 2,
@@ -2972,7 +2987,7 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {"host_id": "host-7f3c", "sandbox_name": "agent-finretail"},
@@ -2993,7 +3008,8 @@
             "not_json": 0,
             "batch": 0,
             "ambiguous": 0,
-            "step_budget": 0
+            "step_budget": 0,
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 2,
@@ -3032,7 +3048,7 @@
     },
     {
       "id": "a-catch-all-measure-past-the-step-limit-counted-unresolved",
-      "note": "The catch-all counts no path that finds nothing, its calls being of any kind; a path the step budget refused is a loss all the same.",
+      "note": "The catch-all counts no path that finds nothing, its calls being of any kind; a path the step budget stopped is a loss all the same.",
       "plan": {
         "schema_version": "1.0",
         "content_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
@@ -3087,7 +3103,7 @@
       "calls_dropped": 0,
       "sent": {"document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70", "generated_at": 1794305701, "windows_dropped": 0},
       "expect": {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {"host_id": "host-7f3c", "sandbox_name": "agent-finretail"},
@@ -3108,7 +3124,8 @@
             "not_json": 0,
             "batch": 0,
             "ambiguous": 0,
-            "step_budget": 0
+            "step_budget": 0,
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 1,
@@ -3133,7 +3150,7 @@
     },
     {
       "id": "a-catch-all-key-past-the-step-limit-counted-unresolved",
-      "note": "As a measure's: a catch-all key the step budget refused is lost, and counted; one that finds nothing isn't.",
+      "note": "As a measure's: a catch-all key the step budget stopped is lost, and counted; one that finds nothing isn't.",
       "plan": {
         "schema_version": "1.0",
         "content_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
@@ -3188,7 +3205,7 @@
       "calls_dropped": 0,
       "sent": {"document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70", "generated_at": 1794305701, "windows_dropped": 0},
       "expect": {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {"host_id": "host-7f3c", "sandbox_name": "agent-finretail"},
@@ -3209,7 +3226,8 @@
             "not_json": 0,
             "batch": 0,
             "ambiguous": 0,
-            "step_budget": 0
+            "step_budget": 0,
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 1,
@@ -3301,7 +3319,7 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
@@ -3328,7 +3346,8 @@
             "not_json": 0,
             "batch": 0,
             "ambiguous": 0,
-            "step_budget": 0
+            "step_budget": 0,
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -3463,7 +3482,7 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
@@ -3490,7 +3509,8 @@
             "not_json": 0,
             "batch": 0,
             "ambiguous": 0,
-            "step_budget": 0
+            "step_budget": 0,
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -3646,7 +3666,7 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
@@ -3673,7 +3693,8 @@
             "not_json": 0,
             "batch": 0,
             "ambiguous": 0,
-            "step_budget": 0
+            "step_budget": 0,
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -3728,7 +3749,7 @@
       }
     },
     {
-      "id": "a-refused-entry-counted-in-entries-skipped",
+      "id": "an-entry-with-an-unknown-op-counted-in-entries-skipped-and-unusable",
       "plan": "worked-example",
       "entries": [
         {
@@ -3797,7 +3818,7 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
@@ -3824,7 +3845,8 @@
             "not_json": 0,
             "batch": 0,
             "ambiguous": 0,
-            "step_budget": 0
+            "step_budget": 0,
+            "unusable": 1
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -3965,7 +3987,7 @@
         "windows_dropped": 0
       },
       "expect": {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
         "agent": {
@@ -3992,7 +4014,8 @@
             "not_json": 1,
             "batch": 1,
             "ambiguous": 1,
-            "step_budget": 0
+            "step_budget": 0,
+            "unusable": 0
           },
           "windows_dropped": 0,
           "path_unresolved": 0,
@@ -4187,7 +4210,7 @@
           }
         ],
         "redaction_version": 1,
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "sequence": [
           {
             "at": "2026-11-10T10:00:01Z",
@@ -4208,7 +4231,8 @@
             "not_sent": 0,
             "past_budget": 0,
             "past_cap": 0,
-            "step_budget": 0
+            "step_budget": 0,
+            "unusable": 0
           },
           "calls_coarsened": 0,
           "calls_dropped": 0,

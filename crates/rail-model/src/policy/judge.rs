@@ -5,8 +5,8 @@ use uuid::Uuid;
 
 use super::bundle::{Action, BindingMode, Bundle, EnforcementMode, Fallback};
 use crate::condition::{
-    Budget, CompiledCondition, ConditionUse, Environment, Evaluation, Refusal, Verdict,
-    compile_condition, evaluate_condition,
+    Budget, CompiledCondition, ConditionUse, Environment, Evaluation, Stop, Unanswered,
+    compile_condition, evaluate_condition, split_unanswered,
 };
 use crate::endpoint::{Endpoint, ResolvedKey};
 
@@ -114,8 +114,8 @@ pub enum Decision {
     Allowed,
     /// The first `block` policy whose condition held.
     Denied(Uuid),
-    /// The walk stopped at this policy: its condition can't be read, or the step budget ran out.
-    Refused { policy: Uuid, refusal: Refusal },
+    /// The walk stopped at this policy: its condition `undecided`, or the step budget spent.
+    Refused { policy: Uuid, why: Unanswered },
 }
 
 pub fn compile_bundle(bundle: &Bundle) -> CompiledBundle {
@@ -234,7 +234,7 @@ pub fn judge_traced(
         None => walk(bundle.chain.iter(), environment, budget, tracer),
     };
     if let Decision::Refused {
-        refusal: Refusal::PastBudget,
+        why: Unanswered::Stopped(Stop::Bytes),
         ..
     } = chain.decision
     {
@@ -264,24 +264,22 @@ fn walk<'a>(
     for policy in policies {
         let evaluation = evaluate_condition(&policy.condition, environment, budget);
         tracer.record(policy.id, &evaluation);
-        let refusal = match evaluation.verdict {
-            Verdict::DoesNotHold => continue,
-            Verdict::Holds if policy.action == Action::Alert => {
+        let why = match split_unanswered(evaluation.verdict) {
+            Ok(false) => continue,
+            Ok(true) if policy.action == Action::Alert => {
                 alerts.push(policy.id);
                 continue;
             }
-            Verdict::Holds => {
+            Ok(true) => {
                 let decision = Decision::Denied(policy.id);
                 return ChainOutcome { decision, alerts };
             }
-            Verdict::Refused(refusal) => refusal,
-            // Never from the gateway, which judges no call whose body is unread.
-            Verdict::Ambiguous | Verdict::BodyUnread(_) => Refusal::NotForUse,
+            Err(why) => why,
         };
         // A refused call reports nothing, its alerts included.
         let decision = Decision::Refused {
             policy: policy.id,
-            refusal,
+            why,
         };
         return ChainOutcome {
             decision,

@@ -32,7 +32,7 @@ By module; the terms are the [main README's](../../README.md#concepts), the deta
     `kid` in between;
   - **`parse_key_set`** reads Rail Center's signing keys.
 - **`condition`:**
-  - **`check_condition`** reports every problem with one condition, and whether every reader refuses it or only the
+  - **`check_condition`** reports every problem with one condition, and whether no reader can use it or only the
     [authoring rules](#authoring-rules);
   - **`compile_condition`** and **`evaluate_condition`** evaluate one, as the judge does, for a **`ConditionUse`** (a
     gateway policy, a capture plan entry's match) in an **`Environment`** (**`Environment::of`** a request and its
@@ -43,7 +43,10 @@ By module; the terms are the [main README's](../../README.md#concepts), the deta
     list. A field matches a key the client sends (a body's key, a header's or a query parameter's name) without letter
     case, and any other exactly. It resolves to a **`Lookup`**, a JSON value or a **`ValueMarker`** in its place, a list
     (**`Items`**) or an object (**`Fields`**) borrowed from where the call holds it, or what a transform gives;
-  - a value that can't be told, or a body unread, is a verdict of its own (`Ambiguous`, `BodyUnread`), never false.
+  - a **`Verdict`** is `True`, `False`, or `Undecided` with a reason (**`Undecided`**): a value that can't be told, a
+    body unread, or a condition this reader can't use (an unknown op, one invalid otherwise, or a path its use doesn't
+    read); never false. An evaluation spending a budget stops before a verdict (**`Stop`**). Neither `true` nor `false`,
+    `undecided` or stopped, is **`Unanswered`**.
 - **`request`:** **`ObservedRequest`**, an agent's request as a host received it, each part read once, when first read:
   its request line, its **`Headers`** as conditions read them, its body, and the endpoint it names.
 - **`endpoint`:** **`Endpoint`**, **`ResolvedKey`**, the endpoint a call asks for, keyed as a bundle binds it, and
@@ -61,8 +64,9 @@ By module; the terms are the [main README's](../../README.md#concepts), the deta
     ceilings, its `redaction_version`;
   - **`check_plan`** finds every problem with a plan, the authoring rules included, each located from its root
     (**`PlanProblem`**);
-  - **`compile_plan`** compiles a read plan's entries for matching calls (**`CompiledPlan`**), an entry it can't
-    evaluate refused with why (**`EntryRefusal`**), its calls going to the catch-all;
+  - **`compile_plan`** compiles a read plan's entries for matching calls (**`CompiledPlan`**), each entry's `match` an
+    "and" by three-valued logic; an entry holding a condition this reader can't use takes no call
+    (**`skipped_entries`**);
   - a **`Window`** counts the calls captured between two times into call records, each read within the step budget
     (**`record_within`** for another), and tells where the proxy closes it (**`end`**); **`close`** gives a
     **`ClosedWindow`**, which the sender makes the call record **`Document`**;

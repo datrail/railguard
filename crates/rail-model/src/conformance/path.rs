@@ -4,7 +4,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::environment::Named;
-use super::value::{encode_lookup, encode_refusal};
+use super::value::{encode_lookup, encode_stop};
 use super::{Outcome, Use, build_budget, read_cases, run_each};
 use crate::capture::read_record_path;
 use crate::condition::{Path, resolve_path};
@@ -32,7 +32,7 @@ pub(super) fn run_cases(text: &str, environments: &Named) -> Result<Vec<Outcome>
 
 fn run_case(case: &Case, environments: &Named) -> Result<Value, String> {
     let built = environments.build(&case.environment)?;
-    // Refused as read, its use never resolving it; or as resolved, in the environment.
+    // Refused as read, its use never resolving it; else resolved in the environment, or stopped.
     let path = match read_path(&case.path, case.use_case) {
         Err(refused) => return Ok(json!({"refused_reading": refused})),
         Ok(path) => path,
@@ -41,7 +41,7 @@ fn run_case(case: &Case, environments: &Named) -> Result<Value, String> {
     Ok(
         match resolve_path(&path, &built.environment(), &mut budget) {
             Ok((lookup, _)) => encode_lookup(&lookup),
-            Err(refusal) => encode_refusal(refusal),
+            Err(stop) => encode_stop(stop),
         },
     )
 }

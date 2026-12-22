@@ -71,7 +71,8 @@ pub struct Entry {
     pub id: String,
     /// Rail Center's id for the endpoint, checked, never acted on.
     pub endpoint_id: Option<String>,
-    /// Read as written, checked when compiled, so one that fails refuses its entry, not the plan.
+    /// Read as written, checked when compiled, so one that fails is `undecided`, not a refused
+    /// plan.
     #[serde(rename = "match")]
     pub conditions: Vec<Condition>,
     pub record: Record,

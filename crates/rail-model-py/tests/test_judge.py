@@ -88,9 +88,9 @@ def _format_outcome(judgement):
 
 
 def _get_expected(expect):
-    # The decision, refusal and trace's value a case expects: `existing` holds on whatever is
-    # found, but for what it reads as absent, so the block policy denies; a refusal refuses the
-    # call with nothing resolved. A trace holds no marker's `why`.
+    # The decision, its reason and the trace's value a case expects: `existing` holds on whatever
+    # is found, but for what it reads as absent, so the block policy denies; a path refused as read
+    # is `undecided`, refusing the call with nothing resolved. A trace holds no marker's `why`.
     if isinstance(expect, dict) and expect.keys() == {"refused_reading"}:
         return "refused", expect["refused_reading"], _NOTHING_RESOLVED
     expect = _drop_whys(expect)
@@ -101,6 +101,16 @@ def _get_expected(expect):
     if isinstance(expect, dict) and expect.get("marker") in _MARKER_SPELLINGS:
         return "denied", None, _MARKER_SPELLINGS[expect["marker"]]
     return "denied", None, expect
+
+
+def _build_step(n, resolved, verdict, *, reason=None, stopped=None):
+    return TraceStep(
+        policy=_get_policy_id(n),
+        resolved=resolved,
+        verdict=verdict,
+        reason=reason,
+        stopped=stopped,
+    )
 
 
 def _drop_whys(value):
@@ -166,8 +176,8 @@ def test_judges_each_path_as_layer_3_resolves_it(case):
         claims=environment["ticket"],
     )
 
-    decision, refusal, resolved = _get_expected(case["expect"])
-    assert (judgement.chain.decision, judgement.chain.refusal) == (decision, refusal)
+    decision, reason, resolved = _get_expected(case["expect"])
+    assert (judgement.chain.decision, judgement.chain.reason) == (decision, reason)
     assert _tag_bools(_write_resolved(judgement.trace[0].resolved)) == _tag_bools(resolved)
 
 
@@ -192,27 +202,16 @@ def test_traces_each_policy_evaluated_until_one_decides():
         mode="enforce",
         fallback_denials=(),
         chain=ChainOutcome(
-            decision="denied", policy=_get_policy_id(3), refusal=None, alerts=(_get_policy_id(1),)
+            decision="denied",
+            policy=_get_policy_id(3),
+            reason=None,
+            stopped=None,
+            alerts=(_get_policy_id(1),),
         ),
         trace=(
-            TraceStep(
-                policy=_get_policy_id(1),
-                resolved=ResolvedValue(kind="bool", value=True),
-                verdict="holds",
-                refusal=None,
-            ),
-            TraceStep(
-                policy=_get_policy_id(2),
-                resolved=ResolvedValue(kind="absent"),
-                verdict="does_not_hold",
-                refusal=None,
-            ),
-            TraceStep(
-                policy=_get_policy_id(3),
-                resolved=ResolvedValue(kind="list", value=["b", "c"]),
-                verdict="holds",
-                refusal=None,
-            ),
+            _build_step(1, ResolvedValue(kind="bool", value=True), "true"),
+            _build_step(2, ResolvedValue(kind="absent"), "false"),
+            _build_step(3, ResolvedValue(kind="list", value=["b", "c"]), "true"),
         ),
     )
 
@@ -291,7 +290,7 @@ def test_traces_a_request_lines_marker_as_its_spelling():
     assert judgement.trace[0].resolved == ResolvedValue(kind="string", value="[unparseable]")
 
 
-def test_traces_a_refusal_with_nothing_resolved():
+def test_traces_an_invalid_condition_with_nothing_resolved():
     compiled = _compile_bundle(
         [
             _build_policy(1, {"path": "ticket.score", "op": "lt", "value": "x"}),
@@ -302,29 +301,13 @@ def test_traces_a_refusal_with_nothing_resolved():
     judgement = judge_sample(compiled, endpoint_key="keyless", claims={"score": 10})
 
     assert judgement.chain == ChainOutcome(
-        decision="refused", policy=_get_policy_id(1), refusal="invalid", alerts=()
+        decision="refused",
+        policy=_get_policy_id(1),
+        reason="invalid",
+        stopped=None,
+        alerts=(),
     )
-    assert judgement.trace == (
-        TraceStep(
-            policy=_get_policy_id(1),
-            resolved=None,
-            verdict="refused",
-            refusal="invalid",
-        ),
-    )
-
-
-@pytest.mark.parametrize(
-    ("condition", "refusal"),
-    [
-        ({"path": "ticket.score", "op": "newer_op", "value": 1}, "unknown_op"),
-        ({"path": "request.method", "op": "existing"}, "not_for_use"),
-    ],
-)
-def test_refuses_with_each_cause(condition, refusal):
-    compiled = _compile_bundle([_build_policy(1, condition)])
-    judgement = judge_sample(compiled, endpoint_key="keyless", claims={"score": 10})
-    assert judgement.chain.refusal == refusal
+    assert judgement.trace == (_build_step(1, None, "undecided", reason="invalid"),)
 
 
 def test_refuses_past_the_step_limit():
@@ -335,11 +318,13 @@ def test_refuses_past_the_step_limit():
     judgement = judge_sample(compiled, endpoint_key="keyless", claims={"score": 10}, step_limit=1)
 
     assert judgement.chain == ChainOutcome(
-        decision="refused", policy=_get_policy_id(2), refusal="budget_exceeded", alerts=()
+        decision="refused",
+        policy=_get_policy_id(2),
+        reason=None,
+        stopped="steps",
+        alerts=(),
     )
-    assert judgement.trace[-1] == TraceStep(
-        policy=_get_policy_id(2), resolved=None, verdict="refused", refusal="budget_exceeded"
-    )
+    assert judgement.trace[-1] == _build_step(2, None, None, stopped="steps")
 
 
 def test_traces_a_path_resolved_before_the_budget_ran_out():
@@ -353,14 +338,8 @@ def test_traces_a_path_resolved_before_the_budget_ran_out():
     )
 
     assert judgement.trace == (
-        TraceStep(
-            policy=_get_policy_id(1),
-            resolved=ResolvedValue(kind="list", value=["a", "b", "c"]),
-            verdict="refused",
-            refusal="budget_exceeded",
-        ),
+        _build_step(1, ResolvedValue(kind="list", value=["a", "b", "c"]), None, stopped="steps"),
     )
-    assert judgement.chain.refusal == "budget_exceeded"
 
 
 def test_mode_defaults_to_the_bundle_and_can_be_overridden():

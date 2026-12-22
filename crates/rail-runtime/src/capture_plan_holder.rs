@@ -3,9 +3,10 @@ use std::time::Duration;
 
 use rail_model::agent::AgentId;
 use rail_model::capture::{
-    CompiledEntry, CompiledPlan, EntryRefusal, Held, NotApplied, NotCapturing, UnacceptedPlan,
-    accept_plan, compile_plan,
+    CompiledEntry, CompiledPlan, Held, NotApplied, NotCapturing, UnacceptedPlan, accept_plan,
+    compile_plan,
 };
+use rail_model::condition::Undecided;
 use reqwest::StatusCode;
 use serde::Deserialize;
 use serde_json::Value;
@@ -156,13 +157,12 @@ impl<S: CapturePlanSource> Kind for CapturePlans<S> {
                     plan_version = read.plan_version,
                     window_seconds = read.window_seconds,
                     entries = read.entries.len(),
-                    refused_entries = plan.refused().count(),
-                    entries_skipped = plan.entries_skipped(),
+                    entries_skipped = plan.skipped_entries().count(),
                     "holding a capture plan"
                 );
                 // Once per plan: each calls for its own fix in the plan.
-                for (entry, refused) in plan.refused() {
-                    log_refused_entry(entry, refused);
+                for (entry, position, why) in plan.skipped_entries() {
+                    log_skipped_entry(entry, position, why);
                 }
             }
             Outcome::NoPlan => log_at!(
@@ -195,15 +195,13 @@ fn not_capturing(held: &Held, agent: &AgentId, why: NotApplied) -> Option<Held> 
     })))
 }
 
-// Where in its `match` and why, as a plan writes them: the location a list, the refusal its name.
-fn log_refused_entry(entry: &CompiledEntry, refused: &EntryRefusal) {
-    let location = serde_json::to_string(&refused.location).unwrap_or_default();
-    let refusal = serde_json::to_value(refused.refusal).unwrap_or_default();
+// `undecided=` takes a reason's vector name; `at=` uses a location's notation.
+fn log_skipped_entry(entry: &CompiledEntry, position: usize, why: Undecided) {
     tracing::error!(
         entry_id = entry.id(),
-        location,
-        refusal = refusal.as_str().unwrap_or_default(),
-        "a capture plan entry takes no call: a condition in it can't be evaluated"
+        undecided = why.as_str(),
+        at = format!("[{position}]"),
+        "a capture plan entry takes no call: a condition in it can't be used"
     );
 }
 

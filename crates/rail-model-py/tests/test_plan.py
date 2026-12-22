@@ -11,7 +11,6 @@ import pytest
 
 from datrail_model import (
     CompiledPlan,
-    EntryRefusal,
     PlanCheck,
     PlanCheckReport,
     PlanProblem,
@@ -26,12 +25,11 @@ from datrail_model import (
 _VECTORS = Path(__file__).parents[3] / "vectors" / "capture"
 _PLAN_FILE = json.loads((_VECTORS / "plan.json").read_text())
 _PLANS = json.loads((_VECTORS / "plans.json").read_text())["plans"]
-# Layer 8's first case of each set of refusals, none among them: the binding only carries them.
-_MATCHING_CASES = list(
-    {
-        tuple(refused["refusal"] for refused in case["expect"]["refused"]): case
-        for case in reversed(json.loads((_VECTORS / "matching.json").read_text())["cases"])
-    }.values()
+# Layer 8's first case skipping an entry: the binding only carries the count.
+_SKIPPING_CASE = next(
+    case
+    for case in json.loads((_VECTORS / "matching.json").read_text())["cases"]
+    if case["expect"]["entries_skipped"]
 )
 _WINDOW_CASES = json.loads((_VECTORS / "window.json").read_text())["cases"]
 # Not what the proxy's capture task, its queue or its memory budget add, nor a call past the
@@ -134,7 +132,6 @@ def _compile(plan):
 
 def test_has_cases():
     assert _PLAN_FILE["cases"]
-    assert len(_MATCHING_CASES) > 1
     assert _SIMULATED_WINDOW_CASES
 
 
@@ -158,20 +155,10 @@ def test_compiles_only_a_plan_it_would_apply():
     assert isinstance(compiled, UnusablePlan)
 
 
-@pytest.mark.parametrize("case", _MATCHING_CASES, ids=lambda case: case["id"])
-def test_compiles_the_refusals_layer_8_finds(case):
-    compiled = _compile(_build_plan(case))
+def test_compiles_the_entries_skipped_layer_8_finds():
+    compiled = _compile(_build_plan(_SKIPPING_CASE))
 
-    want = case["expect"]
-    assert compiled.refused == tuple(
-        EntryRefusal(
-            entry=refused["entry"],
-            location=tuple(refused["location"]),
-            refusal=refused["refusal"],
-        )
-        for refused in want["refused"]
-    )
-    assert compiled.entries_skipped == want["entries_skipped"]
+    assert compiled.entries_skipped == _SKIPPING_CASE["expect"]["entries_skipped"]
 
 
 @pytest.mark.parametrize("case", _SIMULATED_WINDOW_CASES, ids=lambda case: case["id"])

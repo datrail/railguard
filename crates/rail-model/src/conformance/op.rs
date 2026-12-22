@@ -4,7 +4,7 @@ use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 use serde_json::value::RawValue;
 
-use super::value::{HeldValue, encode_verdict};
+use super::value::{HeldValue, encode_evaluated};
 use super::{Outcome, build_budget, read_cases, run_each};
 use crate::condition::{Condition, ConditionUse, apply_condition, compile_condition};
 
@@ -49,7 +49,7 @@ fn run_case(case: &Case) -> Result<Value, String> {
     let compiled = compile_condition(&condition, ConditionUse::GatewayPolicy);
     let value = HeldValue::decode(&case.value)?;
     let mut budget = build_budget(case.step_limit);
-    Ok(encode_verdict(apply_condition(
+    Ok(encode_evaluated(apply_condition(
         &compiled,
         &value.lookup(),
         &mut budget,

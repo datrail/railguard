@@ -5,7 +5,7 @@ use serde_json::Value;
 
 use super::environment::Named;
 use super::plans::NamedPlans;
-use super::value::encode_verdict;
+use super::value::encode_evaluated;
 use super::{Outcome, build_budget, read_cases, run_each};
 use crate::capture::answer;
 
@@ -43,11 +43,10 @@ fn run_case(case: &Case, environments: &Named, plans: &NamedPlans) -> Result<Val
         Ok(())
     })?;
     let entry = plan.entry(0).ok_or("the plan has no entry")?;
-    // A walk never answers it: the entry's refusal is matching's layer.
-    if entry.refusal().is_some() {
-        return Err("an entry its plan's compiling refuses".into());
-    }
     let mut budget = build_budget(case.step_limit);
-    let verdict = answer(entry, &built.environment(), &mut budget);
-    Ok(encode_verdict(verdict))
+    Ok(encode_evaluated(answer(
+        entry,
+        &built.environment(),
+        &mut budget,
+    )))
 }

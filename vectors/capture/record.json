@@ -2392,7 +2392,7 @@
       }
     },
     {
-      "id": "key-past-the-step-limit-refused",
+      "id": "key-past-the-step-limit-stopped",
       "environment": "capture-body-ten-members",
       "record": {
         "context_keys": [
@@ -2408,14 +2408,14 @@
       "expect": {
         "context_keys": {
           "k": {
-            "refused": "budget_exceeded"
+            "stopped": "steps"
           }
         },
         "measures": {}
       }
     },
     {
-      "id": "size-past-the-step-limit-refused",
+      "id": "size-past-the-step-limit-stopped",
       "environment": "capture-body-ten-members",
       "record": {
         "context_keys": [],
@@ -2435,7 +2435,7 @@
           "m": {
             "size_in_bytes": [
               {
-                "refused": "budget_exceeded"
+                "stopped": "steps"
               }
             ]
           }
@@ -2443,7 +2443,7 @@
       }
     },
     {
-      "id": "is-set-past-the-step-limit-refused",
+      "id": "is-set-past-the-step-limit-stopped",
       "environment": "capture-body-ten-members",
       "record": {
         "context_keys": [],
@@ -2463,7 +2463,7 @@
           "m": {
             "is_set": [
               {
-                "refused": "budget_exceeded"
+                "stopped": "steps"
               }
             ]
           }
@@ -2529,7 +2529,7 @@
             }
           },
           "j": {
-            "refused": "budget_exceeded"
+            "stopped": "steps"
           }
         },
         "measures": {}

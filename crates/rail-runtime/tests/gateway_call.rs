@@ -327,7 +327,7 @@ async fn a_call_answered_unjudged_or_dropped_has_its_judgement_stopped() {
 
 // On real time, as above; at `observe`, where the answer is the same judged or not, in gateway_logs.
 #[tokio::test]
-async fn a_call_with_no_verdict_by_its_deadline_is_refused_at_enforce() {
+async fn a_call_with_no_decision_by_its_deadline_is_refused_at_enforce() {
     let clock = TestClock::new();
     let bundle = scanning("enforce");
     let started = start(

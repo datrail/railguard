@@ -29,8 +29,8 @@ the hosts run.
 - **`binding_fallback`:** for a call naming an endpoint with no binding, or naming nothing readable: `block` denies,
   `pass` walks every enabled policy.
 - **`ticket_fallback`:** for a call without a usable ticket: `block` denies, `pass` judges it without one.
-- **Deny, refuse:** a denial is a 403 from the rules; a refusal is a 503 or a 413 given without a verdict.
-- **Unjudged:** a call given no verdict; whether it's forwarded or refused depends on why (see
+- **Deny, refuse:** a denial is a 403 from the rules; a refusal is a 503 or a 413 given instead of an allow or a deny.
+- **Unjudged:** a call given no decision; whether it's forwarded or refused depends on why (see
   [`GATEWAY.md`](GATEWAY.md)'s trees).
 - **Capture plan:** which calls the proxy records, and what of each, fetched from Rail Center.
 - **Call record:** what the proxy sends Rail Center of the calls a capture plan names, one document per window.
