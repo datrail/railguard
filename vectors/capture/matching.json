@@ -1520,7 +1520,7 @@
     },
     {
       "id": "a-host-condition-that-doesnt-read-implies-no-host",
-      "note": "request.host has no field, so e1 implies no host and is tried for every call; its redacted_path doesn't hold for this one.",
+      "note": "request.host has no field, so e1 implies no host: tried for a call to another host, the rest of it holding, it's undecided there.",
       "plan": "matching",
       "entries": [
         {
@@ -1609,14 +1609,19 @@
       "call": {
         "authority": "hooks.slack.com",
         "method": "POST",
-        "path": "/services/T0ABC/B0DEF/abcdefghijklmnopqrstuvwx",
-        "body": "{}",
-        "body_bytes": 2
+        "path": "/mcp",
+        "body": "{\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"tools/call\", \"params\": {\"name\": \"create_or_update_file\", \"arguments\": {}}}",
+        "body_bytes": 113
       },
       "expect": {
         "entries_skipped": 1,
         "taken": {
-          "entry": "e3"
+          "catch_all": "catch_all",
+          "why": {
+            "undecided": "invalid",
+            "at": [0],
+            "entry": "e1"
+          }
         }
       }
     },
