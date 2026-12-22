@@ -4,7 +4,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::{Outcome, read_cases};
-use crate::case::same_but_case;
+use crate::case::FoldedKey;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -26,4 +26,9 @@ pub(super) fn run_cases(text: &str) -> Result<Vec<Outcome>, String> {
             id: case.id,
         })
         .collect())
+}
+
+// Whether two keys are one without letter case, as a lookup compares them.
+fn same_but_case(left: &str, right: &str) -> bool {
+    FoldedKey::new(right).matches(left)
 }

@@ -48,6 +48,19 @@
       "expect": true
     },
     {
+      "id": "capital-sharp-s-as-sharp-s",
+      "note": "ẞ is read as ß, so its fold folds to itself.",
+      "a": "ẞ",
+      "b": "ß",
+      "expect": true
+    },
+    {
+      "id": "capital-sharp-s-as-ss",
+      "a": "ẞ",
+      "b": "ss",
+      "expect": true
+    },
+    {
       "id": "final-sigma-as-sigma",
       "note": "ς upper-cases to Σ, as σ does.",
       "a": "ς",

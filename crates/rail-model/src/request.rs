@@ -7,7 +7,7 @@ use std::sync::{Arc, OnceLock};
 use serde_json::Value;
 
 use crate::body::{BodyRead, ByteBudget, Charge, Unread};
-use crate::case::fold_case;
+use crate::case::FoldedKey;
 use crate::endpoint::{Resolution, resolve_endpoint};
 use crate::request_line::RequestLine;
 
@@ -165,7 +165,7 @@ impl WireText {
 /// split on commas.
 /// Held as JSON strings, so a header's values read like a list in the ticket.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct Headers(BTreeMap<String, Vec<Value>>);
+pub struct Headers(BTreeMap<FoldedKey, Vec<Value>>);
 
 impl Headers {
     /// From each line as sent, in order. Lines sharing a name pool their parts.
@@ -174,11 +174,9 @@ impl Headers {
         N: AsRef<str>,
         V: AsRef<str>,
     {
-        let mut headers: BTreeMap<String, Vec<Value>> = BTreeMap::new();
+        let mut headers: BTreeMap<FoldedKey, Vec<Value>> = BTreeMap::new();
         for (name, value) in lines {
-            let parts = headers
-                .entry(fold_case(name.as_ref()).collect())
-                .or_default();
+            let parts = headers.entry(FoldedKey::new(name.as_ref())).or_default();
             // Each value trimmed of Unicode whitespace.
             parts.extend(
                 value
@@ -201,13 +199,13 @@ impl Headers {
             .sum()
     }
 
-    /// A header's parts by its name without letter case.
-    pub(crate) fn get(&self, name: &str) -> Option<&[Value]> {
-        let name: String = fold_case(name).collect();
-        self.0.get(&name).map(Vec::as_slice)
+    /// A header's parts by its name.
+    pub(crate) fn get(&self, name: &FoldedKey) -> Option<&[Value]> {
+        self.0.get(name).map(Vec::as_slice)
     }
 
-    pub(crate) fn names(&self) -> impl Iterator<Item = &str> {
-        self.0.keys().map(String::as_str)
+    /// Each header's name and parts.
+    pub(crate) fn iter(&self) -> impl Iterator<Item = (&FoldedKey, &[Value])> {
+        self.0.iter().map(|(name, parts)| (name, parts.as_slice()))
     }
 }
