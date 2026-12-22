@@ -11,6 +11,7 @@ use serde_json::Value;
 
 use crate::condition::{Budget, ConditionUse, DEFAULT_STEP_LIMIT};
 
+mod case;
 mod condition;
 mod entry;
 mod environment;
@@ -27,7 +28,8 @@ mod window;
 mod windowing;
 
 /// Every file of cases the runner reads, by its path under `vectors/`.
-pub const FILES: [&str; 11] = [
+pub const FILES: [&str; 12] = [
+    "case.json",
     "request_line.json",
     "redaction.json",
     "mcp.json",
@@ -65,6 +67,7 @@ pub fn run_vectors(file: &str, texts: &BTreeMap<String, String>) -> Result<Vec<O
     let plans = || plans::NamedPlans::read(read("capture/plans.json")?);
     let environments = || environment::Named::read(read("environments.json")?);
     let outcomes = match file {
+        "case.json" => case::run_cases(cases),
         "request_line.json" => request_line::run_cases(cases),
         "redaction.json" => redaction::run_cases(cases),
         "mcp.json" => mcp::run_cases(cases),

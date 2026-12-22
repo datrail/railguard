@@ -37,9 +37,11 @@ By module; the terms are the [main README's](../../README.md#concepts), the deta
   - **`compile_condition`** and **`evaluate_condition`** evaluate one, as the judge does, for a **`ConditionUse`** (a
     gateway policy, a capture plan entry's match) in an **`Environment`** (**`Environment::of`** a request and its
     ticket's claims, **`Environment::for_judging`** a call as a policy reads it);
-  - a **`Path`** is spelled as a dotted string or as a list; it resolves to a **`Lookup`**, a JSON value or a
-    **`ValueMarker`** in its place, a list (**`Items`**) or an object (**`Fields`**) borrowed from where the call holds
-    it;
+  - a **`Path`** is its source (the ticket, or a request field with its fixed part), then steps: a field, an index, or a
+    transform (`{"op": "split", "on": …}`, `{"op": "join", "with": …}`); spelled as a dotted string, every step a field,
+    or as a list. A field matches a key the client sends (a body's key, a header's or a query parameter's name) without
+    letter case, and any other exactly. It resolves to a **`Lookup`**, a JSON value or a **`ValueMarker`** in its place,
+    a list (**`Items`**) or an object (**`Fields`**) borrowed from where the call holds it, or what a transform gives;
   - a value that can't be told, or a body unread, is a verdict of its own (`Ambiguous`, `BodyUnread`), never false.
 - **`request`:** **`ObservedRequest`**, an agent's request as a host received it, each part read once, when first read:
   its request line, its **`Headers`** as conditions read them, its body, and the endpoint it names.
@@ -86,9 +88,9 @@ By module; the terms are the [main README's](../../README.md#concepts), the deta
 Stricter than what a host accepts: `check_condition` and `check_plan` report them, so a rule or a plan is written to
 them, while a host applies one that breaks them.
 
-- **A condition's:** an op this version knows; a path the ticket claims schema holds; a header name lowercase and not
-  empty; an op that can hold for the path; in a capture plan, an `in` with at least one value; nesting no deeper
-  than 32.
+- **A condition's:** an op this version knows; a ticket path whose fields, up to an index or a transform, the ticket
+  claims schema holds; a header name not empty; an op that can hold for the path; in a capture plan, an `in` with at
+  least one value; nesting no deeper than 32.
 - **A plan's:** one endpoint per entry, none pinned twice, a host `eq`, no header condition, no path value that
   normalising or redacting changes.
 

@@ -1,8 +1,8 @@
 use std::borrow::Cow;
 
-use super::budget::{Budget, Refusal};
+use super::budget::{BYTES_PER_STEP, Budget, Refusal};
 use super::environment::Environment;
-use super::grammar::{Condition, ConditionUse, Op, Path, Predicate, RequestPath, Scalar};
+use super::grammar::{Condition, ConditionUse, Op, Predicate, RequestField, Scalar, Source};
 use super::path::resolve_path;
 use super::value::{BodyUnread, Lookup, ValueMarker};
 
@@ -18,18 +18,21 @@ impl CompiledCondition {
 
     /// Whether it reads the body, which a reader may hold only once the request is whole.
     pub(crate) fn reads_the_body(&self) -> bool {
-        matches!(&self.0, Ok(Predicate { path: Path::Request(path), .. }) if path.reads_the_body())
+        let Ok(Predicate { path, .. }) = &self.0 else {
+            return false;
+        };
+        matches!(&path.source, Source::Request(field) if field.reads_the_body())
     }
 
     /// The host every call it holds for is to, where it requires one: an `eq` on a string.
     pub(crate) fn implied_host(&self) -> Option<&str> {
         match &self.0 {
             Ok(Predicate {
-                path: Path::Request(RequestPath::Host),
+                path,
                 op: Op::Eq {
                     value: Scalar::String(host),
                 },
-            }) => Some(host),
+            }) if path.request_field() == Some(&RequestField::Host) => Some(host),
             _ => None,
         }
     }
@@ -263,7 +266,7 @@ fn is_member(value: &Lookup, operand: &[Scalar]) -> bool {
 /// stars is matched at its earliest place.
 fn matches_glob(pattern: &str, value: &str, budget: &mut Budget) -> Result<bool, Refusal> {
     // Charged with the pattern, since each literal searched costs its length too.
-    budget.charge(1 + (value.len() + pattern.len()) as u64 / 64)?;
+    budget.charge(1 + ((value.len() + pattern.len()) / BYTES_PER_STEP) as u64)?;
     let Some((first, rest)) = pattern.split_once('*') else {
         return Ok(pattern == value);
     };

@@ -230,18 +230,21 @@
       }
     },
     {
-      "id": "mcp-method-only-in-another-case-names-none",
+      "id": "mcp-method-only-in-another-case-read",
+      "note": "Its keys match without letter case.",
       "body": "{\"Method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
       "path": "/mcp",
       "expect": {
         "mcp": {
           "read": {
-            "method": null,
-            "tool": null
+            "method": "tools/call",
+            "tool": "a"
           }
         },
         "endpoint": {
-          "judged": "unrecognised"
+          "judged": {
+            "resolved": "/mcp#tools/call#a"
+          }
         }
       }
     },
@@ -303,19 +306,21 @@
       }
     },
     {
-      "id": "mcp-params-spelled-with-a-long-s-alone-names-no-tool",
-      "note": "A key folding to params only makes a repeat; it's never the key read.",
+      "id": "mcp-params-spelled-with-a-long-s-alone-read",
+      "note": "A key folding to params is read as params.",
       "body": "{\"method\": \"tools/call\", \"paramſ\": {\"name\": \"a\"}}",
       "path": "/mcp",
       "expect": {
         "mcp": {
           "read": {
             "method": "tools/call",
-            "tool": null
+            "tool": "a"
           }
         },
         "endpoint": {
-          "judged": "unrecognised"
+          "judged": {
+            "resolved": "/mcp#tools/call#a"
+          }
         }
       }
     },
@@ -1154,7 +1159,7 @@
     },
     {
       "id": "endpoint-discovery-method-in-another-case-keyless",
-      "note": "Matched exactly.",
+      "note": "The method's value is matched exactly.",
       "body": "{\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"Ping\"}",
       "path": "/mcp",
       "expect": {

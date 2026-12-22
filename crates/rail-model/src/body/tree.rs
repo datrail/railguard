@@ -13,6 +13,7 @@ use std::collections::HashMap;
 use std::fmt;
 
 use super::Unparsed;
+use crate::case::{fold_case, same_but_case};
 
 // Past this, content isn't read.
 const MAX_NESTING: usize = 256;
@@ -228,11 +229,10 @@ impl<'a> Node<'a> {
         })
     }
 
-    /// The value under `key`, matched exactly; absent if only there in another letter case, or
-    /// ambiguous ([`Member::Ambiguous`]).
+    /// The value under `key`, matched without letter case; absent, or ambiguous
+    /// ([`Member::Ambiguous`]) where several keys match.
     pub(crate) fn get(&self, key: &str) -> Member<'a> {
         let mut found = Member::Absent;
-        let mut seen = false;
         for (name, value) in self.members() {
             let name = match read_key(self.tree, name) {
                 Key::Read(name) => name,
@@ -242,13 +242,10 @@ impl<'a> Node<'a> {
             if !same_but_case(&name, key) {
                 continue;
             }
-            if seen {
+            if found.found().is_some() {
                 return Member::Ambiguous;
             }
-            seen = true;
-            if name == key {
-                found = Member::Found(value);
-            }
+            found = Member::Found(value);
         }
         found
     }
@@ -309,7 +306,7 @@ impl<'a> Node<'a> {
 pub enum Member<'a> {
     Found(Node<'a>),
     Absent,
-    /// Can't be told: the key is there more than once, letter case ignored, and readers differ on
+    /// Can't be told: the key is there more than once without letter case, and readers differ on
     /// which they keep; or the object holds a key outside its format's grammar, or one holding a
     /// NUL, which readers differ on.
     Ambiguous,
@@ -324,7 +321,8 @@ impl<'a> Member<'a> {
         }
     }
 
-    /// The value under `key` in an object found; absent or ambiguous as this is otherwise.
+    /// The value under `key`, matched without letter case ([`Node::get`]), in an object found;
+    /// absent or ambiguous as this is otherwise.
     pub fn get(self, key: &str) -> Member<'a> {
         match self {
             Self::Found(node) => node.get(key),
@@ -379,17 +377,4 @@ fn read_key<'a>(tree: &Tree, name: Node<'a>) -> Key<'a> {
         None if (tree.conforms)(name.raw()) => Key::NoneSought,
         None => Key::Ambiguous,
     }
-}
-
-fn same_but_case(left: &str, right: &str) -> bool {
-    left == right || fold_case(left).eq(fold_case(right))
-}
-
-// Upper then lower case, so a letter lower-cased already but folding to another (`ſ`, `ı`) folds
-// too; `İ` to `i`, as a server folding case with single-letter mappings reads it.
-fn fold_case(text: &str) -> impl Iterator<Item = char> + '_ {
-    text.chars()
-        .map(|letter| if letter == '\u{130}' { 'i' } else { letter })
-        .flat_map(char::to_uppercase)
-        .flat_map(char::to_lowercase)
 }

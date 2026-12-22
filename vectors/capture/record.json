@@ -477,7 +477,7 @@
       }
     },
     {
-      "id": "key-body-key-in-another-case",
+      "id": "key-body-key-repeated-in-another-case-ambiguous",
       "note": "Readers differ on which of the two they keep.",
       "environment": "capture-sample",
       "record": {
@@ -500,7 +500,7 @@
       }
     },
     {
-      "id": "size-body-key-in-another-case",
+      "id": "size-body-key-repeated-in-another-case-ambiguous",
       "environment": "capture-sample",
       "record": {
         "context_keys": [],
@@ -527,7 +527,7 @@
       }
     },
     {
-      "id": "is-set-body-key-in-another-case",
+      "id": "is-set-body-key-repeated-in-another-case-ambiguous",
       "environment": "capture-sample",
       "record": {
         "context_keys": [],
@@ -2882,6 +2882,102 @@
         "measures": []
       },
       "expect": {"context_keys": {"k": {"found": {"string": "false"}}}, "measures": {}}
+    },
+    {
+      "id": "size-of-a-join",
+      "note": "Its text, not the body's bytes.",
+      "environment": "capture-transforms",
+      "record": {
+        "context_keys": [],
+        "measures": [
+          {
+            "name": "m",
+            "type": "sum",
+            "function": "size",
+            "paths": [["request", "body", "pair", {"op": "join", "with": ","}]]
+          }
+        ]
+      },
+      "expect": {"context_keys": {}, "measures": {"m": {"size_in_bytes": [{"found": {"bytes": 3}}]}}}
+    },
+    {
+      "id": "key-of-a-split-ambiguous",
+      "note": "Several values, as a parameter sent several times.",
+      "environment": "capture-transforms",
+      "record": {
+        "context_keys": [
+          {"name": "k", "path": ["request", "query", "tags", {"op": "split", "on": ","}], "field_type": "unknown"}
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"marker": "ambiguous"}}, "measures": {}}
+    },
+    {
+      "id": "size-of-a-split",
+      "note": "Its parts' text added.",
+      "environment": "capture-transforms",
+      "record": {
+        "context_keys": [],
+        "measures": [
+          {
+            "name": "m",
+            "type": "sum",
+            "function": "size",
+            "paths": [["request", "query", "tags", {"op": "split", "on": ","}]]
+          }
+        ]
+      },
+      "expect": {"context_keys": {}, "measures": {"m": {"size_in_bytes": [{"found": {"bytes": 2}}]}}}
+    },
+    {
+      "id": "is-set-of-a-split",
+      "environment": "capture-transforms",
+      "record": {
+        "context_keys": [],
+        "measures": [
+          {
+            "name": "m",
+            "type": "sum",
+            "function": "is_set",
+            "paths": [["request", "body", "csv", {"op": "split", "on": ","}]]
+          }
+        ]
+      },
+      "expect": {"context_keys": {}, "measures": {"m": {"is_set": [{"found": {"set": true}}]}}}
+    },
+    {
+      "id": "size-of-a-split-keeping-a-null",
+      "note": "Only its strings' text: the null adds nothing.",
+      "environment": "capture-transforms",
+      "record": {
+        "context_keys": [],
+        "measures": [
+          {
+            "name": "m",
+            "type": "sum",
+            "function": "size",
+            "paths": [["request", "body", "with_null", {"op": "split", "on": ","}]]
+          }
+        ]
+      },
+      "expect": {"context_keys": {}, "measures": {"m": {"size_in_bytes": [{"found": {"bytes": 2}}]}}}
+    },
+    {
+      "id": "size-of-a-split-holding-what-cant-be-told-ambiguous",
+      "note": "A part that can't be told: neither can the size.",
+      "environment": "capture-transforms",
+      "record": {
+        "context_keys": [],
+        "measures": [
+          {
+            "name": "m",
+            "type": "sum",
+            "function": "size",
+            "paths": [["request", "body", "with_bad", {"op": "split", "on": ","}]]
+          }
+        ]
+      },
+      "expect": {"context_keys": {}, "measures": {"m": {"size_in_bytes": [{"marker": "ambiguous"}]}}}
     }
   ]
 }

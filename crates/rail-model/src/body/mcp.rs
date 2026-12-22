@@ -6,7 +6,8 @@ use super::tree::{Kind, Member, Node};
 /// What a body names as an MCP message. Each case but `Read` names nothing, for its own reason.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum McpReading {
-    /// An empty body, or a JSON value: `method` and `tool` are absent where it doesn't name them.
+    /// An empty body, or a JSON value, its keys matched without letter case: `method` and `tool`
+    /// are absent where it doesn't name them.
     Read {
         method: Option<String>,
         tool: Option<String>,
@@ -15,7 +16,7 @@ pub enum McpReading {
     Unparsed(Unparsed),
     /// A JSON-RPC batch, which names one message per item.
     Batch,
-    /// `method`, `params`, `params.name` or `params.arguments` repeated, letter case ignored, or
+    /// `method`, `params`, `params.name` or `params.arguments` repeated without letter case, or
     /// beside a key that isn't JSON, which a lenient reader may read as any, or that holds a NUL,
     /// which a reader cutting strings there reads short; or `method`, or a `tools/call`'s
     /// `params.name`, a string that doesn't decode or holds a NUL.

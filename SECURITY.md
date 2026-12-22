@@ -39,7 +39,9 @@ Anything that gets a call past the gateway that its rules deny:
 - **a parser disagreement:** the gateway reading a ticket, a bundle or a call differently from Rail Center, or from the
   MCP server behind it, so what's judged isn't what's sent:
   - Apigee splits a header on commas, so a ticket holding one reads as undecodable;
-  - a call repeating `method`, `params`, `params.name` or `params.arguments` (letter case ignored) names nothing, so
+  - a key the client sends (a body key, a header or query name) is read without letter case, so a server that folds case
+    can't be sent a key the rules miss;
+  - a call repeating `method`, `params`, `params.name` or `params.arguments` (without letter case) names nothing, so
     `binding_fallback` decides it; so does one with a key a lenient reader may take for one of them, such as
     `"\method"`;
   - a call holding a NUL in a key, its `method` or its tool name, which a reader cutting strings there reads short, is

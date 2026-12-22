@@ -895,28 +895,6 @@
       }
     },
     {
-      "id": "invalid-ticket-path-listed-with-an-index",
-      "note": "A ticket path is read as keys only.",
-      "condition": {
-        "path": ["ticket", "roles", 0],
-        "op": "existing"
-      },
-      "use": "gateway_policy",
-      "expect": {
-        "reading": "invalid",
-        "compiled": {
-          "refused": "invalid"
-        },
-        "problems": [
-          {
-            "location": ["path"],
-            "code": "unknown_path",
-            "scope": "enforcement"
-          }
-        ]
-      }
-    },
-    {
       "id": "invalid-op-a-number",
       "condition": {
         "path": "ticket.sandbox_type",
@@ -1450,7 +1428,8 @@
       }
     },
     {
-      "id": "authoring-header-name-upper-case",
+      "id": "authoring-header-name-in-another-case-accepted",
+      "note": "A header name in any letter case reads the same header.",
       "condition": {
         "path": "request.headers.X-A",
         "op": "existing"
@@ -1459,38 +1438,13 @@
       "expect": {
         "reading": "valid",
         "compiled": "evaluable",
-        "problems": [
-          {
-            "location": ["path"],
-            "code": "unknown_path",
-            "scope": "authoring"
-          }
-        ]
+        "problems": []
       }
     },
     {
       "id": "authoring-header-name-empty",
       "condition": {
         "path": "request.headers.",
-        "op": "existing"
-      },
-      "use": "gateway_policy",
-      "expect": {
-        "reading": "valid",
-        "compiled": "evaluable",
-        "problems": [
-          {
-            "location": ["path"],
-            "code": "unknown_path",
-            "scope": "authoring"
-          }
-        ]
-      }
-    },
-    {
-      "id": "authoring-header-name-non-ascii-upper-case",
-      "condition": {
-        "path": "request.headers.É",
         "op": "existing"
       },
       "use": "gateway_policy",
@@ -5278,6 +5232,80 @@
           }
         ]
       }
+    },
+    {
+      "id": "invalid-transform-op-unknown",
+      "note": "A path this reader doesn't know.",
+      "condition": {"path": ["request", "headers", "x-a", {"op": "lower"}], "op": "existing"},
+      "use": "gateway_policy",
+      "expect": {
+        "reading": "invalid",
+        "compiled": {"refused": "invalid"},
+        "problems": [{"location": ["path"], "code": "unknown_path", "scope": "enforcement"}]
+      }
+    },
+    {
+      "id": "invalid-transform-argument-empty",
+      "condition": {"path": ["request", "headers", "x-a", {"op": "join", "with": ""}], "op": "existing"},
+      "use": "gateway_policy",
+      "expect": {
+        "reading": "invalid",
+        "compiled": {"refused": "invalid"},
+        "problems": [{"location": ["path"], "code": "unknown_path", "scope": "enforcement"}]
+      }
+    },
+    {
+      "id": "reads-a-path-with-a-transform",
+      "condition": {"path": ["request", "headers", "x-a", {"op": "split", "on": ","}], "op": "contains", "value": "a"},
+      "use": "gateway_policy",
+      "expect": {"reading": "valid", "compiled": "evaluable", "problems": []}
+    },
+    {
+      "id": "lt-on-a-split-refused-by-the-writer",
+      "note": "A split gives a list.",
+      "condition": {"path": ["ticket", "agent_id", {"op": "split", "on": ","}], "op": "lt", "value": 1},
+      "use": "gateway_policy",
+      "expect": {
+        "reading": "valid",
+        "compiled": "evaluable",
+        "problems": [{"location": ["op"], "code": "op_not_for_path", "scope": "authoring"}]
+      }
+    },
+    {
+      "id": "lt-on-a-join-refused-by-the-writer",
+      "note": "A join gives a string.",
+      "condition": {"path": ["ticket", "skills", {"op": "join", "with": ","}], "op": "lt", "value": 1},
+      "use": "gateway_policy",
+      "expect": {
+        "reading": "valid",
+        "compiled": "evaluable",
+        "problems": [{"location": ["op"], "code": "op_not_for_path", "scope": "authoring"}]
+      }
+    },
+    {
+      "id": "lt-past-an-index-accepted",
+      "note": "Past an index, any kind.",
+      "condition": {"path": ["ticket", "skills", 0], "op": "lt", "value": 1},
+      "use": "gateway_policy",
+      "expect": {"reading": "valid", "compiled": "evaluable", "problems": []}
+    },
+    {
+      "id": "contains-on-a-join-refused-by-the-writer",
+      "note": "A join gives a string.",
+      "condition": {"path": ["ticket", "skills", {"op": "join", "with": ","}], "op": "contains", "value": "a"},
+      "use": "gateway_policy",
+      "expect": {
+        "reading": "valid",
+        "compiled": "evaluable",
+        "problems": [{"location": ["op"], "code": "op_not_for_path", "scope": "authoring"}]
+      }
+    },
+    {
+      "id": "authoring-ticket-field-past-an-index-accepted",
+      "note": "The schema is read up to the index; past it, any field.",
+      "condition": {"path": ["ticket", "skills", 0, "b"], "op": "existing"},
+      "use": "gateway_policy",
+      "expect": {"reading": "valid", "compiled": "evaluable", "problems": []}
     }
   ]
 }
