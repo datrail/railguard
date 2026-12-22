@@ -2,7 +2,7 @@ use serde::{Deserialize, Deserializer};
 use serde_json::value::RawValue;
 use serde_json::{Map, Value};
 
-use crate::case::same_but_case;
+use crate::case::fold_key;
 
 pub(crate) const OPS: [&str; 12] = [
     "existing",
@@ -162,7 +162,12 @@ impl Path {
             }
             _ => return None,
         };
-        let steps: Vec<Step> = steps.iter().map(Step::read).collect::<Option<_>>()?;
+        // The body's keys are the client's: held folded, so a lookup folds only what's sent.
+        let folds = matches!(source, Source::Request(RequestField::Body));
+        let steps: Vec<Step> = steps
+            .iter()
+            .map(|step| Step::read(step, folds))
+            .collect::<Option<_>>()?;
         let takes_steps = match &source {
             Source::Ticket | Source::Request(RequestField::Body) => true,
             Source::Request(RequestField::Whole | RequestField::Headers) => steps.is_empty(),
@@ -245,7 +250,7 @@ pub enum RequestField {
     Whole,
     EndpointKey,
     Headers,
-    /// By its name without letter case.
+    /// By its name without letter case, held folded.
     Header(String),
     Host,
     Method,
@@ -255,8 +260,8 @@ pub enum RequestField {
     /// The path redacted, or one of its segments, from 0: `["request", "redacted_path", <n>]`; a
     /// segment that looked like a secret reads `[redacted]`.
     RedactedPath(Option<usize>),
-    /// A query parameter's values by its name without letter case, or one of them, from 0:
-    /// `["request", "query", "<name>", <n>]`.
+    /// A query parameter's values by its name without letter case, held folded, or one of them,
+    /// from 0: `["request", "query", "<name>", <n>]`.
     Query {
         name: String,
         index: Option<usize>,
@@ -288,15 +293,16 @@ impl RequestField {
             }
             [field, Value::String(name), rest @ ..] if field == "query" && !name.is_empty() => {
                 let (index, rest) = read_optional_index(rest);
-                let name = name.clone();
+                let name = fold_key(name);
                 (Self::Query { name, index }, rest)
             }
             // One host however it's named, so a rule on it can't be escaped by its spelling.
             [field, Value::String(header), rest @ ..] if field == "headers" => {
-                if same_but_case(header, "host") {
+                let header = fold_key(header);
+                if header == "host" {
                     (Self::Host, rest)
                 } else {
-                    (Self::Header(header.clone()), rest)
+                    (Self::Header(header), rest)
                 }
             }
             [field, Value::String(name), rest @ ..] if field == "mcp" => match name.as_str() {
@@ -331,14 +337,16 @@ fn read_optional_index(steps: &[Value]) -> (Option<usize>, &[Value]) {
 /// A step into a value: a field on an object, an index on a list from 0, or a transform.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Step {
+    /// Its key: held folded where the client sends it, in the body; else as written.
     Field(String),
     Index(usize),
     Transform(Transform),
 }
 
 impl Step {
-    fn read(step: &Value) -> Option<Self> {
+    fn read(step: &Value, folds: bool) -> Option<Self> {
         match step {
+            Value::String(key) if folds => Some(Self::Field(fold_key(key))),
             Value::String(key) => Some(Self::Field(key.clone())),
             Value::Object(fields) => Transform::read(fields).map(Self::Transform),
             index => read_index(index).map(Self::Index),

@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use super::value::{Bytes, encode_lookup, encode_read, encode_unmatchable};
 use super::{Outcome, read_cases, run_each};
 use crate::condition::{Lookup, ValueMarker};
-use crate::request_line::RequestLine;
+use crate::request_line::{Query, RequestLine};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -57,7 +57,7 @@ fn run_case(case: &Case) -> Result<Value, String> {
         "redacted_path": encode_readable(line.redacted_path()),
         "segments": encode_readable(segments),
         "redacted_segments": encode_readable(redacted_segments),
-        "query": encode_readable(line.query()),
+        "query": encode_readable(line.query().map(Query::parameters)),
         "unmatchable": line.unmatchable().map(encode_unmatchable),
     }))
 }

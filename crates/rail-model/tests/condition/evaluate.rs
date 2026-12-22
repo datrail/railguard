@@ -184,6 +184,20 @@ fn test_charges_a_key_by_the_members_it_reads() {
     );
 }
 
+// A rule's key folding from outside ASCII into it still names a key sent in ASCII.
+#[test]
+fn test_matches_an_ascii_key_to_a_rule_key_folded_into_ascii() {
+    let body = keep_body(br#"{"sk": 1, "KEY": 2}"#);
+    for key in ["\u{17f}k", "\u{212a}ey"] {
+        let held = condition(json!(["request", "body", key]), "existing", json!(null));
+        assert_eq!(
+            evaluate_on_call(held, &body, &mut Budget::new(100)),
+            Verdict::Holds,
+            "{key}"
+        );
+    }
+}
+
 // A header line as sent.
 type Line<'a> = (&'a [u8], &'a [u8]);
 

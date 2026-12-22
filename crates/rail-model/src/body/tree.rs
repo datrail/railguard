@@ -13,7 +13,7 @@ use std::collections::HashMap;
 use std::fmt;
 
 use super::Unparsed;
-use crate::case::{fold_case, same_but_case};
+use crate::case::{fold_key, matches_folded};
 
 // Past this, content isn't read.
 const MAX_NESTING: usize = 256;
@@ -229,9 +229,9 @@ impl<'a> Node<'a> {
         })
     }
 
-    /// The value under `key`, matched without letter case; absent, or ambiguous
+    /// The value under `folded`, a key folded, matched without letter case; absent, or ambiguous
     /// ([`Member::Ambiguous`]) where several keys match.
-    pub(crate) fn get(&self, key: &str) -> Member<'a> {
+    pub(crate) fn get(&self, folded: &str) -> Member<'a> {
         let mut found = Member::Absent;
         for (name, value) in self.members() {
             let name = match read_key(self.tree, name) {
@@ -239,7 +239,7 @@ impl<'a> Node<'a> {
                 Key::NoneSought => continue,
                 Key::Ambiguous => return Member::Ambiguous,
             };
-            if !same_but_case(&name, key) {
+            if !matches_folded(&name, folded) {
                 continue;
             }
             if found.found().is_some() {
@@ -265,7 +265,7 @@ impl<'a> Node<'a> {
                     continue;
                 }
             };
-            let folded: String = fold_case(&name).collect();
+            let folded = fold_key(&name);
             *counts.entry(folded.clone()).or_default() += 1;
             fields.push((name, folded, value));
         }
@@ -325,7 +325,7 @@ impl<'a> Member<'a> {
     /// absent or ambiguous as this is otherwise.
     pub fn get(self, key: &str) -> Member<'a> {
         match self {
-            Self::Found(node) => node.get(key),
+            Self::Found(node) => node.get(&fold_key(key)),
             Self::Absent | Self::Ambiguous => self,
         }
     }
