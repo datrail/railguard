@@ -6,8 +6,8 @@ use sha2::{Digest, Sha256};
 use super::compile::{CompiledEntry, CompiledPlan};
 use super::plan::{CatchAll, Entry, KeyFunction, Measure, MeasureFunction, Record};
 use crate::condition::{
-    BodyUnread, Budget, Environment, Items, Lookup, Path, RequestField, Resolved, Stop, Undecided,
-    ValueMarker, Verdict, evaluate_condition, resolve_path,
+    BodyUnread, Budget, Environment, Items, Lookup, Path, RequestField, Resolved, Stop, Unanswered,
+    Undecided, ValueMarker, Verdict, evaluate_condition, resolve_path,
 };
 use crate::redaction::is_secret_token;
 use crate::request::ObservedRequest;
@@ -35,10 +35,8 @@ pub(crate) enum Untaken<'p> {
     NoEntry,
     /// Its path matches no entry, whatever their conditions.
     Unmatchable(Unmatchable),
-    /// An entry `undecided` on the call, and why.
-    Undecided(&'p Entry, Undecided),
-    /// An entry whose evaluation stopped: the step budget spent.
-    Stopped(&'p Entry, Stop),
+    /// An entry `undecided` on the call, or whose evaluation stopped, and why.
+    Unanswered(&'p Entry, Unanswered),
 }
 
 /// What a record reads of a call, in the plan's order.
@@ -118,8 +116,10 @@ impl CompiledPlan {
             match answer(compiled, &environment, budget) {
                 Ok(Verdict::True) => return Ok((index, entry)),
                 Ok(Verdict::False) => {}
-                Ok(Verdict::Undecided(why)) => return Err(Untaken::Undecided(entry, why)),
-                Err(stop) => return Err(Untaken::Stopped(entry, stop)),
+                Ok(Verdict::Undecided(why)) => {
+                    return Err(Untaken::Unanswered(entry, Unanswered::Undecided(why)));
+                }
+                Err(stop) => return Err(Untaken::Unanswered(entry, Unanswered::Stopped(stop))),
             }
         }
         Err(Untaken::NoEntry)
@@ -157,26 +157,30 @@ pub(crate) fn capture_environment(call: &ObservedRequest) -> Environment<'_> {
     Environment::of(call, None)
 }
 
-// The entry's "and", by Kleene: a `false` decides it, wherever it is; else the first `undecided`,
-// said of the entry. A stop ends it.
+// The entry's "and", by three-valued logic: a `false` decides it, wherever it is; else the
+// `undecided` lowest in `match`, said of the entry, whatever order they're evaluated in. A stop
+// ends it.
 pub(crate) fn answer(
     entry: &CompiledEntry,
     environment: &Environment,
     budget: &mut Budget,
 ) -> Result<Verdict, Stop> {
-    let mut answer = Verdict::True;
+    let mut lowest: Option<(usize, Undecided)> = None;
     for (position, condition) in entry.conditions() {
         match evaluate_condition(condition, environment, budget).verdict? {
             Verdict::True => {}
             Verdict::False => return Ok(Verdict::False),
             Verdict::Undecided(why) => {
-                if answer == Verdict::True {
-                    answer = Verdict::Undecided(why.within(*position));
+                if lowest.as_ref().is_none_or(|(at, _)| position < at) {
+                    lowest = Some((*position, why));
                 }
             }
         }
     }
-    Ok(answer)
+    Ok(match lowest {
+        Some((position, why)) => Verdict::Undecided(why.locate_within(position)),
+        None => Verdict::True,
+    })
 }
 
 pub(crate) fn read_record(

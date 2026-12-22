@@ -4,11 +4,11 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use rail_model::condition::{Budget, DEFAULT_STEP_LIMIT, Environment};
+use rail_model::condition::{Budget, DEFAULT_STEP_LIMIT, Environment, Stop};
 use rail_model::endpoint::{Endpoint, Resolution};
 use rail_model::policy::{
     Decision, DecodedTicket, EnforcementMode, Fallback, JudgingEnd, JudgingMode, Outcome,
-    PassedBudget, Refusal, TicketConfig, TicketState, decode_ticket, judge,
+    PassedBudget, TicketConfig, TicketState, decode_ticket, judge,
 };
 use rail_model::request::ObservedRequest;
 use tracing::Level;
@@ -307,11 +307,8 @@ fn log_outcome(outcome: &Outcome, mode: JudgingMode, endpoint: &str, ticket: &st
             "would deny, by a policy; forwarded, at enforcement observe"
         ),
         Decision::Denied(policy) => tracing::warn!(endpoint, ticket, %policy, "denied by a policy"),
-        Decision::Refused { policy, refusal } => {
-            let (undecided, stopped) = match refusal {
-                Refusal::Undecided(why) => (Some(why.as_str()), None),
-                Refusal::Stopped(stop) => (None, Some(stop.as_str())),
-            };
+        Decision::Refused { policy, why } => {
+            let (undecided, stopped) = (why.reason(), why.stop().map(Stop::as_str));
             // One per site, whatever the policy: the fix is the same for every one.
             log_gated!(
                 drift,

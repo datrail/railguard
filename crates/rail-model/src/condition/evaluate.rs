@@ -116,7 +116,7 @@ impl Undecided {
     }
 
     /// As said of the condition holding this one at `position`.
-    pub(crate) fn within(mut self, position: usize) -> Self {
+    pub(crate) fn locate_within(mut self, position: usize) -> Self {
         if let Self::UnknownOp { at } | Self::Invalid { at } | Self::NotForUse { at } = &mut self {
             at.insert(0, LocationSegment::Index(position));
         }
@@ -124,9 +124,36 @@ impl Undecided {
     }
 }
 
-impl From<bool> for Verdict {
-    fn from(holds: bool) -> Self {
-        if holds { Self::True } else { Self::False }
+/// Why an evaluation gave neither `true` nor `false`: its verdict `undecided`, or it stopped.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Unanswered {
+    Undecided(Undecided),
+    Stopped(Stop),
+}
+
+impl Unanswered {
+    /// The `undecided` reason's snake-case name; `None` for a stop.
+    pub fn reason(&self) -> Option<&'static str> {
+        match self {
+            Self::Undecided(why) => Some(why.as_str()),
+            Self::Stopped(_) => None,
+        }
+    }
+
+    /// Where a condition this reader can't use sits; `None` for the others.
+    pub fn at(&self) -> Option<&[LocationSegment]> {
+        match self {
+            Self::Undecided(why) => why.at(),
+            Self::Stopped(_) => None,
+        }
+    }
+
+    /// The budget the evaluation stopped on; `None` for an `undecided`.
+    pub fn stop(&self) -> Option<Stop> {
+        match self {
+            Self::Undecided(_) => None,
+            Self::Stopped(stop) => Some(*stop),
+        }
     }
 }
 
@@ -141,7 +168,7 @@ pub fn evaluate_condition<'a>(
     };
     let predicate = match start(condition, budget) {
         Ok(Ok(predicate)) => predicate,
-        Ok(Err(undecided)) => return unresolved(Ok(undecided)),
+        Ok(Err(why)) => return unresolved(Ok(Verdict::Undecided(why.clone()))),
         Err(stop) => return unresolved(Err(stop)),
     };
     let value = match resolve_path(&predicate.path, environment, budget) {
@@ -165,20 +192,17 @@ pub(crate) fn apply_condition(
 ) -> Result<Verdict, Stop> {
     match start(condition, budget)? {
         Ok(predicate) => apply(&predicate.op, value, budget),
-        Err(undecided) => Ok(undecided),
+        Err(why) => Ok(Verdict::Undecided(why.clone())),
     }
 }
 
-// One step for the condition, then its predicate, or its verdict where it can't be used.
+// One step for the condition, then its predicate, or why it can't be used.
 fn start<'c>(
     condition: &'c CompiledCondition,
     budget: &mut Budget,
-) -> Result<Result<&'c Predicate, Verdict>, Stop> {
+) -> Result<&'c Result<Predicate, Undecided>, Stop> {
     budget.charge(1)?;
-    Ok(condition
-        .0
-        .as_ref()
-        .map_err(|why| Verdict::Undecided(why.clone())))
+    Ok(&condition.0)
 }
 
 // What can't be told, or isn't read, is its own verdict whatever the op. A list's items are read
@@ -211,7 +235,11 @@ fn apply(op: &Op, value: &Lookup, budget: &mut Budget) -> Result<Verdict, Stop> 
         }
         _ => {}
     }
-    holds(op, value, items.as_deref(), budget).map(Verdict::from)
+    holds(op, value, items.as_deref(), budget).map(build_verdict)
+}
+
+fn build_verdict(holds: bool) -> Verdict {
+    if holds { Verdict::True } else { Verdict::False }
 }
 
 // `null` and `type_mismatch` read as absent.

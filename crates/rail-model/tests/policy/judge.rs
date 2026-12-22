@@ -1,9 +1,11 @@
 use rail_model::body::{BodyRead, ByteBudget, Unread};
-use rail_model::condition::{Budget, Environment, Evaluation, Stop, Undecided, Verdict};
+use rail_model::condition::{
+    Budget, Environment, Evaluation, Stop, Unanswered, Undecided, Verdict,
+};
 use rail_model::endpoint::Endpoint;
 use rail_model::policy::{
     Decision, EnforcementMode, FallbackDenial, JudgingEnd, JudgingMode, Outcome, PassedBudget,
-    Refusal, Tracer, accept_bundle, compile_bundle, judge, judge_traced,
+    Tracer, accept_bundle, compile_bundle, judge, judge_traced,
 };
 use rail_model::request::Headers;
 use serde_json::{Value, json};
@@ -52,7 +54,7 @@ fn test_shares_one_budget_across_the_walk() {
         judge_with(2),
         Decision::Refused {
             policy: "5c8f1e42-0000-4000-8000-000000000003".parse().unwrap(),
-            refusal: Refusal::Stopped(Stop::Steps),
+            why: Unanswered::Stopped(Stop::Steps),
         }
     );
 }
@@ -178,7 +180,7 @@ fn test_traces_each_policy_evaluated_until_one_decides() {
 }
 
 #[test]
-fn test_traces_a_refusal_with_nothing_resolved() {
+fn test_traces_an_undecided_or_a_stop_with_nothing_resolved() {
     let policies = json!([
         traced_policy(
             1,
@@ -221,7 +223,7 @@ fn test_traces_a_refusal_with_nothing_resolved() {
         outcome.chain().unwrap().decision,
         Decision::Refused {
             policy: "5c8f1e42-0000-4000-8000-000000000001".parse().unwrap(),
-            refusal: Refusal::Undecided(Undecided::NotForUse { at: Vec::new() })
+            why: Unanswered::Undecided(Undecided::NotForUse { at: Vec::new() })
         }
     );
 

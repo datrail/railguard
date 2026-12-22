@@ -19,7 +19,8 @@ pub use environment::Environment;
 #[cfg(feature = "conformance")]
 pub(crate) use evaluate::apply_condition;
 pub use evaluate::{
-    CompiledCondition, Evaluation, Undecided, Verdict, compile_condition, evaluate_condition,
+    CompiledCondition, Evaluation, Unanswered, Undecided, Verdict, compile_condition,
+    evaluate_condition,
 };
 pub use grammar::{
     Condition, ConditionUse, Op, Path, Predicate, RequestField, Scalar, Source, Step, Transform,

@@ -1,7 +1,7 @@
-use rail_model::condition::Stop;
+use rail_model::condition::{Stop, Unanswered};
 use rail_model::endpoint::Endpoint;
 use rail_model::policy::{
-    ChainOutcome, Decision, FallbackDenial, JudgingEnd, Outcome, PassedBudget, Refusal, TicketState,
+    ChainOutcome, Decision, FallbackDenial, JudgingEnd, Outcome, PassedBudget, TicketState,
 };
 use rail_runtime::{Denial, DenialSink, DeniedBy, PostBody, RailCenterDenials};
 use reqwest::StatusCode;
@@ -153,7 +153,7 @@ fn what_denied_is_the_first_fallback_else_the_policy_and_never_a_refusal() {
                 fallback_denials: Vec::new(),
                 end: walked(Decision::Refused {
                     policy: POLICY,
-                    refusal: Refusal::Stopped(Stop::Steps),
+                    why: Unanswered::Stopped(Stop::Steps),
                 }),
             },
             None,

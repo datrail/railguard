@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use super::environment::CallSpec;
 use super::plans::{NamedPlans, PlanSpec};
-use super::value::{encode_stop, encode_undecided, encode_unmatchable};
+use super::value::{encode_unanswered, encode_unmatchable};
 use super::{Outcome, build_budget, read_cases, run_each};
 use crate::capture::{Taken, Untaken};
 
@@ -51,13 +51,10 @@ fn encode_untaken(why: &Untaken) -> Value {
     match why {
         Untaken::NoEntry => json!("no_entry"),
         Untaken::Unmatchable(why) => json!({"unmatchable": encode_unmatchable(*why)}),
-        Untaken::Undecided(entry, why) => with_entry(encode_undecided(why), &entry.id),
-        Untaken::Stopped(entry, stop) => with_entry(encode_stop(*stop), &entry.id),
+        Untaken::Unanswered(entry, why) => {
+            let mut encoded = encode_unanswered(why);
+            encoded["entry"] = json!(entry.id);
+            encoded
+        }
     }
-}
-
-// The entry's verdict or stop, naming the entry.
-fn with_entry(mut encoded: Value, entry: &str) -> Value {
-    encoded["entry"] = json!(entry);
-    encoded
 }

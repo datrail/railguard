@@ -10,7 +10,7 @@ use serde_json::{Map, Value, json};
 use super::DEFAULT_BYTE_BUDGET;
 use crate::body::{ByteBudget, RequestBody, Unparsed, Unread, keep_whole};
 use crate::condition::{
-    BodyUnread, Items, Lookup, Stop, Undecided, ValueMarker, Verdict, read_node,
+    BodyUnread, Items, Lookup, Stop, Unanswered, Undecided, ValueMarker, Verdict, read_node,
 };
 use crate::request_line::{Marker, Unmatchable};
 
@@ -150,7 +150,7 @@ pub(super) fn encode_unparsed(why: Unparsed) -> &'static str {
 }
 
 pub(super) fn encode_stop(stop: Stop) -> Value {
-    json!({"stopped": stop})
+    json!({"stopped": stop.as_str()})
 }
 
 /// A verdict, or `{"stopped": budget}` where the evaluation stopped first.
@@ -163,14 +163,23 @@ pub(super) fn encode_evaluated(evaluated: Result<Verdict, Stop>) -> Value {
     }
 }
 
-pub(super) fn encode_undecided(why: &Undecided) -> Value {
+/// An `undecided` verdict, or `{"stopped": budget}`.
+pub(super) fn encode_unanswered(why: &Unanswered) -> Value {
     match why {
-        Undecided::Ambiguous => json!({"undecided": "ambiguous"}),
-        Undecided::BodyUnread(why) => {
-            json!({"undecided": "body_unread", "why": encode_body_unread(*why)})
-        }
-        unusable => json!({"undecided": unusable.as_str(), "at": unusable.at()}),
+        Unanswered::Undecided(why) => encode_undecided(why),
+        Unanswered::Stopped(stop) => encode_stop(*stop),
     }
+}
+
+pub(super) fn encode_undecided(why: &Undecided) -> Value {
+    let mut encoded = json!({"undecided": why.as_str()});
+    if let Undecided::BodyUnread(why) = why {
+        encoded["why"] = encode_body_unread(*why);
+    }
+    if let Some(at) = why.at() {
+        encoded["at"] = json!(at);
+    }
+    encoded
 }
 
 pub(super) fn encode_read(read: Result<&str, Marker>) -> Value {

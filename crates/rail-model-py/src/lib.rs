@@ -16,12 +16,12 @@ mod _native {
     use rail_model::capture::{Window, accept_plan};
     use rail_model::condition::{
         Budget, ConditionUse, Environment, Evaluation, Items, LocationSegment, Lookup, Stop,
-        TicketClaimsSchema, Undecided, ValueMarker, Verdict,
+        TicketClaimsSchema, Unanswered, ValueMarker, Verdict,
     };
     use rail_model::endpoint::Endpoint;
     use rail_model::policy::{
-        Decision, EnforcementMode, FallbackDenial, JudgingMode, Refusal, TicketConfig, TicketState,
-        Tracer, accept_bundle, judge_traced, parse_ticket,
+        Decision, EnforcementMode, FallbackDenial, JudgingMode, TicketConfig, TicketState, Tracer,
+        accept_bundle, judge_traced, parse_ticket,
     };
     use rail_model::request::{Headers, ObservedRequest};
     use rail_model::sanitize::sanitize;
@@ -400,21 +400,17 @@ mod _native {
         decision: &'static str,
         policy: Option<Uuid>,
         #[serde(flatten)]
-        unanswered: Unanswered,
+        unanswered: UnansweredFields,
         alerts: Vec<Uuid>,
     }
 
     impl From<&rail_model::policy::ChainOutcome> for ChainOutcome {
         fn from(chain: &rail_model::policy::ChainOutcome) -> Self {
             let (decision, policy, unanswered) = match &chain.decision {
-                Decision::Allowed => ("allowed", None, Unanswered::default()),
-                Decision::Denied(policy) => ("denied", Some(*policy), Unanswered::default()),
-                Decision::Refused { policy, refusal } => {
-                    let unanswered = match refusal {
-                        Refusal::Undecided(why) => build_unanswered(Ok(why)),
-                        Refusal::Stopped(stop) => build_unanswered(Err(*stop)),
-                    };
-                    ("refused", Some(*policy), unanswered)
+                Decision::Allowed => ("allowed", None, UnansweredFields::default()),
+                Decision::Denied(policy) => ("denied", Some(*policy), UnansweredFields::default()),
+                Decision::Refused { policy, why } => {
+                    ("refused", Some(*policy), build_unanswered(why))
                 }
             };
             Self {
@@ -433,29 +429,23 @@ mod _native {
         // `None` where the evaluation stopped.
         verdict: Option<&'static str>,
         #[serde(flatten)]
-        unanswered: Unanswered,
+        unanswered: UnansweredFields,
     }
 
     /// Why a condition gave neither `true` nor `false`: its reason, and where a condition this
     /// reader can't use sits; or the budget its evaluation stopped on.
     #[derive(Default, Serialize)]
-    struct Unanswered {
+    struct UnansweredFields {
         reason: Option<&'static str>,
         at: Option<Vec<LocationSegment>>,
-        stopped: Option<Stop>,
+        stopped: Option<&'static str>,
     }
 
-    fn build_unanswered(evaluated: Result<&Undecided, Stop>) -> Unanswered {
-        match evaluated {
-            Ok(why) => Unanswered {
-                reason: Some(why.as_str()),
-                at: why.at().map(<[LocationSegment]>::to_vec),
-                stopped: None,
-            },
-            Err(stop) => Unanswered {
-                stopped: Some(stop),
-                ..Unanswered::default()
-            },
+    fn build_unanswered(why: &Unanswered) -> UnansweredFields {
+        UnansweredFields {
+            reason: why.reason(),
+            at: why.at().map(<[LocationSegment]>::to_vec),
+            stopped: why.stop().map(Stop::as_str),
         }
     }
 
@@ -528,7 +518,7 @@ mod _native {
                             .collect(),
                     ),
                     // Never for a sample, whose headers no byte budget holds.
-                    Err(stop) => json!({"stopped": stop}),
+                    Err(stop) => json!({"stopped": stop.as_str()}),
                 },
             },
             // A request's field: its host spelled as a condition compares it.
@@ -556,10 +546,13 @@ mod _native {
     impl Tracer for Recorder {
         fn record(&mut self, policy: Uuid, evaluation: &Evaluation) {
             let (verdict, unanswered) = match &evaluation.verdict {
-                Ok(Verdict::True) => (Some("true"), Unanswered::default()),
-                Ok(Verdict::False) => (Some("false"), Unanswered::default()),
-                Ok(Verdict::Undecided(why)) => (Some("undecided"), build_unanswered(Ok(why))),
-                Err(stop) => (None, build_unanswered(Err(*stop))),
+                Ok(Verdict::True) => (Some("true"), UnansweredFields::default()),
+                Ok(Verdict::False) => (Some("false"), UnansweredFields::default()),
+                Ok(Verdict::Undecided(why)) => (
+                    Some("undecided"),
+                    build_unanswered(&Unanswered::Undecided(why.clone())),
+                ),
+                Err(stop) => (None, build_unanswered(&Unanswered::Stopped(*stop))),
             };
             self.0.push(TraceStep {
                 policy,
