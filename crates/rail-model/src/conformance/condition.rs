@@ -6,9 +6,7 @@ use serde_json::{Value, json};
 
 use super::value::encode_undecided;
 use super::{Outcome, Use, run_each};
-use crate::condition::{
-    Condition, TicketClaimsSchema, Undecided, check_condition, compile_condition,
-};
+use crate::condition::{Condition, TicketClaimsSchema, check_condition, compile_condition};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -54,10 +52,7 @@ fn run_case(case: &Case, schema: &TicketClaimsSchema) -> Result<Value, String> {
     // One this reader can't use as evaluated, wherever it is.
     let compiled = match compile_condition(&condition, use_case).unusable() {
         None => json!("evaluable"),
-        Some(why) => encode_undecided(&Undecided::Unusable {
-            why,
-            at: Vec::new(),
-        }),
+        Some(why) => encode_undecided(why),
     };
     let problems: Vec<Value> = check_condition(text, use_case, schema)
         .into_iter()

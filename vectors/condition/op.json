@@ -2089,7 +2089,7 @@
       "op": "like",
       "operand": "a",
       "expect": {
-        "undecided": "invalid",
+        "undecided": "unknown_op",
         "at": []
       }
     },

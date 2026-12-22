@@ -187,7 +187,7 @@ async fn policy_drift_is_an_error_said_once() {
         "ERROR",
         r#"ticket="absent""#,
         "policy=",
-        r#"undecided="invalid""#,
+        r#"undecided="unknown_op""#,
     ] {
         assert!(lines[0].contains(field), "{field}: {logs}");
     }

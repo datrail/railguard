@@ -38,7 +38,7 @@ async fn a_plan_applied_is_said_with_its_hash_version_window_and_skipped_entries
         "ERROR",
         r#"entry_id="e2""#,
         r#"location="[0]""#,
-        r#"reason="invalid""#,
+        r#"reason="unknown_op""#,
     ] {
         assert!(skipped[0].contains(field), "{field}: {logs}");
     }

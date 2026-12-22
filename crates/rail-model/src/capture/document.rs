@@ -29,7 +29,7 @@ pub enum BodyUnreadReason {
     Ambiguous,
     /// The walk spent the step budget on it.
     StepBudget,
-    /// A condition the proxy can't use: `invalid` or `not_for_use`.
+    /// A condition the proxy can't use: `unknown_op`, `invalid` or `not_for_use`.
     Invalid,
 }
 

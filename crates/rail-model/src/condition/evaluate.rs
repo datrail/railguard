@@ -1,7 +1,5 @@
 use std::borrow::Cow;
 
-use serde::Serialize;
-
 use super::budget::{BYTES_PER_STEP, Budget, Stop};
 use super::check::LocationSegment;
 use super::environment::Environment;
@@ -11,12 +9,12 @@ use super::value::{BodyUnread, Lookup, ValueMarker};
 
 /// A condition in the form it is evaluated in.
 #[derive(Debug)]
-pub struct CompiledCondition(Result<Predicate, Unusable>);
+pub struct CompiledCondition(Result<Predicate, Undecided>);
 
 impl CompiledCondition {
-    /// Why this reader can't use it, whatever it's evaluated in, if it can't.
-    pub(crate) fn unusable(&self) -> Option<Unusable> {
-        self.0.as_ref().err().copied()
+    /// Why this reader can't use it, whatever it's evaluated in, if it can't: its verdict, at `[]`.
+    pub(crate) fn unusable(&self) -> Option<&Undecided> {
+        self.0.as_ref().err()
     }
 
     /// Whether it reads the body, which a reader may hold only once the request is whole.
@@ -44,13 +42,14 @@ impl CompiledCondition {
 /// `condition` as its `use_case` evaluates it: one this reader can't use is known here, but
 /// `undecided` only where it's evaluated, so one never reached costs nothing.
 pub fn compile_condition(condition: &Condition, use_case: ConditionUse) -> CompiledCondition {
-    let unusable = |why| CompiledCondition(Err(why));
+    let at = Vec::new();
     let predicate = match condition {
         Condition::Valid(predicate) => predicate,
-        Condition::Unknown(_) | Condition::Invalid(_) => return unusable(Unusable::Invalid),
+        Condition::Unknown(_) => return CompiledCondition(Err(Undecided::UnknownOp { at })),
+        Condition::Invalid(_) => return CompiledCondition(Err(Undecided::Invalid { at })),
     };
     if !use_case.reads(&predicate.path) {
-        return unusable(Unusable::NotForUse);
+        return CompiledCondition(Err(Undecided::NotForUse { at }));
     }
     CompiledCondition(Ok(predicate.clone()))
 }
@@ -80,9 +79,18 @@ pub enum Undecided {
     /// The value read can't be told.
     Ambiguous,
     BodyUnread(BodyUnread),
-    /// A condition this reader can't use, and where it sits: `[]` for the condition evaluated.
-    Unusable {
-        why: Unusable,
+    // The last three: a condition this reader can't use, and where it sits, `[]` for the one
+    // evaluated.
+    /// An op this reader doesn't know, which a newer Rail Center can publish.
+    UnknownOp {
+        at: Vec<LocationSegment>,
+    },
+    /// Not a condition in this reader's grammar otherwise.
+    Invalid {
+        at: Vec<LocationSegment>,
+    },
+    /// A path its use doesn't read.
+    NotForUse {
         at: Vec<LocationSegment>,
     },
 }
@@ -93,40 +101,26 @@ impl Undecided {
         match self {
             Self::Ambiguous => "ambiguous",
             Self::BodyUnread(_) => "body_unread",
-            Self::Unusable { why, .. } => why.as_str(),
+            Self::UnknownOp { .. } => "unknown_op",
+            Self::Invalid { .. } => "invalid",
+            Self::NotForUse { .. } => "not_for_use",
+        }
+    }
+
+    /// Where the condition sits, for one this reader can't use; `None` for the others.
+    pub fn at(&self) -> Option<&[LocationSegment]> {
+        match self {
+            Self::UnknownOp { at } | Self::Invalid { at } | Self::NotForUse { at } => Some(at),
+            Self::Ambiguous | Self::BodyUnread(_) => None,
         }
     }
 
     /// As said of the condition holding this one at `position`.
-    pub(crate) fn within(self, position: usize) -> Self {
-        match self {
-            Self::Unusable { why, mut at } => {
-                at.insert(0, LocationSegment::Index(position));
-                Self::Unusable { why, at }
-            }
-            told => told,
+    pub(crate) fn within(mut self, position: usize) -> Self {
+        if let Self::UnknownOp { at } | Self::Invalid { at } | Self::NotForUse { at } = &mut self {
+            at.insert(0, LocationSegment::Index(position));
         }
-    }
-}
-
-/// Why this reader can't use a condition.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Unusable {
-    /// Not a condition in this reader's grammar, an op it doesn't know included: a newer Rail
-    /// Center can publish one.
-    Invalid,
-    /// A path its use doesn't read.
-    NotForUse,
-}
-
-impl Unusable {
-    /// Its snake-case name.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Invalid => "invalid",
-            Self::NotForUse => "not_for_use",
-        }
+        self
     }
 }
 
@@ -181,12 +175,10 @@ fn start<'c>(
     budget: &mut Budget,
 ) -> Result<Result<&'c Predicate, Verdict>, Stop> {
     budget.charge(1)?;
-    Ok(condition.0.as_ref().map_err(|why| {
-        Verdict::Undecided(Undecided::Unusable {
-            why: *why,
-            at: Vec::new(),
-        })
-    }))
+    Ok(condition
+        .0
+        .as_ref()
+        .map_err(|why| Verdict::Undecided(why.clone())))
 }
 
 // What can't be told, or isn't read, is its own verdict whatever the op. A list's items are read

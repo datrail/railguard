@@ -1,5 +1,5 @@
 use rail_model::body::{BodyRead, ByteBudget, Unread};
-use rail_model::condition::{Budget, Environment, Evaluation, Stop, Undecided, Unusable, Verdict};
+use rail_model::condition::{Budget, Environment, Evaluation, Stop, Undecided, Verdict};
 use rail_model::endpoint::Endpoint;
 use rail_model::policy::{
     Decision, EnforcementMode, FallbackDenial, JudgingEnd, JudgingMode, Outcome, PassedBudget,
@@ -205,10 +205,7 @@ fn test_traces_a_refusal_with_nothing_resolved() {
             (
                 "02".into(),
                 None,
-                Ok(Verdict::Undecided(Undecided::Unusable {
-                    why: Unusable::Invalid,
-                    at: Vec::new()
-                }))
+                Ok(Verdict::Undecided(Undecided::Invalid { at: Vec::new() }))
             ),
         ]
     );
@@ -224,10 +221,7 @@ fn test_traces_a_refusal_with_nothing_resolved() {
         outcome.chain().unwrap().decision,
         Decision::Refused {
             policy: "5c8f1e42-0000-4000-8000-000000000001".parse().unwrap(),
-            refusal: Refusal::Undecided(Undecided::Unusable {
-                why: Unusable::NotForUse,
-                at: Vec::new()
-            })
+            refusal: Refusal::Undecided(Undecided::NotForUse { at: Vec::new() })
         }
     );
 

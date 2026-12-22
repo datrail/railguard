@@ -122,7 +122,7 @@ other encodings write a variant holding nothing as its snake-case name, one hold
 | A path's value           | `null`, `"…"`, `1.5`, `true`, `[<value>, …]`, `{"key": <value>, …}`; `{"number": "inf"}`, `{"number": "-inf"}` past a double; `{"marker": name}`: `absent`, `ambiguous`, `type_mismatch`, `body_unread` with `why`, a request line's marker |
 | A request line's marker  | `"unparseable_host"`, `"host_past_longest"`, `"unparseable_target"` (each compared as `[unparseable]`), `"other_method"` (`[other]`), `"redacted_segment"` (`[redacted]`)                                                                   |
 | Why a body isn't read    | `{"unread": "past_cap" \| "past_budget" \| "not_sent" \| "cut_short"}`, `{"unparsed": "malformed" \| "past_budget"}`, `"batch"`                                                                                                             |
-| A verdict                | `true`, `false`, `{"undecided": "ambiguous"}`, `{"undecided": "body_unread", "why": why}`, `{"undecided": "invalid" \| "not_for_use", "at": location}`                                                                                      |
+| A verdict                | `true`, `false`, `{"undecided": "ambiguous"}`, `{"undecided": "body_unread", "why": why}`, `{"undecided": "unknown_op" \| "invalid" \| "not_for_use", "at": location}`                                                                      |
 | A stop                   | `{"stopped": "steps" \| "bytes"}` as resolved or evaluated: the step budget spent, or headers past the byte budget                                                                                                                          |
 | A path refused as read   | layer 3's `{"refused_reading": "invalid" \| "not_for_use" \| "not_for_record"}`, never resolved                                                                                                                                             |
 | A record's path          | `{"found": <kept>}`, `{"marker": "absent"}`, `{"marker": "ambiguous"}`, `{"marker": "body_unread", "why": why}`, `{"stopped": "steps"}`                                                                                                     |
@@ -136,9 +136,9 @@ other encodings write a variant holding nothing as its snake-case name, one hold
 | A record's measure       | `{"size_in_bytes": [<a record's path>, …]}`, `{"is_set": [<a record's path>, …]}`, one per path                                                                                                                                             |
 | Taken, and why not       | `{"entry": id}`, `{"catch_all": id, "why": …}`: `"no_entry"`, `{"unmatchable": why}`, or the entry's undecided verdict or stop with its `entry` id                                                                                          |
 
-Resolving a path stops only on `steps`, or `bytes` for headers past a byte budget, which no vector has. `invalid` (an
-unknown op included) and `not_for_use` come from a compiled condition, as evaluated; `at` is where the condition sits
-from the one evaluated: `[]` for itself, `[i]` for an entry's `i`th, in its `match`.
+Resolving a path stops only on `steps`, or `bytes` for headers past a byte budget, which no vector has. `unknown_op`,
+`invalid` and `not_for_use` come from a compiled condition, as evaluated; `at` is where the condition sits from the one
+evaluated: `[]` for itself, `[i]` for an entry's `i`th, in its `match`.
 
 A path's value:
 

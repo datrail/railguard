@@ -674,7 +674,7 @@
         "taken": {
           "catch_all": "catch_all",
           "why": {
-            "undecided": "invalid",
+            "undecided": "unknown_op",
             "at": [3],
             "entry": "e1"
           }
@@ -1254,7 +1254,7 @@
         "taken": {
           "catch_all": "catch_all",
           "why": {
-            "undecided": "invalid",
+            "undecided": "unknown_op",
             "at": [3],
             "entry": "e1"
           }
@@ -1511,7 +1511,7 @@
         "taken": {
           "catch_all": "catch_all",
           "why": {
-            "undecided": "invalid",
+            "undecided": "unknown_op",
             "at": [2],
             "entry": "e2"
           }

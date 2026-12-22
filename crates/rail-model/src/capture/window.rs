@@ -362,7 +362,8 @@ fn body_unread_reason(taken: &Taken) -> Option<BodyUnreadReason> {
             BodyUnread::Batch => BodyUnreadReason::Batch,
         },
         Untaken::Undecided(_, Undecided::Ambiguous) => BodyUnreadReason::Ambiguous,
-        Untaken::Undecided(_, Undecided::Unusable { .. }) => BodyUnreadReason::Invalid,
+        // The rest: a condition the proxy can't use.
+        Untaken::Undecided(..) => BodyUnreadReason::Invalid,
         Untaken::Stopped(..) => BodyUnreadReason::StepBudget,
         Untaken::NoEntry | Untaken::Unmatchable(_) => return None,
     })
