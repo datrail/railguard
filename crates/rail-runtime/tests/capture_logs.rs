@@ -1,8 +1,9 @@
 use rail_model::body::{BodyRead, ByteBudget, Unread};
 use rail_runtime::{Capture, CaptureThread};
+use serde_json::json;
 
 use crate::call_record_center::Center;
-use crate::capture_plans::{MINUTE, start_on};
+use crate::capture_plans::{MINUTE, hash, ok, plan, start_on};
 use crate::captures::{a_plan, capture, post};
 use crate::holder::{TestClock, until};
 use crate::logs::{Logs, lines_with};
@@ -31,6 +32,33 @@ async fn each_reason_a_body_went_unread_is_warned_of_once() {
         assert!(line.contains("WARN"), "{logs}");
         assert!(line.contains(&format!(r#"reason="{reason}""#)), "{logs}");
     }
+}
+
+// Its condition the proxy can't use is the plan's, said once as it's held: no call says it again.
+#[tokio::test(start_paused = true)]
+async fn a_call_an_entry_cant_take_for_an_unknown_op_is_not_warned_of() {
+    let logs = Logs::default();
+    let _logging = logs.capture();
+    let clock = TestClock::new();
+    let center = Center::accepting(&clock);
+    let mut unknown = plan(&hash('a'), json!({}));
+    unknown["entries"][0]["match"][1]["op"] = json!("resembles");
+    let (_capture, sender) = capture(&clock, move |_| ok(&unknown), &center);
+
+    until(&clock, 1).await;
+    sender.send(post("/mcp", BodyRead::Unread(Unread::NotSent)));
+    until(&clock, 2).await;
+
+    let logs = logs.text();
+    assert_eq!(
+        lines_with(&logs, "a capture plan entry takes no call").len(),
+        1,
+        "{logs}"
+    );
+    assert!(
+        lines_with(&logs, "went to the catch-all").is_empty(),
+        "{logs}"
+    );
 }
 
 #[tokio::test]

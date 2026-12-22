@@ -3,7 +3,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use rail_model::body::ByteBudget;
-use rail_runtime::{Answer, BodyEnding, Gateway, GatewaySettings};
+use rail_runtime::{Answer, BodyEnding, Gateway, GatewaySettings, UnitSettings};
 use serde_json::{Value, json};
 use tracing::Level;
 
@@ -168,29 +168,64 @@ async fn a_call_forwarded_as_it_should_be_is_said_at_debug() {
 // One drift line already says Rail Center and this gateway disagree, whichever call met it.
 #[tokio::test(start_paused = true)]
 async fn policy_drift_is_an_error_said_once() {
+    for (mode, answer, refused) in [
+        ("enforce", Answer::CannotApply, "refused=true"),
+        ("observe", Answer::Forward, "refused=false"),
+    ] {
+        let logs = Logs::default();
+        let _logging = logs.capture();
+        let mut unknown = one_policy(json!({"path": "ticket", "op": "a_newer_op"}), "block");
+        unknown["enforcement"] = json!({"mode": mode});
+        let gateway = held(&TestClock::new(), unknown).await;
+
+        for _ in 0..2 {
+            assert_eq!(handle(&gateway, call("POST", None)).await.0, answer);
+        }
+
+        let logs = logs.text();
+        let lines = lines_with(&logs, "may have drifted");
+        assert_eq!(lines.len(), 1, "{mode}: {logs}");
+        for field in [
+            "ERROR",
+            r#"ticket="absent""#,
+            "policy=",
+            r#"undecided="unknown_op""#,
+            refused,
+        ] {
+            assert!(lines[0].contains(field), "{mode} {field}: {logs}");
+        }
+        assert!(!lines[0].contains("stopped="), "{mode}: {logs}");
+    }
+}
+
+// A judgement past the step limit is refused as drift is, the budget named in place of a reason.
+#[tokio::test(start_paused = true)]
+async fn a_judgement_past_the_step_limit_says_it_stopped() {
     let logs = Logs::default();
     let _logging = logs.capture();
-    let unknown = one_policy(json!({"path": "ticket", "op": "a_newer_op"}), "block");
-    let gateway = held(&TestClock::new(), unknown).await;
+    let settings = GatewaySettings {
+        unit: UnitSettings { step_limit: 0 },
+        ..GatewaySettings::default()
+    };
+    let clock = TestClock::new();
+    let gateway = holding(
+        &clock,
+        bundles::denying_unticketed(json!({})),
+        ByteBudget::new(usize::MAX),
+        settings,
+    );
+    until(&clock, 0).await;
 
-    for _ in 0..2 {
-        assert_eq!(
-            handle(&gateway, call("POST", None)).await.0,
-            Answer::CannotApply
-        );
-    }
+    assert_eq!(
+        handle(&gateway, call("POST", None)).await.0,
+        Answer::CannotApply
+    );
 
     let logs = logs.text();
     let lines = lines_with(&logs, "may have drifted");
     assert_eq!(lines.len(), 1, "{logs}");
-    for field in [
-        "ERROR",
-        r#"ticket="absent""#,
-        "policy=",
-        r#"undecided="unknown_op""#,
-    ] {
-        assert!(lines[0].contains(field), "{field}: {logs}");
-    }
+    assert!(lines[0].contains(r#"stopped="steps""#), "{logs}");
+    assert!(!lines[0].contains("undecided="), "{logs}");
 }
 
 // Judged on a worker, logged as the caller logs: what a policy concluded, and at observe what
