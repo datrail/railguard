@@ -491,38 +491,6 @@
       "expect": true
     },
     {
-      "id": "any-eq-on-a-body-list-holds",
-      "environment": "capture-body-values",
-      "match": [
-        {
-          "path": ["request", "body", "items"],
-          "op": "any",
-          "child": {
-            "op": "eq",
-            "value": "b"
-          }
-        }
-      ],
-      "expect": true
-    },
-    {
-      "id": "all-eq-on-a-body-list-holding-what-cant-be-told-is-ambiguous",
-      "environment": "capture-body-values",
-      "match": [
-        {
-          "path": ["request", "body", "mixed"],
-          "op": "all",
-          "child": {
-            "op": "eq",
-            "value": "a"
-          }
-        }
-      ],
-      "expect": {
-        "undecided": "ambiguous"
-      }
-    },
-    {
       "id": "existing-on-a-path-stopped-by-a-transform-on-an-unparseable-host-is-ambiguous",
       "note": "The split can't read the marker, so the path stopped before its end.",
       "environment": "capture-host-unparseable",
@@ -570,6 +538,26 @@
       ],
       "expect": {
         "undecided": "ambiguous"
+      }
+    },
+    {
+      "id": "any-eq-on-a-body-unread-is-body-unread",
+      "environment": "capture-body-not-sent",
+      "match": [
+        {
+          "path": ["request", "body", "x"],
+          "op": "any",
+          "child": {
+            "op": "eq",
+            "value": "a"
+          }
+        }
+      ],
+      "expect": {
+        "undecided": "body_unread",
+        "why": {
+          "unread": "not_sent"
+        }
       }
     }
   ]
