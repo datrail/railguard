@@ -56,7 +56,7 @@
       }
     },
     {
-      "id": "policy-ticket-key-in-another-case",
+      "id": "policy-ticket-key-in-another-case-absent",
       "environment": "judging-sample",
       "use": "gateway_policy",
       "path": ["ticket", "Team"],
@@ -2175,20 +2175,6 @@
       "expect": "a|b|c"
     },
     {
-      "id": "policy-join-after-a-header",
-      "environment": "judging-headers-folded",
-      "use": "gateway_policy",
-      "path": ["request", "headers", "x-a", {"op": "join", "with": ","}],
-      "expect": "1,2,3"
-    },
-    {
-      "id": "policy-split-after-a-header",
-      "environment": "judging-sample",
-      "use": "gateway_policy",
-      "path": ["request", "headers", "content-type", {"op": "split", "on": "/"}],
-      "expect": ["application", "json"]
-    },
-    {
       "id": "policy-join-after-a-ticket-claim",
       "environment": "judging-sample",
       "use": "gateway_policy",
@@ -2321,7 +2307,7 @@
       "expect": {"refused_reading": "invalid"}
     },
     {
-      "id": "plan-key-after-the-host-invalid",
+      "id": "plan-field-after-the-host-invalid",
       "environment": "capture-sample",
       "use": "capture_plan",
       "path": ["request", "host", "x"],
@@ -2335,7 +2321,7 @@
       "expect": {"refused_reading": "invalid"}
     },
     {
-      "id": "plan-key-after-the-mcp-tool-invalid",
+      "id": "plan-field-after-the-mcp-tool-invalid",
       "environment": "capture-sample",
       "use": "capture_plan",
       "path": ["request", "mcp", "tool", "x"],
@@ -2349,7 +2335,7 @@
       "expect": {"refused_reading": "invalid"}
     },
     {
-      "id": "policy-key-after-the-endpoint-key-invalid",
+      "id": "policy-field-after-the-endpoint-key-invalid",
       "environment": "judging-sample",
       "use": "gateway_policy",
       "path": ["request", "endpoint_key", "x"],
@@ -2432,6 +2418,151 @@
       "use": "capture_plan",
       "path": ["request", "mcp", "Tool"],
       "expect": {"refused_reading": "invalid"}
+    },
+    {
+      "id": "policy-header-name-holding-a-long-s-read-folded",
+      "note": "X-ſ is held as x-s: its letter case folded.",
+      "environment": "judging-headers-folding-letters",
+      "use": "gateway_policy",
+      "path": ["request", "headers", "x-s"],
+      "expect": "1"
+    },
+    {
+      "id": "policy-header-name-read-by-a-dotless-i",
+      "note": "ı folds to i, so x-ı names X-I.",
+      "environment": "judging-headers-folding-letters",
+      "use": "gateway_policy",
+      "path": ["request", "headers", "x-ı"],
+      "expect": "2"
+    },
+    {
+      "id": "policy-split-keeping-a-null-within-the-step-limit",
+      "note": "One step for the part and one for the null kept.",
+      "environment": "judging-ticket-for-transforms",
+      "use": "gateway_policy",
+      "path": ["ticket", "tags", {"op": "split", "on": ","}],
+      "step_limit": 2,
+      "expect": ["a", null]
+    },
+    {
+      "id": "policy-split-keeping-a-null-past-the-step-limit",
+      "environment": "judging-ticket-for-transforms",
+      "use": "gateway_policy",
+      "path": ["ticket", "tags", {"op": "split", "on": ","}],
+      "step_limit": 1,
+      "expect": {"refused": "budget_exceeded"}
+    },
+    {
+      "id": "policy-join-of-a-string-within-the-step-limit",
+      "note": "A string is one item.",
+      "environment": "judging-ticket-for-transforms",
+      "use": "gateway_policy",
+      "path": ["ticket", "word", {"op": "join", "with": ","}],
+      "step_limit": 1,
+      "expect": "a"
+    },
+    {
+      "id": "policy-join-of-a-string-past-the-step-limit",
+      "environment": "judging-ticket-for-transforms",
+      "use": "gateway_policy",
+      "path": ["ticket", "word", {"op": "join", "with": ","}],
+      "step_limit": 0,
+      "expect": {"refused": "budget_exceeded"}
+    },
+    {
+      "id": "policy-split-copying-128-bytes-within-the-step-limit",
+      "note": "One step for the part, and one for each 64 bytes it copies.",
+      "environment": "judging-ticket-for-transforms",
+      "use": "gateway_policy",
+      "path": ["ticket", "long", {"op": "split", "on": ","}, 0],
+      "step_limit": 3,
+      "expect": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "id": "policy-split-copying-128-bytes-past-the-step-limit",
+      "environment": "judging-ticket-for-transforms",
+      "use": "gateway_policy",
+      "path": ["ticket", "long", {"op": "split", "on": ","}, 0],
+      "step_limit": 2,
+      "expect": {"refused": "budget_exceeded"}
+    },
+    {
+      "id": "policy-join-copying-128-bytes-within-the-step-limit",
+      "note": "One step for the item, and one for each 64 bytes it copies.",
+      "environment": "judging-ticket-for-transforms",
+      "use": "gateway_policy",
+      "path": ["ticket", "long", {"op": "join", "with": ","}],
+      "step_limit": 3,
+      "expect": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "id": "policy-join-copying-128-bytes-past-the-step-limit",
+      "environment": "judging-ticket-for-transforms",
+      "use": "gateway_policy",
+      "path": ["ticket", "long", {"op": "join", "with": ","}],
+      "step_limit": 2,
+      "expect": {"refused": "budget_exceeded"}
+    },
+    {
+      "id": "record-split-after-a-query-value",
+      "environment": "capture-sample",
+      "use": "record",
+      "path": ["request", "query", "tag", 1, {"op": "split", "on": " "}],
+      "expect": ["b", "c"]
+    },
+    {
+      "id": "record-query-value-of-a-parameter-sent-once",
+      "environment": "capture-path-escaped-tools-call",
+      "use": "record",
+      "path": ["request", "query", "x", 0],
+      "expect": "1"
+    },
+    {
+      "id": "plan-mcp-method-in-another-case-invalid",
+      "environment": "capture-sample",
+      "use": "capture_plan",
+      "path": ["request", "mcp", "Method"],
+      "expect": {"refused_reading": "invalid"}
+    },
+    {
+      "id": "plan-body-key-dotted-capital-i-read-as-i",
+      "note": "İ folds to i, not i with a dot.",
+      "environment": "capture-body-keys-folding-letters",
+      "use": "capture_plan",
+      "path": ["request", "body", "ix"],
+      "expect": 1
+    },
+    {
+      "id": "plan-body-key-long-s-read-as-s",
+      "note": "ſ upper-cases to S.",
+      "environment": "capture-body-keys-folding-letters",
+      "use": "capture_plan",
+      "path": ["request", "body", "scope"],
+      "expect": 2
+    },
+    {
+      "id": "plan-body-key-kelvin-sign-read-as-k",
+      "note": "The Kelvin sign lower-cases to k.",
+      "environment": "capture-body-keys-folding-letters",
+      "use": "capture_plan",
+      "path": ["request", "body", "key"],
+      "expect": 3
+    },
+    {
+      "id": "plan-body-key-sharp-s-read-as-ss",
+      "note": "ß upper-cases to SS: one letter folds to two.",
+      "environment": "capture-body-keys-folding-letters",
+      "use": "capture_plan",
+      "path": ["request", "body", "strasse"],
+      "expect": 4
+    },
+    {
+      "id": "plan-body-key-final-sigma-read-as-sigma",
+      "note": "ς upper-cases to Σ, which lower-cases to σ.",
+      "environment": "capture-body-keys-folding-letters",
+      "use": "capture_plan",
+      "path": ["request", "body", "σ"],
+      "expect": 5
     }
   ]
 }

@@ -477,7 +477,7 @@
       }
     },
     {
-      "id": "key-body-key-in-another-case",
+      "id": "key-body-key-repeated-in-another-case-ambiguous",
       "note": "Readers differ on which of the two they keep.",
       "environment": "capture-sample",
       "record": {
@@ -500,7 +500,7 @@
       }
     },
     {
-      "id": "size-body-key-in-another-case",
+      "id": "size-body-key-repeated-in-another-case-ambiguous",
       "environment": "capture-sample",
       "record": {
         "context_keys": [],
@@ -527,7 +527,7 @@
       }
     },
     {
-      "id": "is-set-body-key-in-another-case",
+      "id": "is-set-body-key-repeated-in-another-case-ambiguous",
       "environment": "capture-sample",
       "record": {
         "context_keys": [],
@@ -2884,54 +2884,6 @@
       "expect": {"context_keys": {"k": {"found": {"string": "false"}}}, "measures": {}}
     },
     {
-      "id": "key-query-names-differing-only-in-case-ambiguous",
-      "note": "`?q=a&Q=b`: a server may read the two as one.",
-      "environment": "capture-transforms",
-      "record": {
-        "context_keys": [{"name": "k", "path": ["request", "query", "q"], "field_type": "unknown"}],
-        "measures": []
-      },
-      "expect": {"context_keys": {"k": {"marker": "ambiguous"}}, "measures": {}}
-    },
-    {
-      "id": "size-query-names-differing-only-in-case-ambiguous",
-      "environment": "capture-transforms",
-      "record": {
-        "context_keys": [],
-        "measures": [{"name": "m", "type": "sum", "function": "size", "paths": [["request", "query", "q"]]}]
-      },
-      "expect": {"context_keys": {}, "measures": {"m": {"size_in_bytes": [{"marker": "ambiguous"}]}}}
-    },
-    {
-      "id": "key-query-name-in-another-case",
-      "environment": "capture-transforms",
-      "record": {
-        "context_keys": [{"name": "k", "path": ["request", "query", "TAGS"], "field_type": "unknown"}],
-        "measures": []
-      },
-      "expect": {"context_keys": {"k": {"found": {"string": "x, y"}}}, "measures": {}}
-    },
-    {
-      "id": "key-body-key-only-in-another-case",
-      "environment": "capture-transforms",
-      "record": {
-        "context_keys": [{"name": "k", "path": ["request", "body", "repo"], "field_type": "unknown"}],
-        "measures": []
-      },
-      "expect": {"context_keys": {"k": {"found": {"string": "payroll"}}}, "measures": {}}
-    },
-    {
-      "id": "key-of-a-join",
-      "environment": "capture-transforms",
-      "record": {
-        "context_keys": [
-          {"name": "k", "path": ["request", "body", "pair", {"op": "join", "with": ","}], "field_type": "unknown"}
-        ],
-        "measures": []
-      },
-      "expect": {"context_keys": {"k": {"found": {"string": "a,b"}}}, "measures": {}}
-    },
-    {
       "id": "size-of-a-join",
       "note": "Its text, not the body's bytes.",
       "environment": "capture-transforms",
@@ -2994,15 +2946,21 @@
       "expect": {"context_keys": {}, "measures": {"m": {"is_set": [{"found": {"set": true}}]}}}
     },
     {
-      "id": "key-of-a-split-of-null-absent",
+      "id": "size-of-a-split-keeping-a-null",
+      "note": "Only its strings' text: the null adds nothing.",
       "environment": "capture-transforms",
       "record": {
-        "context_keys": [
-          {"name": "k", "path": ["request", "body", "nothing", {"op": "split", "on": ","}], "field_type": "unknown"}
-        ],
-        "measures": []
+        "context_keys": [],
+        "measures": [
+          {
+            "name": "m",
+            "type": "sum",
+            "function": "size",
+            "paths": [["request", "body", "with_null", {"op": "split", "on": ","}]]
+          }
+        ]
       },
-      "expect": {"context_keys": {"k": {"marker": "absent"}}, "measures": {}}
+      "expect": {"context_keys": {}, "measures": {"m": {"size_in_bytes": [{"found": {"bytes": 2}}]}}}
     }
   ]
 }
