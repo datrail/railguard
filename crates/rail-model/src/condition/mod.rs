@@ -19,7 +19,7 @@ pub use check::{
 pub use environment::Environment;
 #[cfg(feature = "conformance")]
 pub(crate) use evaluate::apply_condition;
-pub(crate) use evaluate::combine_verdicts;
+pub(crate) use evaluate::{Combine, combine_verdicts};
 pub use evaluate::{
     CompiledCondition, Evaluation, Unanswered, Undecided, Verdict, compile_condition,
     evaluate_condition, split_unanswered,
