@@ -7,10 +7,12 @@ mod authority;
 mod body;
 mod capture;
 mod condition;
+mod keyed_hash;
 mod policy;
 mod request;
 mod sanitize;
 mod sql;
+mod unlisted_name;
 mod vectors;
 
 // A test body's budget: past any test's, but finite, so a parser that never stops runs out.
