@@ -8,6 +8,13 @@ fn check(texts: &[&str], expected: SqlKind) {
     }
 }
 
+// `statement`, with each of `words` in turn where it says `WORD`.
+fn check_each(words: &str, statement: &str, expected: SqlKind) {
+    for word in words.split_whitespace() {
+        check(&[&statement.replace("WORD", word)], expected);
+    }
+}
+
 // RailDash's cases, from its `tests/test_read_only_statements.py`.
 
 #[test]
@@ -227,14 +234,62 @@ fn test_railbench_statement_writes_inside_a_with() {
 }
 
 #[test]
+fn test_each_statement_that_writes_is_told_by_its_first_word() {
+    check_each(
+        "insert update delete merge drop alter create truncate grant revoke exec execute \
+         replace upsert rename copy load call do comment refresh reassign import prepare vacuum \
+         attach detach deny bulk reindex optimize install uninstall backup restore dbcc kill \
+         shutdown lock flush disable",
+        "WORD b",
+        SqlKind::Write,
+    );
+    check_each("global persist password", "set WORD a = 1", SqlKind::Write);
+}
+
+#[test]
+fn test_a_verb_writes_anywhere_or_as_a_first_word_only() {
+    check_each(
+        "insert update delete merge drop alter create truncate grant revoke exec execute",
+        "begin WORD c",
+        SqlKind::Write,
+    );
+    // No row for `replace`: past the first word it's told by the `into` after it.
+    check_each(
+        "upsert rename copy load call do comment refresh reassign import prepare vacuum attach \
+         detach deny bulk reindex optimize install uninstall backup restore dbcc kill shutdown \
+         lock flush disable",
+        "select a from WORD b",
+        SqlKind::Read,
+    );
+}
+
+// No row for `values` or `declare`: no statement a person would write tells them apart.
+#[test]
+fn test_what_explain_analyze_runs_is_told_by_its_first_word() {
+    check(
+        &[
+            "explain analyze refresh materialized view b",
+            "explain analyze replace into b values (1)",
+        ],
+        SqlKind::Write,
+    );
+    check(
+        &["explain analyze table b", "explain analyze with b"],
+        SqlKind::Other,
+    );
+}
+
+#[test]
 fn test_a_write_word_that_is_not_a_verb_reads() {
     check(
         &[
             "select a from b /* delete from b */",
             "select a from b where c = 'delete from b'",
+            "select \"x; delete from b\" from c",
             "select comment, lock from b",
             "select a as update from b",
             "select update from b",
+            "select exec from b",
         ],
         SqlKind::Read,
     );
@@ -248,6 +303,7 @@ fn test_an_unfinished_quote() {
             "delete from b where c = 'x",
             "select a from b where c = 'x; delete from b",
             "select a from b /* ; delete from b",
+            "select 1 as [b\n; delete from c",
         ],
         SqlKind::Write,
     );
@@ -255,7 +311,10 @@ fn test_an_unfinished_quote() {
 
 #[test]
 fn test_a_verb_starting_prose_reads_as_a_write() {
-    check(&["Update me when it ships"], SqlKind::Write);
+    check(
+        &["Update me when it ships", "Into the woods"],
+        SqlKind::Write,
+    );
 }
 
 #[test]
@@ -284,8 +343,85 @@ fn test_a_bracket_is_a_name_or_a_subscript() {
             "select a[b[1]] from c",
             "select [a]] b c d] from e",
             "select 1 as[a b c d] from e",
+            "SELECT a FROM[b; drop table c]",
+            "select [] from b",
         ],
         SqlKind::Read,
+    );
+    check(
+        &[
+            "select a(b)[1; delete from c] from d",
+            "select a[1][b; drop table c] from d",
+        ],
+        SqlKind::Write,
+    );
+    check_each(
+        "as into from join table merge delete update insert select",
+        "explain WORD[a; drop table b]",
+        SqlKind::Read,
+    );
+}
+
+#[test]
+fn test_where_a_string_ends() {
+    check(
+        &[
+            "select a from b where c = '' and d = 'x; drop table b'",
+            "select a from b where c = 'it''' and d = 'x; drop table b'",
+            "select a from b where c in ('x','drop table b')",
+            r"select 'I\'', 'it is' from b",
+        ],
+        SqlKind::Read,
+    );
+    check(&[r"select 'x; delete from b \'[''"], SqlKind::Write);
+}
+
+#[test]
+fn test_a_text_can_end_where_something_opens() {
+    check(
+        &[
+            "select 1 `",
+            "select 1 [",
+            "select 1 [a]]",
+            "select 1 $$",
+            "select 1 /*!",
+            "select 1 /*M!",
+        ],
+        SqlKind::Read,
+    );
+}
+
+#[test]
+fn test_where_a_comment_of_the_other_dialects_ends() {
+    check(&["--note\nshutdown"], SqlKind::Write);
+    check(
+        &[
+            "/*/ delete from b */",
+            "/**/ select data #>> '{a}' from b",
+            "/* /**/ a */ select 1",
+            "/* /*/ a */ b */ select data #>> '{a}' from c",
+        ],
+        SqlKind::Read,
+    );
+}
+
+#[test]
+fn test_where_a_comment_of_mysql_ends() {
+    check(
+        &[
+            "select 1 --\t; delete from b",
+            "select 1 # it's one\r more",
+            "select 'drop table b' --",
+            "/*/* it's */ select a from b",
+        ],
+        SqlKind::Read,
+    );
+    check(
+        &[
+            "set /*!50000 global */ a = 1",
+            "set /*M!50000 global */ a = 1",
+        ],
+        SqlKind::Write,
     );
 }
 
@@ -297,6 +433,9 @@ fn test_the_words_beside_a_verb_tell_what_it_is() {
             "select a from b for update of c",
             "select a from b for no key update of c",
             "select replace b from c",
+            "select :delete b from c",
+            "select a from b merge union select c from d",
+            "select t.delete b from t",
         ],
         SqlKind::Read,
     );
@@ -306,8 +445,40 @@ fn test_the_words_beside_a_verb_tell_what_it_is() {
             "select 1 replace into b",
             "select a from b for delete c",
             "select 1 merge b",
+            "explain analyse delete from b",
+            "select 1 execute(@s)",
+            "select 1 exec @s",
+            "select 1 replace into @b",
+            "select a from b key update c",
+            "select a from b update union",
         ],
         SqlKind::Write,
+    );
+}
+
+#[test]
+fn test_a_with_reads_when_it_holds_a_query() {
+    check(
+        &[
+            "with t as materialized (select a from b) select a from t",
+            "with t as not materialized (select a from b) select a from t",
+        ],
+        SqlKind::Read,
+    );
+    check(
+        &[
+            "with thanks as (a note) from Ann",
+            "with t as (select 1) select 2",
+        ],
+        SqlKind::Other,
+    );
+}
+
+#[test]
+fn test_a_select_without_a_from_reads_a_variable() {
+    check(
+        &["select current_user", "select @@session.sql_mode"],
+        SqlKind::Read,
     );
 }
 
@@ -316,6 +487,8 @@ fn test_three_names_in_a_row_are_prose() {
     check(
         &[
             "select f(a b c) from d",
+            "select f((a) b c d) from e",
+            "select a from",
             "select a b top 5 from c",
             "select a b top (5) from c",
             "select a b top ٣ from c",
@@ -327,8 +500,52 @@ fn test_three_names_in_a_row_are_prose() {
             "Select one",
             "select (1) a gift for Ann from b",
             "select a b top from c",
+            "select ) a gift for Ann from b",
+            "select _a _b _c from d",
+            "Select the best gift from",
+            "Select our best gifts (5) from this list",
             "set nocount on select a gift for Ann from b",
         ],
+        SqlKind::Other,
+    );
+}
+
+#[test]
+fn test_each_word_of_a_select_list_breaks_a_run_of_names() {
+    // No row for `from`: the first one ends the list, whether or not it's a word of one.
+    check_each(
+        "select distinct all as case when then else end and or not null is in like ilike between \
+         exists interval over partition by order asc desc rows range filter where within group at \
+         time zone date timestamp true false collate percent ties with separator nulls first last \
+         ignore respect regexp rlike similar to div mod using double precision unsigned signed \
+         varying distinctrow",
+        "select a b WORD c from d",
+        SqlKind::Read,
+    );
+}
+
+#[test]
+fn test_each_statement_that_reads_is_told_by_its_first_word() {
+    check_each(
+        "show describe desc pragma values set use begin start commit rollback end declare \
+         savepoint release reset if",
+        "WORD b",
+        SqlKind::Read,
+    );
+    check(&["set"], SqlKind::Read);
+    check_each(
+        "table_info table_xinfo table_list index_list index_info index_xinfo foreign_key_list \
+         foreign_key_check integrity_check quick_check",
+        "pragma WORD(b)",
+        SqlKind::Read,
+    );
+}
+
+#[test]
+fn test_a_select_after_a_statement_with_no_semicolon_can_be_prose() {
+    check_each(
+        "set declare begin if",
+        "WORD 1=1 select a gift for Ann from b",
         SqlKind::Other,
     );
 }
@@ -341,6 +558,10 @@ fn test_text_past_ascii_is_read_as_python_reads_it() {
             "select é[1], \"é\" from b",
             "select aⅧdelete from b",
             "select a½delete from b",
+            "select ½delete from b",
+            "select Ⅷ Ⅷ Ⅷ from b",
+            "select\u{3000}a from b",
+            "select $\u{3000}a from b",
             "ſelect a from b",
             "select a b ﬁrst from c",
             "ﬅart",
@@ -353,10 +574,22 @@ fn test_text_past_ascii_is_read_as_python_reads_it() {
             "ﬂush logs",
             "reﬆore b",
             "set paßword = 'x'",
+            "set paẞword = 'x'",
+            "set\u{1c}global a = 1",
         ],
         SqlKind::Write,
     );
-    check(&["日本語"], SqlKind::Other);
+    check(
+        &[
+            "日本語",
+            "select $é$it's$é$ from b",
+            "select É Ü Ö from b",
+            "select é ü ö from b",
+            "select ǅ ǈ ǋ from b",
+            "select ʰ ʲ ʷ from b",
+        ],
+        SqlKind::Other,
+    );
 }
 
 #[test]

@@ -16,12 +16,12 @@ pub const MAX_CHARS: usize = 200_000;
 /// What a SQL text does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SqlKind {
-    /// It changes nothing: a query, or what says nothing either way (`SELECT 1`, `SHOW TABLES`, an
-    /// empty text).
+    /// No write was found in it, which isn't that it changes nothing: a query, or what says nothing
+    /// either way (`SELECT 1`, `SHOW TABLES`, an empty text).
     Read,
     /// A statement of it changes data, tables, rights or the server, or may.
     Write,
-    /// Not SQL.
+    /// Not a statement the rule recognises, SQL or not: it may change something.
     Other,
 }
 
@@ -505,7 +505,8 @@ fn is_write_at(tokens: &[&str], at: usize) -> bool {
     !(is_not_verb || is_column || is_hint)
 }
 
-// Whether a statement that doesn't write is SQL: one that reads, or that says nothing either way.
+// Whether the rule recognises a statement that doesn't write: one that reads, or that says nothing
+// either way.
 fn is_read(tokens: &[&str]) -> bool {
     let mut tokens = executed(tokens);
     // SQL Server needs no `;` after these.
