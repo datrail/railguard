@@ -16,7 +16,7 @@ Each host runs one role per process, named on its command line (`rail gateway` o
 3. it reads every setting, and prints every refusal at once and exits 2, so they're all fixed in one round;
 4. it logs a `setting` line for each one it uses, with its value and whether it came from the environment or the
    default, a secret only as `set` or `unset`; a warning for a value that weakens something (`RAIL_DISABLED=true`, an
-   `http://` Rail Center), and one for a `RAIL_…` variable nothing reads, as a likely typo;
+   `http://` Rail Center, no `RAIL_KEYED_HASH_KEY`), and one for a `RAIL_…` variable nothing reads, as a likely typo;
 5. it listens: an address it can't listen on exits 2;
 6. it starts fetching from Rail Center, unless `RAIL_DISABLED=true`: if it can't, it exits 1.
 
@@ -271,3 +271,24 @@ How often the proxy's capture plan is fetched again, which says which calls it r
   failures and plans refused, until Rail Center sends another the proxy applies, or says there's none (a 204); while
   none is applied, a refusal is backed off as a failure is. What the proxy sends meanwhile is in rail-envoy's
   [capture](crates/rail-envoy/README.md#capture).
+
+### `RAIL_KEYED_HASH_KEY`
+
+**A secret.** The key the proxy hashes call record values under, so Rail Center can tell equal values without learning
+them. No capture plan the proxy applies can ask for such a hash, so nothing is hashed under it.
+
+- **Default:** none. Hashes are then made with HMAC's empty key: they match across restarts and proxies, but whoever
+  reads one can guess its value, as with a plain hash. It's logged as a warning.
+- **Accepted:**
+  - 32 random bytes written as 64 hex digits, in either case, as `openssl rand -hex 32` gives. Never a passphrase: the
+    key's id, which is logged, lets anyone check a guess.
+  - `random`, in any case: a key drawn at each start. Its hashes match neither those from before a restart nor another
+    proxy's, so it's logged as a warning.
+- **Read by:** `rail-envoy` as the proxy (`rail proxy`).
+- Another value is refused without being quoted, since it may be a key mistyped.
+- It's logged only as `set`, `unset` or `random`, with the key's id: 8 hex digits that tell keys apart.
+- **Which proxies share it:** all of one agent's, so their hashes match. Give each agent its own, since a shared key
+  lets values be matched between agents.
+- **To rotate it,** set a new value and restart all of the agent's proxies together. Hashes made before and after don't
+  match, so do it when few sessions are open; after a suspected leak, do it at once. Hashes already sent stay guessable
+  to whoever holds the old key.

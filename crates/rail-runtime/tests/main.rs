@@ -17,6 +17,7 @@ mod denials;
 mod gateway;
 mod gateway_call;
 mod gather;
+mod hash_key;
 mod holder;
 mod key_set;
 mod keys;

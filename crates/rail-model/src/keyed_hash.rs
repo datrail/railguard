@@ -29,6 +29,12 @@ impl HashKey {
         Self(bytes)
     }
 
+    /// HMAC's empty key: every proxy without a key hashes alike, and anyone can check a guess.
+    // The same as 32 zeros, as HMAC fills a key with zeros to a block.
+    pub fn keyless() -> Self {
+        Self([0; KEY_BYTES])
+    }
+
     /// Reads a key of 32 bytes written as 64 hex digits, in either case, with nothing around them.
     pub fn parse(text: &str) -> Result<Self, MalformedKey> {
         read_hex(text).map(Self::new).ok_or(MalformedKey)

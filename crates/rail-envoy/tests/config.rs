@@ -4,9 +4,11 @@ use rail_envoy::{ProxyConfig, read_gateway_config};
 use rail_runtime::{Level, Source, Startup};
 
 const TOKEN: &str = "rc_svc_abcdefghijklmnopqrstuvwxyzABCDEFGHIJK-_0123";
+// For these tests alone, public as it is.
+const HASH_KEY: &str = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f";
 
 // Every setting, set.
-const COMPLETE: [(&str, &str); 10] = [
+const COMPLETE: [(&str, &str); 11] = [
     ("RAIL_EXT_SOCKET", "/tmp/rail/ext.sock"),
     ("RAIL_DISABLED", "false"),
     ("RAIL_CENTER_URL", "http://rail-center.internal:8080"),
@@ -20,6 +22,7 @@ const COMPLETE: [(&str, &str); 10] = [
         "RAIL_PROXY_PROTECTED_HOSTS",
         "mcp.example.com:8443,http://gw.internal",
     ),
+    ("RAIL_KEYED_HASH_KEY", HASH_KEY),
 ];
 
 const ENABLED: [(&str, &str); 6] = [
@@ -164,6 +167,7 @@ fn the_description_says_each_value_as_used_and_never_the_token() {
             ("RAIL_SANDBOX_NAME", "sandbox-1", Level::Info),
             ("RAIL_TICKET_REFRESH_SECONDS", "600", Level::Info),
             ("RAIL_CAPTURE_PLAN_REFRESH_SECONDS", "300", Level::Info),
+            ("RAIL_KEYED_HASH_KEY", "set, key id f8f0dd96", Level::Info),
             (
                 "RAIL_PROXY_PROTECTED_HOSTS",
                 "gw.internal, at the agent's port (HTTP)",
@@ -262,6 +266,8 @@ fn rail_center_and_the_ticket_are_read_together() {
     assert_eq!(ticket.agent.sandbox_name, "sandbox-1");
     assert_eq!(ticket.refresh_interval, Duration::from_secs(600));
     assert_eq!(proxy.capture_plan_refresh, Duration::from_secs(120));
+    // Unset, so HMAC's empty key.
+    assert_eq!(proxy.hash_key.id(), "3d35829e");
     let protected = config.protected_hosts.get("mcp.example.com").unwrap();
     assert_eq!((protected.tls, protected.port), (true, Some(8443)));
 }

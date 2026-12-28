@@ -136,8 +136,9 @@ otherwise ask for verdicts, and send denial reports under this gateway's name.
   redirect, caps what it reads, before and after decoding, and bounds the whole fetch. A way past one of these is a
   report.
 - **The log.** Each field is quoted, or a JSON string, with what hides escaped, so a call's text can't forge a line or
-  pass for an escape, and a secret is logged only as `set` or `unset`. The ticket is logged only as a fingerprint. A
-  ticket, a token, or a header value other than the host reaching the log is a report.
+  pass for an escape, and a secret is logged only as `set` or `unset`, the hash key as `random` too, with its id. The
+  ticket is logged only as a fingerprint. A ticket, a token, the hash key, or a header value other than the host
+  reaching the log is a report.
 
 ## Scope
 
@@ -147,5 +148,6 @@ Out of scope:
 
 - vulnerabilities in our dependencies: report those upstream, and we'll help;
 - rules that are permissive because they were written that way;
-- a setting that weakens a host by design (`RAIL_DISABLED=true`, an `http://` Rail Center or protected host), each
-  logged as a warning at startup, or an Envoy or Apigee config that leaves out what the hosts' READMEs say it must do.
+- a setting that weakens a host by design (`RAIL_DISABLED=true`, an `http://` Rail Center or protected host, no
+  `RAIL_KEYED_HASH_KEY`), each logged as a warning at startup, or an Envoy or Apigee config that leaves out what the
+  hosts' READMEs say it must do.

@@ -40,6 +40,15 @@ fn test_names_a_key_by_its_id() {
     assert_eq!(read(HIGH).id(), "7db0c0de");
 }
 
+// As above, with Python's empty key, or OpenSSL's of 32 zeros.
+#[test]
+fn test_keyless_is_hmac_with_an_empty_key() {
+    let keyless = HashKey::keyless();
+    assert_eq!(keyless.id(), "3d35829e");
+    assert_eq!(keyless.hash(""), "2955aa5828bf8662");
+    assert_eq!(keyless.hash("initech"), "9bde236fb2ffe768");
+}
+
 #[test]
 fn test_a_key_drawn_is_the_key_given_as_hex() {
     let drawn = HashKey::new(std::array::from_fn(|at| u8::try_from(at).unwrap()));
