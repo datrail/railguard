@@ -1,16 +1,13 @@
 use std::error::Error;
 
-use rail_model::keyed_hash::{HashKey, KeyChoice, MalformedKey};
+use rail_model::keyed_hash::{HashKey, MalformedKey};
 
 // Keys for these tests alone, public as they are.
 const RISING: &str = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f";
 const HIGH: &str = "e0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff";
 
 fn read(text: &str) -> HashKey {
-    match KeyChoice::parse(Some(text)) {
-        Ok(KeyChoice::Given(key)) => key,
-        other => panic!("no key given: {other:?}"),
-    }
+    HashKey::parse(text).unwrap()
 }
 
 // The expected values are Python's `hmac` and OpenSSL's, which agree on each. This gives them:
@@ -55,20 +52,11 @@ fn test_reads_hex_digits_in_either_case() {
     assert_eq!(read(&HIGH.to_uppercase()).id(), read(HIGH).id());
 }
 
-#[test]
-fn test_unset_or_random_asks_for_a_random_key() {
-    for text in [None, Some("random")] {
-        assert!(
-            matches!(KeyChoice::parse(text), Ok(KeyChoice::Random)),
-            "{text:?}"
-        );
-    }
-}
-
 fn malformed_keys() -> Vec<String> {
     vec![
         String::new(),
-        "Random".to_owned(),
+        // A setting's word for a key drawn at start is the caller's to read.
+        "random".to_owned(),
         "a passphrase".to_owned(),
         // A digit, a byte and half the key short; a digit and a byte over.
         RISING[1..].to_owned(),
@@ -78,6 +66,7 @@ fn malformed_keys() -> Vec<String> {
         format!("{RISING}00"),
         // 64 characters or bytes, not all of them hex digits.
         format!("{}g", &RISING[1..]),
+        format!("0g{}", &RISING[2..]),
         format!("+{}", &RISING[1..]),
         format!("0x{}", &RISING[2..]),
         format!("{}é", &RISING[2..]),
@@ -91,11 +80,7 @@ fn malformed_keys() -> Vec<String> {
 #[test]
 fn test_refuses_any_other_text() {
     for text in malformed_keys() {
-        assert_eq!(
-            KeyChoice::parse(Some(&text)).unwrap_err(),
-            MalformedKey,
-            "{text:?}"
-        );
+        assert_eq!(HashKey::parse(&text).unwrap_err(), MalformedKey, "{text:?}");
     }
 }
 
@@ -104,17 +89,14 @@ fn test_refuses_any_other_text() {
 fn test_neither_the_key_nor_a_refused_text_is_shown() {
     for key in [RISING, HIGH] {
         assert_eq!(format!("{:?}", read(key)), "HashKey(***)");
-        assert_eq!(
-            format!("{:?}", KeyChoice::parse(Some(key))),
-            "Ok(Given(HashKey(***)))"
-        );
+        assert_eq!(format!("{:?}", HashKey::parse(key)), "Ok(HashKey(***))");
     }
     for text in malformed_keys() {
-        let refusal = KeyChoice::parse(Some(&text)).unwrap_err();
+        let refusal = HashKey::parse(&text).unwrap_err();
         assert_eq!(format!("{refusal:?}"), "MalformedKey");
         assert_eq!(
             refusal.to_string(),
-            "must be random, or 32 random bytes written as 64 hex digits"
+            "must be 32 random bytes written as 64 hex digits"
         );
         assert!(refusal.source().is_none());
     }

@@ -24,6 +24,12 @@ fn test_finds_none_when_every_name_is_listed() {
 }
 
 #[test]
+fn test_the_list_may_be_in_any_order() {
+    let listed = ["note", "currency", "amount"];
+    assert_eq!(UnlistedName::find(LISTED, &listed), None);
+}
+
+#[test]
 fn test_with_nothing_listed_the_first_name_is_unlisted() {
     let listed: [&str; 0] = [];
     assert_eq!(UnlistedName::find(["b", "a"], &listed), kept("a"));
@@ -67,6 +73,20 @@ fn test_a_name_that_is_no_plain_name_is_replaced() {
         "😀",
     ] {
         assert_eq!(find(&[name]), Some(UnlistedName::Replaced), "{name:?}");
+    }
+}
+
+#[test]
+fn test_only_letters_digits_and_two_marks_are_plain() {
+    let plain = "-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz";
+    for each in '\0'..='\x7f' {
+        let name = format!("a{each}b");
+        let expected = if plain.contains(each) {
+            kept(&name)
+        } else {
+            Some(UnlistedName::Replaced)
+        };
+        assert_eq!(find(&[&name]), expected, "{name:?}");
     }
 }
 

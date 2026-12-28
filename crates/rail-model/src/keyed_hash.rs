@@ -29,6 +29,11 @@ impl HashKey {
         Self(bytes)
     }
 
+    /// Reads a key of 32 bytes written as 64 hex digits, in either case, with nothing around them.
+    pub fn parse(text: &str) -> Result<Self, MalformedKey> {
+        read_hex(text).map(Self::new).ok_or(MalformedKey)
+    }
+
     /// Which key it is, as 8 lower-case hex digits: safe to log and to send. Two keys can share one
     /// by chance, so it only tells apart the few keys one agent's proxies use.
     pub fn id(&self) -> String {
@@ -71,27 +76,6 @@ impl fmt::Debug for HashKey {
     }
 }
 
-/// Which key `RAIL_KEYED_HASH_KEY` asks for.
-#[derive(Debug)]
-pub enum KeyChoice {
-    /// One the caller draws at start, from the operating system's random source.
-    Random,
-    Given(HashKey),
-}
-
-impl KeyChoice {
-    /// Reads the variable's text, trimmed already: [`Random`](Self::Random) when it's unset or
-    /// `random`, else a key of 32 bytes written as 64 hex digits, in either case.
-    pub fn parse(text: Option<&str>) -> Result<Self, MalformedKey> {
-        match text {
-            None | Some("random") => Ok(Self::Random),
-            Some(text) => read_hex(text)
-                .map(|bytes| Self::Given(HashKey::new(bytes)))
-                .ok_or(MalformedKey),
-        }
-    }
-}
-
 /// A text that's no key. It may be a real one mistyped, so nothing of it is kept or said, its length
 /// included.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -99,7 +83,7 @@ pub struct MalformedKey;
 
 impl fmt::Display for MalformedKey {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("must be random, or 32 random bytes written as 64 hex digits")
+        formatter.write_str("must be 32 random bytes written as 64 hex digits")
     }
 }
 
