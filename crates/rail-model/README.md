@@ -76,6 +76,8 @@ By module; the terms are the [main README's](../../README.md#concepts), the deta
 - **`redaction`:** RailMon's rule for a path, at **`REDACTION_VERSION`**, as a capture plan's paths are written.
 - **`sanitize`:** **`sanitize`**, **`sanitize_quoted`**, **`sanitize_unquoted`** and **`sanitize_for_json`** make text
   from a call safe to log.
+- **`sql`:** **`SqlKind::of`** tells whether a SQL text reads, writes or is neither as far as the rule can tell, and
+  doesn't judge one past **`MAX_CHARS`**. The rule is RailDash's, pinned by `tests/sql.rs` and not by a vector.
 - **`conformance`,** with the `conformance` feature: the vectors' runner. **`run_vectors`** runs a file of **`FILES`**,
   given its text and **`SHARED`**'s, and gives each case's `expect` and what this reader found. Only the tests have it.
 

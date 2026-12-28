@@ -16,4 +16,5 @@ pub mod request;
 pub mod request_line;
 pub mod sanitize;
 pub mod schema_version;
+pub mod sql;
 pub mod timestamp;
