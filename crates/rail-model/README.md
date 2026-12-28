@@ -78,6 +78,10 @@ By module; the terms are the [main README's](../../README.md#concepts), the deta
   from a call safe to log.
 - **`sql`:** **`SqlKind::of`** tells whether a SQL text reads, writes or is neither as far as the rule can tell, and
   doesn't judge one past **`MAX_CHARS`**. The rule is RailDash's, pinned by `tests/sql.rs` and not by a vector.
+- **`keyed_hash`:** **`HashKey`** hashes a text so that only the key's holder can compute the hash, and names itself by
+  an **`id`**. **`HashKey::parse`** reads a key written as hex digits.
+- **`unlisted_name`:** **`UnlistedName::find`** gives the first of an object's names that a list doesn't hold, or that
+  it isn't kept, being no plain name or shaped like a secret.
 - **`conformance`,** with the `conformance` feature: the vectors' runner. **`run_vectors`** runs a file of **`FILES`**,
   given its text and **`SHARED`**'s, and gives each case's `expect` and what this reader found. Only the tests have it.
 
