@@ -15,8 +15,9 @@ Each host runs one role per process, named on its command line (`rail gateway` o
    `revision` (the commit) and `role`;
 3. it reads every setting, and prints every refusal at once and exits 2, so they're all fixed in one round;
 4. it logs a `setting` line for each one it uses, with its value and whether it came from the environment or the
-   default, a secret only as `set` or `unset`; a warning for a value that weakens something (`RAIL_DISABLED=true`, an
-   `http://` Rail Center, no `RAIL_KEYED_HASH_KEY`), and one for a `RAIL_…` variable nothing reads, as a likely typo;
+   default, a secret only as `set` or `unset`, the hash key as `random` too, with its id; a warning for a value that
+   weakens something (`RAIL_DISABLED=true`, an `http://` Rail Center, no `RAIL_KEYED_HASH_KEY`), and one for a `RAIL_…`
+   variable nothing reads, as a likely typo;
 5. it listens: an address it can't listen on exits 2;
 6. it starts fetching from Rail Center, unless `RAIL_DISABLED=true`: if it can't, it exits 1.
 
@@ -278,7 +279,8 @@ How often the proxy's capture plan is fetched again, which says which calls it r
 them. No capture plan the proxy applies can ask for such a hash, so nothing is hashed under it.
 
 - **Default:** none. Hashes are then made with HMAC's empty key: they match across restarts and proxies, but whoever
-  reads one can guess its value, as with a plain hash. It's logged as a warning.
+  reads one can guess its value, as with a plain hash. It's logged as a warning, as is a key of 64 zeros, which is the
+  same key.
 - **Accepted:**
   - 32 random bytes written as 64 hex digits, in either case, as `openssl rand -hex 32` gives. Never a passphrase: the
     key's id, which is logged, lets anyone check a guess.

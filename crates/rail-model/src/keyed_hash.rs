@@ -1,5 +1,6 @@
 //! A text as a hash that only the holder of a key can compute, so equal texts can be told equal
 //! without being learnt, even by guessing: HMAC-SHA-256 under the proxy's own key, cut short.
+//! Under [`HashKey::keyless`] anyone can compute it, and so guess.
 //!
 //! The key is never displayed, and no refusal quotes what was given for one.
 

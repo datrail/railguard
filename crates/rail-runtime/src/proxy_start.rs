@@ -38,7 +38,7 @@ pub fn read_proxy_settings(
     let ticket = read_ticket_settings(settings, required);
     let used = matches!(ticket, Ok(Some(_)));
     let capture_plan_refresh = read_capture_plan_refresh(settings, used);
-    let hash_key = read_hash_key(settings, used);
+    let hash_key = read_hash_key(settings, required);
     let (ticket, capture_plan_refresh, hash_key) = (ticket?, capture_plan_refresh?, hash_key?);
     Ok(ticket.map(|ticket| ProxySettings {
         ticket,

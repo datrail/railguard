@@ -9,6 +9,7 @@ const SETTING: &str = "RAIL_KEYED_HASH_KEY";
 const KEY: &str = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f";
 
 const KEYLESS: Level = Level::Warn("without a key, whoever reads a hash can guess its value");
+const ZEROS: Level = Level::Warn("zeros are no key: whoever reads a hash can guess its value");
 const RANDOM: Level = Level::Warn("hashes match neither across a restart nor another proxy's");
 
 fn read(pairs: &[(&str, &str)]) -> Result<HashKey, Vec<String>> {
@@ -47,6 +48,18 @@ fn unset_or_blank_is_keyless_and_warned_of() {
 }
 
 #[test]
+fn zeros_are_keyless_and_warned_of() {
+    let zeros = "0".repeat(64);
+    let pairs = [(SETTING, zeros.as_str())];
+
+    assert_eq!(read(&pairs).unwrap().hash("initech"), "9bde236fb2ffe768");
+    assert_eq!(
+        describe_one(&pairs),
+        ("set, key id 3d35829e".to_owned(), ZEROS)
+    );
+}
+
+#[test]
 fn unset_is_described_as_a_default() {
     let (_, startup) =
         rail_test_support::read(&[], |settings| read_hash_key(settings, true)).unwrap();
@@ -62,10 +75,11 @@ fn random_draws_a_key_at_each_read_and_is_warned_of() {
 
         assert_ne!(hashes[0], hashes[1]);
         assert!(!hashes.contains(&HashKey::keyless().hash("initech")));
-        let (value, level) = describe_one(&pairs);
-        let id = value.strip_prefix("random, key id ").unwrap();
-        assert_eq!(id.len(), 8);
-        assert_eq!(level, RANDOM);
+        let (key, startup) =
+            rail_test_support::read(&pairs, |settings| read_hash_key(settings, true)).unwrap();
+        let entry = &startup.entries[0];
+        assert_eq!(entry.value, format!("random, key id {}", key.id()));
+        assert_eq!(entry.level, RANDOM);
     }
 }
 
