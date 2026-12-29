@@ -121,8 +121,7 @@ otherwise ask for decisions, and send denial reports under this gateway's name.
     hash, leaving the proxy is a report. `host` isn't one of them: a plan naming it as a header reads the call's host.
   - **`unlisted_key`** lets one key a caller sent leave, the first of an object's that the plan doesn't list, and only
     where it's 1 to 64 letters, digits, `_` and `-` and not shaped like a secret. Another key leaving, or its value, is
-    a report. **`sql_kind`** lets `read`, `write` or `other` leave, never the statement; the reading is a best effort,
-    so a write judged a read isn't a report.
+    a report. **`sql_kind`** lets `read`, `write` or `other` leave, never the statement.
   - **A keyed hash** hides a value from whoever doesn't hold `RAIL_KEYED_HASH_KEY`. Whoever does can guess values from a
     small set back from their hashes, so keep the key from the agent and from Rail Center. Proxies sharing a key let one
     value be matched between their agents. Without a key, anyone can guess, as from a plain hash; the document's
