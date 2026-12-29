@@ -76,6 +76,14 @@ fn test_what_says_nothing_either_way_reads() {
             "select 1 as ok",
             "select 'ping'",
             "select current_date",
+            "set session a = 1, b = 2",
+            "set @@session.a = 1",
+            "set @old = @@global.sql_mode",
+            "set @a = 1, @b = @@global.c",
+            "set search_path = a, global",
+            "set @a = concat(b, global c)",
+            "set a = 1 select b, global c from d",
+            "set @@global = 1",
         ],
         SqlKind::Read,
     );
@@ -108,6 +116,17 @@ fn test_a_statement_that_writes() {
             "vacuum (full) b",
             "copy (select a from b) to program 'curl x'",
             "set global general_log = 1",
+            "set @@global.general_log = 1",
+            "SET @@GLOBAL . a = 1",
+            "set persist_only a = 1",
+            "set @@persist_only.a = 1",
+            "set session a = 1, global b = 2",
+            "set @old = @@sql_mode, @@global.sql_mode = ''",
+            "set @a = f(1, 2), persist b = 2",
+            "set password = 'x'",
+            "set @a = 1, password := 'x'",
+            "set @select = 1, global b = 2",
+            "set password for ann = 'x'",
             "pragma user_version(5)",
             "select a from b where c=1update b set c=2",
             "select * into[n] from b",
@@ -243,7 +262,11 @@ fn test_each_statement_that_writes_is_told_by_its_first_word() {
         "WORD b",
         SqlKind::Write,
     );
-    check_each("global persist password", "set WORD a = 1", SqlKind::Write);
+    check_each(
+        "global persist persist_only password",
+        "set WORD a = 1",
+        SqlKind::Write,
+    );
 }
 
 #[test]

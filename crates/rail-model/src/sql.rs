@@ -26,6 +26,15 @@ pub enum SqlKind {
 }
 
 impl SqlKind {
+    /// Its snake-case name.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Read => "read",
+            Self::Write => "write",
+            Self::Other => "other",
+        }
+    }
+
     /// What `text` does; `None` for one past [`MAX_CHARS`], which isn't judged.
     ///
     /// Ask only of a field that carries SQL: prose can start with a verb too, and "Update me" is a
@@ -120,7 +129,7 @@ const READ_FIRST: &[&str] = &[
     "if",
 ];
 // `SET` that changes the server or an account, not the session.
-const SET_WRITES: &[&str] = &["global", "persist", "password"];
+const SET_WRITES: &[&str] = &["global", "persist", "persist_only", "password"];
 // The `PRAGMA name(value)` forms that read; any other sets.
 const PRAGMA_READS: &[&str] = &[
     "table_info",
@@ -450,11 +459,7 @@ fn is_write(tokens: &[&str]) -> bool {
     if is_in(first, VERBS) || is_in(first, FIRST_VERBS) {
         return true;
     }
-    if first == "set"
-        && tokens
-            .get(1)
-            .is_some_and(|second| is_in(second, SET_WRITES))
-    {
+    if first == "set" && sets_server(tokens) {
         return true;
     }
     if first == "pragma" {
@@ -463,6 +468,42 @@ fn is_write(tokens: &[&str]) -> bool {
         return tokens.contains(&"=") || (is_call && !reads);
     }
     (0..tokens.len()).any(|at| is_write_at(tokens, at))
+}
+
+// Whether a `SET` changes the server or an account in any of its assignments: `SET GLOBAL a = 1`,
+// `SET @@global.a = 1`, or either after a comma. What one reads (`SET @a = @@global.b`) doesn't count.
+fn sets_server(tokens: &[&str]) -> bool {
+    let mut depth = 0_i64;
+    for (at, &token) in tokens.iter().enumerate() {
+        match token {
+            // SQL Server needs no `;` before the next statement.
+            "select" if depth == 0 && tokens[at - 1] != "@" => return false,
+            "(" => depth += 1,
+            ")" => depth -= 1,
+            _ => {}
+        }
+        // An assignment starts after the `set`, or after a comma outside parentheses.
+        if at > 0 && (token != "," || depth != 0) {
+            continue;
+        }
+        let assignment = &tokens[at + 1..];
+        let writes = match assignment {
+            ["@", "@", scope, ".", ..] => is_in(scope, SET_WRITES),
+            [scope, after @ ..] => {
+                // After a comma the word can be a value: `SET search_path = a, global`.
+                let is_named = at == 0
+                    || after
+                        .first()
+                        .is_some_and(|after| matches!(*after, "=" | ":") || is_name(after));
+                is_named && is_in(scope, SET_WRITES)
+            }
+            [] => false,
+        };
+        if writes {
+            return true;
+        }
+    }
+    false
 }
 
 // Whether the word at `at`, of a statement whose first word doesn't tell, is a verb that writes.
