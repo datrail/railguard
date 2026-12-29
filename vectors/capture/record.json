@@ -3336,6 +3336,417 @@
       },
       "step_limit": 3,
       "expect": {"context_keys": {"k": {"stopped": "steps"}}, "measures": {}}
+    },
+    {
+      "id": "key-unlisted-all-listed",
+      "environment": "capture-body-fields",
+      "record": {
+        "context_keys": [
+          {"name": "k", "path": ["request", "body", "order"], "function": "unlisted_key", "listed": ["amount", "note"]}
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"unlisted_key": null}}}, "measures": {}}
+    },
+    {
+      "id": "key-unlisted-first-of-two",
+      "environment": "capture-body-fields",
+      "record": {
+        "context_keys": [
+          {"name": "k", "path": ["request", "body", "extra"], "function": "unlisted_key", "listed": ["amount", "note"]}
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"unlisted_key": "is_admin"}}}, "measures": {}}
+    },
+    {
+      "id": "key-unlisted-first-by-code-point",
+      "environment": "capture-body-fields",
+      "record": {
+        "context_keys": [
+          {
+            "name": "k",
+            "path": ["request", "body", "code_points"],
+            "function": "unlisted_key",
+            "listed": ["amount", "note"]
+          }
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"unlisted_key": "B"}}}, "measures": {}}
+    },
+    {
+      "id": "key-unlisted-listed-in-another-case",
+      "note": "The names are compared exactly, unlike a path's keys.",
+      "environment": "capture-body-fields",
+      "record": {
+        "context_keys": [
+          {
+            "name": "k",
+            "path": ["request", "body", "other_case"],
+            "function": "unlisted_key",
+            "listed": ["amount", "note"]
+          }
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"unlisted_key": "Amount"}}}, "measures": {}}
+    },
+    {
+      "id": "key-unlisted-an-email-address-replaced",
+      "note": "Not passed over for `role`.",
+      "environment": "capture-body-fields",
+      "record": {
+        "context_keys": [
+          {"name": "k", "path": ["request", "body", "email"], "function": "unlisted_key", "listed": ["amount", "note"]}
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"replaced": "unlisted_key"}}}, "measures": {}}
+    },
+    {
+      "id": "key-unlisted-key-shape-replaced",
+      "environment": "capture-body-fields",
+      "record": {
+        "context_keys": [
+          {"name": "k", "path": ["request", "body", "secret"], "function": "unlisted_key", "listed": ["amount", "note"]}
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"replaced": "unlisted_key"}}}, "measures": {}}
+    },
+    {
+      "id": "key-unlisted-of-64-characters-kept",
+      "environment": "capture-body-fields",
+      "record": {
+        "context_keys": [
+          {
+            "name": "k",
+            "path": ["request", "body", "longest"],
+            "function": "unlisted_key",
+            "listed": ["amount", "note"]
+          }
+        ],
+        "measures": []
+      },
+      "expect": {
+        "context_keys": {
+          "k": {"found": {"unlisted_key": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"}}
+        },
+        "measures": {}
+      }
+    },
+    {
+      "id": "key-unlisted-past-64-characters-replaced",
+      "environment": "capture-body-fields",
+      "record": {
+        "context_keys": [
+          {
+            "name": "k",
+            "path": ["request", "body", "past_longest"],
+            "function": "unlisted_key",
+            "listed": ["amount", "note"]
+          }
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"replaced": "unlisted_key"}}}, "measures": {}}
+    },
+    {
+      "id": "key-unlisted-of-an-empty-object",
+      "environment": "capture-body-fields",
+      "record": {
+        "context_keys": [
+          {"name": "k", "path": ["request", "body", "empty"], "function": "unlisted_key", "listed": ["amount", "note"]}
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"unlisted_key": null}}}, "measures": {}}
+    },
+    {
+      "id": "key-unlisted-of-a-list",
+      "environment": "capture-body-fields",
+      "record": {
+        "context_keys": [
+          {"name": "k", "path": ["request", "body", "list"], "function": "unlisted_key", "listed": ["amount", "note"]}
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": "not_text"}}, "measures": {}}
+    },
+    {
+      "id": "key-unlisted-of-a-string",
+      "environment": "capture-body-fields",
+      "record": {
+        "context_keys": [
+          {"name": "k", "path": ["request", "body", "text"], "function": "unlisted_key", "listed": ["amount", "note"]}
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": "not_text"}}, "measures": {}}
+    },
+    {
+      "id": "key-unlisted-of-a-null",
+      "environment": "capture-body-fields",
+      "record": {
+        "context_keys": [
+          {
+            "name": "k",
+            "path": ["request", "body", "nothing"],
+            "function": "unlisted_key",
+            "listed": ["amount", "note"]
+          }
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": "not_text"}}, "measures": {}}
+    },
+    {
+      "id": "key-unlisted-of-a-missing-key",
+      "environment": "capture-body-fields",
+      "record": {
+        "context_keys": [
+          {
+            "name": "k",
+            "path": ["request", "body", "missing"],
+            "function": "unlisted_key",
+            "listed": ["amount", "note"]
+          }
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"marker": "absent"}}, "measures": {}}
+    },
+    {
+      "id": "key-unlisted-below-the-objects-own-keys-not-read",
+      "environment": "capture-body-fields",
+      "record": {
+        "context_keys": [
+          {"name": "k", "path": ["request", "body", "nested"], "function": "unlisted_key", "listed": ["amount", "note"]}
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"unlisted_key": null}}}, "measures": {}}
+    },
+    {
+      "id": "key-unlisted-one-that-doesnt-decode-ambiguous",
+      "note": "It could be the first.",
+      "environment": "capture-body-fields",
+      "record": {
+        "context_keys": [
+          {
+            "name": "k",
+            "path": ["request", "body", "undecodable"],
+            "function": "unlisted_key",
+            "listed": ["amount", "note"]
+          }
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"marker": "ambiguous"}}, "measures": {}}
+    },
+    {
+      "id": "key-unlisted-one-holding-a-nul-ambiguous",
+      "environment": "capture-body-fields",
+      "record": {
+        "context_keys": [
+          {"name": "k", "path": ["request", "body", "nul"], "function": "unlisted_key", "listed": ["amount", "note"]}
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"marker": "ambiguous"}}, "measures": {}}
+    },
+    {
+      "id": "key-unlisted-of-the-body",
+      "environment": "capture-body-ten-members",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "body"], "function": "unlisted_key", "listed": ["a", "c"]}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"unlisted_key": "b"}}}, "measures": {}}
+    },
+    {
+      "id": "key-unlisted-of-a-body-that-is-a-list",
+      "environment": "capture-body-batch",
+      "record": {
+        "context_keys": [
+          {"name": "k", "path": ["request", "body"], "function": "unlisted_key", "listed": ["amount", "note"]}
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": "not_text"}}, "measures": {}}
+    },
+    {
+      "id": "key-unlisted-body-unread",
+      "environment": "capture-body-not-sent",
+      "record": {
+        "context_keys": [
+          {"name": "k", "path": ["request", "body"], "function": "unlisted_key", "listed": ["amount", "note"]}
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"marker": "body_unread", "why": {"unread": "not_sent"}}}, "measures": {}}
+    },
+    {
+      "id": "key-unlisted-within-the-step-limit",
+      "note": "Each of its ten keys is charged once, and once per name listed.",
+      "environment": "capture-body-ten-members",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "body"], "function": "unlisted_key", "listed": ["a", "c"]}],
+        "measures": []
+      },
+      "step_limit": 40,
+      "expect": {"context_keys": {"k": {"found": {"unlisted_key": "b"}}}, "measures": {}}
+    },
+    {
+      "id": "key-unlisted-past-the-step-limit-stopped",
+      "environment": "capture-body-ten-members",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "body"], "function": "unlisted_key", "listed": ["a", "c"]}],
+        "measures": []
+      },
+      "step_limit": 25,
+      "expect": {"context_keys": {"k": {"stopped": "steps"}}, "measures": {}}
+    },
+    {
+      "id": "key-sql-kind-read",
+      "environment": "capture-body-sql",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "body", "read"], "function": "sql_kind"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"sql_kind": "read"}}}, "measures": {}}
+    },
+    {
+      "id": "key-sql-kind-write-after-a-with",
+      "environment": "capture-body-sql",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "body", "write_after_a_with"], "function": "sql_kind"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"sql_kind": "write"}}}, "measures": {}}
+    },
+    {
+      "id": "key-sql-kind-write-inside-a-with",
+      "environment": "capture-body-sql",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "body", "write_inside_a_with"], "function": "sql_kind"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"sql_kind": "write"}}}, "measures": {}}
+    },
+    {
+      "id": "key-sql-kind-write-words-named-quoted-and-commented",
+      "environment": "capture-body-sql",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "body", "named"], "function": "sql_kind"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"sql_kind": "read"}}}, "measures": {}}
+    },
+    {
+      "id": "key-sql-kind-second-statement-writes",
+      "environment": "capture-body-sql",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "body", "two"], "function": "sql_kind"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"sql_kind": "write"}}}, "measures": {}}
+    },
+    {
+      "id": "key-sql-kind-unfinished-quote",
+      "note": "Nothing tells where it ends, so what follows counts.",
+      "environment": "capture-body-sql",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "body", "unfinished"], "function": "sql_kind"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"sql_kind": "write"}}}, "measures": {}}
+    },
+    {
+      "id": "key-sql-kind-prose",
+      "environment": "capture-body-sql",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "body", "prose"], "function": "sql_kind"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"sql_kind": "other"}}}, "measures": {}}
+    },
+    {
+      "id": "key-sql-kind-number",
+      "environment": "capture-body-sql",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "body", "number"], "function": "sql_kind"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"sql_kind": "other"}}}, "measures": {}}
+    },
+    {
+      "id": "key-sql-kind-empty",
+      "note": "It changes nothing.",
+      "environment": "capture-body-sql",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "body", "empty"], "function": "sql_kind"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"sql_kind": "read"}}}, "measures": {}}
+    },
+    {
+      "id": "key-sql-kind-list",
+      "environment": "capture-body-sql",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "body", "list"], "function": "sql_kind"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": "not_text"}}, "measures": {}}
+    },
+    {
+      "id": "key-sql-kind-null",
+      "environment": "capture-body-sql",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "body", "nothing"], "function": "sql_kind"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"marker": "absent"}}, "measures": {}}
+    },
+    {
+      "id": "key-sql-kind-missing",
+      "environment": "capture-body-sql",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "body", "missing"], "function": "sql_kind"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"marker": "absent"}}, "measures": {}}
+    },
+    {
+      "id": "key-sql-kind-body-unread",
+      "environment": "capture-body-not-sent",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "body", "sql"], "function": "sql_kind"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"marker": "body_unread", "why": {"unread": "not_sent"}}}, "measures": {}}
+    },
+    {
+      "id": "key-sql-kind-within-the-step-limit",
+      "note": "The body's 11 keys, then 3 for the text's length.",
+      "environment": "capture-body-sql",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "body", "write_after_a_with"], "function": "sql_kind"}],
+        "measures": []
+      },
+      "step_limit": 14,
+      "expect": {"context_keys": {"k": {"found": {"sql_kind": "write"}}}, "measures": {}}
+    },
+    {
+      "id": "key-sql-kind-past-the-step-limit-stopped",
+      "environment": "capture-body-sql",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "body", "write_after_a_with"], "function": "sql_kind"}],
+        "measures": []
+      },
+      "step_limit": 13,
+      "expect": {"context_keys": {"k": {"stopped": "steps"}}, "measures": {}}
     }
   ]
 }

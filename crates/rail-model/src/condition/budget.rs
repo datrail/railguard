@@ -34,7 +34,7 @@ impl Budget {
         }
     }
 
-    pub(super) fn charge(&mut self, steps: u64) -> Result<(), Stop> {
+    pub(crate) fn charge(&mut self, steps: u64) -> Result<(), Stop> {
         self.steps = self.steps.saturating_add(steps);
         let stopped = || {
             self.stop
@@ -45,6 +45,11 @@ impl Budget {
             return Err(Stop::Steps);
         }
         Ok(())
+    }
+
+    /// Charges for reading `bytes` of text.
+    pub(crate) fn charge_text(&mut self, bytes: usize) -> Result<(), Stop> {
+        self.charge(1 + (bytes / BYTES_PER_STEP) as u64)
     }
 }
 

@@ -107,8 +107,9 @@ them, while a host applies one that breaks them.
   claims schema holds; a header name not empty; an op that can hold for the path, checked at a condition's top only; in
   a capture plan, an `in` with at least one value; nesting no deeper than 32.
 - **A plan's:** a header read only by a record's key, for `keyed_hash` or `is_set`, its name in lower case, and never
-  `cookie` or `proxy-authorization` for `keyed_hash` (else the plan is refused); one endpoint per entry, none pinned
-  twice, a host `eq` at a condition's top, no header condition, no path value that normalising or redacting changes.
+  `cookie` or `proxy-authorization` for `keyed_hash`, and 1 to 200 names `listed` for `unlisted_key` (else the plan is
+  refused); one endpoint per entry, none pinned twice, a host `eq` at a condition's top, no header condition, no path
+  value that normalising or redacting changes.
 
 ## What it doesn't do
 

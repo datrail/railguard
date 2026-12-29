@@ -435,7 +435,7 @@ fn add_up<T>(paths: &[PathReading<T>], number: impl Fn(&T) -> u64, lost: &mut Lo
         .sum()
 }
 
-// A value found, kept or hashed, or whether there's one; `null` for nothing found; else why it's
+// What a key keeps of a value found; `null` for nothing found, or no key unlisted; else why it's
 // lost. Nothing found, a list or an object or a body unread counts as unresolved unless the
 // catch-all's; the budget spent, always.
 fn write_value(reading: &PathReading<KeptValue>, lost: &mut Lost) -> KeyValue {
@@ -444,6 +444,13 @@ fn write_value(reading: &PathReading<KeptValue>, lost: &mut Lost) -> KeyValue {
             return KeyValue::Text(text.clone());
         }
         PathReading::Found(KeptValue::IsSet(set)) => return KeyValue::Text(set.to_string()),
+        PathReading::Found(KeptValue::SqlKind(kind)) => {
+            return KeyValue::Text(kind.as_str().to_owned());
+        }
+        // `null` for all listed, which loses nothing.
+        PathReading::Found(KeptValue::UnlistedKey(name)) => {
+            return name.clone().map_or(KeyValue::Nothing, KeyValue::Text);
+        }
         PathReading::Found(KeptValue::Replaced(_)) => {
             lost.values_replaced += 1;
             Loss::Replaced

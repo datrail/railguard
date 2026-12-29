@@ -1461,6 +1461,95 @@
         }
       ],
       "expect": {"conditions": ["valid", "valid", "valid", "valid"], "problems": []}
+    },
+    {
+      "id": "a-context-keys-function-unlisted-key",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/entries/0/record/context_keys/0/path",
+          "value": ["request", "body", "params", "arguments"]
+        },
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "unlisted_key"},
+        {"op": "add", "path": "/entries/0/record/context_keys/0/listed", "value": ["owner", "repo"]}
+      ],
+      "expect": {"conditions": ["valid", "valid", "valid", "valid"], "problems": []}
+    },
+    {
+      "id": "unlisted-key-with-no-listed",
+      "patch": [{"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "unlisted_key"}],
+      "expect": {"refusal": "invalid_plan"}
+    },
+    {
+      "id": "unlisted-key-with-a-null-listed",
+      "patch": [
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "unlisted_key"},
+        {"op": "add", "path": "/entries/0/record/context_keys/0/listed", "value": null}
+      ],
+      "expect": {"refusal": "invalid_plan"}
+    },
+    {
+      "id": "unlisted-key-with-an-empty-listed",
+      "patch": [
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "unlisted_key"},
+        {"op": "add", "path": "/entries/0/record/context_keys/0/listed", "value": []}
+      ],
+      "expect": {"refusal": "invalid_plan"}
+    },
+    {
+      "id": "unlisted-key-with-a-listed-name-not-a-string",
+      "patch": [
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "unlisted_key"},
+        {"op": "add", "path": "/entries/0/record/context_keys/0/listed", "value": ["owner", 1]}
+      ],
+      "expect": {"refusal": "invalid_plan"}
+    },
+    {
+      "id": "unlisted-key-with-listed-a-string",
+      "patch": [
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "unlisted_key"},
+        {"op": "add", "path": "/entries/0/record/context_keys/0/listed", "value": "owner"}
+      ],
+      "expect": {"refusal": "invalid_plan"}
+    },
+    {
+      "id": "listed-with-another-function",
+      "note": "Only `unlisted_key` reads it, so any other passes it over as a field it doesn't know.",
+      "patch": [
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "sha256"},
+        {"op": "add", "path": "/entries/0/record/context_keys/0/listed", "value": [1]}
+      ],
+      "expect": {"conditions": ["valid", "valid", "valid", "valid"], "problems": []}
+    },
+    {
+      "id": "unlisted-key-on-a-header",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/entries/0/record/context_keys/0/path",
+          "value": ["request", "headers", "mcp-session-id"]
+        },
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "unlisted_key"},
+        {"op": "add", "path": "/entries/0/record/context_keys/0/listed", "value": ["owner"]}
+      ],
+      "expect": {"refusal": "invalid_plan"}
+    },
+    {
+      "id": "a-context-keys-function-sql-kind",
+      "patch": [{"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "sql_kind"}],
+      "expect": {"conditions": ["valid", "valid", "valid", "valid"], "problems": []}
+    },
+    {
+      "id": "sql-kind-on-a-header",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/entries/0/record/context_keys/0/path",
+          "value": ["request", "headers", "mcp-session-id"]
+        },
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "sql_kind"}
+      ],
+      "expect": {"refusal": "invalid_plan"}
     }
   ]
 }

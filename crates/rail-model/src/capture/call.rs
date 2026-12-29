@@ -4,7 +4,7 @@
 use sha2::{Digest, Sha256};
 
 use super::compile::{CompiledEntry, CompiledPlan};
-use super::plan::{CatchAll, Entry, KeyFunction, Measure, MeasureFunction, Record};
+use super::plan::{CatchAll, ContextKey, Entry, KeyFunction, Measure, MeasureFunction, Record};
 use crate::condition::{
     BodyUnread, Budget, Environment, Items, Logic, Lookup, Path, RequestField, Resolved, Source,
     Stop, Unanswered, ValueMarker, Verdict, combine_verdicts, evaluate_condition, resolve_path,
@@ -14,6 +14,8 @@ use crate::keyed_hash::HashKey;
 use crate::redaction::is_secret_token;
 use crate::request::ObservedRequest;
 use crate::request_line::{Marker, Unmatchable};
+use crate::sql::SqlKind;
+use crate::unlisted_name::UnlistedName;
 
 // Past this, a kept value could carry data of any length.
 const MAX_KEPT_CHARS: usize = 256;
@@ -68,7 +70,8 @@ pub(crate) enum PathReading<T> {
     /// parameter sent several times; for a measure, what can't be read in the value's place.
     Ambiguous,
     BodyUnread(BodyUnread),
-    /// The step budget spent, or the headers past the byte budget.
+    /// The step budget spent, or a text past the longest judged as SQL; or the headers past the byte
+    /// budget.
     Stopped(Stop),
 }
 
@@ -93,11 +96,16 @@ pub(crate) enum KeptValue {
     Hashed(String),
     /// Whether there's a value, for a key asking only that.
     IsSet(bool),
-    /// That text, not kept.
+    /// An object's first unlisted key; `None` where all are listed.
+    UnlistedKey(Option<String>),
+    /// What that text does as SQL.
+    SqlKind(SqlKind),
+    /// That text, or an unlisted key, not kept.
     Replaced(Replacement),
     /// A marker its path reads in the value's place, never hashed, written as a loss.
     Marker(Marker),
-    /// A list or an object, which a context key doesn't keep.
+    /// A list or an object, which a context key doesn't keep; for one asking an unlisted key, any
+    /// value but an object.
     NotText,
 }
 
@@ -108,6 +116,8 @@ pub(crate) enum Replacement {
     KeyShape,
     /// Past 256 characters.
     PastLongest,
+    /// An unlisted key that is no plain name, or in a credential's shape.
+    UnlistedKey,
 }
 
 impl CompiledPlan {
@@ -195,7 +205,7 @@ pub(crate) fn read_record(
     let context_keys = record
         .context_keys
         .iter()
-        .map(|key| read_key(&key.path, key.function, environment, hash_key, budget))
+        .map(|key| read_key(key, environment, hash_key, budget))
         .collect();
     let measures = record
         .measures
@@ -226,14 +236,20 @@ pub(crate) fn read_record(
 }
 
 fn read_key(
-    path: &Path,
-    function: KeyFunction,
+    key: &ContextKey,
     environment: &Environment,
     hash_key: &HashKey,
     budget: &mut Budget,
 ) -> PathReading<KeptValue> {
-    if function == KeyFunction::IsSet {
-        return read_is_set(path, environment, budget).map(KeptValue::IsSet);
+    let ContextKey { path, function, .. } = key;
+    match function {
+        KeyFunction::IsSet => {
+            return read_is_set(path, environment, budget).map(KeptValue::IsSet);
+        }
+        KeyFunction::UnlistedKey => {
+            return read_unlisted_key(path, &key.listed, environment, budget);
+        }
+        _ => {}
     }
     let (lookup, node) = match resolve_for_record(path, environment, budget) {
         Ok(found) => found,
@@ -241,20 +257,16 @@ fn read_key(
     };
     let text = match (lookup, node) {
         (Lookup::String(text), _) => text,
+        // No statement, though its text alone could read as one that says nothing.
+        (Lookup::Number(_) | Lookup::Bool(_), _) if *function == KeyFunction::SqlKind => {
+            return PathReading::Found(KeptValue::SqlKind(SqlKind::Other));
+        }
         // A number or a bool as the body writes it, so a numeric id is kept.
         (Lookup::Number(_) | Lookup::Bool(_), Some(node)) => String::from_utf8_lossy(node.raw()),
         // A header or a parameter sent several times, or a split's parts: which one a server
         // reads differs.
         (Lookup::List(Items::Values(_) | Items::Parts(_)), _) => return PathReading::Ambiguous,
-        (Lookup::Marker { marker, .. }, _) => {
-            return match marker {
-                // Kept so the loss still reads as one.
-                ValueMarker::RequestLine(marker) => PathReading::Found(KeptValue::Marker(marker)),
-                ValueMarker::Ambiguous => PathReading::Ambiguous,
-                ValueMarker::BodyUnread(why) => PathReading::BodyUnread(why),
-                _ => PathReading::Absent,
-            };
-        }
+        (Lookup::Marker { marker, .. }, _) => return read_key_marker(marker),
         // A list or an object; a number or a bool is only ever the body's.
         _ => return PathReading::Found(KeptValue::NotText),
     };
@@ -267,7 +279,58 @@ fn read_key(
         // Its bounds are on what leaves, and a hash leaves none of the text.
         KeyFunction::Sha256 => KeptValue::Hashed(hash(&text)),
         KeyFunction::KeyedHash => KeptValue::Hashed(hash_key.hash(&text)),
-        KeyFunction::IsSet => KeptValue::IsSet(true),
+        KeyFunction::SqlKind => match read_sql_kind(&text, budget) {
+            Ok(kind) => KeptValue::SqlKind(kind),
+            Err(stop) => return PathReading::Stopped(stop),
+        },
+        KeyFunction::IsSet | KeyFunction::UnlistedKey => unreachable!("read above"),
+    })
+}
+
+fn read_key_marker(marker: ValueMarker) -> PathReading<KeptValue> {
+    match marker {
+        // Kept so the loss still reads as one.
+        ValueMarker::RequestLine(marker) => PathReading::Found(KeptValue::Marker(marker)),
+        ValueMarker::Ambiguous => PathReading::Ambiguous,
+        ValueMarker::BodyUnread(why) => PathReading::BodyUnread(why),
+        ValueMarker::Absent | ValueMarker::TypeMismatch => PathReading::Absent,
+    }
+}
+
+// One past the longest judged stops as one past the budget does: it's too much to read.
+fn read_sql_kind(text: &str, budget: &mut Budget) -> Result<SqlKind, Stop> {
+    budget.charge_text(text.len())?;
+    SqlKind::of(text).ok_or(Stop::Steps)
+}
+
+// Keys are compared exactly, unlike a path's: a spec lists a field in one spelling, and a server may
+// take another for a field of its own.
+fn read_unlisted_key(
+    path: &Path,
+    listed: &[String],
+    environment: &Environment,
+    budget: &mut Budget,
+) -> PathReading<KeptValue> {
+    let object = match resolve_path(path, environment, budget) {
+        Ok((Lookup::Object(_), Some(node))) => node,
+        Ok((Lookup::Marker { marker, .. }, _)) => return read_key_marker(marker),
+        // A `null` too: nothing says that all its keys are listed.
+        Ok(_) => return PathReading::Found(KeptValue::NotText),
+        Err(stop) => return PathReading::Stopped(stop),
+    };
+    // Each key is read, then compared with each name listed.
+    let comparisons = object.members().count() as u64 * (1 + listed.len() as u64);
+    if let Err(stop) = budget.charge(comparisons) {
+        return PathReading::Stopped(stop);
+    }
+    // One that can't be told could be the first.
+    let Some(keys) = object.keys() else {
+        return PathReading::Ambiguous;
+    };
+    PathReading::Found(match UnlistedName::find(keys, listed) {
+        None => KeptValue::UnlistedKey(None),
+        Some(UnlistedName::Kept(name)) => KeptValue::UnlistedKey(Some(name)),
+        Some(UnlistedName::Replaced) => KeptValue::Replaced(Replacement::UnlistedKey),
     })
 }
 

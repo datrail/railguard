@@ -8,7 +8,7 @@ use rail_model::request::ObservedRequest;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use crate::observed;
+use crate::{keep_body, observed};
 
 const PLANS: &str = include_str!("../../../../vectors/capture/plans.json");
 
@@ -137,4 +137,41 @@ fn test_headers_past_the_byte_budget_are_a_loss() {
         json!({"session": lost, "sent": lost})
     );
     assert_eq!(document["truncated"]["path_unresolved"], 1);
+}
+
+// What a window's record holds of `sql`, a body's text, asked its kind, and its `path_unresolved`.
+fn sql_kind_of(sql: &str) -> (Value, u64) {
+    let plans: Value = serde_json::from_str(PLANS).unwrap();
+    let mut plan = plans["plans"]["worked-example"].clone();
+    plan["catch_all"]["record"]["context_keys"] =
+        json!([{"name": "kind", "path": ["request", "body", "sql"], "function": "sql_kind"}]);
+    let plan = Arc::new(compile_plan(accept_plan(&plan.to_string()).unwrap()));
+    let mut window = Window::open(plan, Arc::new(HashKey::keyless()), time(0));
+    let body = json!({"sql": sql}).to_string();
+    let bytes = body.len() as u64;
+    let call = observed(
+        "api.github.com",
+        "POST",
+        "/a",
+        keep_body(body.as_bytes()),
+        bytes,
+    );
+    window.record(&call, time(0));
+    let closed = window.close(time(1));
+    let document = serde_json::to_value(closed.into_document(Uuid::nil(), time(1), 0)).unwrap();
+    (
+        document["records"][0]["context_keys"]["kind"].clone(),
+        document["truncated"]["path_unresolved"].as_u64().unwrap(),
+    )
+}
+
+#[test]
+fn test_a_text_too_long_to_judge_as_sql_is_a_loss() {
+    let of_chars = |count: usize| format!("delete from {}", "b".repeat(count - 12));
+
+    assert_eq!(sql_kind_of(&of_chars(200_000)), (json!("write"), 0));
+    for count in [200_001, 1 << 20] {
+        let lost = (json!({"lost": "budget"}), 1);
+        assert_eq!(sql_kind_of(&of_chars(count)), lost, "{count}");
+    }
 }

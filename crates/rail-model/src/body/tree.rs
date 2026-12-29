@@ -229,6 +229,17 @@ impl<'a> Node<'a> {
         })
     }
 
+    /// An object's keys, decoded, in order, a repeated one kept; `None` where one doesn't decode, or
+    /// readers differ on it. None for any other value.
+    pub(crate) fn keys(&self) -> Option<Vec<Cow<'a, str>>> {
+        self.members()
+            .map(|(name, _)| match read_key(self.tree, name) {
+                Key::Read(name) => Some(name),
+                Key::NoneSought | Key::Ambiguous => None,
+            })
+            .collect()
+    }
+
     /// The value under `key`, matched without letter case; absent, or ambiguous
     /// ([`Member::Ambiguous`]) where several keys match.
     pub(crate) fn get(&self, key: &FoldedKey) -> Member<'a> {

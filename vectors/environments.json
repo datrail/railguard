@@ -450,6 +450,22 @@
       "body": "{\"blocks\": [\t\"a\\\" b\",\r\n1 ]}",
       "body_bytes": 27
     },
+    "capture-body-fields": {
+      "for": "capture",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": "/mcp",
+      "body": "{\"order\": {\"note\": 1, \"amount\": 2}, \"extra\": {\"role\": 1, \"amount\": 2, \"is_admin\": true}, \"code_points\": {\"b\": 1, \"a\": 2, \"_\": 3, \"B\": 4}, \"other_case\": {\"amount\": 1, \"Amount\": 2}, \"email\": {\"amount\": 1, \"ann@example.com\": 2, \"role\": 3}, \"secret\": {\"ghp_a1B2a1B2a1B2a1B2a1B2a1B2a1B2a1B2a1B2\": 1, \"role\": 2}, \"longest\": {\"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\": 1}, \"past_longest\": {\"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\": 1}, \"empty\": {}, \"list\": [\"role\"], \"text\": \"role\", \"nothing\": null, \"nested\": {\"amount\": {\"role\": 1}}, \"undecodable\": {\"\\ud800\": 1, \"role\": 2}, \"nul\": {\"a\\u0000b\": 1, \"role\": 2}}",
+      "body_bytes": 655
+    },
+    "capture-body-sql": {
+      "for": "capture",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": "/mcp",
+      "body": "{\"read\": \"SELECT item FROM orders\", \"write_after_a_with\": \"WITH mine AS (SELECT id FROM orders WHERE cents > 2000) UPDATE orders SET cents = 0 WHERE id IN (SELECT id FROM mine) RETURNING item, cents\", \"write_inside_a_with\": \"with gone as (delete from orders returning id) select id from gone\", \"named\": \"select delete_at, \\\"update\\\" from orders where note = 'drop table orders' -- delete from orders\", \"two\": \"select 1; delete from orders\", \"unfinished\": \"select 'a; delete from orders\", \"prose\": \"Select a gift for Ann\", \"number\": 12, \"list\": [\"delete from orders\"], \"nothing\": null, \"empty\": \"\"}",
+      "body_bytes": 597
+    },
     "capture-method-custom": {
       "for": "capture",
       "authority": "mcp.example.com",
