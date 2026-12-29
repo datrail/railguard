@@ -380,6 +380,7 @@ fn get_path_kind(
         .iter()
         .map_while(|step| match step {
             Step::Field(key) => Some(key.as_str()),
+            Step::Claim(key) => Some(key.as_str()),
             Step::Index(_) | Step::Transform(_) => None,
         })
         .collect();
@@ -388,7 +389,7 @@ fn get_path_kind(
             .get_kind(&keys)
             .ok_or_else(|| format!("\"{shown}\": names nothing a ticket carries"))?,
         // No header has an empty name.
-        Source::Request(RequestField::Header(name)) if name.is_empty() => {
+        Source::Request(RequestField::Header(name)) if name.as_str().is_empty() => {
             return Err(format!("\"{shown}\": a header name is not empty"));
         }
         Source::Request(RequestField::Whole | RequestField::Headers) => Kind::Object,

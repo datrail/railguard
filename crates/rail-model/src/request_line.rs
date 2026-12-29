@@ -3,11 +3,12 @@
 //! path's segments and its query too.
 
 use std::borrow::Cow;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use serde_json::Value;
 
 use crate::authority::parse_authority;
+use crate::case::FoldedKey;
 use crate::redaction::{REDACTED, normalise_path, redact_path, segments};
 
 // What a host, a path or a query that can't be read reads as, compared and reported.
@@ -33,8 +34,22 @@ pub(crate) struct RequestLine {
     redacted_path: String,
     holds_fragment_in_path: bool,
     unmatchable: Option<Unmatchable>,
-    /// Each parameter's values by its name, both decoded, in the order sent.
-    query: Result<BTreeMap<String, Vec<Value>>, Marker>,
+    query: Result<Query, Marker>,
+}
+
+/// A query's parameters, names and values decoded.
+pub(crate) struct Query {
+    /// Each parameter by its name as sent.
+    parameters: BTreeMap<String, Parameter>,
+    /// Each name folded, with the name sent that folds to it; `None` where several names sent
+    /// fold to one, which a server may read as either.
+    folded: HashMap<FoldedKey, Option<String>>,
+}
+
+struct Parameter {
+    /// In the order sent.
+    values: Vec<Value>,
+    folded_name: FoldedKey,
 }
 
 /// Why a path gives no value.
@@ -224,10 +239,10 @@ impl RequestLine {
         }
     }
 
-    /// Every query parameter's values, as strings, in the order sent, by name; or the marker the
-    /// query reads as. Names and values decoded as a form's are (`+` a space, then
-    /// percent-decoded), bytes that aren't UTF-8 replaced.
-    pub(crate) fn query(&self) -> Result<&BTreeMap<String, Vec<Value>>, Marker> {
+    /// The query's parameters, each value a string; or the marker the query reads as. Names and
+    /// values decoded as a form's are (`+` a space, then percent-decoded), bytes that aren't UTF-8
+    /// replaced.
+    pub(crate) fn query(&self) -> Result<&Query, Marker> {
         self.query.as_ref().map_err(|marker| *marker)
     }
 
@@ -264,14 +279,60 @@ fn segment(path: &str, index: usize) -> Option<&str> {
     segments(path).nth(index)
 }
 
+impl Query {
+    /// Each parameter's values by its name as sent.
+    #[cfg(feature = "conformance")]
+    pub(crate) fn parameters(&self) -> BTreeMap<&str, &[Value]> {
+        let parameters = self.parameters.iter();
+        parameters
+            .map(|(name, parameter)| (name.as_str(), parameter.values.as_slice()))
+            .collect()
+    }
+
+    /// A parameter's values by its name; ambiguous where several names sent fold to one, which a
+    /// server may read as either.
+    pub(crate) fn get(&self, name: &FoldedKey) -> Result<Option<&[Value]>, Unreadable> {
+        match self.folded.get(name) {
+            None => Ok(None),
+            Some(None) => Err(Unreadable::Ambiguous),
+            Some(Some(sent)) => Ok(Some(&self.parameters[sent].values)),
+        }
+    }
+
+    /// Each parameter by its name as sent, with its values; ambiguous where several names sent
+    /// fold to one, which a server may read as either.
+    pub(crate) fn members(&self) -> impl Iterator<Item = (&str, Result<&[Value], Unreadable>)> {
+        self.parameters.iter().map(|(name, parameter)| {
+            let values = match self.folded[&parameter.folded_name] {
+                Some(_) => Ok(parameter.values.as_slice()),
+                None => Err(Unreadable::Ambiguous),
+            };
+            (name.as_str(), values)
+        })
+    }
+}
+
 // As the URL standard parses `application/x-www-form-urlencoded`, which a query is read as.
-fn read_query(query: &[u8]) -> BTreeMap<String, Vec<Value>> {
-    let mut parameters: BTreeMap<String, Vec<Value>> = BTreeMap::new();
+fn read_query(query: &[u8]) -> Query {
+    let mut parameters: BTreeMap<String, Parameter> = BTreeMap::new();
     for (name, value) in form_urlencoded::parse(query) {
         let value = Value::String(value.into_owned());
-        parameters.entry(name.into_owned()).or_default().push(value);
+        let parameter = parameters
+            .entry(name.into_owned())
+            .or_insert_with_key(|name| Parameter {
+                values: Vec::new(),
+                folded_name: FoldedKey::new(name),
+            });
+        parameter.values.push(value);
     }
-    parameters
+    let mut folded = HashMap::new();
+    for (name, parameter) in &parameters {
+        folded
+            .entry(parameter.folded_name.clone())
+            .and_modify(|sent| *sent = None)
+            .or_insert_with(|| Some(name.clone()));
+    }
+    Query { parameters, folded }
 }
 
 fn read_method(method: &[u8]) -> Result<&'static str, Marker> {

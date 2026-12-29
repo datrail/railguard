@@ -3,7 +3,7 @@ use rail_model::capture::{
     ContextKey, KeyFunction, Measure, MeasureFunction, OnMaxGroups, Plan, PlanCode,
     PlanProblemCode, UnacceptedPlan, accept_plan, check_plan,
 };
-use rail_model::condition::{Condition, Path, RequestField, Source, Step};
+use rail_model::condition::{Condition, FoldedKey, Path, RequestField, Source, Step};
 use rail_model::schema_version::SchemaVersion;
 use serde::Deserialize;
 use serde_json::Value;
@@ -27,7 +27,10 @@ fn read_example() -> Plan {
 fn test_reads_the_worked_example_as_written() {
     let plan = read_example();
     let body = |keys: &[&str]| {
-        let steps = keys.iter().map(|key| Step::Field((*key).into())).collect();
+        let steps = keys
+            .iter()
+            .map(|key| Step::Field(FoldedKey::new(key)))
+            .collect();
         Path {
             source: Source::Request(RequestField::Body),
             steps,

@@ -2,7 +2,7 @@ use serde::{Deserialize, Deserializer};
 use serde_json::value::RawValue;
 use serde_json::{Map, Value};
 
-use crate::case::same_but_case;
+use crate::case::FoldedKey;
 
 pub(crate) const OPS: [&str; 12] = [
     "existing",
@@ -162,7 +162,12 @@ impl Path {
             }
             _ => return None,
         };
-        let steps: Vec<Step> = steps.iter().map(Step::read).collect::<Option<_>>()?;
+        // A lookup then folds only what's sent.
+        let folds = matches!(source, Source::Request(_));
+        let steps: Vec<Step> = steps
+            .iter()
+            .map(|step| Step::read(step, folds))
+            .collect::<Option<_>>()?;
         let takes_steps = match &source {
             Source::Ticket | Source::Request(RequestField::Body) => true,
             Source::Request(RequestField::Whole | RequestField::Headers) => steps.is_empty(),
@@ -245,8 +250,8 @@ pub enum RequestField {
     Whole,
     EndpointKey,
     Headers,
-    /// By its name without letter case.
-    Header(String),
+    /// By its name, held folded.
+    Header(FoldedKey),
     Host,
     Method,
     /// Up to its first `?`, normalised (`/` if empty); or one of its segments, from 0:
@@ -255,16 +260,19 @@ pub enum RequestField {
     /// The path redacted, or one of its segments, from 0: `["request", "redacted_path", <n>]`; a
     /// segment that looked like a secret reads `[redacted]`.
     RedactedPath(Option<usize>),
-    /// A query parameter's values by its name without letter case, or one of them, from 0:
+    /// A query parameter's values, or one of them from 0, by its name held folded:
     /// `["request", "query", "<name>", <n>]`.
     Query {
-        name: String,
+        name: FoldedKey,
         index: Option<usize>,
     },
     McpMethod,
     McpTool,
     Body,
 }
+
+/// The `host` header's name.
+pub(super) static HOST_HEADER: FoldedKey = FoldedKey::from_folded("host");
 
 impl RequestField {
     /// Whether it's read from the body, which a reader may hold only once the request is whole.
@@ -288,15 +296,16 @@ impl RequestField {
             }
             [field, Value::String(name), rest @ ..] if field == "query" && !name.is_empty() => {
                 let (index, rest) = read_optional_index(rest);
-                let name = name.clone();
+                let name = FoldedKey::new(name);
                 (Self::Query { name, index }, rest)
             }
             // One host however it's named, so a rule on it can't be escaped by its spelling.
             [field, Value::String(header), rest @ ..] if field == "headers" => {
-                if same_but_case(header, "host") {
+                let header = FoldedKey::new(header);
+                if header == HOST_HEADER {
                     (Self::Host, rest)
                 } else {
-                    (Self::Header(header.clone()), rest)
+                    (Self::Header(header), rest)
                 }
             }
             [field, Value::String(name), rest @ ..] if field == "mcp" => match name.as_str() {
@@ -328,18 +337,23 @@ fn read_optional_index(steps: &[Value]) -> (Option<usize>, &[Value]) {
     (None, steps)
 }
 
-/// A step into a value: a field on an object, an index on a list from 0, or a transform.
+/// A step into a value: a field on an object, an index on a list from 0, or a transform. `Field`
+/// belongs under `request`, `Claim` under `ticket`; a step under the other source reads as absent.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Step {
-    Field(String),
+    /// A key under `request`, the client's to spell: held folded, matched without letter case.
+    Field(FoldedKey),
+    /// A key under `ticket`, its issuer's: held as written, matched exactly.
+    Claim(String),
     Index(usize),
     Transform(Transform),
 }
 
 impl Step {
-    fn read(step: &Value) -> Option<Self> {
+    fn read(step: &Value, folds: bool) -> Option<Self> {
         match step {
-            Value::String(key) => Some(Self::Field(key.clone())),
+            Value::String(key) if folds => Some(Self::Field(FoldedKey::new(key))),
+            Value::String(key) => Some(Self::Claim(key.clone())),
             Value::Object(fields) => Transform::read(fields).map(Self::Transform),
             index => read_index(index).map(Self::Index),
         }

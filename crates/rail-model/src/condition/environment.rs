@@ -2,6 +2,7 @@ use std::borrow::Cow;
 
 use serde_json::{Map, Value};
 
+use super::grammar::HOST_HEADER;
 use crate::body::mcp::McpReading;
 use crate::body::{BodyRead, Unparsed, Unread};
 use crate::endpoint::{Endpoint, Resolution};
@@ -64,7 +65,7 @@ impl<'a> Environment<'a> {
                 Some(request.request_line().host_or_marker().map(Cow::Borrowed))
             }
             Request::Sample { headers, .. } => {
-                Some(read_sample_host(headers.get("host")?).map(Cow::Owned))
+                Some(read_sample_host(headers.get(&HOST_HEADER)?).map(Cow::Owned))
             }
         }
     }

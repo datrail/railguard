@@ -13,7 +13,7 @@ use std::collections::HashMap;
 use std::fmt;
 
 use super::Unparsed;
-use crate::case::{fold_case, same_but_case};
+use crate::case::FoldedKey;
 
 // Past this, content isn't read.
 const MAX_NESTING: usize = 256;
@@ -231,7 +231,7 @@ impl<'a> Node<'a> {
 
     /// The value under `key`, matched without letter case; absent, or ambiguous
     /// ([`Member::Ambiguous`]) where several keys match.
-    pub(crate) fn get(&self, key: &str) -> Member<'a> {
+    pub(crate) fn get(&self, key: &FoldedKey) -> Member<'a> {
         let mut found = Member::Absent;
         for (name, value) in self.members() {
             let name = match read_key(self.tree, name) {
@@ -239,7 +239,7 @@ impl<'a> Node<'a> {
                 Key::NoneSought => continue,
                 Key::Ambiguous => return Member::Ambiguous,
             };
-            if !same_but_case(&name, key) {
+            if !key.matches(&name) {
                 continue;
             }
             if found.found().is_some() {
@@ -254,7 +254,7 @@ impl<'a> Node<'a> {
     /// none for any other value.
     pub(crate) fn fields(&self) -> Vec<(Cow<'a, str>, Member<'a>)> {
         let mut fields = Vec::new();
-        let mut counts: HashMap<String, usize> = HashMap::new();
+        let mut counts: HashMap<FoldedKey, usize> = HashMap::new();
         let mut all_ambiguous = false;
         for (name, value) in self.members() {
             let name = match read_key(self.tree, name) {
@@ -265,7 +265,7 @@ impl<'a> Node<'a> {
                     continue;
                 }
             };
-            let folded: String = fold_case(&name).collect();
+            let folded = FoldedKey::new(&name);
             *counts.entry(folded.clone()).or_default() += 1;
             fields.push((name, folded, value));
         }
@@ -306,9 +306,9 @@ impl<'a> Node<'a> {
 pub enum Member<'a> {
     Found(Node<'a>),
     Absent,
-    /// Can't be told: the key is there more than once without letter case, and readers differ on
-    /// which they keep; or the object holds a key outside its format's grammar, or one holding a
-    /// NUL, which readers differ on.
+    /// Can't be told: several keys sent fold to one, which a server may read as either; or the
+    /// object holds a key outside its format's grammar, or one holding a NUL, which readers differ
+    /// on.
     Ambiguous,
 }
 
@@ -321,9 +321,9 @@ impl<'a> Member<'a> {
         }
     }
 
-    /// The value under `key`, matched without letter case ([`Node::get`]), in an object found;
-    /// absent or ambiguous as this is otherwise.
-    pub fn get(self, key: &str) -> Member<'a> {
+    /// The value under `key` ([`Node::get`]) in an object found; absent or ambiguous as this is
+    /// otherwise.
+    pub(crate) fn get(self, key: &FoldedKey) -> Member<'a> {
         match self {
             Self::Found(node) => node.get(key),
             Self::Absent | Self::Ambiguous => self,
