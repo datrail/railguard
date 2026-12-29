@@ -5,6 +5,7 @@ pub mod agent;
 pub mod authority;
 pub mod body;
 pub mod capture;
+mod case;
 pub mod condition;
 #[cfg(feature = "conformance")]
 pub mod conformance;

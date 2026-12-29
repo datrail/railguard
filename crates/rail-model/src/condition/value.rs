@@ -4,6 +4,7 @@
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::fmt;
+use std::sync::Arc;
 
 use serde_json::{Map, Value};
 
@@ -13,6 +14,7 @@ use super::request_fields::{REQUEST_FIELDS, read_request_field};
 use crate::body::mcp::McpReading;
 use crate::body::tree::{self, Kind, Member};
 use crate::body::{Unparsed, Unread};
+use crate::case::same_but_case;
 use crate::request::Headers;
 use crate::request_line::{Marker, Unreadable};
 
@@ -30,8 +32,8 @@ pub enum Lookup<'a> {
     Number(f64),
     /// Decoded where the body writes it with an escape.
     String(Cow<'a, str>),
-    /// A header or a query parameter with several values, or a list in the ticket or the body,
-    /// which may hold anything.
+    /// A header or a query parameter with several values, a list in the ticket or the body, which
+    /// may hold anything, or a split's parts.
     List(Items<'a>),
     Object(Fields<'a>),
     /// In a value's place; `stopped` where the path stopped before its last step.
@@ -104,21 +106,25 @@ impl From<ValueMarker> for Lookup<'_> {
 }
 
 /// A list's items, from where it's read.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub enum Items<'a> {
     Values(&'a [Value]),
     Body(tree::Node<'a>),
+    /// A split's parts, held apart from the call.
+    Parts(Arc<[Lookup<'a>]>),
 }
 
 impl<'a> Items<'a> {
     /// Each item as a path to it would resolve.
-    pub fn iter(self) -> impl Iterator<Item = Lookup<'a>> {
-        let (values, node) = match self {
-            Self::Values(values) => (values, None),
-            Self::Body(node) => (&[][..], Some(node)),
-        };
-        let items = node.into_iter().flat_map(|node| node.items());
-        values.iter().map(read_value).chain(items.map(read_node))
+    pub fn iter(&self) -> Box<dyn Iterator<Item = Lookup<'a>> + 'a> {
+        match self {
+            Self::Values(values) => Box::new(values.iter().map(read_value)),
+            Self::Body(node) => Box::new(node.items().map(read_node)),
+            Self::Parts(parts) => {
+                let parts = Arc::clone(parts);
+                Box::new((0..parts.len()).map(move |index| parts[index].clone()))
+            }
+        }
     }
 }
 
@@ -154,8 +160,8 @@ impl fmt::Debug for Fields<'_> {
 }
 
 impl<'a> Fields<'a> {
-    /// What a field on it gives, matched exactly; a body's as [`tree::Node::get`] finds it.
-    /// Refused for a header past the byte budget.
+    /// What a field on it gives: a key the client sends matched without letter case, any other
+    /// exactly; a body's as [`tree::Node::get`] finds it. Refused for a header past the byte budget.
     pub(super) fn get(self, key: &str) -> Result<Lookup<'a>, Refusal> {
         Ok(match self.0 {
             View::Ticket(claims) => claims.get(key).map_or(Lookup::ABSENT, read_value),
@@ -164,9 +170,7 @@ impl<'a> Fields<'a> {
             View::Headers(environment) => read_headers(&environment)?
                 .get(key)
                 .map_or(Lookup::ABSENT, read_parts),
-            View::Query(query) => query
-                .get(key)
-                .map_or(Lookup::ABSENT, |parts| read_parts(parts)),
+            View::Query(query) => read_parameter(query, key, None),
             View::Mcp(reading) => {
                 let text = match key {
                     "method" => reading.method(),
@@ -246,6 +250,32 @@ pub(super) fn read_value(value: &Value) -> Lookup<'_> {
         Value::String(text) => Lookup::String(Cow::Borrowed(text)),
         Value::Array(values) => Lookup::List(Items::Values(values)),
         Value::Object(fields) => Lookup::Object(Fields(View::Ticket(fields))),
+    }
+}
+
+/// A query parameter's values, or the one at `index`, by its name without letter case; ambiguous
+/// where names differing only in case were sent, which a server may read as one.
+pub(super) fn read_parameter<'a>(
+    query: &'a BTreeMap<String, Vec<Value>>,
+    name: &str,
+    index: Option<usize>,
+) -> Lookup<'a> {
+    let mut found = query
+        .iter()
+        .filter(|(sent, _)| same_but_case(sent, name))
+        .map(|(_, values)| values);
+    let Some(values) = found.next() else {
+        return Lookup::ABSENT;
+    };
+    if found.next().is_some() {
+        return match index {
+            Some(_) => Lookup::stop(ValueMarker::Ambiguous),
+            None => ValueMarker::Ambiguous.into(),
+        };
+    }
+    match index {
+        Some(index) => values.get(index).map_or(Lookup::ABSENT, read_value),
+        None => read_parts(values),
     }
 }
 

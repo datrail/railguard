@@ -1,6 +1,8 @@
 use serde::{Deserialize, Deserializer};
-use serde_json::Value;
 use serde_json::value::RawValue;
+use serde_json::{Map, Value};
+
+use crate::case::same_but_case;
 
 pub(crate) const OPS: [&str; 12] = [
     "existing",
@@ -120,13 +122,21 @@ pub enum Scalar {
 }
 
 /// What a condition, a context key or a measure reads: a source, then steps into it. Spelled as a
-/// dotted string, `<source>.<key>.<key>`, every step a key; or as a list, `["<source>", <step>, ...]`,
-/// a number step an index. Which paths a condition reads is checked for its use case when
-/// compiling; a record's, when its plan is read.
+/// dotted string, `<source>.<field>.<field>`, every step a field; or as a list,
+/// `["<source>", <step>, ...]`, a number step an index, an object a transform. Which paths a
+/// condition reads is checked for its use case when compiling; a record's, when its plan is read.
 #[derive(Clone, Debug, PartialEq)]
-pub enum Path {
-    Ticket(TicketPath),
-    Request(RequestPath),
+pub struct Path {
+    pub source: Source,
+    /// Past the source and, under `request`, its field's fixed part.
+    pub steps: Vec<Step>,
+}
+
+/// Where a path starts: the ticket, or one of the request's fields with its fixed part.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Source {
+    Ticket,
+    Request(RequestField),
 }
 
 impl Path {
@@ -144,16 +154,40 @@ impl Path {
     /// From a list's steps; `None` for a source, a field or a step this reader doesn't know.
     pub(crate) fn from_steps(steps: &[Value]) -> Option<Self> {
         let (source, steps) = steps.split_first()?;
-        Some(match source.as_str()? {
-            "ticket" => Self::Ticket(TicketPath(
-                steps
-                    .iter()
-                    .map(|step| step.as_str().map(str::to_string))
-                    .collect::<Option<_>>()?,
-            )),
-            "request" => Self::Request(RequestPath::parse(steps)?),
+        let (source, steps) = match source.as_str()? {
+            "ticket" => (Source::Ticket, steps),
+            "request" => {
+                let (field, steps) = RequestField::parse(steps)?;
+                (Source::Request(field), steps)
+            }
             _ => return None,
-        })
+        };
+        let steps: Vec<Step> = steps.iter().map(Step::read).collect::<Option<_>>()?;
+        let takes_steps = match &source {
+            Source::Ticket | Source::Request(RequestField::Body) => true,
+            Source::Request(RequestField::Whole | RequestField::Headers) => steps.is_empty(),
+            // A field holding a string, or a header's or a parameter's values: past its fixed
+            // part, only a transform follows.
+            Source::Request(_) => matches!(steps.first(), None | Some(Step::Transform(_))),
+        };
+        takes_steps.then_some(Self { source, steps })
+    }
+
+    /// The request's field it reads with no step past it, if it's one.
+    pub(crate) fn request_field(&self) -> Option<&RequestField> {
+        match (&self.source, self.steps.as_slice()) {
+            (Source::Request(field), []) => Some(field),
+            _ => None,
+        }
+    }
+}
+
+impl From<RequestField> for Path {
+    fn from(field: RequestField) -> Self {
+        Self {
+            source: Source::Request(field),
+            steps: Vec::new(),
+        }
     }
 }
 
@@ -178,44 +212,40 @@ impl ConditionUse {
     pub(crate) fn reads(self, path: &Path) -> bool {
         match self {
             Self::GatewayPolicy => matches!(
-                path,
-                Path::Ticket(_)
-                    | Path::Request(
-                        RequestPath::Whole
-                            | RequestPath::EndpointKey
-                            | RequestPath::Headers
-                            | RequestPath::Header(_)
-                            | RequestPath::Host
+                path.source,
+                Source::Ticket
+                    | Source::Request(
+                        RequestField::Whole
+                            | RequestField::EndpointKey
+                            | RequestField::Headers
+                            | RequestField::Header(_)
+                            | RequestField::Host
                     )
             ),
             Self::CapturePlan => matches!(
-                path,
-                Path::Request(
-                    RequestPath::Body(_)
-                        | RequestPath::Host
-                        | RequestPath::Method
-                        | RequestPath::Path(None)
-                        | RequestPath::RedactedPath(None)
-                        | RequestPath::McpMethod
-                        | RequestPath::McpTool
+                path.source,
+                Source::Request(
+                    RequestField::Body
+                        | RequestField::Host
+                        | RequestField::Method
+                        | RequestField::Path(None)
+                        | RequestField::RedactedPath(None)
+                        | RequestField::McpMethod
+                        | RequestField::McpTool
                 )
             ),
         }
     }
 }
 
-/// A path under `ticket`, as its keys. Any path is evaluable, and resolves to absent where the
-/// payload holds nothing.
+/// A field of the request, with its fixed part: what a path reads under `request` before its
+/// steps.
 #[derive(Clone, Debug, PartialEq)]
-pub struct TicketPath(pub Vec<String>);
-
-/// A path under `request`.
-#[derive(Clone, Debug, PartialEq)]
-pub enum RequestPath {
+pub enum RequestField {
     Whole,
     EndpointKey,
     Headers,
-    /// Matched exactly, so a name with an upper-case letter never exists.
+    /// By its name without letter case.
     Header(String),
     Host,
     Method,
@@ -225,7 +255,7 @@ pub enum RequestPath {
     /// The path redacted, or one of its segments, from 0: `["request", "redacted_path", <n>]`; a
     /// segment that looked like a secret reads `[redacted]`.
     RedactedPath(Option<usize>),
-    /// A query parameter's values by its name, or one of them, from 0:
+    /// A query parameter's values by its name without letter case, or one of them, from 0:
     /// `["request", "query", "<name>", <n>]`.
     Query {
         name: String,
@@ -233,74 +263,112 @@ pub enum RequestPath {
     },
     McpMethod,
     McpTool,
-    Body(BodyPath),
+    Body,
 }
 
-impl RequestPath {
+impl RequestField {
     /// Whether it's read from the body, which a reader may hold only once the request is whole.
     pub(crate) fn reads_the_body(&self) -> bool {
-        matches!(self, Self::Body(_) | Self::McpMethod | Self::McpTool)
+        matches!(self, Self::Body | Self::McpMethod | Self::McpTool)
     }
 
-    /// From the steps past `request`; `None` for any field or step this reader doesn't know.
-    fn parse(steps: &[Value]) -> Option<Self> {
-        match steps {
-            [field, steps @ ..] if field == "body" => {
-                let steps = steps.iter().map(BodyStep::read).collect::<Option<_>>()?;
-                return Some(Self::Body(BodyPath(steps)));
+    /// From the steps past `request`, with the steps past its fixed part; `None` for any field
+    /// this reader doesn't know. Its names match exactly: they're the language's, not the client's.
+    fn parse(steps: &[Value]) -> Option<(Self, &[Value])> {
+        Some(match steps {
+            [] => (Self::Whole, steps),
+            [field, rest @ ..] if field == "body" => (Self::Body, rest),
+            [field, rest @ ..] if field == "path" => {
+                let (index, rest) = read_optional_index(rest);
+                (Self::Path(index), rest)
             }
-            [field, index] if field == "path" => {
-                return Some(Self::Path(Some(read_index(index)?)));
+            [field, rest @ ..] if field == "redacted_path" => {
+                let (index, rest) = read_optional_index(rest);
+                (Self::RedactedPath(index), rest)
             }
-            [field, index] if field == "redacted_path" => {
-                return Some(Self::RedactedPath(Some(read_index(index)?)));
+            [field, Value::String(name), rest @ ..] if field == "query" && !name.is_empty() => {
+                let (index, rest) = read_optional_index(rest);
+                let name = name.clone();
+                (Self::Query { name, index }, rest)
             }
-            [field, Value::String(name), index @ ..] if field == "query" && !name.is_empty() => {
-                let index = match index {
-                    [] => None,
-                    [index] => Some(read_index(index)?),
+            // One host however it's named, so a rule on it can't be escaped by its spelling.
+            [field, Value::String(header), rest @ ..] if field == "headers" => {
+                if same_but_case(header, "host") {
+                    (Self::Host, rest)
+                } else {
+                    (Self::Header(header.clone()), rest)
+                }
+            }
+            [field, Value::String(name), rest @ ..] if field == "mcp" => match name.as_str() {
+                "method" => (Self::McpMethod, rest),
+                "tool" => (Self::McpTool, rest),
+                _ => return None,
+            },
+            [field, rest @ ..] => {
+                let field = match field.as_str()? {
+                    "endpoint_key" => Self::EndpointKey,
+                    "headers" => Self::Headers,
+                    "host" => Self::Host,
+                    "method" => Self::Method,
                     _ => return None,
                 };
-                let name = name.clone();
-                return Some(Self::Query { name, index });
+                (field, rest)
             }
-            _ => {}
-        }
-        let keys: Vec<&str> = steps.iter().map(Value::as_str).collect::<Option<_>>()?;
-        Some(match keys.as_slice() {
-            [] => Self::Whole,
-            ["endpoint_key"] => Self::EndpointKey,
-            ["headers"] => Self::Headers,
-            // One host however it's named, so a rule on it can't be escaped by its spelling.
-            ["headers", "host"] => Self::Host,
-            ["headers", name] => Self::Header(name.to_string()),
-            ["host"] => Self::Host,
-            ["method"] => Self::Method,
-            ["path"] => Self::Path(None),
-            ["redacted_path"] => Self::RedactedPath(None),
-            ["mcp", "method"] => Self::McpMethod,
-            ["mcp", "tool"] => Self::McpTool,
-            _ => return None,
         })
     }
 }
 
-/// A path under `request.body`, as its steps; none for the whole body.
-#[derive(Clone, Debug, PartialEq)]
-pub struct BodyPath(pub Vec<BodyStep>);
-
-/// A step into a body: an object's key, or an array's index from 0.
-#[derive(Clone, Debug, PartialEq)]
-pub enum BodyStep {
-    Key(String),
-    Index(usize),
+// An index first in `steps`, as a field's fixed part takes one, and the steps past it.
+fn read_optional_index(steps: &[Value]) -> (Option<usize>, &[Value]) {
+    if let [first, rest @ ..] = steps
+        && let Some(index) = read_index(first)
+    {
+        return (Some(index), rest);
+    }
+    (None, steps)
 }
 
-impl BodyStep {
+/// A step into a value: a field on an object, an index on a list from 0, or a transform.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Step {
+    Field(String),
+    Index(usize),
+    Transform(Transform),
+}
+
+impl Step {
     fn read(step: &Value) -> Option<Self> {
         match step {
-            Value::String(key) => Some(Self::Key(key.clone())),
+            Value::String(key) => Some(Self::Field(key.clone())),
+            Value::Object(fields) => Transform::read(fields).map(Self::Transform),
             index => read_index(index).map(Self::Index),
+        }
+    }
+}
+
+/// What turns a value into a new one, its argument a non-empty string.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Transform {
+    /// A string, or each string of a list, into its parts, each trimmed of Unicode whitespace.
+    Split { on: String },
+    /// A string, or a list's strings, into one string.
+    Join { with: String },
+}
+
+impl Transform {
+    /// `{"op": "split", "on": <string>}` or `{"op": "join", "with": <string>}`, and no other key.
+    fn read(fields: &Map<String, Value>) -> Option<Self> {
+        if fields.len() != 2 {
+            return None;
+        }
+        let argument = |name: &str| match fields.get(name)? {
+            Value::String(argument) if !argument.is_empty() => Some(argument.clone()),
+            _ => None,
+        };
+        match fields.get("op")?.as_str()? {
+            "split" => argument("on").map(|on| Self::Split { on }),
+            "join" => argument("with").map(|with| Self::Join { with }),
+            _ => None,
         }
     }
 }

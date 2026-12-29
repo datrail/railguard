@@ -1,4 +1,4 @@
-use rail_model::condition::{Condition, Op, Path, Predicate, TicketPath};
+use rail_model::condition::{Condition, Op, Path, Predicate, Source, Step};
 use rail_model::policy::{
     Action, BindingMode, EndpointKey, EnforcementMode, Fallback, TicketClaim, UnacceptedBundle,
     accept_bundle,
@@ -63,8 +63,16 @@ fn test_reads_every_field_rail_center_publishes() {
     else {
         panic!("{:?}", policy.condition);
     };
-    let keys = ["posture", "overall", "score"].map(str::to_string).to_vec();
-    assert_eq!(*path, Path::Ticket(TicketPath(keys)));
+    let steps = ["posture", "overall", "score"]
+        .map(|key| Step::Field(key.to_string()))
+        .to_vec();
+    assert_eq!(
+        *path,
+        Path {
+            source: Source::Ticket,
+            steps
+        }
+    );
     assert_eq!(*value, 40.0);
 
     let binding = &bundle.bindings[0];

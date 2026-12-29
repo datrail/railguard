@@ -11,7 +11,7 @@ use serde_json::Value;
 
 use super::held::NotApplied;
 use crate::agent::AgentId;
-use crate::condition::{BodyStep, Condition, Path, RequestPath};
+use crate::condition::{Condition, Path, RequestField, Source, Step};
 use crate::json::{parse_object, read_objects};
 use crate::redaction::REDACTION_VERSION;
 use crate::sanitize::sanitize;
@@ -359,8 +359,8 @@ impl TryFrom<RawFields> for Measure {
             .map(|steps| {
                 // Not a record path: always there, so is_set over it counts the calls.
                 if function == MeasureFunction::IsSet
-                    && let Some(whole @ Path::Request(RequestPath::Whole)) =
-                        steps.as_array().and_then(|steps| Path::from_steps(steps))
+                    && let Some(whole) = steps.as_array().and_then(|steps| Path::from_steps(steps))
+                    && whole.request_field() == Some(&RequestField::Whole)
                 {
                     Ok(whole)
                 } else {
@@ -414,15 +414,15 @@ fn is_name(text: &str) -> bool {
 // query or a path segment.
 fn is_record_path(path: &Path) -> bool {
     matches!(
-        path,
-        Path::Request(
-            RequestPath::Host
-                | RequestPath::Method
-                | RequestPath::McpTool
-                | RequestPath::Body(_)
-                | RequestPath::Path(Some(_))
-                | RequestPath::RedactedPath(Some(_))
-                | RequestPath::Query { .. }
+        path.source,
+        Source::Request(
+            RequestField::Host
+                | RequestField::Method
+                | RequestField::McpTool
+                | RequestField::Body
+                | RequestField::Path(Some(_))
+                | RequestField::RedactedPath(Some(_))
+                | RequestField::Query { .. }
         )
     )
 }
@@ -433,11 +433,10 @@ pub(crate) fn read_record_path(steps: &Value) -> Result<Path, String> {
         .and_then(|steps| Path::from_steps(steps))
         .filter(is_record_path)
         .ok_or("a path a record doesn't read")?;
-    if let Path::Request(RequestPath::Body(body)) = &path
-        && body
-            .0
-            .iter()
-            .any(|step| matches!(step, BodyStep::Key(key) if key.is_empty()))
+    if path
+        .steps
+        .iter()
+        .any(|step| matches!(step, Step::Field(key) if key.is_empty()))
     {
         return Err("a path with an empty key".to_owned());
     }
