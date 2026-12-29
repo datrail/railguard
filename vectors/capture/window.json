@@ -4418,6 +4418,164 @@
           {"at": "2026-11-10T10:00:04Z", "record_id": "r3"}
         ]
       }
+    },
+    {
+      "id": "unlisted-names-and-sql-kinds",
+      "note": "Every name listed is `null` and loses nothing; a body that isn't an object counts in `path_unresolved`, a name not kept in `values_replaced`.",
+      "plan": "worked-example",
+      "entries": [
+        {
+          "id": "e1",
+          "match": [{"path": ["request", "host"], "op": "eq", "value": "mcp.example.com"}],
+          "record": {
+            "context_keys": [
+              {
+                "name": "unlisted_field",
+                "path": ["request", "body"],
+                "field_type": "field",
+                "function": "unlisted_key",
+                "listed": ["query", "limit"]
+              },
+              {"name": "statement_kind", "path": ["request", "body", "query"], "function": "sql_kind"}
+            ],
+            "measures": [{"name": "call_count", "type": "sum", "function": "is_set", "paths": [["request"]]}]
+          }
+        }
+      ],
+      "start": 1794304800,
+      "end": 1794305700,
+      "calls": [
+        {
+          "at": 1794304801,
+          "call": {
+            "authority": "mcp.example.com",
+            "method": "POST",
+            "path": "/mcp",
+            "body": "{\"query\": \"select 1\", \"limit\": 1}",
+            "body_bytes": 33
+          }
+        },
+        {
+          "at": 1794304802,
+          "call": {
+            "authority": "mcp.example.com",
+            "method": "POST",
+            "path": "/mcp",
+            "body": "{\"query\": \"select 1; delete from orders\", \"is_admin\": true}",
+            "body_bytes": 59
+          }
+        },
+        {
+          "at": 1794304803,
+          "call": {
+            "authority": "mcp.example.com",
+            "method": "POST",
+            "path": "/mcp",
+            "body": "{\"query\": \"Ann\", \"ann@example.com\": 1}",
+            "body_bytes": 38
+          }
+        },
+        {
+          "at": 1794304804,
+          "call": {
+            "authority": "mcp.example.com",
+            "method": "POST",
+            "path": "/mcp",
+            "body": "[\"delete from orders\"]",
+            "body_bytes": 22
+          }
+        },
+        {
+          "at": 1794304805,
+          "call": {
+            "authority": "mcp.example.com",
+            "method": "POST",
+            "path": "/mcp",
+            "body": "{\"limit\": 1}",
+            "body_bytes": 12
+          }
+        }
+      ],
+      "calls_dropped": 0,
+      "sent": {"document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70", "generated_at": 1794305701, "windows_dropped": 0},
+      "expect": {
+        "schema_version": "1.1",
+        "generated_at": "2026-11-10T10:15:01Z",
+        "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "keyed_hash_key_id": "3d35829e",
+        "agent": {"host_id": "host-7f3c", "sandbox_name": "agent-finretail"},
+        "status": "capturing",
+        "plan_version": 7,
+        "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
+        "redaction_version": 1,
+        "window": {"start": "2026-11-10T10:00:00Z", "end": "2026-11-10T10:15:00Z"},
+        "truncated": {
+          "calls_coarsened": 0,
+          "calls_dropped": 0,
+          "entries_skipped": 0,
+          "body_unread": {
+            "past_cap": 0,
+            "past_budget": 0,
+            "not_sent": 0,
+            "cut_short": 0,
+            "not_json": 0,
+            "batch": 0,
+            "ambiguous": 0,
+            "step_budget": 0,
+            "unusable": 0
+          },
+          "windows_dropped": 0,
+          "path_unresolved": 2,
+          "values_replaced": 1,
+          "values_ambiguous": 0,
+          "steps_dropped": 0
+        },
+        "hosts": [{"host": "mcp.example.com", "count": 5}],
+        "records": [
+          {
+            "record_id": "r1",
+            "entry_id": "e1",
+            "context_keys": {"unlisted_field": null, "statement_kind": "read"},
+            "field_types": {"unlisted_field": "field"},
+            "measures": {"call_count": 1}
+          },
+          {
+            "record_id": "r2",
+            "entry_id": "e1",
+            "context_keys": {"unlisted_field": "is_admin", "statement_kind": "write"},
+            "field_types": {"unlisted_field": "field"},
+            "measures": {"call_count": 1}
+          },
+          {
+            "record_id": "r3",
+            "entry_id": "e1",
+            "context_keys": {"unlisted_field": {"lost": "replaced"}, "statement_kind": "other"},
+            "field_types": {"unlisted_field": "field"},
+            "measures": {"call_count": 1}
+          },
+          {
+            "record_id": "r4",
+            "entry_id": "e1",
+            "context_keys": {"unlisted_field": {"lost": "not_text"}, "statement_kind": null},
+            "field_types": {"unlisted_field": "field"},
+            "measures": {"call_count": 1}
+          },
+          {
+            "record_id": "r5",
+            "entry_id": "e1",
+            "context_keys": {"unlisted_field": null, "statement_kind": null},
+            "field_types": {"unlisted_field": "field"},
+            "measures": {"call_count": 1}
+          }
+        ],
+        "sequence": [
+          {"at": "2026-11-10T10:00:01Z", "record_id": "r1"},
+          {"at": "2026-11-10T10:00:02Z", "record_id": "r2"},
+          {"at": "2026-11-10T10:00:03Z", "record_id": "r3"},
+          {"at": "2026-11-10T10:00:04Z", "record_id": "r4"},
+          {"at": "2026-11-10T10:00:05Z", "record_id": "r5"}
+        ]
+      }
     }
   ]
 }

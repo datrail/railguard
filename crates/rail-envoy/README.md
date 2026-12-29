@@ -181,6 +181,15 @@ A plan can ask for two facts it doesn't ask the value for: `keyed_hash`, the val
 - an empty header counts as not sent;
 - one sent twice, or holding a comma, as Envoy may join the two, is `{"lost": "ambiguous"}` hashed, and set.
 
+Two more never keep a value, and read no header:
+
+- `unlisted_key`, on an object of the body: its first key, in code-point order, that the plan's `listed` (1 to 200
+  names, compared exactly) doesn't hold; `null` where all are listed. A key that is no plain name, such as an email
+  address, is `{"lost": "replaced"}`, and a value that isn't an object is `{"lost": "not_text"}`.
+- `sql_kind`, on a text of the body, the path or the query: whether it, as SQL, would `read` or `write`, or is `other`;
+  `{"lost": "budget"}` past 200,000 characters. Ask it only of a field that carries SQL: prose can start with a verb
+  too, and "Update me" is a `write`.
+
 Every document names the key by its id, `keyed_hash_key_id`. Set the key, the same for all of an agent's proxies and out
 of the agent's reach: without one, anyone can guess a value back from its hash.
 

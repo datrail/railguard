@@ -89,7 +89,8 @@ By module; the terms are the [main README's](../../README.md#concepts), the deta
 - **`sanitize`:** **`sanitize`**, **`sanitize_quoted`**, **`sanitize_unquoted`** and **`sanitize_for_json`** make text
   from a call safe to log.
 - **`sql`:** **`SqlKind::of`** tells whether a SQL text reads, writes or is neither as far as the rule can tell, and
-  doesn't judge one past **`MAX_CHARS`**. The rule is RailDash's, pinned by `tests/sql.rs` and not by a vector.
+  doesn't judge one past **`MAX_CHARS`**. The rule is RailDash's, pinned by `tests/sql.rs`; the vectors hold a few of
+  its cases.
 - **`keyed_hash`:** **`HashKey`** hashes a text so that only the key's holder can compute the hash, and names itself by
   an **`id`**. **`HashKey::parse`** reads a key written as hex digits; **`HashKey::keyless`** has none, so anyone can
   compute its hashes.
@@ -107,8 +108,9 @@ them, while a host applies one that breaks them.
   claims schema holds; a header name not empty; an op that can hold for the path, checked at a condition's top only; in
   a capture plan, an `in` with at least one value; nesting no deeper than 32.
 - **A plan's:** a header read only by a record's key, for `keyed_hash` or `is_set`, its name in lower case, and never
-  `cookie` or `proxy-authorization` for `keyed_hash` (else the plan is refused); one endpoint per entry, none pinned
-  twice, a host `eq` at a condition's top, no header condition, no path value that normalising or redacting changes.
+  `cookie` or `proxy-authorization` for `keyed_hash`, and 1 to 200 names `listed` for `unlisted_key` (else the plan is
+  refused); one endpoint per entry, none pinned twice, a host `eq` at a condition's top, no header condition, no path
+  value that normalising or redacting changes.
 
 ## What it doesn't do
 

@@ -105,8 +105,11 @@ fn encode_kept(value: &KeptValue) -> Value {
         KeptValue::String(text) => json!({"string": text}),
         KeptValue::Hashed(hex) => json!({"hashed": hex}),
         KeptValue::IsSet(set) => json!({"set": set}),
+        KeptValue::UnlistedKey(name) => json!({"unlisted_key": name}),
+        KeptValue::SqlKind(kind) => json!({"sql_kind": kind.as_str()}),
         KeptValue::Replaced(Replacement::KeyShape) => json!({"replaced": "key_shape"}),
         KeptValue::Replaced(Replacement::PastLongest) => json!({"replaced": "past_longest"}),
+        KeptValue::Replaced(Replacement::UnlistedKey) => json!({"replaced": "unlisted_key"}),
         KeptValue::Marker(marker) => encode_marker(*marker),
         KeptValue::NotText => json!("not_text"),
     }

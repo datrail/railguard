@@ -68,6 +68,7 @@ fn test_reads_the_worked_example_as_written() {
             path: body(&["params", "arguments", "repo"]),
             field_type: Some("repository".into()),
             function: KeyFunction::None,
+            listed: vec![],
         }]
     );
     assert_eq!(
@@ -96,6 +97,7 @@ fn test_reads_the_worked_example_as_written() {
         path: Path::from(path),
         field_type: None,
         function: KeyFunction::None,
+        listed: vec![],
     };
     assert_eq!(
         plan.catch_all.record.context_keys,
@@ -212,4 +214,22 @@ fn test_checks_a_plan_holding_what_a_value_cant_hold_as_the_proxy_applies_it() {
 
     assert!(accept_plan(&plan).is_ok());
     assert_eq!(check_plan(&plan), []);
+}
+
+#[test]
+fn test_an_unlisted_key_compares_with_1_to_200_names() {
+    for (count, accepted) in [(0, false), (1, true), (200, true), (201, false)] {
+        let mut plan = vectors().plan;
+        let key = &mut plan["entries"][0]["record"]["context_keys"][0];
+        let listed: Vec<_> = (0..count).map(|at| format!("f{at}")).collect();
+        key["function"] = "unlisted_key".into();
+        key["listed"] = listed.clone().into();
+
+        let read = accept_plan(&plan.to_string());
+
+        assert_eq!(read.is_ok(), accepted, "{count}");
+        if let Ok(plan) = read {
+            assert_eq!(plan.entries[0].record.context_keys[0].listed, listed);
+        }
+    }
 }

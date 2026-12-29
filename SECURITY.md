@@ -119,16 +119,20 @@ otherwise ask for decisions, and send denial reports under this gateway's name.
   - **Headers:** of a header a plan may ask only for its `keyed_hash`, or whether it was sent (`is_set`); of `cookie`
     and `proxy-authorization`, only the second. A plan asking for more is refused whole. A header's value, or its plain
     hash, leaving the proxy is a report. `host` isn't one of them: a plan naming it as a header reads the call's host.
+  - **`unlisted_key`** lets one key a caller sent leave, the first of an object's that the plan doesn't list, and only
+    where it's 1 to 64 letters, digits, `_` and `-` and not shaped like a secret. Another key leaving, or its value, is
+    a report. **`sql_kind`** lets `read`, `write` or `other` leave, never the statement.
   - **A keyed hash** hides a value from whoever doesn't hold `RAIL_KEYED_HASH_KEY`. Whoever does can guess values from a
     small set back from their hashes, so keep the key from the agent and from Rail Center. Proxies sharing a key let one
     value be matched between their agents. Without a key, anyone can guess, as from a plain hash; the document's
     `keyed_hash_key_id` is then `3d35829e`. RailMon's hashes are made under its own key, so they don't match these.
-  - **Losses:** a value not kept is written as `{"lost": <reason>}`, never hashed: `replaced` past those bounds,
-    `redacted` for a path segment RailMon's rule replaces, `unparseable` for a host that doesn't parse or is past DNS's
-    longest name, a path not starting with `/`, or a path or query of a request holding a raw `#`, `other` for a
-    non-standard method, `ambiguous` for one readers may read differently, such as a header sent twice, `not_text` for a
-    list or an object, `body_unread` where the body wasn't read, `budget` where the step budget ran out first, or the
-    memory budget for a header.
+  - **Losses:** a value not kept is written as `{"lost": <reason>}`, never hashed: `replaced` past those bounds, or for
+    an unlisted key not kept, `redacted` for a path segment RailMon's rule replaces, `unparseable` for a host that
+    doesn't parse or is past DNS's longest name, a path not starting with `/`, or a path or query of a request holding a
+    raw `#`, `other` for a non-standard method, `ambiguous` for one readers may read differently, such as a header sent
+    twice, `not_text` for a list or an object, or for anything but an object asked its unlisted key, `body_unread` where
+    the body wasn't read, `budget` where the step budget ran out first, for a text of over 200,000 characters asked its
+    `sql_kind`, or the memory budget for a header.
   - **Memory:** the bodies kept and their trees share the proxy's 256 MiB budget. At most 4096 calls wait for capture,
     each holding its body's charge, so a backlog reads later bodies past the budget (counted in
     `truncated.body_unread`); the request line and the header lines of each call waiting are bounded by Envoy's header

@@ -28,6 +28,8 @@ const MAX_UNSENT_WINDOWS: u32 = 1_000;
 
 const MAX_ENDPOINT_ID_CHARS: usize = 64;
 const MAX_NAME_CHARS: usize = 32;
+// How many names an `unlisted_key` compares with.
+const LISTED_NAMES: RangeInclusive<usize> = 1..=200;
 
 // The id of the record counting, past the group ceiling, the calls that would open a new
 // catch-all group; no record of the plan's may take it.
@@ -102,6 +104,8 @@ pub struct ContextKey {
     /// What the value is, copied into its records' `field_types` where given, never interpreted.
     pub field_type: Option<String>,
     pub function: KeyFunction,
+    /// The names `unlisted_key` passes over; empty for any other function.
+    pub listed: Vec<String>,
 }
 
 /// What its function makes of the values its paths find, added up over the paths and the calls.
@@ -120,7 +124,8 @@ enum Combine {
     Sum,
 }
 
-/// What a context key keeps of the text found: a string, or a body's number or bool as written.
+/// What a context key keeps of what its path finds; but for `IsSet` and `UnlistedKey`, of the text
+/// found: a string, or a body's number or bool as written.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum KeyFunction {
@@ -133,6 +138,11 @@ pub enum KeyFunction {
     /// `true` for a value other than `null`, `false` for none, never the value; an empty header is
     /// none.
     IsSet,
+    /// Of an object, the first key, in code-point order, that the context key's `listed` doesn't
+    /// hold, never its value; `null` for none.
+    UnlistedKey,
+    /// Whether the text, as SQL, reads or writes, never the text.
+    SqlKind,
 }
 
 impl KeyFunction {
@@ -141,7 +151,7 @@ impl KeyFunction {
     /// guessed at without it.
     fn reads_headers(self) -> bool {
         match self {
-            Self::None | Self::Sha256 => false,
+            Self::None | Self::Sha256 | Self::UnlistedKey | Self::SqlKind => false,
             Self::KeyedHash | Self::IsSet => true,
         }
     }
@@ -328,10 +338,12 @@ struct RawFields {
     #[serde(rename = "type")]
     combine: Option<Value>,
     function: Option<Value>,
+    listed: Option<Value>,
     paths: Option<Value>,
 }
 
-// A key's fields, its name and path required; `function` is `none` where not given.
+// A key's fields, its name and path required; `function` is `none` where not given, and `listed` is
+// read for `unlisted_key` alone, which requires it.
 impl TryFrom<RawFields> for ContextKey {
     type Error = String;
 
@@ -349,11 +361,23 @@ impl TryFrom<RawFields> for ContextKey {
                 .ok_or_else(|| format!("{at}: its function is none this proxy knows"))?,
             None => KeyFunction::None,
         };
+        let listed = if function == KeyFunction::UnlistedKey {
+            read_listed_names(fields.listed).ok_or_else(|| {
+                format!(
+                    "{at}: its listed isn't {} to {} names",
+                    LISTED_NAMES.start(),
+                    LISTED_NAMES.end()
+                )
+            })?
+        } else {
+            Vec::new()
+        };
         Ok(Self {
             path: read_key_path(&path, function).map_err(|why| format!("{at}: {why}"))?,
             name,
             field_type,
             function,
+            listed,
         })
     }
 }
@@ -419,6 +443,23 @@ fn read_listed<T: DeserializeOwned>(value: Value) -> Option<T> {
         Value::String(_) => T::deserialize(value).ok(),
         _ => None,
     }
+}
+
+// The names an API's spec lists, whatever they look like.
+fn read_listed_names(listed: Option<Value>) -> Option<Vec<String>> {
+    let Some(Value::Array(names)) = listed else {
+        return None;
+    };
+    if !LISTED_NAMES.contains(&names.len()) {
+        return None;
+    }
+    names
+        .into_iter()
+        .map(|name| match name {
+            Value::String(name) => Some(name),
+            _ => None,
+        })
+        .collect()
 }
 
 fn present(field: Option<Value>, name: &str, at: &str) -> Result<Value, String> {
