@@ -1288,6 +1288,24 @@
       "expect": {"refusal": "invalid_plan"}
     },
     {
+      "id": "none-on-the-host-named-as-a-header",
+      "note": "It's read as `request.host`, so a header's rules don't apply.",
+      "patch": [
+        {"op": "replace", "path": "/entries/0/record/context_keys/0/path", "value": ["request", "headers", "host"]},
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "none"}
+      ],
+      "expect": {"conditions": ["valid", "valid", "valid", "valid"], "problems": []}
+    },
+    {
+      "id": "none-on-the-host-named-as-a-header-in-another-case",
+      "note": "It's read as `request.host`, so the rule on a header's letters doesn't apply.",
+      "patch": [
+        {"op": "replace", "path": "/entries/0/record/context_keys/0/path", "value": ["request", "headers", "Host"]},
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "none"}
+      ],
+      "expect": {"conditions": ["valid", "valid", "valid", "valid"], "problems": []}
+    },
+    {
       "id": "sha256-on-a-header",
       "note": "Anyone can guess a value back from a plain hash.",
       "patch": [
@@ -1362,10 +1380,30 @@
       "expect": {"refusal": "invalid_plan"}
     },
     {
+      "id": "is-set-on-a-header-name-with-an-upper-case-letter",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/entries/0/record/context_keys/0/path",
+          "value": ["request", "headers", "Mcp-Session-Id"]
+        },
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "is_set"}
+      ],
+      "expect": {"refusal": "invalid_plan"}
+    },
+    {
       "id": "a-header-with-an-empty-name",
       "patch": [
         {"op": "replace", "path": "/entries/0/record/context_keys/0/path", "value": ["request", "headers", ""]},
         {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "is_set"}
+      ],
+      "expect": {"refusal": "invalid_plan"}
+    },
+    {
+      "id": "keyed-hash-on-a-header-with-an-empty-name",
+      "patch": [
+        {"op": "replace", "path": "/entries/0/record/context_keys/0/path", "value": ["request", "headers", ""]},
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "keyed_hash"}
       ],
       "expect": {"refusal": "invalid_plan"}
     },
@@ -1378,6 +1416,18 @@
           "value": ["request", "headers", "authorization", {"op": "split", "on": " "}]
         },
         {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "keyed_hash"}
+      ],
+      "expect": {"refusal": "invalid_plan"}
+    },
+    {
+      "id": "is-set-with-a-transform-past-a-header",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/entries/0/record/context_keys/0/path",
+          "value": ["request", "headers", "authorization", {"op": "split", "on": " "}]
+        },
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "is_set"}
       ],
       "expect": {"refusal": "invalid_plan"}
     },

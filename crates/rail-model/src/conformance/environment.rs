@@ -56,7 +56,7 @@ pub(super) struct CallSpec {
     headers: Vec<(String, String)>,
     body: BodySpec,
     body_bytes: u64,
-    /// The bytes a body and its tree share, where a case is about passing them.
+    /// The bytes a body, its tree and the headers share, where a case is about passing them.
     byte_budget: Option<usize>,
 }
 

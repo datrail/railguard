@@ -118,7 +118,7 @@ otherwise ask for decisions, and send denial reports under this gateway's name.
     hash, is a report.
   - **Headers:** of a header a plan may ask only for its `keyed_hash`, or whether it was sent (`is_set`); of `cookie`
     and `proxy-authorization`, only the second. A plan asking for more is refused whole. A header's value, or its plain
-    hash, leaving the proxy is a report.
+    hash, leaving the proxy is a report. `host` isn't one of them: a plan naming it as a header reads the call's host.
   - **A keyed hash** hides a value from whoever doesn't hold `RAIL_KEYED_HASH_KEY`. Whoever does can guess values from a
     small set back from their hashes, so keep the key from the agent and from Rail Center. Proxies sharing a key let one
     value be matched between their agents. Without a key, anyone can guess, as from a plain hash; the document's

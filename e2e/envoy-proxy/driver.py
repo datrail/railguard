@@ -493,7 +493,9 @@ def _check_capture():
     _report(ok, f"capture's documents: (records, catch-all calls, host total, unread) {read}")
     if not ok:
         print(f"     expected {expected}")
-    key_ids = {document["keyed_hash_key_id"] for document in documents}
+    # Other extensions report to this stub too, and have no key.
+    ext = [each for each in documents if each["agent"]["sandbox_name"] == "e2e-sandbox"]
+    key_ids = {document["keyed_hash_key_id"] for document in ext}
     key_named = key_ids == {_HASH_KEY_ID}
     _report(key_named, f"capture's documents name the hash key {key_ids}")
     return passed and ok and key_named

@@ -99,8 +99,8 @@ a Rust test's.
     `not_sent`, `cut_short`), or as `{"text": …, "bytes": n}`, where `<N bytes>` stands for N bytes of `x` and the text
     is padded with spaces to `bytes`;
   - `body_bytes`, its length as the call declares it;
-  - `byte_budget`, where a case is about passing the bytes a body and its tree share (where none is given, a finite one
-    past any case's body).
+  - `byte_budget`, where a case is about passing the bytes a body, its tree and the headers share (where none is given,
+    a finite one past any case's body).
 - **`capture/plans.json`:** named plans. A case's `plan` is a name, its `entries`, where given, in place of the plan's;
   or a plan written whole.
   - `one-entry` is the plan layers 6 and 7 write their `match` or `record` into;
@@ -126,7 +126,7 @@ other encodings write a variant holding nothing as its snake-case name, one hold
 | A verdict                | `true`, `false`, `{"undecided": "ambiguous"}`, `{"undecided": "body_unread", "why": why}`, `{"undecided": "unknown_op" \| "invalid" \| "not_for_use"}`                                                                                      |
 | A stop                   | `{"stopped": "steps" \| "bytes"}` as resolved or evaluated: the step budget spent, or headers past the byte budget                                                                                                                          |
 | A path refused as read   | layer 3's `{"refused_reading": "invalid" \| "not_for_use" \| "not_for_record"}`, never resolved                                                                                                                                             |
-| A record's path          | `{"found": <kept>}`, `{"marker": "absent"}`, `{"marker": "ambiguous"}`, `{"marker": "body_unread", "why": why}`, `{"stopped": "steps"}`                                                                                                     |
+| A record's path          | `{"found": <kept>}`, `{"marker": "absent"}`, `{"marker": "ambiguous"}`, `{"marker": "body_unread", "why": why}`, `{"stopped": "steps" \| "bytes"}`                                                                                          |
 | What a key keeps         | `{"string": "…"}`, `{"hashed": "<64 hex digits>"}` (16 under a key), `{"replaced": "key_shape" \| "past_longest"}`, `{"marker": marker}`, `"not_text"`; a size's `{"bytes": n}`, an `is_set`'s `{"set": true \| false}`                     |
 | A request line's reading | `{"read": "…"}`, `{"marker": marker}`: a host, a method, a redacted segment                                                                                                                                                                 |
 | Why a path never matches | `null`, or `"not_utf8"`, `"not_absolute"`, `"fragment"`, `"encoded_slash"`, `"dot_segment"`, `"empty_segment"`, `"nul"` (a raw one told right after `"not_utf8"`), `"bracket"`, the first that applies in that order                        |
@@ -232,8 +232,9 @@ What changed on the way:
   A field the reader doesn't know is passed over. The plan and each entry are read only from an object, a list refused.
   A context key is a name, a `path` and, optionally, a `field_type` and a `function`, `none` (also absent or `null`),
   `sha256`, `keyed_hash` or `is_set`; no name is special. Only the last two read a header,
-  `["request", "headers", "<lower-case name>"]`, and only `is_set` reads `cookie` or `proxy-authorization`. `overflow`
-  names no entry nor the catch-all: it's the overflow record's. The proxy's ceilings: `window_seconds` 60 to 86400,
+  `["request", "headers", "<lower-case name>"]`, and only `is_set` reads `cookie` or `proxy-authorization`; but
+  `["request", "headers", "host"]`, in any case, is `["request", "host"]`, read as that path is. `overflow` names no
+  entry nor the catch-all: it's the overflow record's. The proxy's ceilings: `window_seconds` 60 to 86400,
   `max_groups_per_window` up to 100000, `max_steps_per_window` up to 1000000, `max_unsent_windows` up to 1000. `refusal`
   adds the `schema_version`'s major and the `redaction_version`. Not here, since they're the caller's to check: the
   `content_hash`'s form, the agent.

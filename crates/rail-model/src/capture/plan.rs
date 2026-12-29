@@ -137,7 +137,8 @@ pub enum KeyFunction {
 
 impl KeyFunction {
     /// Whether it may read a header, which can hold a credential: only a function that keeps
-    /// neither the value nor a hash anyone can check a guess against.
+    /// neither the value nor a plain hash of it. Where the proxy has a key, a keyed hash can't be
+    /// guessed at without it.
     fn reads_headers(self) -> bool {
         match self {
             Self::None | Self::Sha256 => false,

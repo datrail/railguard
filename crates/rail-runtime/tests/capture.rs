@@ -104,6 +104,7 @@ async fn a_calls_headers_are_read_by_a_plan_that_came_after_them() {
     facts["catch_all"]["record"]["context_keys"] = json!([
         {"name": "session", "path": ["request", "headers", "mcp-session-id"], "function": "keyed_hash"},
         {"name": "credential_sent", "path": ["request", "headers", "authorization"], "function": "is_set"},
+        {"name": "length_sent", "path": ["request", "headers", "content-length"], "function": "is_set"},
     ]);
     let answers = move |n| if n == 0 { a_plan() } else { ok(&facts) };
     let (_capture, sender) = capture(&clock, answers, &center);
@@ -115,6 +116,7 @@ async fn a_calls_headers_are_read_by_a_plan_that_came_after_them() {
         (":path", "/a"),
         ("Mcp-Session-Id", "session-1"),
         ("Authorization", "Bearer x"),
+        ("Content-Length", "0"),
     ];
     let held = sender.hold(lines).unwrap();
     until(&clock, 61).await;
@@ -126,7 +128,7 @@ async fn a_calls_headers_are_read_by_a_plan_that_came_after_them() {
     assert_eq!(document["keyed_hash_key_id"], json!(a_key().id()));
     assert_eq!(
         document["records"][0]["context_keys"],
-        json!({"session": a_key().hash("session-1"), "credential_sent": "true"}),
+        json!({"session": a_key().hash("session-1"), "credential_sent": "true", "length_sent": "true"}),
         "{document}"
     );
 }

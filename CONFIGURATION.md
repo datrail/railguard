@@ -291,8 +291,8 @@ Rail Center can tell equal values without learning them. Every call record docum
 - **Read by:** `rail-envoy` as the proxy (`rail proxy`).
 - Another value is refused without being quoted, since it may be a key mistyped.
 - It's logged only as `set`, `unset` or `random`, with the key's id: 8 hex digits that tell keys apart.
-- **Where to keep it:** out of the agent's reach, as its environment or files would put it; whoever holds it can check a
-  guess at a hashed value.
+- **Where to keep it:** in the proxy's own environment, never in the agent's environment or files; whoever holds it can
+  check a guess at a hashed value.
 - **Which proxies share it:** all of one agent's, so their hashes match. Give each agent its own, since a shared key
   lets values be matched between agents.
 - **To rotate it,** set a new value and restart all of the agent's proxies together. Hashes made before and after don't

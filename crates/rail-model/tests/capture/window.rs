@@ -46,6 +46,19 @@ fn test_tells_what_a_closed_window_holds() {
     }
 }
 
+// A call of `session` to `host`, its headers read within `budget_bytes`.
+fn call_of(session: &str, host: &str, budget_bytes: usize) -> ObservedRequest {
+    ObservedRequest::new(
+        host.into(),
+        b"GET".to_vec(),
+        b"/a".to_vec(),
+        vec![(b"Mcp-Session-Id".to_vec(), session.into())],
+        BodyRead::Unread(Unread::NotSent),
+        0,
+        &ByteBudget::new(budget_bytes),
+    )
+}
+
 // The document of a window from `start` holding one call of `session`, its headers read within
 // `budget_bytes`, under a plan keeping its session hashed and whether it sent one.
 fn document_of(session: &str, hash_key: HashKey, start: u64, budget_bytes: usize) -> Value {
@@ -57,16 +70,8 @@ fn document_of(session: &str, hash_key: HashKey, start: u64, budget_bytes: usize
         {"name": "sent", "path": path, "function": "is_set"},
     ]);
     let plan = Arc::new(compile_plan(accept_plan(&plan.to_string()).unwrap()));
-    let call = ObservedRequest::new(
-        b"api.github.com".to_vec(),
-        b"GET".to_vec(),
-        b"/a".to_vec(),
-        vec![(b"Mcp-Session-Id".to_vec(), session.as_bytes().to_vec())],
-        BodyRead::Unread(Unread::NotSent),
-        0,
-        &ByteBudget::new(budget_bytes),
-    );
     let mut window = Window::open(plan, Arc::new(hash_key), time(start));
+    let call = call_of(session, "api.github.com", budget_bytes);
     window.record(&call, time(start));
     let closed = window.close(time(start + 1));
     serde_json::to_value(closed.into_document(Uuid::nil(), time(start + 1), 0)).unwrap()
@@ -89,6 +94,36 @@ fn test_one_session_hashes_alike_in_two_windows_and_apart_under_two_keys() {
     let other = of("session-1", key(2), 0);
     assert_ne!(other.0, first.0);
     assert_ne!(other.1, first.1);
+}
+
+// An entry's call past the group ceiling joins the group its session has in the catch-all.
+#[test]
+fn test_a_coarsened_call_is_hashed_under_the_windows_key() {
+    let plans: Value = serde_json::from_str(PLANS).unwrap();
+    let mut plan = plans["plans"]["one-entry"].clone();
+    plan["budget"]["max_groups_per_window"] = json!(1);
+    plan["entries"][0]["match"] =
+        json!([{"path": ["request", "host"], "op": "eq", "value": "api.github.com"}]);
+    plan["catch_all"]["record"]["context_keys"] = json!([
+        {"name": "session", "path": ["request", "headers", "mcp-session-id"], "function": "keyed_hash"},
+    ]);
+    let plan = Arc::new(compile_plan(accept_plan(&plan.to_string()).unwrap()));
+    let key = || HashKey::new([1; 32]);
+    let mut window = Window::open(plan, Arc::new(key()), time(0));
+
+    for host in ["other.example.com", "api.github.com"] {
+        window.record(&call_of("session-1", host, 1 << 10), time(0));
+    }
+
+    let closed = window.close(time(1));
+    let document = serde_json::to_value(closed.into_document(Uuid::nil(), time(1), 0)).unwrap();
+    assert_eq!(document["truncated"]["calls_coarsened"], 1, "{document}");
+    let records = document["records"].as_array().unwrap();
+    assert_eq!(records.len(), 1, "{document}");
+    assert_eq!(
+        records[0]["context_keys"],
+        json!({"session": key().hash("session-1")})
+    );
 }
 
 // Not `false`, which would say that no header was sent.
