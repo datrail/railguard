@@ -109,17 +109,19 @@ a Rust test's.
 
 ### Values
 
-Every value is tagged, never bare. A variant holding nothing is its snake-case name, one holding something a one-key
-object of it:
+A value is plain JSON, a marker `{"marker": name}` and a verdict `true`, `false` or `{"undecided": reason}`; a marker
+and an undecided verdict also hold the metadata their kind needs. An object with a `marker` key is a marker; an object
+whose only key is `number` is a number past a double. The other encodings write a variant holding nothing as its
+snake-case name, one holding something as a one-key object of it:
 
 | Type                     | Encoded                                                                                                                                                                                                                                       |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A path's value           | `"absent"`, `{"string": "…"}`, `{"number": 1.5}` (`"inf"`, `"-inf"` past a double), `{"bool": true}`, `{"list": [<value>, …]}`, `"object"`, `"ambiguous"`, `{"body_unread": why}`, `{"marker": marker}`                                       |
-| A marker                 | `"unparseable_host"`, `"host_past_longest"`, `"unparseable_target"` (each compared as `[unparseable]`), `"other_method"` (`[other]`), `"redacted_segment"` (`[redacted]`)                                                                     |
+| A path's value           | `"…"`, `1.5`, `true`, `[<value>, …]`, `{}`; `{"number": "inf"}`, `{"number": "-inf"}` past a double; `{"marker": "absent"}`, `{"marker": "ambiguous"}`, `{"marker": "body_unread", "why": why}`, `{"marker": marker}`                         |
+| A request line's marker  | `"unparseable_host"`, `"host_past_longest"`, `"unparseable_target"` (each compared as `[unparseable]`), `"other_method"` (`[other]`), `"redacted_segment"` (`[redacted]`)                                                                     |
 | Why a body isn't read    | `{"unread": "past_cap" \| "past_budget" \| "not_sent" \| "cut_short"}`, `{"unparsed": "malformed" \| "past_budget"}`, `"batch"`                                                                                                               |
-| A verdict                | `"holds"`, `"does_not_hold"`, `"ambiguous"`, `{"body_unread": why}`, `{"refused": why}`                                                                                                                                                       |
+| A verdict                | `true`, `false`, `{"undecided": "ambiguous"}`, `{"undecided": "body_unread", "why": why}`, `{"refused": why}`                                                                                                                                 |
 | A refusal                | `{"refused": "unknown_op" \| "invalid" \| "not_for_use" \| "budget_exceeded" \| "past_budget"}` as resolved or evaluated; layer 3's `{"refused_reading": "invalid" \| "not_for_use" \| "not_for_record"}` as read for its use, never resolved |
-| A record's path          | `{"found": <kept>}`, `"absent"`, `"ambiguous"`, `{"body_unread": why}`, `{"refused": why}`                                                                                                                                                    |
+| A record's path          | `{"found": <kept>}`, `{"marker": "absent"}`, `{"marker": "ambiguous"}`, `{"marker": "body_unread", "why": why}`, `{"refused": why}`                                                                                                           |
 | What a key keeps         | `{"string": "…"}`, `{"hashed": "<64 hex digits>"}`, `{"replaced": "key_shape" \| "past_longest"}`, `{"marker": marker}`, `"not_text"`; a size's `{"bytes": n}`, an `is_set`'s `{"set": true \| false}`                                        |
 | A request line's reading | `{"read": "…"}`, `{"marker": marker}`: a host, a method, a redacted segment                                                                                                                                                                   |
 | Why a path never matches | `null`, or `"not_utf8"`, `"not_absolute"`, `"fragment"`, `"encoded_slash"`, `"dot_segment"`, `"empty_segment"`, `"nul"` (a raw one told right after `"not_utf8"`), `"bracket"`, the first that applies in that order                          |
@@ -132,6 +134,8 @@ object of it:
 
 Resolving a path refuses only `budget_exceeded`, or `past_budget` for headers past a byte budget, which no vector has;
 `unknown_op`, `invalid` and `not_for_use` come from a compiled condition, as evaluated.
+
+Until the value type holds an object's content, an object is written `{}` and its content isn't checked.
 
 A list's items are written as a body and read as one, so an item that can't be told is a string that doesn't decode, and
 one past a double is written past it.
@@ -234,7 +238,7 @@ The files are JSON, so a question about the behaviours is a query:
 
 ```sh
 # Every op on a list, and what it answers
-jq -c '.cases[] | select(.value.list?) | {id, op, operand, expect}' vectors/condition/op.json
+jq -c '.cases[] | select(.value | type == "array") | {id, op, operand, expect}' vectors/condition/op.json
 # Every case where a value can't be told
 jq -c '.cases[] | select(.expect | tostring | test("ambiguous")) | .id' vectors/condition/path.json
 # Every bundle-language path case: ticket, headers, endpoint key, host

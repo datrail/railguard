@@ -364,7 +364,9 @@
       },
       "expect": {
         "context_keys": {
-          "k": "absent"
+          "k": {
+            "marker": "absent"
+          }
         },
         "measures": {}
       }
@@ -387,7 +389,11 @@
         "context_keys": {},
         "measures": {
           "m": {
-            "size_in_bytes": ["absent"]
+            "size_in_bytes": [
+              {
+                "marker": "absent"
+              }
+            ]
           }
         }
       }
@@ -436,7 +442,9 @@
       },
       "expect": {
         "context_keys": {
-          "k": "absent"
+          "k": {
+            "marker": "absent"
+          }
         },
         "measures": {}
       }
@@ -459,7 +467,11 @@
         "context_keys": {},
         "measures": {
           "m": {
-            "size_in_bytes": ["absent"]
+            "size_in_bytes": [
+              {
+                "marker": "absent"
+              }
+            ]
           }
         }
       }
@@ -480,7 +492,9 @@
       },
       "expect": {
         "context_keys": {
-          "k": "ambiguous"
+          "k": {
+            "marker": "ambiguous"
+          }
         },
         "measures": {}
       }
@@ -503,7 +517,11 @@
         "context_keys": {},
         "measures": {
           "m": {
-            "size_in_bytes": ["ambiguous"]
+            "size_in_bytes": [
+              {
+                "marker": "ambiguous"
+              }
+            ]
           }
         }
       }
@@ -526,7 +544,11 @@
         "context_keys": {},
         "measures": {
           "m": {
-            "is_set": ["ambiguous"]
+            "is_set": [
+              {
+                "marker": "ambiguous"
+              }
+            ]
           }
         }
       }
@@ -701,7 +723,9 @@
       },
       "expect": {
         "context_keys": {
-          "k": "ambiguous"
+          "k": {
+            "marker": "ambiguous"
+          }
         },
         "measures": {}
       }
@@ -971,7 +995,11 @@
         "context_keys": {},
         "measures": {
           "m": {
-            "size_in_bytes": ["ambiguous"]
+            "size_in_bytes": [
+              {
+                "marker": "ambiguous"
+              }
+            ]
           }
         }
       }
@@ -1058,7 +1086,9 @@
                   "bytes": 19
                 }
               },
-              "absent",
+              {
+                "marker": "absent"
+              },
               {
                 "found": {
                   "bytes": 4
@@ -1368,7 +1398,9 @@
       },
       "expect": {
         "context_keys": {
-          "k": "absent"
+          "k": {
+            "marker": "absent"
+          }
         },
         "measures": {}
       }
@@ -2047,7 +2079,10 @@
           "segment": {"found": {"marker": "unparseable_target"}},
           "redacted_segment": {"found": {"marker": "unparseable_target"}}
         },
-        "measures": {"segment_set": {"is_set": ["ambiguous"]}, "parameter_set": {"is_set": ["ambiguous"]}}
+        "measures": {
+          "segment_set": {"is_set": [{"marker": "ambiguous"}]},
+          "parameter_set": {"is_set": [{"marker": "ambiguous"}]}
+        }
       }
     },
     {
@@ -2063,10 +2098,14 @@
       },
       "expect": {
         "context_keys": {
-          "segment": "ambiguous",
-          "redacted_segment": "ambiguous"
+          "segment": {
+            "marker": "ambiguous"
+          },
+          "redacted_segment": {
+            "marker": "ambiguous"
+          }
         },
-        "measures": {"segment_set": {"is_set": ["ambiguous"]}}
+        "measures": {"segment_set": {"is_set": [{"marker": "ambiguous"}]}}
       }
     },
     {
@@ -2097,7 +2136,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "body_unread": {
+            "marker": "body_unread",
+            "why": {
               "unread": "not_sent"
             }
           }
@@ -2125,7 +2165,8 @@
           "m": {
             "size_in_bytes": [
               {
-                "body_unread": {
+                "marker": "body_unread",
+                "why": {
                   "unread": "not_sent"
                 }
               }
@@ -2154,7 +2195,8 @@
           "m": {
             "is_set": [
               {
-                "body_unread": {
+                "marker": "body_unread",
+                "why": {
                   "unread": "not_sent"
                 }
               }
@@ -2239,7 +2281,8 @@
       "expect": {
         "context_keys": {
           "k": {
-            "body_unread": {
+            "marker": "body_unread",
+            "why": {
               "unparsed": "malformed"
             }
           }
@@ -2292,7 +2335,9 @@
       },
       "expect": {
         "context_keys": {
-          "k": "absent"
+          "k": {
+            "marker": "absent"
+          }
         },
         "measures": {}
       }
@@ -2543,7 +2588,9 @@
       },
       "expect": {
         "context_keys": {
-          "k": "ambiguous"
+          "k": {
+            "marker": "ambiguous"
+          }
         },
         "measures": {}
       }
@@ -2739,7 +2786,11 @@
         "context_keys": {},
         "measures": {
           "m": {
-            "size_in_bytes": ["ambiguous"]
+            "size_in_bytes": [
+              {
+                "marker": "ambiguous"
+              }
+            ]
           }
         }
       }
