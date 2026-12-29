@@ -2823,6 +2823,65 @@
           }
         }
       }
+    },
+    {
+      "id": "key-under-a-string-not-decoding-ambiguous",
+      "environment": "capture-body-values",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "body", "bad", "a"], "field_type": "unknown"}],
+        "measures": [
+          {"name": "m", "type": "sum", "function": "size", "paths": [["request", "body", "bad", "a"]]},
+          {"name": "s", "type": "sum", "function": "is_set", "paths": [["request", "body", "bad", "a"]]}
+        ]
+      },
+      "expect": {
+        "context_keys": {"k": {"marker": "ambiguous"}},
+        "measures": {"m": {"size_in_bytes": [{"marker": "ambiguous"}]}, "s": {"is_set": [{"marker": "ambiguous"}]}}
+      }
+    },
+    {
+      "id": "field-on-a-list-read-as-absent",
+      "environment": "capture-body-values",
+      "record": {
+        "context_keys": [],
+        "measures": [
+          {"name": "m", "type": "sum", "function": "size", "paths": [["request", "body", "items", "a"]]},
+          {"name": "s", "type": "sum", "function": "is_set", "paths": [["request", "body", "items", "a"]]}
+        ]
+      },
+      "expect": {
+        "context_keys": {},
+        "measures": {"m": {"size_in_bytes": [{"marker": "absent"}]}, "s": {"is_set": [{"found": {"set": false}}]}}
+      }
+    },
+    {
+      "id": "key-and-size-of-a-number-list-item",
+      "environment": "capture-body-ten-items",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "body", "items", 3], "field_type": "unknown"}],
+        "measures": [{"name": "m", "type": "sum", "function": "size", "paths": [["request", "body", "items", 3]]}]
+      },
+      "expect": {
+        "context_keys": {"k": {"found": {"string": "3"}}},
+        "measures": {"m": {"size_in_bytes": [{"found": {"bytes": 1}}]}}
+      }
+    },
+    {
+      "id": "key-of-a-body-that-is-a-number",
+      "environment": "capture-body-a-number",
+      "record": {"context_keys": [{"name": "k", "path": ["request", "body"], "field_type": "unknown"}], "measures": []},
+      "expect": {"context_keys": {"k": {"found": {"string": "42"}}}, "measures": {}}
+    },
+    {
+      "id": "key-body-bool-kept-as-written",
+      "environment": "capture-sample",
+      "record": {
+        "context_keys": [
+          {"name": "k", "path": ["request", "body", "params", "arguments", "draft"], "field_type": "unknown"}
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"string": "false"}}}, "measures": {}}
     }
   ]
 }

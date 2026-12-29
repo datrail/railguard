@@ -9,6 +9,7 @@
 //! but the `n`th item of an array takes `n` hops, not one.
 
 use std::borrow::Cow;
+use std::collections::HashMap;
 use std::fmt;
 
 use super::Unparsed;
@@ -184,13 +185,6 @@ impl fmt::Debug for Node<'_> {
     }
 }
 
-/// One step of a path into a body.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Step<'s> {
-    Key(&'s str),
-    Index(usize),
-}
-
 impl<'a> Node<'a> {
     fn entry(&self) -> Entry {
         self.tree.entries[self.index]
@@ -240,20 +234,11 @@ impl<'a> Node<'a> {
         let mut found = Member::Absent;
         let mut seen = false;
         for (name, value) in self.members() {
-            let Some(name) = name.text() else {
-                // A key outside its format's grammar may be any key: lenient readers each read it
-                // their own way, too many to follow; one holding a NUL, cut there, may be a key
-                // sought. Any other the grammar allows but that doesn't decode reads the same to
-                // every reader, as no key sought.
-                if !(self.tree.conforms)(name.raw()) {
-                    return Member::Ambiguous;
-                }
-                continue;
+            let name = match read_key(self.tree, name) {
+                Key::Read(name) => name,
+                Key::NoneSought => continue,
+                Key::Ambiguous => return Member::Ambiguous,
             };
-            // A reader cutting strings at a NUL reads `"method\u0000"` as `method`.
-            if name.contains('\0') {
-                return Member::Ambiguous;
-            }
             if !same_but_case(&name, key) {
                 continue;
             }
@@ -268,28 +253,36 @@ impl<'a> Node<'a> {
         found
     }
 
-    /// The value at `steps` from this one: a key, ambiguous if repeated with letter case ignored,
-    /// or if its object holds a key outside its format's grammar or holding a NUL; or an index
-    /// into an array.
-    /// Absent where a step finds nothing, or the value found is `null`.
-    pub fn walk(&self, steps: &[Step<'_>]) -> Member<'a> {
-        let mut member = Member::Found(*self);
-        for step in steps {
-            let Member::Found(node) = member else {
-                return member;
+    /// Each key that decodes, in order, with what [`Node::get`] finds under it, read in one pass;
+    /// none for any other value.
+    pub(crate) fn fields(&self) -> Vec<(Cow<'a, str>, Member<'a>)> {
+        let mut fields = Vec::new();
+        let mut counts: HashMap<String, usize> = HashMap::new();
+        let mut all_ambiguous = false;
+        for (name, value) in self.members() {
+            let name = match read_key(self.tree, name) {
+                Key::Read(name) => name,
+                Key::NoneSought => continue,
+                Key::Ambiguous => {
+                    all_ambiguous = true;
+                    continue;
+                }
             };
-            member = match *step {
-                Step::Key(key) => node.get(key),
-                Step::Index(index) => node
-                    .items()
-                    .nth(index)
-                    .map_or(Member::Absent, Member::Found),
-            };
+            let folded: String = fold_case(&name).collect();
+            *counts.entry(folded.clone()).or_default() += 1;
+            fields.push((name, folded, value));
         }
-        match member {
-            Member::Found(node) if node.kind() == Kind::Null => Member::Absent,
-            _ => member,
-        }
+        fields
+            .into_iter()
+            .map(|(name, folded, value)| {
+                let member = if all_ambiguous || counts[&folded] > 1 {
+                    Member::Ambiguous
+                } else {
+                    Member::Found(value)
+                };
+                (name, member)
+            })
+            .collect()
     }
 
     fn at(&self, index: usize) -> Node<'a> {
@@ -365,6 +358,26 @@ impl Iterator for Children<'_> {
         let index = self.next;
         self.next = self.entries[index].after as usize;
         Some(index)
+    }
+}
+
+/// How every reader reads an object's key.
+enum Key<'a> {
+    Read(Cow<'a, str>),
+    /// One the grammar allows but that doesn't decode: every reader reads it as no key sought.
+    NoneSought,
+    /// One that makes every key in its object ambiguous.
+    Ambiguous,
+}
+
+// A key outside its format's grammar may be any key: lenient readers each read it their own way,
+// too many to follow. A reader cutting strings at a NUL reads `"method\u0000"` as `method`.
+fn read_key<'a>(tree: &Tree, name: Node<'a>) -> Key<'a> {
+    match name.text() {
+        Some(name) if name.contains('\0') => Key::Ambiguous,
+        Some(name) => Key::Read(name),
+        None if (tree.conforms)(name.raw()) => Key::NoneSought,
+        None => Key::Ambiguous,
     }
 }
 

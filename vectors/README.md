@@ -116,7 +116,7 @@ snake-case name, one holding something as a one-key object of it:
 
 | Type                     | Encoded                                                                                                                                                                                                                                       |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A path's value           | `"…"`, `1.5`, `true`, `[<value>, …]`, `{}`; `{"number": "inf"}`, `{"number": "-inf"}` past a double; `{"marker": "absent"}`, `{"marker": "ambiguous"}`, `{"marker": "body_unread", "why": why}`, `{"marker": marker}`                         |
+| A path's value           | `null`, `"…"`, `1.5`, `true`, `[<value>, …]`, `{"key": <value>, …}`; `{"number": "inf"}`, `{"number": "-inf"}` past a double; `{"marker": name}`: `absent`, `ambiguous`, `type_mismatch`, `body_unread` with `why`, a request line's marker   |
 | A request line's marker  | `"unparseable_host"`, `"host_past_longest"`, `"unparseable_target"` (each compared as `[unparseable]`), `"other_method"` (`[other]`), `"redacted_segment"` (`[redacted]`)                                                                     |
 | Why a body isn't read    | `{"unread": "past_cap" \| "past_budget" \| "not_sent" \| "cut_short"}`, `{"unparsed": "malformed" \| "past_budget"}`, `"batch"`                                                                                                               |
 | A verdict                | `true`, `false`, `{"undecided": "ambiguous"}`, `{"undecided": "body_unread", "why": why}`, `{"refused": why}`                                                                                                                                 |
@@ -135,10 +135,15 @@ snake-case name, one holding something as a one-key object of it:
 Resolving a path refuses only `budget_exceeded`, or `past_budget` for headers past a byte budget, which no vector has;
 `unknown_op`, `invalid` and `not_for_use` come from a compiled condition, as evaluated.
 
-Until the value type holds an object's content, an object is written `{}` and its content isn't checked.
+A path's value:
 
-A list's items are written as a body and read as one, so an item that can't be told is a string that doesn't decode, and
-one past a double is written past it.
+- An object is written whole, without its absent members. The whole request holds each field as its own path reads it:
+  `endpoint_key`, `host`, `method`, `path`, `redacted_path`, `query`, `headers`, `body`, `mcp`.
+- A marker where the path stopped, before its last step, also holds `"stopped": true`.
+- `type_mismatch` and `"stopped"` appear only in a path's answer, never in an input.
+
+A list or an object given as a value is written as a body and read as one, so an item that can't be told is a string
+that doesn't decode, and one past a double is written past it; an item is never absent.
 
 Layer 10's events: `{"hold": {plan, at}}` and `{"record": {plan, at, call}}` (a `hold` at its time, then the call
 recorded), `plan` a plan's name, `null` once capture stops, or a placeholder for no plan applied,

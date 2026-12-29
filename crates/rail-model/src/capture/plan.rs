@@ -94,7 +94,7 @@ pub struct CatchAll {
 
 /// A value a record groups its calls by: what its function keeps of what its path finds.
 #[derive(Debug, PartialEq, Deserialize)]
-#[serde(try_from = "Fields")]
+#[serde(try_from = "RawFields")]
 pub struct ContextKey {
     pub name: String,
     pub path: Path,
@@ -105,7 +105,7 @@ pub struct ContextKey {
 
 /// What its function makes of the values its paths find, added up over the paths and the calls.
 #[derive(Debug, PartialEq, Deserialize)]
-#[serde(try_from = "Fields")]
+#[serde(try_from = "RawFields")]
 pub struct Measure {
     pub name: String,
     pub function: MeasureFunction,
@@ -299,7 +299,7 @@ fn unique<'a>(what: &str, names: impl Iterator<Item = &'a str>) -> Result<(), St
 
 // What a key or a measure may hold; any other field is passed over unread.
 #[derive(Deserialize)]
-struct Fields {
+struct RawFields {
     name: Option<Value>,
     path: Option<Value>,
     field_type: Option<Value>,
@@ -310,10 +310,10 @@ struct Fields {
 }
 
 // A key's fields, its name and path required; `function` is `none` where not given.
-impl TryFrom<Fields> for ContextKey {
+impl TryFrom<RawFields> for ContextKey {
     type Error = String;
 
-    fn try_from(fields: Fields) -> Result<Self, String> {
+    fn try_from(fields: RawFields) -> Result<Self, String> {
         let name = read_name(fields.name, "context key")?;
         let at = format!("context key {name}");
         let path = present(fields.path, "path", &at)?;
@@ -337,10 +337,10 @@ impl TryFrom<Fields> for ContextKey {
 }
 
 // A measure's fields, each required.
-impl TryFrom<Fields> for Measure {
+impl TryFrom<RawFields> for Measure {
     type Error = String;
 
-    fn try_from(fields: Fields) -> Result<Self, String> {
+    fn try_from(fields: RawFields) -> Result<Self, String> {
         let name = read_name(fields.name, "measure")?;
         let at = format!("measure {name}");
         let combine = present(fields.combine, "type", &at)?;

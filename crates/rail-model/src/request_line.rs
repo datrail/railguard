@@ -109,6 +109,17 @@ impl Marker {
         }
     }
 
+    /// Its snake-case name.
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Self::UnparseableHost => "unparseable_host",
+            Self::HostPastLongest => "host_past_longest",
+            Self::UnparseableTarget => "unparseable_target",
+            Self::OtherMethod => "other_method",
+            Self::RedactedSegment => "redacted_segment",
+        }
+    }
+
     /// Whether it stands for a value the call sent, replaced by the proxy's own bounds.
     pub(crate) fn is_replacement(self) -> bool {
         matches!(self, Self::HostPastLongest | Self::OtherMethod)
@@ -213,15 +224,9 @@ impl RequestLine {
         }
     }
 
-    /// A query parameter's values, as strings, in the order sent: none if it isn't sent; or the
-    /// query's marker. Names and values decoded as a form's are (`+` a space, then
+    /// Every query parameter's values, as strings, in the order sent, by name; or the marker the
+    /// query reads as. Names and values decoded as a form's are (`+` a space, then
     /// percent-decoded), bytes that aren't UTF-8 replaced.
-    pub(crate) fn query_values(&self, name: &str) -> Result<&[Value], Marker> {
-        self.query()
-            .map(|query| query.get(name).map_or(&[][..], Vec::as_slice))
-    }
-
-    /// Every query parameter's values, by name, or the marker the query reads as.
     pub(crate) fn query(&self) -> Result<&BTreeMap<String, Vec<Value>>, Marker> {
         self.query.as_ref().map_err(|marker| *marker)
     }

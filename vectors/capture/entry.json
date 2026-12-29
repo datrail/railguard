@@ -272,6 +272,12 @@
       ],
       "step_limit": 5,
       "expect": false
+    },
+    {
+      "id": "not-existing-under-a-string-not-decoding-is-ambiguous",
+      "environment": "capture-body-values",
+      "match": [{"path": ["request", "body", "bad", "a"], "op": "not_existing"}],
+      "expect": {"undecided": "ambiguous"}
     }
   ]
 }

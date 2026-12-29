@@ -37,8 +37,10 @@ By module; the terms are the [main README's](../../README.md#concepts), the deta
   - **`compile_condition`** and **`evaluate_condition`** evaluate one, as the judge does, for a **`ConditionUse`** (a
     gateway policy, a capture plan entry's match) in an **`Environment`** (**`Environment::of`** a request and its
     ticket's claims, **`Environment::for_judging`** a call as a policy reads it);
-  - a **`Path`** is spelled as a dotted string or as a list; a value that can't be told, or a body unread, is a verdict
-    of its own (`Ambiguous`, `BodyUnread`), never false.
+  - a **`Path`** is spelled as a dotted string or as a list; it resolves to a **`Lookup`**, a JSON value or a
+    **`ValueMarker`** in its place, a list (**`Items`**) or an object (**`Fields`**) borrowed from where the call holds
+    it;
+  - a value that can't be told, or a body unread, is a verdict of its own (`Ambiguous`, `BodyUnread`), never false.
 - **`request`:** **`ObservedRequest`**, an agent's request as a host received it, each part read once, when first read:
   its request line, its **`Headers`** as conditions read them, its body, and the endpoint it names.
 - **`endpoint`:** **`Endpoint`**, **`ResolvedKey`**, the endpoint a call asks for, keyed as a bundle binds it, and

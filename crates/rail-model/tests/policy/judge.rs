@@ -160,7 +160,11 @@ fn test_traces_each_policy_evaluated_until_one_decides() {
         recorder.0,
         [
             ("01".into(), Some("Bool(true)".into()), Verdict::Holds),
-            ("02".into(), Some("Absent".into()), Verdict::DoesNotHold),
+            (
+                "02".into(),
+                Some("Marker { marker: Absent, stopped: false }".into()),
+                Verdict::DoesNotHold
+            ),
             (
                 "03".into(),
                 Some(r#"List(Values([String("b"), String("c")]))"#.into()),
