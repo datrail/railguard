@@ -22,7 +22,7 @@ use crate::xrail::{XRAIL, XRAIL_STATUS};
 /// How every call is judged, the same for each.
 #[derive(Clone, Copy, Debug)]
 pub struct UnitSettings {
-    /// The steps one judgement may take before it's refused.
+    /// The steps one judgement may take before its call is refused.
     pub step_limit: u64,
 }
 
@@ -122,7 +122,7 @@ impl Unjudged {
 #[derive(Default)]
 pub(crate) struct Gates {
     unjudged: [Gate; Unjudged::COUNT],
-    drift: Gate,
+    not_applied: Gate,
 }
 
 /// What `bundle` falls back to for a call it can't judge: its `judge_fallback` at enforce, else
@@ -216,7 +216,7 @@ pub(crate) fn judge_call(unit: Unit, report: &dyn Fn(&Denial)) -> Answer {
         );
         return Answer::Forward;
     }
-    log_outcome(&outcome, mode, named, ticket.name(), &gates.drift);
+    log_outcome(&outcome, mode, named, ticket.name(), &gates.not_applied);
     if let JudgingEnd::PastBudget(passed) = outcome.end {
         let why = match passed {
             PassedBudget::Tree => Unjudged::TreePastBudget,
@@ -270,7 +270,13 @@ fn name(endpoint: &Endpoint) -> &str {
 }
 
 // What was concluded, and at `observe` what `enforce` would have done.
-fn log_outcome(outcome: &Outcome, mode: JudgingMode, endpoint: &str, ticket: &str, drift: &Gate) {
+fn log_outcome(
+    outcome: &Outcome,
+    mode: JudgingMode,
+    endpoint: &str,
+    ticket: &str,
+    not_applied: &Gate,
+) {
     let observing = mode == JudgingMode::Observe;
     for fallback in &outcome.fallback_denials {
         if observing {
@@ -295,7 +301,7 @@ fn log_outcome(outcome: &Outcome, mode: JudgingMode, endpoint: &str, ticket: &st
     for policy in &chain.alerts {
         tracing::warn!(endpoint, ticket, %policy, "a policy alerts");
     }
-    match chain.decision {
+    match &chain.decision {
         Decision::Allowed if outcome.fallback_denials.is_empty() => {
             tracing::debug!(endpoint, ticket, "allowed");
         }
@@ -307,18 +313,19 @@ fn log_outcome(outcome: &Outcome, mode: JudgingMode, endpoint: &str, ticket: &st
             "would deny, by a policy; forwarded, at enforcement observe"
         ),
         Decision::Denied(policy) => tracing::warn!(endpoint, ticket, %policy, "denied by a policy"),
-        Decision::Refused { policy, refusal } => {
+        Decision::Refused { policy, why } => {
+            let (undecided, stopped) = (why.reason(), why.stopped());
             // One per site, whatever the policy: the fix is the same for every one.
             log_gated!(
-                drift,
+                not_applied,
                 Level::ERROR,
                 endpoint,
                 ticket,
                 %policy,
-                ?refusal,
+                undecided,
+                stopped,
                 refused = !observing,
-                "the policy can't be applied to the call; Rail Center and this gateway may have \
-                 drifted"
+                "the policy can't be applied to the call"
             );
         }
     }

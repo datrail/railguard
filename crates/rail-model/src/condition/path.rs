@@ -1,6 +1,6 @@
 //! A path resolved in an environment: its source, then each step into it.
 
-use super::budget::{Budget, Refusal};
+use super::budget::{Budget, Stop};
 use super::environment::Environment;
 use super::grammar::{Path, RequestField, Source, Step, Transform};
 use super::request_fields::{read_body, read_request_field, read_segment};
@@ -36,7 +36,7 @@ pub(crate) fn resolve_path<'a>(
     path: &Path,
     environment: &Environment<'a>,
     budget: &mut Budget,
-) -> Result<Resolved<'a>, Refusal> {
+) -> Result<Resolved<'a>, Stop> {
     let (found, key) = match &path.source {
         Source::Ticket => match environment.ticket {
             Some(claims) => ((Lookup::Object(Fields(View::Ticket(claims))), None), None),
@@ -54,7 +54,7 @@ fn walk<'a, 's>(
     mut found: Resolved<'a>,
     steps: impl IntoIterator<Item = Walked<'s>>,
     budget: &mut Budget,
-) -> Result<Resolved<'a>, Refusal> {
+) -> Result<Resolved<'a>, Stop> {
     for step in steps {
         found = match (found.0, step) {
             (

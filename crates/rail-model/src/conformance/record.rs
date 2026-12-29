@@ -6,7 +6,7 @@ use serde_json::{Map, Value, json};
 use super::environment::Named;
 use super::plans::NamedPlans;
 use super::value::{
-    encode_absent, encode_ambiguous, encode_body_unread_marker, encode_marker, encode_refusal,
+    encode_absent, encode_ambiguous, encode_body_unread_marker, encode_marker, encode_stop,
 };
 use super::{Outcome, build_budget, read_cases, run_each};
 use crate::capture::{
@@ -89,7 +89,7 @@ fn encode_path_reading<T>(reading: &PathReading<T>, found: impl Fn(&T) -> Value)
         PathReading::Absent => encode_absent(),
         PathReading::Ambiguous => encode_ambiguous(),
         PathReading::BodyUnread(why) => encode_body_unread_marker(*why),
-        PathReading::Refused(refusal) => encode_refusal(*refusal),
+        PathReading::Stopped(stop) => encode_stop(*stop),
     }
 }
 

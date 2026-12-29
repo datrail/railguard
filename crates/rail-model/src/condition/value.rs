@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use serde_json::{Map, Value};
 
-use super::budget::Refusal;
+use super::budget::Stop;
 use super::environment::Environment;
 use super::request_fields::{REQUEST_FIELDS, read_request_field};
 use crate::body::mcp::McpReading;
@@ -167,8 +167,8 @@ impl fmt::Debug for Fields<'_> {
 
 impl<'a> Fields<'a> {
     /// What a field on it gives: `key` folded where the client sends it, else exact; a body's as
-    /// [`tree::Node::get`] finds it. Refused for a header past the byte budget.
-    pub(super) fn get(self, key: FieldKey<'_>) -> Result<Lookup<'a>, Refusal> {
+    /// [`tree::Node::get`] finds it. Stopped for a header past the byte budget.
+    pub(super) fn get(self, key: FieldKey<'_>) -> Result<Lookup<'a>, Stop> {
         Ok(match (self.0, key) {
             (View::Ticket(claims), FieldKey::Exact(key)) => {
                 claims.get(key).map_or(Lookup::ABSENT, read_value)
@@ -188,9 +188,9 @@ impl<'a> Fields<'a> {
         })
     }
 
-    /// Each field it holds, in order, as a field on it reads it; none absent. Refused for headers
+    /// Each field it holds, in order, as a field on it reads it; none absent. Stopped for headers
     /// past the byte budget.
-    pub fn members(self) -> Result<Vec<(Cow<'a, str>, Lookup<'a>)>, Refusal> {
+    pub fn members(self) -> Result<Vec<(Cow<'a, str>, Lookup<'a>)>, Stop> {
         Ok(match self.0 {
             View::Ticket(claims) => claims
                 .iter()
@@ -351,6 +351,6 @@ impl From<Unreadable> for ValueMarker {
     }
 }
 
-fn read_headers<'a>(environment: &Environment<'a>) -> Result<&'a Headers, Refusal> {
-    environment.headers().ok_or(Refusal::PastBudget)
+fn read_headers<'a>(environment: &Environment<'a>) -> Result<&'a Headers, Stop> {
+    environment.headers().ok_or(Stop::Bytes)
 }

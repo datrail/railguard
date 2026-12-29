@@ -10,8 +10,10 @@ from datrail_model import _native
 from datrail_model._native import DEFAULT_STEP_LIMIT, CompiledBundle
 
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
-# Why a condition was refused, each cause its own.
-_Refusal = Literal["unknown_op", "invalid", "not_for_use", "budget_exceeded", "past_budget"]
+# Why a condition's verdict is `undecided`.
+_Undecided = Literal["ambiguous", "body_unread", "unknown_op", "invalid", "not_for_use"]
+# The budget an evaluation stopped on, before a verdict: the steps, or the bytes headers are read in.
+_Stop = Literal["steps", "bytes"]
 # Why the proxy wouldn't have read a call's body.
 _BodyUnread = Literal["past_cap", "past_budget", "not_sent", "cut_short"]
 # What a condition is refused or questioned for, as `check_condition` and `check_plan` find it.
@@ -40,7 +42,6 @@ __all__ = [
     "CompiledPlan",
     "ConditionCheck",
     "ConditionProblem",
-    "EntryRefusal",
     "Judgement",
     "NotJudged",
     "PlanCheck",
@@ -131,12 +132,14 @@ class ResolvedValue:
 @dataclass(frozen=True)
 class TraceStep:
     policy: UUID
-    # `None` when no path was resolved: the condition can't be read, or the step budget ran out first.
+    # `None` when no path was resolved: the condition can't be used, or the evaluation stopped first.
     resolved: ResolvedValue | None
-    # `ambiguous` and `body_unread` as for `ResolvedValue`.
-    verdict: Literal["holds", "does_not_hold", "ambiguous", "body_unread", "refused"]
-    # Why the condition refused; `None` unless `refused`.
-    refusal: _Refusal | None
+    # `None` when the evaluation stopped.
+    verdict: Literal["true", "false", "undecided"] | None
+    # Why `undecided` (`ambiguous` and `body_unread` as for `ResolvedValue`); `None` otherwise.
+    reason: _Undecided | None
+    # The budget the evaluation stopped on; `None` unless it stopped.
+    stopped: _Stop | None
 
 
 @dataclass(frozen=True)
@@ -144,7 +147,10 @@ class ChainOutcome:
     decision: Literal["allowed", "denied", "refused"]
     # The deciding policy; `None` when allowed.
     policy: UUID | None
-    refusal: _Refusal | None
+    # Why `refused`, as `TraceStep`'s: the policy's condition `undecided`, or its evaluation
+    # stopped; each `None` that doesn't apply.
+    reason: _Undecided | None
+    stopped: _Stop | None
     alerts: tuple[UUID, ...]
 
 
@@ -176,8 +182,8 @@ class ConditionProblem:
     # Where in the condition: keys and list indexes from its root; empty for the whole condition.
     location: tuple[str | int, ...]
     code: _ConditionCode
-    # `enforcement`: every reader refuses it. `authoring`: only the writer, since a reader may be
-    # on another version.
+    # `enforcement`: no reader can use it. `authoring`: only the writer refuses it, since a reader
+    # may be on another version.
     scope: Literal["enforcement", "authoring"]
     # The operand shape the op takes; `None` unless `operand_shape`.
     expected_shape: Literal["number", "list", "scalar", "string"] | None
@@ -220,7 +226,8 @@ class PlanProblem:
             "redactable_path_value",
         ]
     )
-    # `enforcement`: the proxy refuses it, the plan or the entry. `authoring`: the authoring rules.
+    # `enforcement`: the proxy refuses the plan, or can't use the condition. `authoring`: the
+    # authoring rules refuse it.
     scope: Literal["enforcement", "authoring"]
     # The operand shape a condition's op takes; `None` unless `operand_shape`.
     expected_shape: Literal["number", "list", "scalar", "string"] | None
@@ -235,18 +242,9 @@ class PlanCheckReport:
 
 
 @dataclass(frozen=True)
-class EntryRefusal:
-    entry: str
-    # Where its first condition the proxy can't evaluate is, from its `match`: `(3,)` for its fourth.
-    location: tuple[str | int, ...]
-    refusal: _Refusal
-
-
-@dataclass(frozen=True)
 class CompiledPlan:
-    # The entries the proxy refuses, in plan order: a call whose walk reaches one is the catch-all's.
-    refused: tuple[EntryRefusal, ...]
-    # The entries no call can reach: the refused ones, and those a refused one before them hides.
+    # The entries holding a condition the proxy can't use (`unknown_op`, `invalid` or
+    # `not_for_use`): none takes a call.
     entries_skipped: int
     _handle: Any = field(repr=False, compare=False)
     kind: Literal["compiled_plan"] = "compiled_plan"
@@ -322,10 +320,6 @@ def compile_plan(json: str) -> CompiledPlan | UnusablePlan:
 def _build_compiled_plan(handle: Any, description: str) -> CompiledPlan:
     read = json.loads(description)
     return CompiledPlan(
-        refused=tuple(
-            EntryRefusal(**{**refused, "location": tuple(refused["location"])})
-            for refused in read["refused"]
-        ),
         entries_skipped=read["entries_skipped"],
         _handle=handle,
     )
@@ -581,7 +575,8 @@ def _read_chain(chain: dict[str, Any]) -> ChainOutcome:
     return ChainOutcome(
         decision=chain["decision"],
         policy=None if policy is None else UUID(policy),
-        refusal=chain["refusal"],
+        reason=chain["reason"],
+        stopped=chain["stopped"],
         alerts=tuple(UUID(alert) for alert in chain["alerts"]),
     )
 
@@ -592,7 +587,8 @@ def _read_step(step: dict[str, Any]) -> TraceStep:
         policy=UUID(step["policy"]),
         resolved=None if resolved is None else ResolvedValue(**resolved),
         verdict=step["verdict"],
-        refusal=step["refusal"],
+        reason=step["reason"],
+        stopped=step["stopped"],
     )
 
 

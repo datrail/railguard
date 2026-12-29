@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use super::budget::{BYTES_PER_STEP, Budget, Refusal};
+use super::budget::{BYTES_PER_STEP, Budget, Stop};
 use super::environment::Environment;
 use super::grammar::{Condition, ConditionUse, Op, Predicate, RequestField, Scalar, Source};
 use super::path::resolve_path;
@@ -8,11 +8,11 @@ use super::value::{BodyUnread, Lookup, ValueMarker};
 
 /// A condition in the form it is evaluated in.
 #[derive(Debug)]
-pub struct CompiledCondition(Result<Predicate, Refusal>);
+pub struct CompiledCondition(Result<Predicate, Undecided>);
 
 impl CompiledCondition {
-    /// Why it's refused whatever it's evaluated in, if it is.
-    pub(crate) fn refusal(&self) -> Option<Refusal> {
+    /// Why this reader can't use it, whatever it's evaluated in, if it can't: its verdict.
+    pub(crate) fn unusable(&self) -> Option<Undecided> {
         self.0.as_ref().err().copied()
     }
 
@@ -38,17 +38,16 @@ impl CompiledCondition {
     }
 }
 
-/// `condition` as its `use_case` evaluates it: one this reader can't evaluate, or whose path
-/// that use case doesn't read, is refused with its cause.
+/// `condition` as its `use_case` evaluates it: one this reader can't use is known here, but
+/// `undecided` only where it's evaluated, so one never reached costs nothing.
 pub fn compile_condition(condition: &Condition, use_case: ConditionUse) -> CompiledCondition {
-    let refused = |why| CompiledCondition(Err(why));
     let predicate = match condition {
         Condition::Valid(predicate) => predicate,
-        Condition::Unknown(_) => return refused(Refusal::UnknownOp),
-        Condition::Invalid(_) => return refused(Refusal::Invalid),
+        Condition::Unknown(_) => return CompiledCondition(Err(Undecided::UnknownOp)),
+        Condition::Invalid(_) => return CompiledCondition(Err(Undecided::Invalid)),
     };
     if !use_case.reads(&predicate.path) {
-        return refused(Refusal::NotForUse);
+        return CompiledCondition(Err(Undecided::NotForUse));
     }
     CompiledCondition(Ok(predicate.clone()))
 }
@@ -56,30 +55,81 @@ pub fn compile_condition(condition: &Condition, use_case: ConditionUse) -> Compi
 /// What evaluating a condition found.
 #[derive(Debug)]
 pub struct Evaluation<'a> {
-    /// What the condition's path resolved to, or `None` if none was: the condition can't be read,
-    /// or the budget ran out first.
+    /// What the condition's path resolved to, or `None` if none was: the condition can't be used,
+    /// or the evaluation stopped first.
     pub resolved: Option<Lookup<'a>>,
-    pub verdict: Verdict,
+    /// The verdict, or why the evaluation stopped before one.
+    pub verdict: Result<Verdict, Stop>,
 }
 
-/// Whether a condition held. The others are neither, each for its own reason.
+/// A condition's verdict, by three-valued logic.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Verdict {
-    Holds,
-    DoesNotHold,
+    True,
+    False,
+    /// Could be either.
+    Undecided(Undecided),
+}
+
+/// Why a verdict is `undecided`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Undecided {
     /// The value read can't be told.
     Ambiguous,
     BodyUnread(BodyUnread),
-    Refused(Refusal),
+    /// An op this reader doesn't know, which a newer Rail Center can publish.
+    UnknownOp,
+    /// Not a condition in this reader's grammar otherwise.
+    Invalid,
+    /// A path its use doesn't read.
+    NotForUse,
 }
 
-impl From<Result<bool, Refusal>> for Verdict {
-    fn from(result: Result<bool, Refusal>) -> Self {
-        match result {
-            Ok(true) => Self::Holds,
-            Ok(false) => Self::DoesNotHold,
-            Err(refusal) => Self::Refused(refusal),
+impl Undecided {
+    /// Its reason's snake-case name.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Ambiguous => "ambiguous",
+            Self::BodyUnread(_) => "body_unread",
+            Self::UnknownOp => "unknown_op",
+            Self::Invalid => "invalid",
+            Self::NotForUse => "not_for_use",
         }
+    }
+}
+
+/// Why an evaluation gave neither `true` nor `false`: its verdict `undecided`, or it stopped.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Unanswered {
+    Undecided(Undecided),
+    Stopped(Stop),
+}
+
+impl Unanswered {
+    /// The `undecided` reason's snake-case name; `None` for a stop.
+    pub fn reason(&self) -> Option<&'static str> {
+        match self {
+            Self::Undecided(why) => Some(why.as_str()),
+            Self::Stopped(_) => None,
+        }
+    }
+
+    /// The snake-case name of the budget the evaluation stopped on; `None` for an `undecided`.
+    pub fn stopped(&self) -> Option<&'static str> {
+        match self {
+            Self::Undecided(_) => None,
+            Self::Stopped(stop) => Some(stop.as_str()),
+        }
+    }
+}
+
+/// An evaluation's outcome as a walk reads it: whether the condition holds, else why neither.
+pub fn split_unanswered(evaluated: Result<Verdict, Stop>) -> Result<bool, Unanswered> {
+    match evaluated {
+        Ok(Verdict::True) => Ok(true),
+        Ok(Verdict::False) => Ok(false),
+        Ok(Verdict::Undecided(why)) => Err(Unanswered::Undecided(why)),
+        Err(stop) => Err(Unanswered::Stopped(stop)),
     }
 }
 
@@ -88,17 +138,21 @@ pub fn evaluate_condition<'a>(
     environment: &Environment<'a>,
     budget: &mut Budget,
 ) -> Evaluation<'a> {
-    let refuse = |refusal| Evaluation {
+    let unresolved = |verdict| Evaluation {
         resolved: None,
-        verdict: Verdict::Refused(refusal),
+        verdict,
     };
-    let predicate = match start(condition, budget) {
+    // One step for the condition, whether or not this reader can use it.
+    if let Err(stop) = budget.charge(1) {
+        return unresolved(Err(stop));
+    }
+    let predicate = match &condition.0 {
         Ok(predicate) => predicate,
-        Err(refusal) => return refuse(refusal),
+        Err(why) => return unresolved(Ok(Verdict::Undecided(*why))),
     };
     let value = match resolve_path(&predicate.path, environment, budget) {
         Ok((value, _)) => value,
-        Err(refusal) => return refuse(refusal),
+        Err(stop) => return unresolved(Err(stop)),
     };
     let verdict = apply(&predicate.op, &value, budget);
     Evaluation {
@@ -114,57 +168,49 @@ pub(crate) fn apply_condition(
     condition: &CompiledCondition,
     value: &Lookup,
     budget: &mut Budget,
-) -> Verdict {
-    match start(condition, budget) {
-        Ok(predicate) => apply(&predicate.op, value, budget),
-        Err(refusal) => Verdict::Refused(refusal),
-    }
-}
-
-// One step for the condition, then its predicate, or why it's refused.
-fn start<'c>(
-    condition: &'c CompiledCondition,
-    budget: &mut Budget,
-) -> Result<&'c Predicate, Refusal> {
+) -> Result<Verdict, Stop> {
     budget.charge(1)?;
-    condition.0.as_ref().map_err(|refusal| *refusal)
+    match &condition.0 {
+        Ok(predicate) => apply(&predicate.op, value, budget),
+        Err(why) => Ok(Verdict::Undecided(*why)),
+    }
 }
 
 // What can't be told, or isn't read, is its own verdict whatever the op. A list's items are read
 // once, so the ops see them as values; one that can't be told makes the list so.
-fn apply(op: &Op, value: &Lookup, budget: &mut Budget) -> Verdict {
+fn apply(op: &Op, value: &Lookup, budget: &mut Budget) -> Result<Verdict, Stop> {
     let value = &*read_for_ops(value);
     let mut items = None;
     match value {
         Lookup::Marker {
             marker: ValueMarker::Ambiguous,
             ..
-        } => return Verdict::Ambiguous,
+        } => return Ok(Verdict::Undecided(Undecided::Ambiguous)),
         Lookup::Marker {
             marker: ValueMarker::BodyUnread(why),
             ..
-        } => return Verdict::BodyUnread(*why),
+        } => return Ok(Verdict::Undecided(Undecided::BodyUnread(*why))),
         Lookup::List(list) => {
-            // Charged as read, so a body's long list is refused before it's held whole.
-            let read = match list
+            // Charged as read, so a body's long list stops before it's held whole.
+            let read = list
                 .iter()
                 .map(|item| budget.charge(1).map(|()| item))
-                .collect::<Result<Vec<_>, _>>()
-            {
-                Ok(read) => read,
-                Err(refusal) => return Verdict::Refused(refusal),
-            };
+                .collect::<Result<Vec<_>, _>>()?;
             if read
                 .iter()
                 .any(|item| item.marker() == Some(ValueMarker::Ambiguous))
             {
-                return Verdict::Ambiguous;
+                return Ok(Verdict::Undecided(Undecided::Ambiguous));
             }
             items = Some(read);
         }
         _ => {}
     }
-    holds(op, value, items.as_deref(), budget).into()
+    holds(op, value, items.as_deref(), budget).map(build_verdict)
+}
+
+fn build_verdict(holds: bool) -> Verdict {
+    if holds { Verdict::True } else { Verdict::False }
 }
 
 // `null` and `type_mismatch` read as absent.
@@ -180,7 +226,7 @@ fn holds(
     value: &Lookup,
     items: Option<&[Lookup]>,
     budget: &mut Budget,
-) -> Result<bool, Refusal> {
+) -> Result<bool, Stop> {
     Ok(match (op, value, items) {
         (Op::Existing, value, _) => !value.is_absent(),
         (Op::NotExisting, value, _) => value.is_absent(),
@@ -264,7 +310,7 @@ fn is_member(value: &Lookup, operand: &[Scalar]) -> bool {
 
 /// `pattern` against `value`, in one left-to-right scan, never backtracking: each literal between
 /// stars is matched at its earliest place.
-fn matches_glob(pattern: &str, value: &str, budget: &mut Budget) -> Result<bool, Refusal> {
+fn matches_glob(pattern: &str, value: &str, budget: &mut Budget) -> Result<bool, Stop> {
     // Charged with the pattern, since each literal searched costs its length too.
     budget.charge(1 + ((value.len() + pattern.len()) / BYTES_PER_STEP) as u64)?;
     let Some((first, rest)) = pattern.split_once('*') else {

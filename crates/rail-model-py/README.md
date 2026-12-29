@@ -15,17 +15,16 @@ A bundle or a plan to apply is given as JSON text, as a host reads it; one to ch
   then its shape (an object, never a list);
 - **`check_condition(condition, *, use_case, ticket_claims_schema)`** reports every problem with a condition
   (`ConditionCheck`), read for a gateway policy or, with `use_case="capture_plan"`, a capture plan entry's match; a
-  policy's ticket paths are checked against `TICKET_CLAIMS_SCHEMA` by default. Each problem's `scope` says whether every
-  reader refuses it (`enforcement`) or only the [authoring rules](../rail-model/README.md#authoring-rules)
+  policy's ticket paths are checked against `TICKET_CLAIMS_SCHEMA` by default. Each problem's `scope` says whether no
+  reader can use it (`enforcement`) or only the [authoring rules](../rail-model/README.md#authoring-rules)
   (`authoring`);
 - **`compile_bundle(json)`** gives a `CompiledBundle`, or `UnusableBundle` with why;
   **`judge_sample(bundle, *, endpoint_key, headers, claims, mode, step_limit)`** judges a sample call against it and
-  traces the policies evaluated (`Judgement`, `NotJudged` or `UnreadableSample`); a refusal names its cause:
-  - `unknown_op`;
-  - `invalid`;
-  - `not_for_use` (a path a policy doesn't read);
-  - `budget_exceeded`;
-  - `past_budget` (the gateway's memory budget, never a sample call's);
+  traces the policies evaluated (`Judgement`, `NotJudged` or `UnreadableSample`), each condition's verdict `true`,
+  `false` or `undecided`; a policy `undecided` refuses the call, and so does an evaluation stopped. A refusal says why:
+  - the `reason` the condition is `undecided`: `unknown_op`, `invalid` (failing the rest of the syntax check) or
+    `not_for_use` (a path a policy doesn't read); `ambiguous` and `body_unread` never come from a sample;
+  - or the budget its evaluation `stopped` on: `steps`, or `bytes` (the gateway's memory budget, never a sample call's);
 - **`read_ticket(raw_ticket, *, now, keys, issuer, audience)`** reads an `x-rail` value into the claims `judge_sample`
   takes (`TicketReading`); `now` is a timezone-aware `datetime`, `keys` each `kid`'s 32-byte Ed25519 public key,
   `issuer` and `audience` the tenant's, an empty one accepting no ticket; an unsigned ticket reads `bad_signature`;
@@ -35,8 +34,7 @@ A bundle or a plan to apply is given as JSON text, as a host reads it; one to ch
   proxy refuses it, alone, if it does; else each entry's conditions as `check_condition` reads them, and the authoring
   rules;
 - **`compile_plan(json)`** compiles a plan the proxy would apply (`CompiledPlan`), or gives `UnusablePlan` with why; it
-  lists the entries it refuses (a condition it can't evaluate, and where) and counts the entries no call can reach
-  (`entries_skipped`);
+  counts the entries holding a condition the proxy can't use, which take no call (`entries_skipped`);
 - **`simulate_window(plan, requests, *, start, end, step_limit, ...)`** writes the call record document the proxy would
   send for one window of `SampleRequest`s, each its request line, its body or why the proxy wouldn't have it
   (`body_unread`), and when it's received; the document as Rail Center reads it from `POST /v1/call-records`, though the

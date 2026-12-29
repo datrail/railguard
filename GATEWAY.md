@@ -162,7 +162,7 @@ flowchart TD
   chain --> walk
   bound --> walk
   walk -->|"a block policy holds"| deny
-  walk -->|"a condition can't be read, 100,000 steps spent,<br>or the headers past the 256 MiB memory budget;<br>no alert logged"| refused
+  walk -->|"a condition undecided, 100,000 steps spent,<br>or the headers past the 256 MiB memory budget;<br>no alert logged"| refused
   walk -->|"no block policy holds"| allow
   deny -->|enforce| r1
   deny -->|observe| f1
@@ -238,5 +238,5 @@ A fault every call meets is logged once at its level, its repeats at `debug`, an
 while it lasts, with `repeats=` counting those in between; its end isn't logged:
 
 - at `warn`: a call left unjudged by load (its deadline, the memory budget);
-- at `error`: a call left unjudged by a bug; policy drift, one gate for every policy, so another policy drifting within
-  those 10 minutes is at `debug`; `rail-envoy`'s filter configured so nothing can be judged.
+- at `error`: a call left unjudged by a bug; a policy not applied, one gate for every policy, so another policy not
+  applied within those 10 minutes is at `debug`; `rail-envoy`'s filter configured so nothing can be judged.

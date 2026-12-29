@@ -1,4 +1,4 @@
-use rail_model::condition::Refusal;
+use rail_model::condition::{Stop, Unanswered};
 use rail_model::endpoint::Endpoint;
 use rail_model::policy::{
     ChainOutcome, Decision, FallbackDenial, JudgingEnd, Outcome, PassedBudget, TicketState,
@@ -153,7 +153,7 @@ fn what_denied_is_the_first_fallback_else_the_policy_and_never_a_refusal() {
                 fallback_denials: Vec::new(),
                 end: walked(Decision::Refused {
                     policy: POLICY,
-                    refusal: Refusal::BudgetExceeded,
+                    why: Unanswered::Stopped(Stop::Steps),
                 }),
             },
             None,

@@ -11,7 +11,6 @@
         "body_bytes": 113
       },
       "expect": {
-        "refused": [],
         "entries_skipped": 0,
         "taken": {
           "entry": "e1"
@@ -89,7 +88,6 @@
         "body_bytes": 113
       },
       "expect": {
-        "refused": [],
         "entries_skipped": 0,
         "taken": {
           "entry": "e1"
@@ -107,96 +105,10 @@
         "body_bytes": 100
       },
       "expect": {
-        "refused": [],
         "entries_skipped": 0,
         "taken": {
           "catch_all": "catch_all",
           "why": "no_entry"
-        }
-      }
-    },
-    {
-      "id": "a-plans-host-indexed-as-written",
-      "note": "A call's host is read lower-cased, so an entry for API.github.com is never tried for it: its refusal stops no walk. starts_with is an op this reader doesn't know.",
-      "plan": "matching",
-      "entries": [
-        {
-          "id": "e1",
-          "match": [
-            {
-              "path": ["request", "host"],
-              "op": "eq",
-              "value": "API.github.com"
-            },
-            {
-              "path": ["request", "redacted_path"],
-              "op": "eq",
-              "value": "/mcp"
-            },
-            {
-              "path": ["request", "mcp", "method"],
-              "op": "eq",
-              "value": "tools/call"
-            },
-            {
-              "path": ["request", "mcp", "tool"],
-              "op": "starts_with",
-              "value": "create_or_update_file"
-            }
-          ],
-          "record": {
-            "context_keys": [],
-            "measures": []
-          }
-        },
-        {
-          "id": "e2",
-          "match": [
-            {
-              "path": ["request", "host"],
-              "op": "eq",
-              "value": "api.github.com"
-            },
-            {
-              "path": ["request", "redacted_path"],
-              "op": "eq",
-              "value": "/mcp"
-            },
-            {
-              "path": ["request", "mcp", "method"],
-              "op": "eq",
-              "value": "tools/call"
-            },
-            {
-              "path": ["request", "mcp", "tool"],
-              "op": "eq",
-              "value": "search_code"
-            }
-          ],
-          "record": {
-            "context_keys": [],
-            "measures": []
-          }
-        }
-      ],
-      "call": {
-        "authority": "api.github.com",
-        "method": "POST",
-        "path": "/mcp",
-        "body": "{\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"tools/call\", \"params\": {\"name\": \"search_code\", \"arguments\": {}}}",
-        "body_bytes": 103
-      },
-      "expect": {
-        "refused": [
-          {
-            "entry": "e1",
-            "location": [3],
-            "refusal": "unknown_op"
-          }
-        ],
-        "entries_skipped": 1,
-        "taken": {
-          "entry": "e2"
         }
       }
     },
@@ -237,7 +149,6 @@
         "body_bytes": 113
       },
       "expect": {
-        "refused": [],
         "entries_skipped": 0,
         "taken": {
           "entry": "e1"
@@ -310,7 +221,6 @@
         "body_bytes": 113
       },
       "expect": {
-        "refused": [],
         "entries_skipped": 0,
         "taken": {
           "entry": "e1"
@@ -383,7 +293,6 @@
         "body_bytes": 113
       },
       "expect": {
-        "refused": [],
         "entries_skipped": 0,
         "taken": {
           "entry": "e1"
@@ -485,85 +394,9 @@
         "body_bytes": 113
       },
       "expect": {
-        "refused": [],
         "entries_skipped": 0,
         "taken": {
           "entry": "e2"
-        }
-      }
-    },
-    {
-      "id": "a-host-implied-by-an-eq-anywhere-in-the-match",
-      "note": "Implying its host, the refused entry stops only that host's walk. starts_with is an op this reader doesn't know.",
-      "plan": "matching",
-      "entries": [
-        {
-          "id": "e1",
-          "match": [
-            {
-              "path": ["request", "mcp", "tool"],
-              "op": "eq",
-              "value": "create_or_update_file"
-            },
-            {
-              "path": ["request", "host"],
-              "op": "eq",
-              "value": "api.github.com"
-            },
-            {
-              "path": ["request", "mcp", "method"],
-              "op": "starts_with",
-              "value": "tools/call"
-            }
-          ],
-          "record": {
-            "context_keys": [],
-            "measures": []
-          }
-        },
-        {
-          "id": "e3",
-          "match": [
-            {
-              "path": ["request", "host"],
-              "op": "eq",
-              "value": "hooks.slack.com"
-            },
-            {
-              "path": ["request", "method"],
-              "op": "eq",
-              "value": "POST"
-            },
-            {
-              "path": ["request", "path"],
-              "op": "matches",
-              "value": "/services/*"
-            }
-          ],
-          "record": {
-            "context_keys": [],
-            "measures": []
-          }
-        }
-      ],
-      "call": {
-        "authority": "hooks.slack.com",
-        "method": "POST",
-        "path": "/services/T0ABC/B0DEF/abcdefghijklmnopqrstuvwx",
-        "body": "{}",
-        "body_bytes": 2
-      },
-      "expect": {
-        "refused": [
-          {
-            "entry": "e1",
-            "location": [2],
-            "refusal": "unknown_op"
-          }
-        ],
-        "entries_skipped": 1,
-        "taken": {
-          "entry": "e3"
         }
       }
     },
@@ -599,7 +432,6 @@
         "body_bytes": 113
       },
       "expect": {
-        "refused": [],
         "entries_skipped": 0,
         "taken": {
           "entry": "e1"
@@ -607,8 +439,8 @@
       }
     },
     {
-      "id": "a-refused-entry-stops-its-hosts-walk",
-      "note": "So an entry meant to be narrower is never passed over for a broader one after it. starts_with is an op this reader doesn't know.",
+      "id": "an-undecided-entry-ends-the-walk",
+      "note": "So an entry meant to be narrower is never passed over for a broader one after it. starts_with is an op this reader doesn't know, and the rest of e1 holds.",
       "plan": "matching",
       "entries": [
         {
@@ -692,38 +524,24 @@
         "body_bytes": 113
       },
       "expect": {
-        "refused": [
-          {
-            "entry": "e1",
-            "location": [3],
-            "refusal": "unknown_op"
-          }
-        ],
-        "entries_skipped": 2,
+        "entries_skipped": 1,
         "taken": {
           "catch_all": "catch_all",
           "why": {
-            "refused": {
-              "entry": "e1",
-              "location": [3],
-              "refusal": "unknown_op"
-            }
+            "undecided": "unknown_op",
+            "entry": "e1"
           }
         }
       }
     },
     {
-      "id": "a-refused-entry-stops-no-other-hosts-walk",
+      "id": "an-unknown-op-beside-a-condition-not-holding-passes-its-entry-over",
+      "note": "e1 implies no host, so it's tried for every call; its redacted_path doesn't hold for this one, which decides it whatever its unknown op.",
       "plan": "matching",
       "entries": [
         {
           "id": "e1",
           "match": [
-            {
-              "path": ["request", "host"],
-              "op": "eq",
-              "value": "api.github.com"
-            },
             {
               "path": ["request", "redacted_path"],
               "op": "eq",
@@ -807,548 +625,14 @@
         "body_bytes": 2
       },
       "expect": {
-        "refused": [
-          {
-            "entry": "e1",
-            "location": [3],
-            "refusal": "unknown_op"
-          }
-        ],
-        "entries_skipped": 2,
+        "entries_skipped": 1,
         "taken": {
           "entry": "e3"
         }
       }
     },
     {
-      "id": "a-refused-entry-implying-no-host-stops-every-walk",
-      "plan": "matching",
-      "entries": [
-        {
-          "id": "e1",
-          "match": [
-            {
-              "path": ["request", "redacted_path"],
-              "op": "eq",
-              "value": "/mcp"
-            },
-            {
-              "path": ["request", "mcp", "method"],
-              "op": "eq",
-              "value": "tools/call"
-            },
-            {
-              "path": ["request", "mcp", "tool"],
-              "op": "starts_with",
-              "value": "create_or_update_file"
-            }
-          ],
-          "record": {
-            "context_keys": [],
-            "measures": []
-          }
-        },
-        {
-          "id": "e2",
-          "match": [
-            {
-              "path": ["request", "host"],
-              "op": "eq",
-              "value": "api.github.com"
-            },
-            {
-              "path": ["request", "redacted_path"],
-              "op": "eq",
-              "value": "/mcp"
-            },
-            {
-              "path": ["request", "mcp", "method"],
-              "op": "eq",
-              "value": "tools/call"
-            },
-            {
-              "path": ["request", "mcp", "tool"],
-              "op": "eq",
-              "value": "search_code"
-            }
-          ],
-          "record": {
-            "context_keys": [],
-            "measures": []
-          }
-        },
-        {
-          "id": "e3",
-          "match": [
-            {
-              "path": ["request", "host"],
-              "op": "eq",
-              "value": "hooks.slack.com"
-            },
-            {
-              "path": ["request", "method"],
-              "op": "eq",
-              "value": "POST"
-            },
-            {
-              "path": ["request", "path"],
-              "op": "matches",
-              "value": "/services/*"
-            }
-          ],
-          "record": {
-            "context_keys": [],
-            "measures": []
-          }
-        }
-      ],
-      "call": {
-        "authority": "hooks.slack.com",
-        "method": "POST",
-        "path": "/services/T0ABC/B0DEF/abcdefghijklmnopqrstuvwx",
-        "body": "{}",
-        "body_bytes": 2
-      },
-      "expect": {
-        "refused": [
-          {
-            "entry": "e1",
-            "location": [2],
-            "refusal": "unknown_op"
-          }
-        ],
-        "entries_skipped": 3,
-        "taken": {
-          "catch_all": "catch_all",
-          "why": {
-            "refused": {
-              "entry": "e1",
-              "location": [2],
-              "refusal": "unknown_op"
-            }
-          }
-        }
-      }
-    },
-    {
-      "id": "a-refused-entry-implying-no-host-stops-no-walk-before-it",
-      "plan": "matching",
-      "entries": [
-        {
-          "id": "e1",
-          "match": [
-            {
-              "path": ["request", "host"],
-              "op": "eq",
-              "value": "api.github.com"
-            },
-            {
-              "path": ["request", "redacted_path"],
-              "op": "eq",
-              "value": "/mcp"
-            },
-            {
-              "path": ["request", "mcp", "method"],
-              "op": "eq",
-              "value": "tools/call"
-            },
-            {
-              "path": ["request", "mcp", "tool"],
-              "op": "eq",
-              "value": "create_or_update_file"
-            }
-          ],
-          "record": {
-            "context_keys": [],
-            "measures": []
-          }
-        },
-        {
-          "id": "e2",
-          "match": [
-            {
-              "path": ["request", "host"],
-              "op": "eq",
-              "value": "api.github.com"
-            },
-            {
-              "path": ["request", "redacted_path"],
-              "op": "eq",
-              "value": "/mcp"
-            },
-            {
-              "path": ["request", "mcp", "method"],
-              "op": "eq",
-              "value": "tools/call"
-            },
-            {
-              "path": ["request", "mcp", "tool"],
-              "op": "eq",
-              "value": "search_code"
-            }
-          ],
-          "record": {
-            "context_keys": [],
-            "measures": []
-          }
-        },
-        {
-          "id": "e3",
-          "match": [
-            {
-              "path": ["request", "method"],
-              "op": "starts_with",
-              "value": "POST"
-            },
-            {
-              "path": ["request", "path"],
-              "op": "matches",
-              "value": "/services/*"
-            }
-          ],
-          "record": {
-            "context_keys": [],
-            "measures": []
-          }
-        }
-      ],
-      "call": {
-        "authority": "api.github.com",
-        "method": "POST",
-        "path": "/mcp",
-        "body": "{\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"tools/call\", \"params\": {\"name\": \"search_code\", \"arguments\": {}}}",
-        "body_bytes": 103
-      },
-      "expect": {
-        "refused": [
-          {
-            "entry": "e3",
-            "location": [0],
-            "refusal": "unknown_op"
-          }
-        ],
-        "entries_skipped": 1,
-        "taken": {
-          "entry": "e2"
-        }
-      }
-    },
-    {
-      "id": "refusals-on-two-hosts-hide-nothing-on-a-third",
-      "note": "Each host's refusal hides its own later entries, e4 among them.",
-      "plan": "matching",
-      "entries": [
-        {
-          "id": "e1",
-          "match": [
-            {
-              "path": ["request", "host"],
-              "op": "eq",
-              "value": "example.com"
-            },
-            {
-              "path": ["request", "redacted_path"],
-              "op": "eq",
-              "value": "/mcp"
-            },
-            {
-              "path": ["request", "mcp", "method"],
-              "op": "eq",
-              "value": "tools/call"
-            },
-            {
-              "path": ["request", "mcp", "tool"],
-              "op": "starts_with",
-              "value": "create_or_update_file"
-            }
-          ],
-          "record": {
-            "context_keys": [],
-            "measures": []
-          }
-        },
-        {
-          "id": "e2",
-          "match": [
-            {
-              "path": ["request", "host"],
-              "op": "eq",
-              "value": "api.github.com"
-            },
-            {
-              "path": ["request", "redacted_path"],
-              "op": "eq",
-              "value": "/mcp"
-            },
-            {
-              "path": ["request", "mcp", "method"],
-              "op": "eq",
-              "value": "tools/call"
-            },
-            {
-              "path": ["request", "mcp", "tool"],
-              "op": "starts_with",
-              "value": "search_code"
-            }
-          ],
-          "record": {
-            "context_keys": [],
-            "measures": []
-          }
-        },
-        {
-          "id": "e4",
-          "match": [
-            {
-              "path": ["request", "host"],
-              "op": "eq",
-              "value": "example.com"
-            },
-            {
-              "path": ["request", "redacted_path"],
-              "op": "eq",
-              "value": "/mcp"
-            },
-            {
-              "path": ["request", "mcp", "method"],
-              "op": "eq",
-              "value": "tools/call"
-            },
-            {
-              "path": ["request", "mcp", "tool"],
-              "op": "eq",
-              "value": "create_or_update_file"
-            }
-          ],
-          "record": {
-            "context_keys": [],
-            "measures": []
-          }
-        },
-        {
-          "id": "e3",
-          "match": [
-            {
-              "path": ["request", "host"],
-              "op": "eq",
-              "value": "hooks.slack.com"
-            },
-            {
-              "path": ["request", "method"],
-              "op": "eq",
-              "value": "POST"
-            },
-            {
-              "path": ["request", "path"],
-              "op": "matches",
-              "value": "/services/*"
-            }
-          ],
-          "record": {
-            "context_keys": [],
-            "measures": []
-          }
-        }
-      ],
-      "call": {
-        "authority": "hooks.slack.com",
-        "method": "POST",
-        "path": "/services/T0ABC/B0DEF/abcdefghijklmnopqrstuvwx",
-        "body": "{}",
-        "body_bytes": 2
-      },
-      "expect": {
-        "refused": [
-          {
-            "entry": "e1",
-            "location": [3],
-            "refusal": "unknown_op"
-          },
-          {
-            "entry": "e2",
-            "location": [3],
-            "refusal": "unknown_op"
-          }
-        ],
-        "entries_skipped": 3,
-        "taken": {
-          "entry": "e3"
-        }
-      }
-    },
-    {
-      "id": "an-entry-implying-no-host-is-reached-past-a-refusal-on-another-host",
-      "plan": "matching",
-      "entries": [
-        {
-          "id": "e1",
-          "match": [
-            {
-              "path": ["request", "host"],
-              "op": "eq",
-              "value": "api.github.com"
-            },
-            {
-              "path": ["request", "redacted_path"],
-              "op": "eq",
-              "value": "/mcp"
-            },
-            {
-              "path": ["request", "mcp", "method"],
-              "op": "eq",
-              "value": "tools/call"
-            },
-            {
-              "path": ["request", "mcp", "tool"],
-              "op": "starts_with",
-              "value": "create_or_update_file"
-            }
-          ],
-          "record": {
-            "context_keys": [],
-            "measures": []
-          }
-        },
-        {
-          "id": "e2",
-          "match": [
-            {
-              "path": ["request", "redacted_path"],
-              "op": "eq",
-              "value": "/mcp"
-            },
-            {
-              "path": ["request", "mcp", "method"],
-              "op": "eq",
-              "value": "tools/call"
-            },
-            {
-              "path": ["request", "mcp", "tool"],
-              "op": "eq",
-              "value": "search_code"
-            }
-          ],
-          "record": {
-            "context_keys": [],
-            "measures": []
-          }
-        }
-      ],
-      "call": {
-        "authority": "other.example",
-        "method": "POST",
-        "path": "/mcp",
-        "body": "{\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"tools/call\", \"params\": {\"name\": \"search_code\", \"arguments\": {}}}",
-        "body_bytes": 103
-      },
-      "expect": {
-        "refused": [
-          {
-            "entry": "e1",
-            "location": [3],
-            "refusal": "unknown_op"
-          }
-        ],
-        "entries_skipped": 1,
-        "taken": {
-          "entry": "e2"
-        }
-      }
-    },
-    {
-      "id": "a-host-matched-by-a-pattern-implies-none",
-      "note": "Not hidden by the refusal before it, though the walk on its host stops there first.",
-      "plan": "matching",
-      "entries": [
-        {
-          "id": "e1",
-          "match": [
-            {
-              "path": ["request", "host"],
-              "op": "eq",
-              "value": "api.github.com"
-            },
-            {
-              "path": ["request", "redacted_path"],
-              "op": "eq",
-              "value": "/mcp"
-            },
-            {
-              "path": ["request", "mcp", "method"],
-              "op": "eq",
-              "value": "tools/call"
-            },
-            {
-              "path": ["request", "mcp", "tool"],
-              "op": "starts_with",
-              "value": "create_or_update_file"
-            }
-          ],
-          "record": {
-            "context_keys": [],
-            "measures": []
-          }
-        },
-        {
-          "id": "e2",
-          "match": [
-            {
-              "path": ["request", "host"],
-              "op": "matches",
-              "value": "api.github.com"
-            },
-            {
-              "path": ["request", "redacted_path"],
-              "op": "eq",
-              "value": "/mcp"
-            },
-            {
-              "path": ["request", "mcp", "method"],
-              "op": "eq",
-              "value": "tools/call"
-            },
-            {
-              "path": ["request", "mcp", "tool"],
-              "op": "eq",
-              "value": "search_code"
-            }
-          ],
-          "record": {
-            "context_keys": [],
-            "measures": []
-          }
-        }
-      ],
-      "call": {
-        "authority": "api.github.com",
-        "method": "POST",
-        "path": "/mcp",
-        "body": "{\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"tools/call\", \"params\": {\"name\": \"search_code\", \"arguments\": {}}}",
-        "body_bytes": 103
-      },
-      "expect": {
-        "refused": [
-          {
-            "entry": "e1",
-            "location": [3],
-            "refusal": "unknown_op"
-          }
-        ],
-        "entries_skipped": 1,
-        "taken": {
-          "catch_all": "catch_all",
-          "why": {
-            "refused": {
-              "entry": "e1",
-              "location": [3],
-              "refusal": "unknown_op"
-            }
-          }
-        }
-      }
-    },
-    {
-      "id": "a-condition-not-for-a-plans-match-refuses-its-entry",
+      "id": "a-condition-not-for-a-plans-match-leaves-its-entry-undecided",
       "plan": "matching",
       "entries": [
         {
@@ -1423,28 +707,18 @@
         "body_bytes": 103
       },
       "expect": {
-        "refused": [
-          {
-            "entry": "e2",
-            "location": [4],
-            "refusal": "not_for_use"
-          }
-        ],
         "entries_skipped": 1,
         "taken": {
           "catch_all": "catch_all",
           "why": {
-            "refused": {
-              "entry": "e2",
-              "location": [4],
-              "refusal": "not_for_use"
-            }
+            "undecided": "not_for_use",
+            "entry": "e2"
           }
         }
       }
     },
     {
-      "id": "a-condition-that-isnt-one-refuses-its-entry",
+      "id": "a-condition-that-isnt-one-leaves-its-entry-undecided",
       "plan": "matching",
       "entries": [
         {
@@ -1515,28 +789,18 @@
         "body_bytes": 103
       },
       "expect": {
-        "refused": [
-          {
-            "entry": "e2",
-            "location": [4],
-            "refusal": "invalid"
-          }
-        ],
         "entries_skipped": 1,
         "taken": {
           "catch_all": "catch_all",
           "why": {
-            "refused": {
-              "entry": "e2",
-              "location": [4],
-              "refusal": "invalid"
-            }
+            "undecided": "invalid",
+            "entry": "e2"
           }
         }
       }
     },
     {
-      "id": "the-first-refused-condition-is-the-entrys-refusal",
+      "id": "the-lowest-unusable-condition-is-the-entrys-reason",
       "plan": "matching",
       "entries": [
         {
@@ -1611,28 +875,19 @@
         "body_bytes": 103
       },
       "expect": {
-        "refused": [
-          {
-            "entry": "e2",
-            "location": [2],
-            "refusal": "unknown_op"
-          }
-        ],
         "entries_skipped": 1,
         "taken": {
           "catch_all": "catch_all",
           "why": {
-            "refused": {
-              "entry": "e2",
-              "location": [2],
-              "refusal": "unknown_op"
-            }
+            "undecided": "unknown_op",
+            "entry": "e2"
           }
         }
       }
     },
     {
-      "id": "a-host-condition-that-doesnt-read-refuses-its-entry-implying-no-host",
+      "id": "a-host-condition-that-doesnt-read-implies-no-host",
+      "note": "request.host has no field, so e1 implies no host: tried for a call to another host, the rest of it holding, it's undecided there.",
       "plan": "matching",
       "entries": [
         {
@@ -1721,34 +976,24 @@
       "call": {
         "authority": "hooks.slack.com",
         "method": "POST",
-        "path": "/services/T0ABC/B0DEF/abcdefghijklmnopqrstuvwx",
-        "body": "{}",
-        "body_bytes": 2
+        "path": "/mcp",
+        "body": "{\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"tools/call\", \"params\": {\"name\": \"create_or_update_file\", \"arguments\": {}}}",
+        "body_bytes": 113
       },
       "expect": {
-        "refused": [
-          {
-            "entry": "e1",
-            "location": [0],
-            "refusal": "invalid"
-          }
-        ],
-        "entries_skipped": 3,
+        "entries_skipped": 1,
         "taken": {
           "catch_all": "catch_all",
           "why": {
-            "refused": {
-              "entry": "e1",
-              "location": [0],
-              "refusal": "invalid"
-            }
+            "undecided": "invalid",
+            "entry": "e1"
           }
         }
       }
     },
     {
       "id": "a-path-that-never-matches-goes-to-the-catch-all-first",
-      "note": "Before any entry, the refused one included.",
+      "note": "Before any entry, the one holding an unknown op included.",
       "plan": "matching",
       "entries": [
         {
@@ -1842,14 +1087,7 @@
         "body_bytes": 113
       },
       "expect": {
-        "refused": [
-          {
-            "entry": "e1",
-            "location": [3],
-            "refusal": "unknown_op"
-          }
-        ],
-        "entries_skipped": 2,
+        "entries_skipped": 1,
         "taken": {
           "catch_all": "catch_all",
           "why": {
@@ -1890,7 +1128,6 @@
         "body_bytes": 113
       },
       "expect": {
-        "refused": [],
         "entries_skipped": 0,
         "taken": {
           "catch_all": "catch_all",
@@ -1913,7 +1150,6 @@
         "body_bytes": 2
       },
       "expect": {
-        "refused": [],
         "entries_skipped": 0,
         "taken": {
           "catch_all": "catch_all",
@@ -1994,7 +1230,6 @@
         "body_bytes": 100
       },
       "expect": {
-        "refused": [],
         "entries_skipped": 0,
         "taken": {
           "catch_all": "fallback",
@@ -2003,7 +1238,7 @@
       }
     },
     {
-      "id": "a-body-unread-stops-the-walk-at-an-entry-whose-request-line-fits",
+      "id": "a-body-unread-ends-the-walk-at-an-entry-whose-request-line-fits",
       "plan": "matching",
       "entries": [
         {
@@ -2065,17 +1300,15 @@
         "body_bytes": 0
       },
       "expect": {
-        "refused": [],
         "entries_skipped": 0,
         "taken": {
           "catch_all": "catch_all",
           "why": {
-            "body_unread": {
-              "entry": "e1",
-              "why": {
-                "unread": "not_sent"
-              }
-            }
+            "undecided": "body_unread",
+            "why": {
+              "unread": "not_sent"
+            },
+            "entry": "e1"
           }
         }
       }
@@ -2153,7 +1386,6 @@
         "body_bytes": 0
       },
       "expect": {
-        "refused": [],
         "entries_skipped": 0,
         "taken": {
           "catch_all": "catch_all",
@@ -2238,7 +1470,6 @@
         "body_bytes": 130
       },
       "expect": {
-        "refused": [],
         "entries_skipped": 0,
         "taken": {
           "entry": "e2"
@@ -2321,22 +1552,20 @@
         "body_bytes": 115
       },
       "expect": {
-        "refused": [],
         "entries_skipped": 0,
         "taken": {
           "catch_all": "catch_all",
           "why": {
-            "body_unread": {
-              "entry": "e2",
-              "why": "batch"
-            }
+            "undecided": "body_unread",
+            "why": "batch",
+            "entry": "e2"
           }
         }
       },
       "note": "A batch leaves e1's MCP reading unread, but its body's params.name, read as written, doesn't hold."
     },
     {
-      "id": "an-entry-that-cant-be-told-stops-the-walk",
+      "id": "an-entry-that-cant-be-told-ends-the-walk",
       "note": "Its repo can't be told, written in two letter cases; e2, which would take the call, isn't tried.",
       "plan": "matching",
       "entries": [
@@ -2402,14 +1631,12 @@
         "body_bytes": 140
       },
       "expect": {
-        "refused": [],
         "entries_skipped": 0,
         "taken": {
           "catch_all": "catch_all",
           "why": {
-            "ambiguous": {
-              "entry": "e1"
-            }
+            "undecided": "ambiguous",
+            "entry": "e1"
           }
         }
       }
@@ -2463,15 +1690,12 @@
       },
       "step_limit": 15,
       "expect": {
-        "refused": [],
         "entries_skipped": 0,
         "taken": {
           "catch_all": "catch_all",
           "why": {
-            "stopped": {
-              "entry": "e1",
-              "refusal": "budget_exceeded"
-            }
+            "stopped": "steps",
+            "entry": "e1"
           }
         }
       }
@@ -2525,7 +1749,6 @@
       },
       "step_limit": 16,
       "expect": {
-        "refused": [],
         "entries_skipped": 0,
         "taken": {
           "catch_all": "catch_all",
@@ -2545,7 +1768,12 @@
         }
       ],
       "call": {"authority": "x.x", "method": "POST", "path": "/mcp", "body": "{}", "body_bytes": 2},
-      "expect": {"refused": [], "entries_skipped": 0, "taken": {"entry": "e1"}}
+      "expect": {
+        "entries_skipped": 0,
+        "taken": {
+          "entry": "e1"
+        }
+      }
     }
   ]
 }

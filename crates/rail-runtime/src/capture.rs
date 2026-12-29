@@ -260,6 +260,10 @@ impl Task {
             return;
         };
         match outcome {
+            // Said once per plan, as it's held.
+            CallOutcome::Counted {
+                body_unread: Some(BodyUnreadReason::Unusable),
+            } => {}
             CallOutcome::Counted {
                 body_unread: Some(reason),
             } => self.log_body_unread(reason),

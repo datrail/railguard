@@ -16,7 +16,7 @@ pub(crate) use call::{
     capture_environment, read_record,
 };
 pub use check::{PlanCode, PlanProblem, PlanProblemCode, check_plan};
-pub use compile::{CompiledEntry, CompiledPlan, EntryRefusal, compile_plan};
+pub use compile::{CompiledEntry, CompiledPlan, compile_plan};
 
 pub use document::{BodyUnreadReason, ClosedWindow, Document};
 pub use held::{Held, NotApplied, NotCapturing};

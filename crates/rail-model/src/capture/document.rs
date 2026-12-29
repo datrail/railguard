@@ -13,9 +13,10 @@ use crate::agent::AgentId;
 use crate::redaction::REDACTION_VERSION;
 use crate::timestamp::Timestamp;
 
-const SCHEMA_VERSION: &str = "1.0";
+const SCHEMA_VERSION: &str = "1.1";
 
-/// Why a call an entry could have taken went to the catch-all with its body's values not told.
+/// Why a call an entry could have taken went to the catch-all: the entry undecided, or its
+/// evaluation stopped.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BodyUnreadReason {
     PastCap,
@@ -28,12 +29,14 @@ pub enum BodyUnreadReason {
     Ambiguous,
     /// The walk spent the step budget on it.
     StepBudget,
+    /// A condition the proxy can't use: `unknown_op`, `invalid` or `not_for_use`.
+    Unusable,
 }
 
 impl BodyUnreadReason {
     /// Every reason, in declaration order (checked below), so its discriminant is its place: a
     /// reason added goes here too.
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::PastCap,
         Self::PastBudget,
         Self::NotSent,
@@ -42,6 +45,7 @@ impl BodyUnreadReason {
         Self::Batch,
         Self::Ambiguous,
         Self::StepBudget,
+        Self::Unusable,
     ];
 
     /// Its name in a document's `truncated.body_unread`.
@@ -55,6 +59,7 @@ impl BodyUnreadReason {
             Self::Batch => "batch",
             Self::Ambiguous => "ambiguous",
             Self::StepBudget => "step_budget",
+            Self::Unusable => "unusable",
         }
     }
 }
@@ -230,8 +235,8 @@ pub(super) struct Truncated {
     pub(super) steps_dropped: Option<u64>,
 }
 
-/// The calls an entry could have taken whose body's values weren't told, by why: every reason
-/// written, in its order.
+/// The calls an entry could have taken that went to the catch-all, by why: every reason written, in
+/// its order.
 #[derive(Debug, Default)]
 pub(super) struct BodyUnreadCounts([u64; BodyUnreadReason::ALL.len()]);
 

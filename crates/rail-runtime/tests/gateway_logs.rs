@@ -3,7 +3,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use rail_model::body::ByteBudget;
-use rail_runtime::{Answer, BodyEnding, Gateway, GatewaySettings};
+use rail_runtime::{Answer, BodyEnding, Gateway, GatewaySettings, UnitSettings};
 use serde_json::{Value, json};
 use tracing::Level;
 
@@ -165,27 +165,67 @@ async fn a_call_forwarded_as_it_should_be_is_said_at_debug() {
     }
 }
 
-// One drift line already says Rail Center and this gateway disagree, whichever call met it.
+// One line already says the policy can't be applied, whichever call met it.
 #[tokio::test(start_paused = true)]
-async fn policy_drift_is_an_error_said_once() {
+async fn a_policy_not_applied_is_an_error_said_once() {
+    for (mode, answer, refused) in [
+        ("enforce", Answer::CannotApply, "refused=true"),
+        ("observe", Answer::Forward, "refused=false"),
+    ] {
+        let logs = Logs::default();
+        let _logging = logs.capture();
+        let mut unknown = one_policy(json!({"path": "ticket", "op": "a_newer_op"}), "block");
+        unknown["enforcement"] = json!({"mode": mode});
+        let gateway = held(&TestClock::new(), unknown).await;
+
+        for _ in 0..2 {
+            assert_eq!(handle(&gateway, call("POST", None)).await.0, answer);
+        }
+
+        let logs = logs.text();
+        let lines = lines_with(&logs, "the policy can't be applied to the call");
+        assert_eq!(lines.len(), 1, "{mode}: {logs}");
+        for field in [
+            "ERROR",
+            r#"ticket="absent""#,
+            "policy=",
+            r#"undecided="unknown_op""#,
+            refused,
+        ] {
+            assert!(lines[0].contains(field), "{mode} {field}: {logs}");
+        }
+        assert!(!lines[0].contains("stopped="), "{mode}: {logs}");
+    }
+}
+
+// A judgement past the step limit is refused, its log line naming the budget in `stopped=`.
+#[tokio::test(start_paused = true)]
+async fn a_judgement_past_the_step_limit_says_it_stopped() {
     let logs = Logs::default();
     let _logging = logs.capture();
-    let unknown = one_policy(json!({"path": "ticket", "op": "a_newer_op"}), "block");
-    let gateway = held(&TestClock::new(), unknown).await;
+    let settings = GatewaySettings {
+        unit: UnitSettings { step_limit: 0 },
+        ..GatewaySettings::default()
+    };
+    let clock = TestClock::new();
+    let gateway = holding(
+        &clock,
+        bundles::denying_unticketed(json!({})),
+        ByteBudget::new(usize::MAX),
+        settings,
+    );
+    until(&clock, 0).await;
 
-    for _ in 0..2 {
-        assert_eq!(
-            handle(&gateway, call("POST", None)).await.0,
-            Answer::CannotApply
-        );
-    }
+    assert_eq!(
+        handle(&gateway, call("POST", None)).await.0,
+        Answer::CannotApply
+    );
 
     let logs = logs.text();
-    let lines = lines_with(&logs, "may have drifted");
+    let lines = lines_with(&logs, "the policy can't be applied to the call");
     assert_eq!(lines.len(), 1, "{logs}");
-    for field in ["ERROR", r#"ticket="absent""#, "policy="] {
-        assert!(lines[0].contains(field), "{field}: {logs}");
-    }
+    assert!(lines[0].contains(r#"stopped="steps""#), "{logs}");
+    assert!(!lines[0].contains("undecided="), "{logs}");
 }
 
 // Judged on a worker, logged as the caller logs: what a policy concluded, and at observe what
@@ -249,7 +289,7 @@ async fn a_judged_calls_outcome_is_logged() {
     }
 }
 
-// A host that can't be read is logged; at observe the call is still judged, its policy's verdict
+// A host that can't be read is logged; at observe the call is still judged, its policy's decision
 // logged too.
 #[tokio::test(start_paused = true)]
 async fn a_host_that_cant_be_read_is_logged() {
@@ -347,7 +387,7 @@ async fn a_call_past_the_memory_budget_says_what_passed_it() {
 // On real time: a worker holds back paused time, so a deadline can't pass while it runs. Judged,
 // the calls would be forwarded too, so only the log shows they went unjudged.
 #[tokio::test]
-async fn a_call_with_no_verdict_by_its_deadline_is_forwarded_at_observe() {
+async fn a_call_with_no_decision_by_its_deadline_is_forwarded_at_observe() {
     let logs = Logs::default();
     let _logging = logs.capture();
     let clock = TestClock::new();
