@@ -62,7 +62,8 @@
         },
         {
           "path": ["request", "body", "params", "arguments", "labels"],
-          "op": "existing"
+          "op": "eq",
+          "value": "x"
         }
       ],
       "expect": {
@@ -137,7 +138,8 @@
         },
         {
           "path": ["request", "body", 1],
-          "op": "existing"
+          "op": "eq",
+          "value": "x"
         }
       ],
       "expect": {
@@ -151,7 +153,8 @@
       "match": [
         {
           "path": ["request", "body", 1],
-          "op": "existing"
+          "op": "eq",
+          "value": "x"
         },
         {
           "path": ["request", "mcp", "tool"],
@@ -327,6 +330,224 @@
       ],
       "step_limit": 2,
       "expect": {"stopped": "steps"}
+    },
+    {
+      "id": "is-set-on-a-path-stopped-at-a-list-is-ambiguous",
+      "note": "A field on a list: the path stopped before its end, so what is there is unknown.",
+      "environment": "capture-body-values",
+      "match": [
+        {
+          "path": ["request", "body", "items", "x"],
+          "op": "is_set"
+        }
+      ],
+      "expect": {
+        "undecided": "ambiguous"
+      }
+    },
+    {
+      "id": "existing-on-a-path-stopped-at-a-list-is-ambiguous",
+      "environment": "capture-body-values",
+      "match": [
+        {
+          "path": ["request", "body", "items", "x"],
+          "op": "existing"
+        }
+      ],
+      "expect": {
+        "undecided": "ambiguous"
+      }
+    },
+    {
+      "id": "not-existing-on-a-path-stopped-at-a-list-is-ambiguous",
+      "environment": "capture-body-values",
+      "match": [
+        {
+          "path": ["request", "body", "items", "x"],
+          "op": "not_existing"
+        }
+      ],
+      "expect": {
+        "undecided": "ambiguous"
+      }
+    },
+    {
+      "id": "ne-on-a-path-stopped-at-a-list-is-ambiguous",
+      "note": "Read as any(not(eq \"a\")), which reads no item past a stopped path.",
+      "environment": "capture-body-values",
+      "match": [
+        {
+          "path": ["request", "body", "items", "x"],
+          "op": "ne",
+          "value": "a"
+        }
+      ],
+      "expect": {
+        "undecided": "ambiguous"
+      }
+    },
+    {
+      "id": "eq-on-a-path-stopped-at-a-list-does-not-hold",
+      "note": "A comparing op reads a field on a list as absent.",
+      "environment": "capture-body-values",
+      "match": [
+        {
+          "path": ["request", "body", "items", "x"],
+          "op": "eq",
+          "value": "a"
+        }
+      ],
+      "expect": false
+    },
+    {
+      "id": "all-not-eq-on-a-path-stopped-at-a-list-is-ambiguous",
+      "environment": "capture-body-values",
+      "match": [
+        {
+          "path": ["request", "body", "items", "x"],
+          "op": "all",
+          "child": {
+            "op": "not",
+            "child": {
+              "op": "eq",
+              "value": "a"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "undecided": "ambiguous"
+      }
+    },
+    {
+      "id": "is-set-on-a-path-stopped-at-a-body-unread-is-body-unread",
+      "environment": "capture-body-not-sent",
+      "match": [
+        {
+          "path": ["request", "body", "x"],
+          "op": "is_set"
+        }
+      ],
+      "expect": {
+        "undecided": "body_unread",
+        "why": {
+          "unread": "not_sent"
+        }
+      }
+    },
+    {
+      "id": "is-set-on-a-body-unread-holds",
+      "note": "The path reached its last step: a body is there, unread.",
+      "environment": "capture-body-not-sent",
+      "match": [
+        {
+          "path": ["request", "body"],
+          "op": "is_set"
+        }
+      ],
+      "expect": true
+    },
+    {
+      "id": "is-set-on-a-string-not-decoding-holds",
+      "environment": "capture-body-values",
+      "match": [
+        {
+          "path": ["request", "body", "bad"],
+          "op": "is_set"
+        }
+      ],
+      "expect": true
+    },
+    {
+      "id": "existing-on-a-path-stopped-by-a-transform-on-an-unparseable-host-is-ambiguous",
+      "note": "existing reads as is_set: the split can't read the marker, so the path stopped before its end.",
+      "environment": "capture-host-unparseable",
+      "match": [
+        {
+          "path": [
+            "request",
+            "host",
+            {
+              "op": "split",
+              "on": ","
+            }
+          ],
+          "op": "existing"
+        }
+      ],
+      "expect": {
+        "undecided": "ambiguous"
+      }
+    },
+    {
+      "id": "existing-on-an-unparseable-host-holds",
+      "note": "existing reads as is_set: the path ends on a marker.",
+      "environment": "capture-host-unparseable",
+      "match": [
+        {
+          "path": ["request", "host"],
+          "op": "existing"
+        }
+      ],
+      "expect": true
+    },
+    {
+      "id": "not-eq-on-a-path-stopped-at-a-list-is-ambiguous",
+      "note": "eq would read the stopped path as absent; not doesn't flip that, so it's undecided.",
+      "environment": "capture-body-values",
+      "match": [
+        {
+          "path": ["request", "body", "items", "x"],
+          "op": "not",
+          "child": {
+            "op": "eq",
+            "value": "a"
+          }
+        }
+      ],
+      "expect": {
+        "undecided": "ambiguous"
+      }
+    },
+    {
+      "id": "any-eq-on-a-path-stopped-at-a-body-unread-is-body-unread",
+      "environment": "capture-body-not-sent",
+      "match": [
+        {
+          "path": ["request", "body", "x"],
+          "op": "any",
+          "child": {
+            "op": "eq",
+            "value": "a"
+          }
+        }
+      ],
+      "expect": {
+        "undecided": "body_unread",
+        "why": {
+          "unread": "not_sent"
+        }
+      }
+    },
+    {
+      "id": "not-eq-on-a-path-stopped-at-a-body-unread-is-body-unread",
+      "environment": "capture-body-not-sent",
+      "match": [
+        {
+          "path": ["request", "body", "a"],
+          "op": "not",
+          "child": {
+            "op": "eq",
+            "value": "a"
+          }
+        }
+      ],
+      "expect": {
+        "undecided": "body_unread",
+        "why": {
+          "unread": "not_sent"
+        }
+      }
     }
   ]
 }

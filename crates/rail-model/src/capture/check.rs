@@ -11,6 +11,7 @@ use super::plan::{Entry, UnacceptedPlan, accept_plan};
 use crate::condition::{
     Condition, ConditionUse, LocationSegment, Op, OperandShape, Path, Predicate, ProblemCode,
     ProblemScope, RequestField, Scalar, Source, TicketClaimsSchema, check_condition,
+    find_compared_op,
 };
 use crate::loc;
 use crate::redaction::{normalise_path, redact_path};
@@ -48,10 +49,12 @@ pub enum PlanCode {
     InvalidPlan,
     /// As `UnacceptedPlan::OtherRedaction` says.
     OtherRedaction,
-    /// An entry whose match has no `eq` on `["request", "host"]`.
+    /// An entry whose match has no `eq` on `["request", "host"]` taking a string, at a condition's
+    /// top.
     NoHostEq,
-    /// An entry whose match pins no one endpoint: an MCP tool by `eq` on its redacted path and
-    /// tool, or an HTTP operation by `eq` on its method and `eq` or `matches` on its path.
+    /// An entry whose match pins no one endpoint, each op at a condition's top: an MCP tool by
+    /// `eq` on its redacted path and tool, or an HTTP operation by `eq` on its method and `eq` or
+    /// `matches` on its path.
     NotOneEndpoint,
     /// An MCP entry pinning the host, redacted path and tool an entry before it pins.
     DuplicateEndpoint,
@@ -142,7 +145,7 @@ fn check_entry(
                 message: found.message,
             });
         }
-        let Condition::Valid(Predicate { path, op }) = condition else {
+        let Condition::Valid(Predicate { path, .. }) = condition else {
             continue;
         };
         if let Source::Request(RequestField::Header(_) | RequestField::Headers) = path.source {
@@ -153,9 +156,12 @@ fn check_entry(
                 "a header leaves the proxy only hashed, so no condition compares one".to_owned(),
             ));
         }
-        if *path == request_path && read_strings(op).into_iter().any(is_redactable) {
+        if *path == request_path
+            && let Some((op, value_at)) = find_compared_op(text.get())
+            && read_strings(&op).into_iter().any(is_redactable)
+        {
             problems.push(build_problem(
-                join(&condition_at, loc!["value"]),
+                join(&condition_at, value_at),
                 PlanCode::RedactablePathValue,
                 ProblemScope::Authoring,
                 "a segment normalising or redacting a path would change: write it normalised, \
@@ -166,12 +172,10 @@ fn check_entry(
     }
     let read_eq = |field: RequestField| {
         let field = Path::from(field);
-        predicates.iter().find_map(|predicate| match &predicate.op {
-            Op::Eq {
-                value: Scalar::String(value),
-            } if predicate.path == field => Some(value.as_str()),
-            _ => None,
-        })
+        predicates
+            .iter()
+            .filter(|predicate| predicate.path == field)
+            .find_map(|predicate| predicate.test.read_top_eq_text())
     };
     let host = read_eq(RequestField::Host);
     if host.is_none() {
@@ -179,13 +183,17 @@ fn check_entry(
             join(at, loc!["match"]),
             PlanCode::NoHostEq,
             ProblemScope::Authoring,
-            "no eq on request.host".to_owned(),
+            "no eq on request.host at a condition's top".to_owned(),
         ));
     }
     let redacted_path = read_eq(RequestField::RedactedPath(None));
     let tool = read_eq(RequestField::McpTool);
     let pins_path = predicates.iter().any(|predicate| {
-        predicate.path == request_path && matches!(predicate.op, Op::Eq { .. } | Op::Matches { .. })
+        predicate.path == request_path
+            && matches!(
+                predicate.test.read_top_compared(),
+                Some(Op::Eq { .. } | Op::Matches { .. })
+            )
     });
     let is_mcp = redacted_path.is_some() && tool.is_some();
     if !is_mcp && !(read_eq(RequestField::Method).is_some() && pins_path) {
@@ -193,8 +201,8 @@ fn check_entry(
             join(at, loc!["match"]),
             PlanCode::NotOneEndpoint,
             ProblemScope::Authoring,
-            "pins no one endpoint: eq on request.redacted_path and request.mcp.tool, or eq on \
-             request.method and eq or matches on request.path"
+            "pins no one endpoint at its conditions' tops: eq on request.redacted_path and \
+             request.mcp.tool, or eq on request.method and eq or matches on request.path"
                 .to_owned(),
         ));
     }
@@ -236,16 +244,15 @@ fn join(at: &[LocationSegment], steps: Vec<LocationSegment>) -> Vec<LocationSegm
     [at.to_vec(), steps].concat()
 }
 
-// An op's strings: its operand, or a list's.
+// The strings a comparing op takes: its operand, or a list's.
 fn read_strings(op: &Op) -> Vec<&str> {
     match op {
-        Op::Eq { value }
-        | Op::Ne { value }
-        | Op::Contains { value }
-        | Op::NotContains { value } => read_text(value).into_iter().collect(),
+        Op::Eq { value } | Op::Contains { value } | Op::NotContains { value } => {
+            read_text(value).into_iter().collect()
+        }
         Op::In { value } => value.iter().filter_map(read_text).collect(),
         Op::Matches { value } => vec![value.as_str()],
-        _ => Vec::new(),
+        Op::Lt { .. } | Op::Lte { .. } | Op::Gt { .. } | Op::Gte { .. } => Vec::new(),
     }
 }
 

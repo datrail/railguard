@@ -33,8 +33,6 @@ _PATH_CASES = [
     # A step limit is the native reader's; `test_refuses_past_the_step_limit` passes one through.
     and "step_limit" not in case
 ]
-# What an op reads as absent.
-_READ_AS_ABSENT = {"absent", "type_mismatch"}
 # A trace step with no path resolved, told apart from one that resolved to `null`.
 _NOTHING_RESOLVED = object()
 
@@ -88,15 +86,18 @@ def _format_outcome(judgement):
 
 
 def _get_expected(expect):
-    # The decision, its reason and the trace's value a case expects: `existing` holds on whatever
-    # is found, but for what it reads as absent, so the block policy denies; a path refused as read
-    # is `undecided`, refusing the call with nothing resolved. A trace holds no marker's `why`.
+    # The decision, its reason and the trace's value a case expects: `is_set` holds where the path
+    # reached its last step, so the block policy denies, but not on `null` or absent; a path stopped
+    # before its end is `undecided`, as is one refused as read, with nothing resolved. A trace holds
+    # no marker's `why`.
     if isinstance(expect, dict) and expect.keys() == {"refused_reading"}:
         return "refused", expect["refused_reading"], _NOTHING_RESOLVED
     expect = _drop_whys(expect)
     if expect is None:
         return "allowed", None, None
-    if isinstance(expect, dict) and expect.get("marker") in _READ_AS_ABSENT:
+    if isinstance(expect, dict) and expect.get("stopped") is True:
+        return "refused", "ambiguous", expect
+    if expect == {"marker": "absent"}:
         return "allowed", None, expect
     if isinstance(expect, dict) and expect.get("marker") in _MARKER_SPELLINGS:
         return "denied", None, _MARKER_SPELLINGS[expect["marker"]]
@@ -167,7 +168,7 @@ def test_walk_vectors(case):
 def test_judges_each_path_as_layer_3_resolves_it(case):
     environment = _ENVIRONMENTS[case["environment"]]
     endpoint = environment["endpoint"]
-    compiled = _compile_bundle([_build_policy(1, {"path": case["path"], "op": "existing"})])
+    compiled = _compile_bundle([_build_policy(1, {"path": case["path"], "op": "is_set"})])
 
     judgement = judge_sample(
         compiled,

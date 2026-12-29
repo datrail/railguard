@@ -2,7 +2,7 @@ use std::borrow::Cow;
 
 use super::budget::{BYTES_PER_STEP, Budget, Stop};
 use super::environment::Environment;
-use super::grammar::{Condition, ConditionUse, Op, Predicate, RequestField, Scalar, Source};
+use super::grammar::{Condition, ConditionUse, Op, Predicate, RequestField, Scalar, Source, Test};
 use super::path::resolve_path;
 use super::value::{BodyUnread, Lookup, ValueMarker};
 
@@ -24,17 +24,16 @@ impl CompiledCondition {
         matches!(&path.source, Source::Request(field) if field.reads_the_body())
     }
 
-    /// The host every call it holds for is to, where it requires one: an `eq` on a string.
+    /// The host every call it holds for is to, where it requires one: an `eq` on a string at its
+    /// top; a node implies none.
     pub(crate) fn implied_host(&self) -> Option<&str> {
-        match &self.0 {
-            Ok(Predicate {
-                path,
-                op: Op::Eq {
-                    value: Scalar::String(host),
-                },
-            }) if path.request_field() == Some(&RequestField::Host) => Some(host),
-            _ => None,
+        let Ok(Predicate { path, test }) = &self.0 else {
+            return None;
+        };
+        if path.request_field() != Some(&RequestField::Host) {
+            return None;
         }
+        test.read_top_eq_text()
     }
 }
 
@@ -154,7 +153,7 @@ pub fn evaluate_condition<'a>(
         Ok((value, _)) => value,
         Err(stop) => return unresolved(Err(stop)),
     };
-    let verdict = apply(&predicate.op, &value, budget);
+    let verdict = apply(&predicate.test, &value, budget);
     Evaluation {
         resolved: Some(value),
         verdict,
@@ -171,40 +170,132 @@ pub(crate) fn apply_condition(
 ) -> Result<Verdict, Stop> {
     budget.charge(1)?;
     match &condition.0 {
-        Ok(predicate) => apply(&predicate.op, value, budget),
+        Ok(predicate) => apply(&predicate.test, value, budget),
         Err(why) => Ok(Verdict::Undecided(*why)),
     }
 }
 
-// What can't be told, or isn't read, is its own verdict whatever the op. A list's items are read
-// once, so the ops see them as values; one that can't be told makes the list so.
-fn apply(op: &Op, value: &Lookup, budget: &mut Budget) -> Result<Verdict, Stop> {
-    let value = &*read_for_ops(value);
-    let mut items = None;
+// A comparing op reads the value its own way; `is_set` and the nodes read it as it is, so a
+// path stopped before its end leaves them `undecided`.
+fn apply(test: &Test, value: &Lookup, budget: &mut Budget) -> Result<Verdict, Stop> {
+    match (test, read_stop_reason(value)) {
+        (Test::Compare(op), _) => compare(op, value, budget),
+        (_, Some(why)) => Ok(Verdict::Undecided(why)),
+        (Test::IsSet, None) => Ok(build_verdict(is_set(value))),
+        (Test::Not(child), None) => apply(child, value, budget).map(negate),
+        (Test::Any(child), None) => apply_each(child, value, Logic::Or, budget),
+        (Test::All(child), None) => apply_each(child, value, Logic::And, budget),
+    }
+}
+
+// Something there, `null` and absent not: where the path reached its last step.
+fn is_set(value: &Lookup) -> bool {
+    !matches!(value, Lookup::Null) && !value.is_absent()
+}
+
+// Where the path stopped before its end, why what is there is unknown: past a stop, what's there
+// can't be told; an unread body says why.
+fn read_stop_reason(value: &Lookup) -> Option<Undecided> {
     match value {
         Lookup::Marker {
-            marker: ValueMarker::Ambiguous,
-            ..
-        } => return Ok(Verdict::Undecided(Undecided::Ambiguous)),
-        Lookup::Marker {
-            marker: ValueMarker::BodyUnread(why),
-            ..
-        } => return Ok(Verdict::Undecided(Undecided::BodyUnread(*why))),
-        Lookup::List(list) => {
-            // Charged as read, so a body's long list stops before it's held whole.
-            let read = list
-                .iter()
-                .map(|item| budget.charge(1).map(|()| item))
-                .collect::<Result<Vec<_>, _>>()?;
-            if read
-                .iter()
-                .any(|item| item.marker() == Some(ValueMarker::Ambiguous))
-            {
-                return Ok(Verdict::Undecided(Undecided::Ambiguous));
+            marker,
+            stopped: true,
+        } => Some(read_undecided_reason(*marker).unwrap_or(Undecided::Ambiguous)),
+        _ => None,
+    }
+}
+
+// A marker standing for a value there that can't be told, or isn't read.
+fn read_undecided_reason(marker: ValueMarker) -> Option<Undecided> {
+    match marker {
+        ValueMarker::Ambiguous => Some(Undecided::Ambiguous),
+        ValueMarker::BodyUnread(why) => Some(Undecided::BodyUnread(why)),
+        _ => None,
+    }
+}
+
+fn negate(verdict: Verdict) -> Verdict {
+    match verdict {
+        Verdict::True => Verdict::False,
+        Verdict::False => Verdict::True,
+        undecided => undecided,
+    }
+}
+
+// `child` on each item, a value not a list read as one; nothing there is `false`, before any item.
+fn apply_each(
+    child: &Test,
+    value: &Lookup,
+    logic: Logic,
+    budget: &mut Budget,
+) -> Result<Verdict, Stop> {
+    if !is_set(value) {
+        return Ok(Verdict::False);
+    }
+    let items = match value {
+        Lookup::List(list) => list.iter(),
+        value => Box::new(std::iter::once(value.clone())),
+    };
+    let verdicts = items.enumerate().map(|(position, item)| {
+        // Charged as read, so a body's long list stops before it's held whole.
+        budget.charge(1)?;
+        Ok((position, apply(child, &item, budget)?))
+    });
+    combine_verdicts(verdicts, logic)
+}
+
+/// How verdicts combine.
+#[derive(Clone, Copy)]
+pub(crate) enum Logic {
+    And,
+    Or,
+}
+
+/// Verdicts by three-valued logic, each at its position: a deciding one (`false` for "and", `true`
+/// for "or") ends it, an `undecided` doesn't; else the lowest position's `undecided`, else the
+/// other verdict. A stop ends it.
+pub(crate) fn combine_verdicts(
+    verdicts: impl IntoIterator<Item = Result<(usize, Verdict), Stop>>,
+    logic: Logic,
+) -> Result<Verdict, Stop> {
+    let deciding = match logic {
+        Logic::And => Verdict::False,
+        Logic::Or => Verdict::True,
+    };
+    let mut lowest: Option<(usize, Undecided)> = None;
+    for verdict in verdicts {
+        match verdict? {
+            (_, verdict) if verdict == deciding => return Ok(deciding),
+            (position, Verdict::Undecided(why)) if lowest.is_none_or(|(at, _)| position < at) => {
+                lowest = Some((position, why));
             }
-            items = Some(read);
+            _ => {}
         }
-        _ => {}
+    }
+    Ok(lowest.map_or(negate(deciding), |(_, why)| Verdict::Undecided(why)))
+}
+
+// What can't be told, or isn't read, is its own verdict whatever the comparing op. A list's items
+// are read once, so the ops see them as values; one that can't be told makes the list so.
+fn compare(op: &Op, value: &Lookup, budget: &mut Budget) -> Result<Verdict, Stop> {
+    let value = &*read_for_ops(value);
+    if let Some(why) = value.marker().and_then(read_undecided_reason) {
+        return Ok(Verdict::Undecided(why));
+    }
+    let mut items = None;
+    if let Lookup::List(list) = value {
+        // Charged as read, so a body's long list stops before it's held whole.
+        let read = list
+            .iter()
+            .map(|item| budget.charge(1).map(|()| item))
+            .collect::<Result<Vec<_>, _>>()?;
+        if read
+            .iter()
+            .any(|item| item.marker() == Some(ValueMarker::Ambiguous))
+        {
+            return Ok(Verdict::Undecided(Undecided::Ambiguous));
+        }
+        items = Some(read);
     }
     holds(op, value, items.as_deref(), budget).map(build_verdict)
 }
@@ -213,7 +304,7 @@ fn build_verdict(holds: bool) -> Verdict {
     if holds { Verdict::True } else { Verdict::False }
 }
 
-// `null` and `type_mismatch` read as absent.
+// A comparing op reads `null` and `type_mismatch` as absent.
 fn read_for_ops<'v, 'a>(value: &'v Lookup<'a>) -> Cow<'v, Lookup<'a>> {
     if matches!(value, Lookup::Null) || value.marker() == Some(ValueMarker::TypeMismatch) {
         return Cow::Owned(Lookup::ABSENT);
@@ -228,14 +319,7 @@ fn holds(
     budget: &mut Budget,
 ) -> Result<bool, Stop> {
     Ok(match (op, value, items) {
-        (Op::Existing, value, _) => !value.is_absent(),
-        (Op::NotExisting, value, _) => value.is_absent(),
         (Op::Eq { value: operand }, value, items) => equals_every(value, items, operand),
-        // Where `eq` compares the value, and doesn't hold.
-        (Op::Ne { value: operand }, value, items) => {
-            let compares = items.map_or(is_scalar(value), |items| !items.is_empty());
-            compares && !equals_every(value, items, operand)
-        }
         (Op::Lt { value: operand }, Lookup::Number(number), _) => number < operand,
         (Op::Lte { value: operand }, Lookup::Number(number), _) => number <= operand,
         (Op::Gt { value: operand }, Lookup::Number(number), _) => number > operand,
@@ -278,11 +362,6 @@ fn equals_every(value: &Lookup, items: Option<&[Lookup]>, operand: &Scalar) -> b
         Some(items) => !items.is_empty() && items.iter().all(|item| equals(item, operand)),
         None => equals(value, operand),
     }
-}
-
-/// A string, a number or a marker: the only kinds that compare, a marker as its spelling.
-fn is_scalar(value: &Lookup) -> bool {
-    matches!(value, Lookup::String(_) | Lookup::Number(_)) || spelling(value).is_some()
 }
 
 fn equals(value: &Lookup, operand: &Scalar) -> bool {

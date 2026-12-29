@@ -46,17 +46,15 @@
       "expect": true
     },
     {
-      "id": "existing-on-ambiguous-is-ambiguous",
+      "id": "existing-on-ambiguous-holds",
       "value": {
         "marker": "ambiguous"
       },
       "op": "existing",
-      "expect": {
-        "undecided": "ambiguous"
-      }
+      "expect": true
     },
     {
-      "id": "existing-on-body-unread-is-body-unread",
+      "id": "existing-on-body-unread-holds",
       "value": {
         "marker": "body_unread",
         "why": {
@@ -64,15 +62,10 @@
         }
       },
       "op": "existing",
-      "expect": {
-        "undecided": "body_unread",
-        "why": {
-          "unread": "not_sent"
-        }
-      }
+      "expect": true
     },
     {
-      "id": "existing-on-list-holding-what-cant-be-told-is-ambiguous",
+      "id": "existing-on-list-holding-what-cant-be-told-holds",
       "value": [
         "a",
         {
@@ -80,9 +73,7 @@
         }
       ],
       "op": "existing",
-      "expect": {
-        "undecided": "ambiguous"
-      }
+      "expect": true
     },
     {
       "id": "not-existing-on-absent-holds",
@@ -148,17 +139,15 @@
       "expect": false
     },
     {
-      "id": "not-existing-on-ambiguous-is-ambiguous",
+      "id": "not-existing-on-ambiguous-does-not-hold",
       "value": {
         "marker": "ambiguous"
       },
       "op": "not_existing",
-      "expect": {
-        "undecided": "ambiguous"
-      }
+      "expect": false
     },
     {
-      "id": "not-existing-on-body-unread-is-body-unread",
+      "id": "not-existing-on-body-unread-does-not-hold",
       "value": {
         "marker": "body_unread",
         "why": {
@@ -166,15 +155,10 @@
         }
       },
       "op": "not_existing",
-      "expect": {
-        "undecided": "body_unread",
-        "why": {
-          "unread": "past_cap"
-        }
-      }
+      "expect": false
     },
     {
-      "id": "not-existing-on-list-holding-what-cant-be-told-is-ambiguous",
+      "id": "not-existing-on-list-holding-what-cant-be-told-does-not-hold",
       "value": [
         "a",
         {
@@ -182,9 +166,7 @@
         }
       ],
       "op": "not_existing",
-      "expect": {
-        "undecided": "ambiguous"
-      }
+      "expect": false
     },
     {
       "id": "eq-on-absent-does-not-hold",
@@ -319,7 +301,7 @@
     },
     {
       "id": "ne-on-marker-holds",
-      "note": "A marker is a string to ne, so another string differs from it.",
+      "note": "A marker is a string to eq, so not(eq) on another string holds.",
       "value": {
         "marker": "unparseable_host"
       },
@@ -344,11 +326,12 @@
       "expect": true
     },
     {
-      "id": "ne-on-bool-does-not-hold",
+      "id": "ne-on-bool-holds",
+      "note": "Read as any(not(eq \"a\")): a boolean is not \"a\".",
       "value": true,
       "op": "ne",
       "operand": "a",
-      "expect": false
+      "expect": true
     },
     {
       "id": "ne-on-list-holds",
@@ -365,11 +348,12 @@
       "expect": false
     },
     {
-      "id": "ne-on-object-does-not-hold",
+      "id": "ne-on-object-holds",
+      "note": "Read as any(not(eq \"a\")): an object is not \"a\".",
       "value": {},
       "op": "ne",
       "operand": "a",
-      "expect": false
+      "expect": true
     },
     {
       "id": "ne-on-ambiguous-is-ambiguous",
@@ -1341,7 +1325,7 @@
     },
     {
       "id": "ne-on-a-string-and-a-number-holds",
-      "note": "A string and a number never equal, so they differ; a value neither never differs.",
+      "note": "A string and a number never equal, so they differ.",
       "value": "a",
       "op": "ne",
       "operand": 1,
@@ -1363,7 +1347,7 @@
     },
     {
       "id": "ne-on-a-list-all-equal-does-not-hold",
-      "note": "Any item must differ.",
+      "note": "No item differs.",
       "value": ["a", "a"],
       "op": "ne",
       "operand": "a",
@@ -2210,6 +2194,641 @@
       "operand": ["a", "b", "c"],
       "step_limit": 9,
       "expect": true
+    },
+    {
+      "id": "is-set-on-string-holds",
+      "value": "a",
+      "op": "is_set",
+      "expect": true
+    },
+    {
+      "id": "is-set-on-the-empty-string-holds",
+      "value": "",
+      "op": "is_set",
+      "expect": true
+    },
+    {
+      "id": "is-set-on-zero-holds",
+      "value": 0,
+      "op": "is_set",
+      "expect": true
+    },
+    {
+      "id": "is-set-on-false-holds",
+      "value": false,
+      "op": "is_set",
+      "expect": true
+    },
+    {
+      "id": "is-set-on-empty-list-holds",
+      "value": [],
+      "op": "is_set",
+      "expect": true
+    },
+    {
+      "id": "is-set-on-empty-object-holds",
+      "value": {},
+      "op": "is_set",
+      "expect": true
+    },
+    {
+      "id": "is-set-on-a-list-holding-null-holds",
+      "note": "A list, not null.",
+      "value": [null],
+      "op": "is_set",
+      "expect": true
+    },
+    {
+      "id": "is-set-on-absent-does-not-hold",
+      "value": {
+        "marker": "absent"
+      },
+      "op": "is_set",
+      "expect": false
+    },
+    {
+      "id": "is-set-on-null-does-not-hold",
+      "value": null,
+      "op": "is_set",
+      "expect": false
+    },
+    {
+      "id": "is-set-on-a-marker-holds",
+      "note": "The path ends on a marker: something is there.",
+      "value": {
+        "marker": "redacted_segment"
+      },
+      "op": "is_set",
+      "expect": true
+    },
+    {
+      "id": "is-set-on-ambiguous-holds",
+      "note": "Something is there, even if it can't be told.",
+      "value": {
+        "marker": "ambiguous"
+      },
+      "op": "is_set",
+      "expect": true
+    },
+    {
+      "id": "is-set-on-body-unread-holds",
+      "note": "The path reached its last step: a body there, unread.",
+      "value": {
+        "marker": "body_unread",
+        "why": {
+          "unread": "not_sent"
+        }
+      },
+      "op": "is_set",
+      "expect": true
+    },
+    {
+      "id": "not-eq-on-another-string-holds",
+      "value": "b",
+      "op": "not",
+      "child": {
+        "op": "eq",
+        "value": "a"
+      },
+      "expect": true
+    },
+    {
+      "id": "not-eq-on-the-string-does-not-hold",
+      "value": "a",
+      "op": "not",
+      "child": {
+        "op": "eq",
+        "value": "a"
+      },
+      "expect": false
+    },
+    {
+      "id": "not-eq-on-absent-holds",
+      "note": "eq is false on absent.",
+      "value": {
+        "marker": "absent"
+      },
+      "op": "not",
+      "child": {
+        "op": "eq",
+        "value": "a"
+      },
+      "expect": true
+    },
+    {
+      "id": "not-is-set-on-absent-holds",
+      "value": {
+        "marker": "absent"
+      },
+      "op": "not",
+      "child": {
+        "op": "is_set"
+      },
+      "expect": true
+    },
+    {
+      "id": "not-eq-on-ambiguous-is-ambiguous",
+      "value": {
+        "marker": "ambiguous"
+      },
+      "op": "not",
+      "child": {
+        "op": "eq",
+        "value": "a"
+      },
+      "expect": {
+        "undecided": "ambiguous"
+      }
+    },
+    {
+      "id": "not-not-eq-on-the-string-holds",
+      "value": "a",
+      "op": "not",
+      "child": {
+        "op": "not",
+        "child": {
+          "op": "eq",
+          "value": "a"
+        }
+      },
+      "expect": true
+    },
+    {
+      "id": "any-eq-on-a-list-holding-it-holds",
+      "value": ["a", "b"],
+      "op": "any",
+      "child": {
+        "op": "eq",
+        "value": "a"
+      },
+      "expect": true
+    },
+    {
+      "id": "all-eq-on-a-list-holding-another-does-not-hold",
+      "value": ["a", "b"],
+      "op": "all",
+      "child": {
+        "op": "eq",
+        "value": "a"
+      },
+      "expect": false
+    },
+    {
+      "id": "any-eq-on-a-value-holds",
+      "note": "Read as a list of one.",
+      "value": "a",
+      "op": "any",
+      "child": {
+        "op": "eq",
+        "value": "a"
+      },
+      "expect": true
+    },
+    {
+      "id": "all-eq-on-another-value-does-not-hold",
+      "note": "Read as a list of one.",
+      "value": "b",
+      "op": "all",
+      "child": {
+        "op": "eq",
+        "value": "a"
+      },
+      "expect": false
+    },
+    {
+      "id": "any-eq-on-an-empty-list-does-not-hold",
+      "note": "No item is true.",
+      "value": [],
+      "op": "any",
+      "child": {
+        "op": "eq",
+        "value": "a"
+      },
+      "expect": false
+    },
+    {
+      "id": "all-eq-on-an-empty-list-holds",
+      "note": "No item is false.",
+      "value": [],
+      "op": "all",
+      "child": {
+        "op": "eq",
+        "value": "a"
+      },
+      "expect": true
+    },
+    {
+      "id": "all-not-eq-on-absent-does-not-hold",
+      "note": "Nothing there, before any item.",
+      "value": {
+        "marker": "absent"
+      },
+      "op": "all",
+      "child": {
+        "op": "not",
+        "child": {
+          "op": "eq",
+          "value": "a"
+        }
+      },
+      "expect": false
+    },
+    {
+      "id": "any-is-set-on-null-does-not-hold",
+      "note": "Nothing there, before any item.",
+      "value": null,
+      "op": "any",
+      "child": {
+        "op": "is_set"
+      },
+      "expect": false
+    },
+    {
+      "id": "any-not-eq-on-a-list-holding-null-holds",
+      "note": "One null item: not(eq \"a\") on it is true.",
+      "value": [null],
+      "op": "any",
+      "child": {
+        "op": "not",
+        "child": {
+          "op": "eq",
+          "value": "a"
+        }
+      },
+      "expect": true
+    },
+    {
+      "id": "all-eq-on-a-list-holding-null-does-not-hold",
+      "note": "A null item is read, not skipped.",
+      "value": ["a", null],
+      "op": "all",
+      "child": {
+        "op": "eq",
+        "value": "a"
+      },
+      "expect": false
+    },
+    {
+      "id": "any-any-eq-on-a-nested-list-holds",
+      "value": [["a", "b"], "c"],
+      "op": "any",
+      "child": {
+        "op": "any",
+        "child": {
+          "op": "eq",
+          "value": "a"
+        }
+      },
+      "expect": true
+    },
+    {
+      "id": "any-eq-with-an-item-holding-decides",
+      "note": "An item true decides any, past one that can't be told.",
+      "value": [
+        "b",
+        {
+          "marker": "ambiguous"
+        },
+        "a"
+      ],
+      "op": "any",
+      "child": {
+        "op": "eq",
+        "value": "a"
+      },
+      "expect": true
+    },
+    {
+      "id": "all-eq-with-a-later-item-not-holding-decides",
+      "note": "An undecided item doesn't end it.",
+      "value": [
+        {
+          "marker": "ambiguous"
+        },
+        "b"
+      ],
+      "op": "all",
+      "child": {
+        "op": "eq",
+        "value": "a"
+      },
+      "expect": false
+    },
+    {
+      "id": "all-eq-with-no-item-deciding-is-ambiguous",
+      "value": [
+        "a",
+        {
+          "marker": "ambiguous"
+        }
+      ],
+      "op": "all",
+      "child": {
+        "op": "eq",
+        "value": "a"
+      },
+      "expect": {
+        "undecided": "ambiguous"
+      }
+    },
+    {
+      "id": "any-eq-with-no-item-deciding-is-ambiguous",
+      "value": [
+        "b",
+        {
+          "marker": "ambiguous"
+        }
+      ],
+      "op": "any",
+      "child": {
+        "op": "eq",
+        "value": "a"
+      },
+      "expect": {
+        "undecided": "ambiguous"
+      }
+    },
+    {
+      "id": "any-is-set-on-ambiguous-holds",
+      "value": {
+        "marker": "ambiguous"
+      },
+      "op": "any",
+      "child": {
+        "op": "is_set"
+      },
+      "expect": true
+    },
+    {
+      "id": "any-contains-reads-each-item-as-a-value",
+      "note": "Each item is read as a value: contains holds on the first, the list [\"a\"].",
+      "value": [["a"], "b"],
+      "op": "any",
+      "child": {
+        "op": "contains",
+        "value": "a"
+      },
+      "expect": true
+    },
+    {
+      "id": "any-charges-a-step-per-item-read",
+      "note": "One step for the condition, one per item.",
+      "value": ["a", "b", "c"],
+      "op": "any",
+      "child": {
+        "op": "eq",
+        "value": "z"
+      },
+      "step_limit": 3,
+      "expect": {
+        "stopped": "steps"
+      }
+    },
+    {
+      "id": "any-within-the-step-limit-does-not-hold",
+      "value": ["a", "b", "c"],
+      "op": "any",
+      "child": {
+        "op": "eq",
+        "value": "z"
+      },
+      "step_limit": 4,
+      "expect": false
+    },
+    {
+      "id": "any-ends-on-the-item-deciding",
+      "note": "The items past the first aren't read.",
+      "value": ["a", "b", "c"],
+      "op": "any",
+      "child": {
+        "op": "eq",
+        "value": "a"
+      },
+      "step_limit": 2,
+      "expect": true
+    },
+    {
+      "id": "any-not-eq-on-absent-does-not-hold",
+      "value": {
+        "marker": "absent"
+      },
+      "op": "any",
+      "child": {
+        "op": "not",
+        "child": {
+          "op": "eq",
+          "value": "a"
+        }
+      },
+      "expect": false
+    },
+    {
+      "id": "any-not-eq-on-null-does-not-hold",
+      "value": null,
+      "op": "any",
+      "child": {
+        "op": "not",
+        "child": {
+          "op": "eq",
+          "value": "a"
+        }
+      },
+      "expect": false
+    },
+    {
+      "id": "any-not-eq-on-the-string-does-not-hold",
+      "value": "a",
+      "op": "any",
+      "child": {
+        "op": "not",
+        "child": {
+          "op": "eq",
+          "value": "a"
+        }
+      },
+      "expect": false
+    },
+    {
+      "id": "any-not-eq-on-a-string-differing-holds",
+      "value": "b",
+      "op": "any",
+      "child": {
+        "op": "not",
+        "child": {
+          "op": "eq",
+          "value": "a"
+        }
+      },
+      "expect": true
+    },
+    {
+      "id": "any-not-eq-on-a-marker-holds",
+      "value": {
+        "marker": "unparseable_host"
+      },
+      "op": "any",
+      "child": {
+        "op": "not",
+        "child": {
+          "op": "eq",
+          "value": "a"
+        }
+      },
+      "expect": true
+    },
+    {
+      "id": "any-not-eq-on-a-number-differing-holds",
+      "value": 2,
+      "op": "any",
+      "child": {
+        "op": "not",
+        "child": {
+          "op": "eq",
+          "value": 1
+        }
+      },
+      "expect": true
+    },
+    {
+      "id": "any-not-eq-on-a-list-holds",
+      "value": ["a", "b"],
+      "op": "any",
+      "child": {
+        "op": "not",
+        "child": {
+          "op": "eq",
+          "value": "a"
+        }
+      },
+      "expect": true
+    },
+    {
+      "id": "any-not-eq-on-a-list-all-equal-does-not-hold",
+      "value": ["a", "a"],
+      "op": "any",
+      "child": {
+        "op": "not",
+        "child": {
+          "op": "eq",
+          "value": "a"
+        }
+      },
+      "expect": false
+    },
+    {
+      "id": "any-not-eq-on-an-empty-list-does-not-hold",
+      "value": [],
+      "op": "any",
+      "child": {
+        "op": "not",
+        "child": {
+          "op": "eq",
+          "value": "a"
+        }
+      },
+      "expect": false
+    },
+    {
+      "id": "any-not-eq-on-ambiguous-is-ambiguous",
+      "value": {
+        "marker": "ambiguous"
+      },
+      "op": "any",
+      "child": {
+        "op": "not",
+        "child": {
+          "op": "eq",
+          "value": "a"
+        }
+      },
+      "expect": {
+        "undecided": "ambiguous"
+      }
+    },
+    {
+      "id": "any-not-eq-on-body-unread-is-body-unread",
+      "value": {
+        "marker": "body_unread",
+        "why": {
+          "unread": "cut_short"
+        }
+      },
+      "op": "any",
+      "child": {
+        "op": "not",
+        "child": {
+          "op": "eq",
+          "value": "a"
+        }
+      },
+      "expect": {
+        "undecided": "body_unread",
+        "why": {
+          "unread": "cut_short"
+        }
+      }
+    },
+    {
+      "id": "ne-on-a-list-holding-another-and-what-cant-be-told-holds",
+      "note": "Read as any(not(eq \"a\")): the item \"b\" decides.",
+      "value": [
+        "b",
+        {
+          "marker": "ambiguous"
+        }
+      ],
+      "op": "ne",
+      "operand": "a",
+      "expect": true
+    },
+    {
+      "id": "ne-on-a-list-holding-a-list-of-it-does-not-hold",
+      "note": "Read as any(not(eq \"a\")): eq reads the inner list's items.",
+      "value": [["a"]],
+      "op": "ne",
+      "operand": "a",
+      "expect": false
+    },
+    {
+      "id": "not-is-set-on-null-holds",
+      "value": null,
+      "op": "not",
+      "child": {
+        "op": "is_set"
+      },
+      "expect": true
+    },
+    {
+      "id": "not-is-set-on-string-does-not-hold",
+      "value": "a",
+      "op": "not",
+      "child": {
+        "op": "is_set"
+      },
+      "expect": false
+    },
+    {
+      "id": "not-is-set-on-empty-list-does-not-hold",
+      "value": [],
+      "op": "not",
+      "child": {
+        "op": "is_set"
+      },
+      "expect": false
+    },
+    {
+      "id": "all-not-eq-on-null-does-not-hold",
+      "note": "Nothing there, before any item.",
+      "value": null,
+      "op": "all",
+      "child": {
+        "op": "not",
+        "child": {
+          "op": "eq",
+          "value": "a"
+        }
+      },
+      "expect": false
     }
   ]
 }
