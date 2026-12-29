@@ -8,6 +8,7 @@ use std::time::{Duration, SystemTime};
 
 use rail_model::body::ByteBudget;
 use rail_model::capture::{BodyUnreadReason, CallOutcome, ClosedWindow, Held, Windowing};
+use rail_model::keyed_hash::HashKey;
 use rail_model::request::ObservedRequest;
 use tokio::runtime::Handle;
 use tokio::sync::mpsc::error::TrySendError;
@@ -78,12 +79,13 @@ pub struct HeldRequest {
 }
 
 impl Capture {
-    /// Starts the task on `runtime`, telling times by `now`; the bodies past `max_body_bytes`, or
-    /// past `budget`, are handed over unread.
+    /// Starts the task on `runtime`, hashing under `hash_key` and telling times by `now`; the
+    /// bodies past `max_body_bytes`, or past `budget`, are handed over unread.
     pub fn start(
         runtime: &Handle,
         plans: CapturePlanHolder,
         reporter: CallRecordReporter,
+        hash_key: Arc<HashKey>,
         now: WallClock,
         max_body_bytes: usize,
         budget: Arc<ByteBudget>,
@@ -93,7 +95,7 @@ impl Capture {
         let plans = Arc::new(plans);
         let dropped = Arc::new(AtomicU64::new(0));
         let task = Task {
-            windowing: Windowing::default(),
+            windowing: Windowing::new(hash_key),
             plans: Arc::clone(&plans),
             reporter,
             dropped: Arc::clone(&dropped),

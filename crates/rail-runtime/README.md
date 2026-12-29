@@ -44,9 +44,9 @@ same. See the [main README](../../README.md) for the system around it.
   - unread: not sent, cut short (of its declared length, or where Envoy may have cut it), or past the cap or the budget.
 
   The budget is one per process (256 MiB), made by `start_gateway` or `start_proxy`, as each process runs one role: the
-  body, its tree and the headers conditions read are each charged to it. The gatherer `Capture` uses keeps no header
-  line; the gateway's, inside a `JudgedCall`, keeps them and checks the declared length unless its host turns off
-  `checks_declared_length`.
+  body, its tree and the headers conditions read are each charged to it. Both roles' gatherers keep every header line:
+  the plan that counts a call can be newer than the one held at its headers. The gateway's, inside a `JudgedCall`,
+  checks the declared length unless its host turns off `checks_declared_length`.
 
 - **The proxy:**
   - `XRailHeaders` are the proxy's changes to a request, for a protected host or any other, by the `:authority`
@@ -60,10 +60,11 @@ same. See the [main README](../../README.md) for the system around it.
     - besides the oldest, it keeps up to the newest window's plan's `max_unsent_windows` and up to two million records
       and steps, dropping the oldest past either; each drop is counted in the next document.
   - `Capture`, a task on the `CaptureThread`'s runtime, counts the calls the callouts hand over in windows under what
-    the holder holds, each window it closes to the reporter, sent at once only when the plan goes; with no plan applied,
-    it captures nothing, its windows still sent, empty, once they reach their end. Stopping it counts the calls already
-    handed over (at most 4096 waiting, untimed), closes the open window (one not capturing isn't sent) and sends the
-    windows waiting, waiting up to 2 s for them; dropping it does the same, unawaited.
+    the holder holds, hashing under the key `start_proxy` is given, each window it closes to the reporter, sent at once
+    only when the plan goes; with no plan applied, it captures nothing, its windows still sent, empty, once they reach
+    their end. Stopping it counts the calls already handed over (at most 4096 waiting, untimed), closes the open window
+    (one not capturing isn't sent) and sends the windows waiting, waiting up to 2 s for them; dropping it does the same,
+    unawaited.
   - `CaptureSender`, through which the callouts hand calls over:
     - `is_capturing`, a plan applied and the task taking calls, decides a call's capture at its headers;
     - `send` never waits, a call the full queue of 4096 turns away counted as dropped;

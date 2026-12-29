@@ -275,20 +275,24 @@ How often the proxy's capture plan is fetched again, which says which calls it r
 
 ### `RAIL_KEYED_HASH_KEY`
 
-**A secret.** The key the proxy hashes call record values under, so Rail Center can tell equal values without learning
-them. No capture plan the proxy applies can ask for such a hash, so nothing is hashed under it.
+**A secret.** The key the proxy hashes the call values a capture plan marks `keyed_hash` under, such as a session id, so
+Rail Center can tell equal values without learning them. Every call record document names the key by its id
+(`keyed_hash_key_id`), whether or not it holds such a hash, so hashes under two keys aren't compared.
 
 - **Default:** none. Hashes are then made with HMAC's empty key: they match across restarts and proxies, but whoever
   reads one can guess its value, as with a plain hash. It's logged as a warning, as is a key of 64 zeros, which is the
   same key.
 - **Accepted:**
   - 32 random bytes written as 64 hex digits, in either case, as `openssl rand -hex 32` gives. Never a passphrase: the
-    key's id, which is logged, lets anyone check a guess.
+    key's id, which is logged and sent, lets anyone check a guess. Never a key this repository publishes in its
+    `vectors/`, tests or `e2e/`.
   - `random`, in any case: a key drawn at each start. Its hashes match neither those from before a restart nor another
     proxy's, so it's logged as a warning.
 - **Read by:** `rail-envoy` as the proxy (`rail proxy`).
 - Another value is refused without being quoted, since it may be a key mistyped.
 - It's logged only as `set`, `unset` or `random`, with the key's id: 8 hex digits that tell keys apart.
+- **Where to keep it:** out of the agent's reach, as its environment or files would put it; whoever holds it can check a
+  guess at a hashed value.
 - **Which proxies share it:** all of one agent's, so their hashes match. Give each agent its own, since a shared key
   lets values be matched between agents.
 - **To rotate it,** set a new value and restart all of the agent's proxies together. Hashes made before and after don't

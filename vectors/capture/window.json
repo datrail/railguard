@@ -106,6 +106,7 @@
         "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "keyed_hash_key_id": "3d35829e",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
@@ -408,6 +409,7 @@
         "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "keyed_hash_key_id": "3d35829e",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
@@ -673,6 +675,7 @@
         "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "keyed_hash_key_id": "3d35829e",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
@@ -859,6 +862,7 @@
         "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "keyed_hash_key_id": "3d35829e",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
@@ -1073,6 +1077,7 @@
         "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "keyed_hash_key_id": "3d35829e",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
@@ -1241,6 +1246,7 @@
         "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "keyed_hash_key_id": "3d35829e",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
@@ -1341,6 +1347,7 @@
         "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "keyed_hash_key_id": "3d35829e",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
@@ -1432,6 +1439,7 @@
         "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "keyed_hash_key_id": "3d35829e",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
@@ -1709,6 +1717,7 @@
         "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "keyed_hash_key_id": "3d35829e",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
@@ -1932,6 +1941,7 @@
         "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "keyed_hash_key_id": "3d35829e",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
@@ -2152,6 +2162,7 @@
         "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "keyed_hash_key_id": "3d35829e",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
@@ -2346,6 +2357,7 @@
         "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "keyed_hash_key_id": "3d35829e",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
@@ -2506,6 +2518,7 @@
         "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "keyed_hash_key_id": "3d35829e",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
@@ -2702,6 +2715,7 @@
         "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "keyed_hash_key_id": "3d35829e",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
@@ -2837,6 +2851,7 @@
         "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "keyed_hash_key_id": "3d35829e",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
@@ -2990,6 +3005,7 @@
         "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "keyed_hash_key_id": "3d35829e",
         "agent": {"host_id": "host-7f3c", "sandbox_name": "agent-finretail"},
         "status": "capturing",
         "plan_version": 7,
@@ -3106,6 +3122,7 @@
         "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "keyed_hash_key_id": "3d35829e",
         "agent": {"host_id": "host-7f3c", "sandbox_name": "agent-finretail"},
         "status": "capturing",
         "plan_version": 7,
@@ -3208,6 +3225,7 @@
         "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "keyed_hash_key_id": "3d35829e",
         "agent": {"host_id": "host-7f3c", "sandbox_name": "agent-finretail"},
         "status": "capturing",
         "plan_version": 7,
@@ -3322,6 +3340,7 @@
         "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "keyed_hash_key_id": "3d35829e",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
@@ -3485,6 +3504,7 @@
         "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "keyed_hash_key_id": "3d35829e",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
@@ -3669,6 +3689,7 @@
         "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "keyed_hash_key_id": "3d35829e",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
@@ -3821,6 +3842,7 @@
         "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "keyed_hash_key_id": "3d35829e",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
@@ -3990,6 +4012,7 @@
         "schema_version": "1.1",
         "generated_at": "2026-11-10T10:15:01Z",
         "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "keyed_hash_key_id": "3d35829e",
         "agent": {
           "host_id": "host-7f3c",
           "sandbox_name": "agent-finretail"
@@ -4181,6 +4204,7 @@
             "host": "hooks.slack.com"
           }
         ],
+        "keyed_hash_key_id": "3d35829e",
         "plan_hash": "sha256:0",
         "plan_version": 1,
         "records": [
@@ -4247,6 +4271,152 @@
           "end": "2026-11-10T10:15:00Z",
           "start": "2026-11-10T10:00:00Z"
         }
+      }
+    },
+    {
+      "id": "header-facts-and-the-key-they-are-hashed-under",
+      "note": "One session in two calls is one group; a header not sent is `null` hashed, and `false`.",
+      "plan": "worked-example",
+      "entries": [
+        {
+          "id": "e1",
+          "match": [{"path": ["request", "host"], "op": "eq", "value": "mcp.example.com"}],
+          "record": {
+            "context_keys": [
+              {
+                "name": "session_id",
+                "path": ["request", "headers", "mcp-session-id"],
+                "field_type": "session_id",
+                "function": "keyed_hash"
+              },
+              {"name": "credential_sent", "path": ["request", "headers", "authorization"], "function": "is_set"}
+            ],
+            "measures": [{"name": "call_count", "type": "sum", "function": "is_set", "paths": [["request"]]}]
+          }
+        }
+      ],
+      "start": 1794304800,
+      "end": 1794305700,
+      "calls": [
+        {
+          "at": 1794304801,
+          "call": {
+            "authority": "mcp.example.com",
+            "method": "POST",
+            "path": "/mcp",
+            "headers": [
+              ["Mcp-Session-Id", "session-1"],
+              ["Authorization", "Bearer a"]
+            ],
+            "body": "{}",
+            "body_bytes": 2
+          }
+        },
+        {
+          "at": 1794304802,
+          "call": {
+            "authority": "mcp.example.com",
+            "method": "POST",
+            "path": "/mcp",
+            "headers": [
+              ["mcp-session-id", "session-1"],
+              ["authorization", "Bearer b"]
+            ],
+            "body": "{}",
+            "body_bytes": 2
+          }
+        },
+        {
+          "at": 1794304803,
+          "call": {
+            "authority": "mcp.example.com",
+            "method": "POST",
+            "path": "/mcp",
+            "headers": [
+              ["Mcp-Session-Id", "session-1"],
+              ["Mcp-Session-Id", "session-2"],
+              ["Authorization", ""]
+            ],
+            "body": "{}",
+            "body_bytes": 2
+          }
+        },
+        {
+          "at": 1794304804,
+          "call": {
+            "authority": "mcp.example.com",
+            "method": "POST",
+            "path": "/mcp",
+            "headers": [],
+            "body": "{}",
+            "body_bytes": 2
+          }
+        }
+      ],
+      "calls_dropped": 0,
+      "sent": {"document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70", "generated_at": 1794305701, "windows_dropped": 0},
+      "expect": {
+        "schema_version": "1.1",
+        "generated_at": "2026-11-10T10:15:01Z",
+        "document_id": "5f0c2a9e-3b1d-4c7a-9e2f-8d6b1a4c3e70",
+        "keyed_hash_key_id": "3d35829e",
+        "agent": {"host_id": "host-7f3c", "sandbox_name": "agent-finretail"},
+        "status": "capturing",
+        "plan_version": 7,
+        "plan_hash": "sha256:fb3733bbe47258024770ac2cc2521f60c5709ddc2a31b87744ed1c213229d77c",
+        "redaction_version": 1,
+        "window": {"start": "2026-11-10T10:00:00Z", "end": "2026-11-10T10:15:00Z"},
+        "truncated": {
+          "calls_coarsened": 0,
+          "calls_dropped": 0,
+          "entries_skipped": 0,
+          "body_unread": {
+            "past_cap": 0,
+            "past_budget": 0,
+            "not_sent": 0,
+            "cut_short": 0,
+            "not_json": 0,
+            "batch": 0,
+            "ambiguous": 0,
+            "step_budget": 0,
+            "unusable": 0
+          },
+          "windows_dropped": 0,
+          "path_unresolved": 1,
+          "values_replaced": 0,
+          "values_ambiguous": 1,
+          "steps_dropped": 0
+        },
+        "hosts": [{"host": "mcp.example.com", "count": 4}],
+        "records": [
+          {
+            "record_id": "r1",
+            "entry_id": "e1",
+            "context_keys": {"session_id": "721ed652372f9deb", "credential_sent": "true"},
+            "field_types": {"session_id": "session_id"},
+            "measures": {"call_count": 2}
+          },
+          {
+            "record_id": "r2",
+            "entry_id": "e1",
+            "context_keys": {"session_id": {"lost": "ambiguous"}, "credential_sent": "false"},
+            "field_types": {"session_id": "session_id"},
+            "measures": {"call_count": 1}
+          },
+          {
+            "record_id": "r3",
+            "entry_id": "e1",
+            "context_keys": {"session_id": null, "credential_sent": "false"},
+            "field_types": {"session_id": "session_id"},
+            "measures": {"call_count": 1}
+          }
+        ],
+        "sequence": [
+          {"at": "2026-11-10T10:00:01Z", "record_id": "r1"},
+          {"at": "2026-11-10T10:00:02Z", "record_id": "r1"},
+          {"at": "2026-11-10T10:00:03Z", "record_id": "r2"},
+          {"at": "2026-11-10T10:00:04Z", "record_id": "r3"}
+        ]
       }
     }
   ]

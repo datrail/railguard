@@ -25,7 +25,7 @@ pub struct ProxySettings {
     pub ticket: TicketSettings,
     /// How often the capture plan is fetched again, before jitter.
     pub capture_plan_refresh: Duration,
-    /// What a plan's keyed hashes are made under. No plan can ask for one, so nothing reads it.
+    /// What a plan's keyed hashes are made under, and each call record document names.
     pub hash_key: HashKey,
 }
 
@@ -100,6 +100,7 @@ pub fn start_proxy(
         capture_thread.runtime(),
         plans,
         reporter,
+        Arc::new(proxy.hash_key),
         Arc::new(SystemTime::now),
         max_body_bytes,
         new_memory_budget(),

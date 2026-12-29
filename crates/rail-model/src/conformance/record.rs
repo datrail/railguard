@@ -12,6 +12,7 @@ use super::{Outcome, build_budget, read_cases, run_each};
 use crate::capture::{
     KeptValue, MeasureReading, PathReading, Record, RecordReading, Replacement, read_record,
 };
+use crate::keyed_hash::HashKey;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -21,6 +22,8 @@ struct Case {
     _note: Option<String>,
     environment: String,
     record: Value,
+    /// The key its keyed hashes are made with, as hex; none, as unset, where not given.
+    hash_key: Option<String>,
     step_limit: Option<u64>,
     expect: Value,
 }
@@ -49,7 +52,11 @@ fn run_case(case: &Case, environments: &Named, plans: &NamedPlans) -> Result<Val
     })?;
     let record = &plan.plan().entries[0].record;
     let mut budget = build_budget(case.step_limit);
-    let reading = read_record(record, call, &mut budget);
+    let hash_key = match &case.hash_key {
+        Some(written) => HashKey::parse(written).map_err(|e| format!("hash_key {e}"))?,
+        None => HashKey::keyless(),
+    };
+    let reading = read_record(record, call, &hash_key, &mut budget);
     Ok(encode_record_reading(record, &reading))
 }
 
@@ -97,6 +104,7 @@ fn encode_kept(value: &KeptValue) -> Value {
     match value {
         KeptValue::String(text) => json!({"string": text}),
         KeptValue::Hashed(hex) => json!({"hashed": hex}),
+        KeptValue::IsSet(set) => json!({"set": set}),
         KeptValue::Replaced(Replacement::KeyShape) => json!({"replaced": "key_shape"}),
         KeptValue::Replaced(Replacement::PastLongest) => json!({"replaced": "past_longest"}),
         KeptValue::Marker(marker) => encode_marker(*marker),

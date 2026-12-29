@@ -114,16 +114,25 @@ otherwise ask for decisions, and send denial reports under this gateway's name.
 - **Capture.**
   - **What's read:** a call record carries counts and the values the plan names, read from a call's host, method, path,
     query and body (up to `RAIL_MAX_BODY_MB`), within bounds on their length and shape, and hashed where the plan says
-    `sha256`. A value leaving that the plan didn't name, or any other value unhashed where it said to hash, is a report.
+    `sha256` or `keyed_hash`. A value leaving that the plan didn't name, or any other value unhashed where it said to
+    hash, is a report.
+  - **Headers:** of a header a plan may ask only for its `keyed_hash`, or whether it was sent (`is_set`); of `cookie`
+    and `proxy-authorization`, only the second. A plan asking for more is refused whole. A header's value, or its plain
+    hash, leaving the proxy is a report.
+  - **A keyed hash** hides a value from whoever doesn't hold `RAIL_KEYED_HASH_KEY`. Whoever does can guess values from a
+    small set back from their hashes, so keep the key from the agent and from Rail Center. Proxies sharing a key let one
+    value be matched between their agents. Without a key, anyone can guess, as from a plain hash; the document's
+    `keyed_hash_key_id` is then `3d35829e`. RailMon's hashes are made under its own key, so they don't match these.
   - **Losses:** a value not kept is written as `{"lost": <reason>}`, never hashed: `replaced` past those bounds,
     `redacted` for a path segment RailMon's rule replaces, `unparseable` for a host that doesn't parse or is past DNS's
     longest name, a path not starting with `/`, or a path or query of a request holding a raw `#`, `other` for a
-    non-standard method, `ambiguous` for one readers may read differently, `not_text` for a list or an object,
-    `body_unread` where the body wasn't read, `budget` where the step budget ran out first.
+    non-standard method, `ambiguous` for one readers may read differently, such as a header sent twice, `not_text` for a
+    list or an object, `body_unread` where the body wasn't read, `budget` where the step budget ran out first, or the
+    memory budget for a header.
   - **Memory:** the bodies kept and their trees share the proxy's 256 MiB budget. At most 4096 calls wait for capture,
     each holding its body's charge, so a backlog reads later bodies past the budget (counted in
-    `truncated.body_unread`); each request line waiting is bounded by Envoy's header limit. An agent can't grow the
-    proxy's memory through capture without bound.
+    `truncated.body_unread`); the request line and the header lines of each call waiting are bounded by Envoy's header
+    limit. An agent can't grow the proxy's memory through capture without bound.
 - **The socket, or the port.** Whatever can connect to it can ask what rail-envoy would attach to a request, ticket
   included. The socket is made `0660`, for rail-envoy's own user and group; Envoy reaches it by sharing the group: don't
   put the agent in it. A port (`RAIL_CALLOUT_PORT`) is bound on every IPv4 interface, so anything that reaches it can

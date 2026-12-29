@@ -71,7 +71,8 @@ By module; the terms are the [main README's](../../README.md#concepts), the deta
     (**`skipped_entries`**);
   - a **`Window`** counts the calls captured between two times into call records, each read within the step budget
     (**`record_within`** for another), and tells where the proxy closes it (**`end`**); **`close`** gives a
-    **`ClosedWindow`**, which the sender makes the call record **`Document`**;
+    **`ClosedWindow`**, which the sender makes the call record **`Document`**. It's opened with the **`HashKey`** its
+    `keyed_hash` keys are hashed under, which its document names;
   - **`Held`** is what the proxy holds: a plan (**`Held::plan`**), or why none is applied (**`Held::NotCapturing`**,
     **`NotApplied`**, as **`UnacceptedPlan::not_applied`** names it), a window under it capturing nothing and its
     document saying why in `status`;
@@ -105,8 +106,9 @@ them, while a host applies one that breaks them.
 - **A condition's:** an op this version knows; a ticket path whose fields, up to an index or a transform, the ticket
   claims schema holds; a header name not empty; an op that can hold for the path, checked at a condition's top only; in
   a capture plan, an `in` with at least one value; nesting no deeper than 32.
-- **A plan's:** one endpoint per entry, none pinned twice, a host `eq` at a condition's top, no header condition, no
-  path value that normalising or redacting changes.
+- **A plan's:** a header read only by a record's key, for `keyed_hash` or `is_set`, its name in lower case, and never
+  `cookie` or `proxy-authorization` for `keyed_hash` (else the plan is refused); one endpoint per entry, none pinned
+  twice, a host `eq` at a condition's top, no header condition, no path value that normalising or redacting changes.
 
 ## What it doesn't do
 

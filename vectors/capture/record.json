@@ -2978,6 +2978,364 @@
         ]
       },
       "expect": {"context_keys": {}, "measures": {"m": {"size_in_bytes": [{"marker": "ambiguous"}]}}}
+    },
+    {
+      "id": "key-hashed-under-a-key",
+      "note": "The hash of the text `sha256` hashes. No key is given, so HMAC's empty one: anyone can compute it.",
+      "environment": "capture-body-strings",
+      "record": {
+        "context_keys": [
+          {"name": "k", "path": ["request", "body", "spaced"], "field_type": "unknown", "function": "keyed_hash"}
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"hashed": "25b702f362939be2"}}}, "measures": {}}
+    },
+    {
+      "id": "key-key-shape-hashed-not-replaced-under-a-key",
+      "environment": "capture-body-strings",
+      "record": {
+        "context_keys": [
+          {"name": "k", "path": ["request", "body", "key"], "field_type": "unknown", "function": "keyed_hash"}
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"hashed": "1c90ae24baa3d63a"}}}, "measures": {}}
+    },
+    {
+      "id": "key-past-256-characters-hashed-under-a-key",
+      "note": "A hash leaves none of the string, so no bound applies.",
+      "environment": "capture-body-strings",
+      "record": {
+        "context_keys": [
+          {"name": "k", "path": ["request", "body", "past_longest"], "field_type": "unknown", "function": "keyed_hash"}
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"hashed": "2c2697e8fe02e748"}}}, "measures": {}}
+    },
+    {
+      "id": "key-redacted-segment-a-marker-not-hashed-under-a-key",
+      "note": "So the loss still reads as one.",
+      "environment": "capture-body-strings",
+      "record": {
+        "context_keys": [
+          {"name": "k", "path": ["request", "redacted_path", 0], "field_type": "unknown", "function": "keyed_hash"}
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"marker": "redacted_segment"}}}, "measures": {}}
+    },
+    {
+      "id": "key-redacted-segment-kept-hashed-under-a-key",
+      "environment": "capture-body-strings",
+      "record": {
+        "context_keys": [
+          {"name": "k", "path": ["request", "redacted_path", 1], "field_type": "unknown", "function": "keyed_hash"}
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"hashed": "166e24ba77b7d33f"}}}, "measures": {}}
+    },
+    {
+      "id": "key-path-segment-hashed-under-a-key",
+      "environment": "capture-body-strings",
+      "record": {
+        "context_keys": [
+          {"name": "k", "path": ["request", "path", 0], "field_type": "unknown", "function": "keyed_hash"}
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"hashed": "994e6b62d38a85d1"}}}, "measures": {}}
+    },
+    {
+      "id": "key-hashed-not-text-under-a-key",
+      "environment": "capture-body-strings",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "body"], "field_type": "unknown", "function": "keyed_hash"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": "not_text"}}, "measures": {}}
+    },
+    {
+      "id": "key-hashed-absent-under-a-key",
+      "environment": "capture-body-strings",
+      "record": {
+        "context_keys": [
+          {"name": "k", "path": ["request", "body", "missing"], "field_type": "unknown", "function": "keyed_hash"}
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"marker": "absent"}}, "measures": {}}
+    },
+    {
+      "id": "host-keys-marker-not-hashed-under-a-key",
+      "note": "A marker stays one under any function.",
+      "environment": "capture-host-unparseable",
+      "record": {
+        "context_keys": [{"name": "host", "path": ["request", "host"], "function": "keyed_hash"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"host": {"found": {"marker": "unparseable_host"}}}, "measures": {}}
+    },
+    {
+      "id": "key-hashed-under-a-given-key",
+      "environment": "capture-sample",
+      "record": {
+        "context_keys": [
+          {"name": "k", "path": ["request", "body", "params", "arguments", "repo"], "function": "keyed_hash"}
+        ],
+        "measures": []
+      },
+      "hash_key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "expect": {"context_keys": {"k": {"found": {"hashed": "21a69f14c53a7c96"}}}, "measures": {}}
+    },
+    {
+      "id": "key-hashed-under-a-key-a-number-as-written",
+      "environment": "capture-body-written-forms",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "body", "price"], "function": "keyed_hash"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"hashed": "86899ccbc493759a"}}}, "measures": {}}
+    },
+    {
+      "id": "key-hashed-under-a-key-body-unread",
+      "environment": "capture-body-not-sent",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "body", "a"], "function": "keyed_hash"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"marker": "body_unread", "why": {"unread": "not_sent"}}}, "measures": {}}
+    },
+    {
+      "id": "key-header-hashed-under-a-key",
+      "note": "Its name in any case, its value trimmed.",
+      "environment": "capture-headers",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "headers", "mcp-session-id"], "function": "keyed_hash"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"hashed": "721ed652372f9deb"}}}, "measures": {}}
+    },
+    {
+      "id": "key-header-holding-a-credential-hashed-under-a-key",
+      "environment": "capture-headers",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "headers", "authorization"], "function": "keyed_hash"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"hashed": "64b683d3bf5c2f6e"}}}, "measures": {}}
+    },
+    {
+      "id": "key-header-sent-twice-ambiguous",
+      "note": "The two values are equal: which one a server reads isn't asked.",
+      "environment": "capture-headers",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "headers", "x-twice"], "function": "keyed_hash"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"marker": "ambiguous"}}, "measures": {}}
+    },
+    {
+      "id": "key-header-holding-a-comma-ambiguous",
+      "note": "As a header sent twice, which a proxy may join with a comma.",
+      "environment": "capture-headers",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "headers", "x-list"], "function": "keyed_hash"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"marker": "ambiguous"}}, "measures": {}}
+    },
+    {
+      "id": "key-header-empty-absent",
+      "environment": "capture-headers",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "headers", "x-empty"], "function": "keyed_hash"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"marker": "absent"}}, "measures": {}}
+    },
+    {
+      "id": "key-header-blank-absent",
+      "environment": "capture-headers",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "headers", "x-blank"], "function": "keyed_hash"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"marker": "absent"}}, "measures": {}}
+    },
+    {
+      "id": "key-header-empty-twice-absent",
+      "environment": "capture-headers",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "headers", "x-empty-twice"], "function": "keyed_hash"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"marker": "absent"}}, "measures": {}}
+    },
+    {
+      "id": "key-header-not-sent-absent",
+      "environment": "capture-headers",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "headers", "x-missing"], "function": "keyed_hash"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"marker": "absent"}}, "measures": {}}
+    },
+    {
+      "id": "key-is-set-header",
+      "environment": "capture-headers",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "headers", "authorization"], "function": "is_set"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"set": true}}}, "measures": {}}
+    },
+    {
+      "id": "key-is-set-header-no-hash-is-kept-of",
+      "environment": "capture-headers",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "headers", "cookie"], "function": "is_set"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"set": true}}}, "measures": {}}
+    },
+    {
+      "id": "key-is-set-header-sent-twice",
+      "environment": "capture-headers",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "headers", "x-twice"], "function": "is_set"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"set": true}}}, "measures": {}}
+    },
+    {
+      "id": "key-is-set-header-with-one-part-empty",
+      "environment": "capture-headers",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "headers", "x-half-empty"], "function": "is_set"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"set": true}}}, "measures": {}}
+    },
+    {
+      "id": "key-is-set-header-empty",
+      "environment": "capture-headers",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "headers", "x-empty"], "function": "is_set"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"set": false}}}, "measures": {}}
+    },
+    {
+      "id": "key-is-set-header-blank",
+      "environment": "capture-headers",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "headers", "x-blank"], "function": "is_set"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"set": false}}}, "measures": {}}
+    },
+    {
+      "id": "key-is-set-header-empty-twice",
+      "environment": "capture-headers",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "headers", "x-empty-twice"], "function": "is_set"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"set": false}}}, "measures": {}}
+    },
+    {
+      "id": "key-is-set-header-not-sent",
+      "environment": "capture-headers",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "headers", "x-missing"], "function": "is_set"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"set": false}}}, "measures": {}}
+    },
+    {
+      "id": "key-is-set-body-string",
+      "environment": "capture-sample",
+      "record": {
+        "context_keys": [
+          {"name": "k", "path": ["request", "body", "params", "arguments", "repo"], "function": "is_set"}
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"set": true}}}, "measures": {}}
+    },
+    {
+      "id": "key-is-set-body-object",
+      "environment": "capture-sample",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "body", "params"], "function": "is_set"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"set": true}}}, "measures": {}}
+    },
+    {
+      "id": "key-is-set-body-null",
+      "environment": "capture-sample",
+      "record": {
+        "context_keys": [
+          {"name": "k", "path": ["request", "body", "params", "arguments", "note"], "function": "is_set"}
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"set": false}}}, "measures": {}}
+    },
+    {
+      "id": "key-is-set-body-missing",
+      "environment": "capture-sample",
+      "record": {
+        "context_keys": [
+          {"name": "k", "path": ["request", "body", "params", "arguments", "missing"], "function": "is_set"}
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"set": false}}}, "measures": {}}
+    },
+    {
+      "id": "key-is-set-query-empty-value",
+      "note": "Only an empty header reads as none.",
+      "environment": "capture-sample",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "query", "empty"], "function": "is_set"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"found": {"set": true}}}, "measures": {}}
+    },
+    {
+      "id": "key-is-set-body-key-repeated-in-another-case-ambiguous",
+      "environment": "capture-sample",
+      "record": {
+        "context_keys": [
+          {"name": "k", "path": ["request", "body", "params", "arguments", "labels"], "function": "is_set"}
+        ],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"marker": "ambiguous"}}, "measures": {}}
+    },
+    {
+      "id": "key-is-set-body-unread",
+      "environment": "capture-body-not-sent",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "body", "a"], "function": "is_set"}],
+        "measures": []
+      },
+      "expect": {"context_keys": {"k": {"marker": "body_unread", "why": {"unread": "not_sent"}}}, "measures": {}}
+    },
+    {
+      "id": "key-is-set-past-the-step-limit-stopped",
+      "environment": "capture-body-ten-members",
+      "record": {
+        "context_keys": [{"name": "k", "path": ["request", "body", "a"], "function": "is_set"}],
+        "measures": []
+      },
+      "step_limit": 3,
+      "expect": {"context_keys": {"k": {"stopped": "steps"}}, "measures": {}}
     }
   ]
 }

@@ -117,6 +117,7 @@ def _build_request(call, at):
         # A body's own length is the one it declares, in every case.
         body_bytes=None if unread is None else call["body_bytes"],
         at=at,
+        headers=[(name, value) for name, value in call.get("headers", [])],
     )
 
 

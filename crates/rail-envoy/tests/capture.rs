@@ -63,11 +63,15 @@ fn settings(url: &str) -> [(&str, &str); 7] {
     ]
 }
 
+// Published here, so never one to deploy.
+const HASH_KEY: &str = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f";
+
 // The proxy for the worked example's agent, against `rail_center`, as its settings start it.
 fn start(rail_center: &RailCenter) -> (Proxy, RoleStop) {
     let url = rail_center.url();
     let mut pairs = settings(&url).to_vec();
     pairs.push(("RAIL_EXT_SOCKET", "/run/rail/ext.sock"));
+    pairs.push(("RAIL_KEYED_HASH_KEY", HASH_KEY));
     let (config, _) = rail_test_support::read(&pairs, ProxyConfig::read).unwrap();
     start_proxy(config.rail_center.unwrap(), config.server.max_body_bytes).unwrap()
 }
@@ -283,6 +287,69 @@ async fn ext_proc_calls_are_kept_from_their_buffered_body() {
         (&Value::from(2), &Value::from(2)),
         "{document}"
     );
+}
+
+// The header lines a callout is sent, kept for the plan's keys, whichever callout sends them; hashed
+// under the key set, which the document names.
+#[tokio::test(flavor = "multi_thread")]
+async fn both_callouts_calls_keep_the_facts_of_their_headers() {
+    let mut plan: Value = serde_json::from_str(worked_example()).unwrap();
+    plan["schema_version"] = "1.1".into();
+    plan["entries"][0]["record"]["context_keys"] = serde_json::json!([
+        {"name": "session", "path": ["request", "headers", "mcp-session-id"], "function": "keyed_hash"},
+        {"name": "credential_sent", "path": ["request", "headers", "authorization"], "function": "is_set"},
+    ]);
+    let plan = Box::leak(plan.to_string().into_boxed_str());
+    let rail_center = RailCenter::start_with_plan(plan).await;
+    let (proxy, stop) = start(&rail_center);
+    tokio::task::block_in_place(|| rail_test_support::wait_until(|| proxy.capture.is_capturing()));
+    let callouts = Callouts {
+        proxy: Some(proxy),
+        protected_hosts: Arc::new(protect("mcp.example.com")),
+    };
+    let whole = mcp_call("docs", "x");
+
+    let mut http = post(&whole, Some(whole.len()));
+    let lines = [
+        ("mcp-session-id", "session-1"),
+        ("authorization", "Bearer x"),
+    ];
+    http.headers
+        .extend(lines.map(|(name, value)| (name.to_owned(), value.to_owned())));
+    check(&callouts, http).await;
+    let (_socket, channel) = serve_ext_proc("ext-proc-headers", callouts).await;
+    let mut phase = headers(Some(whole.len()), false);
+    if let Phase::RequestHeaders(sent) = &mut phase {
+        sent.headers.as_mut().unwrap().headers.push(HeaderValue {
+            key: "mcp-session-id".to_owned(),
+            raw_value: b"session-1".to_vec(),
+            ..Default::default()
+        });
+    }
+    let buffered = Some(BodySendMode::Buffered);
+    process(&channel, buffered, vec![phase, body(&whole, true)]).await;
+    tokio::task::spawn_blocking(move || stop.stop())
+        .await
+        .unwrap();
+
+    let documents = documents(&rail_center);
+    let [document] = documents.as_slice() else {
+        panic!("{documents:?}");
+    };
+    // `HASH_KEY`'s, as OpenSSL's HMAC gives both.
+    assert_eq!(document["keyed_hash_key_id"], "f8f0dd96");
+    let mut kept: Vec<_> = document["records"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|record| {
+            let keys = &record["context_keys"];
+            assert_eq!(keys["session"], "f65997b7934de32d", "{document}");
+            keys["credential_sent"].as_str().unwrap()
+        })
+        .collect();
+    kept.sort_unstable();
+    assert_eq!(kept, ["false", "true"], "{document}");
 }
 
 // Each call record document Rail Center was sent.

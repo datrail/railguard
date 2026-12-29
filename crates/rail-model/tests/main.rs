@@ -39,7 +39,7 @@ fn request_on(budget: &Arc<ByteBudget>, body: &[u8], lines: &[(&str, &str)]) -> 
     ObservedRequest::new(Vec::new(), method, path, lines, read, bytes, budget)
 }
 
-// A request with no header lines, as the proxy hands one to capture.
+// A request with no header lines.
 fn observed(
     authority: &str,
     method: &str,

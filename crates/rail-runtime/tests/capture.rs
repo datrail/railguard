@@ -4,11 +4,12 @@ use std::time::{Duration, Instant};
 
 use rail_model::body::ByteBudget;
 use rail_runtime::{BodyEnding, Capture, CapturePlanHolder, Jitter, RailCenterThread, WallClock};
+use serde_json::json;
 use tokio::runtime::Handle;
 
 use crate::call_record_center::{Center, accepted, calls};
-use crate::capture_plans::{MINUTE, agent, no_plan, start};
-use crate::captures::{a_plan, capture, capture_every, to_catch_all};
+use crate::capture_plans::{MINUTE, agent, hash, no_plan, ok, plan, start};
+use crate::captures::{a_key, a_plan, capture, capture_every, to_catch_all};
 use crate::holder::{TestClock, until};
 use crate::scripted::{Script, failed};
 
@@ -43,6 +44,7 @@ async fn with_no_plan_applied_a_window_reaching_its_end_is_sent_saying_so() {
     assert_eq!(center.sent_at(), [900]);
     let document = &center.documents()[0];
     assert_eq!(document["status"], "no_plan", "{document}");
+    assert_eq!(document["keyed_hash_key_id"], json!(a_key().id()));
 }
 
 // Only a plan going hurries the reporter: a window not capturing waits out a failed send's backoff.
@@ -68,6 +70,7 @@ async fn a_body_past_the_memory_budget_is_captured_unread() {
         &Handle::current(),
         plans,
         center.start(&clock),
+        a_key(),
         clock.wall(),
         usize::MAX,
         ByteBudget::new(1 << 10),
@@ -87,6 +90,43 @@ async fn a_body_past_the_memory_budget_is_captured_unread() {
     let document = &center.documents()[0];
     assert_eq!(
         document["truncated"]["body_unread"]["past_budget"], 1,
+        "{document}"
+    );
+}
+
+// A call held under a plan reading no header is counted under one that does, read at its body's end:
+// its headers were kept, so a credential sent isn't said missing.
+#[tokio::test(start_paused = true)]
+async fn a_calls_headers_are_read_by_a_plan_that_came_after_them() {
+    let clock = TestClock::new();
+    let center = Center::accepting(&clock);
+    let mut facts = plan(&hash('b'), json!({"schema_version": "1.1"}));
+    facts["catch_all"]["record"]["context_keys"] = json!([
+        {"name": "session", "path": ["request", "headers", "mcp-session-id"], "function": "keyed_hash"},
+        {"name": "credential_sent", "path": ["request", "headers", "authorization"], "function": "is_set"},
+    ]);
+    let answers = move |n| if n == 0 { a_plan() } else { ok(&facts) };
+    let (_capture, sender) = capture(&clock, answers, &center);
+
+    until(&clock, 1).await;
+    let lines = [
+        (":authority", "api.github.com"),
+        (":method", "GET"),
+        (":path", "/a"),
+        ("Mcp-Session-Id", "session-1"),
+        ("Authorization", "Bearer x"),
+    ];
+    let held = sender.hold(lines).unwrap();
+    until(&clock, 61).await;
+    held.finish(BodyEnding::Whole);
+    until(&clock, 901).await;
+
+    let documents = center.documents();
+    let document = documents.last().unwrap();
+    assert_eq!(document["keyed_hash_key_id"], json!(a_key().id()));
+    assert_eq!(
+        document["records"][0]["context_keys"],
+        json!({"session": a_key().hash("session-1"), "credential_sent": "true"}),
         "{document}"
     );
 }
@@ -167,6 +207,7 @@ async fn the_plans_refreshes_ending_leaves_the_window_to_its_end() {
         &Handle::current(),
         plans,
         reporter,
+        a_key(),
         clock.wall(),
         usize::MAX,
         ByteBudget::new(usize::MAX),
@@ -205,6 +246,7 @@ async fn a_clock_stepped_back_is_seen_within_a_minute_though_no_call_comes() {
         &Handle::current(),
         plans,
         center.start(&clock),
+        a_key(),
         stepped,
         usize::MAX,
         ByteBudget::new(usize::MAX),

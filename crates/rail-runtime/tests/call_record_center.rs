@@ -13,7 +13,7 @@ use tokio::runtime::Handle;
 use tokio::sync::Semaphore;
 
 use crate::capture_plans::{hash, plan};
-use crate::captures::{post, to_catch_all};
+use crate::captures::{a_key, post, to_catch_all};
 use crate::common::gunzip;
 use crate::holder::TestClock;
 use crate::scripted::{Answer, Script, answer};
@@ -107,7 +107,7 @@ pub fn window_at(max_unsent_windows: u32, start: u64, paths: &[&str]) -> ClosedW
     plan["budget"]["max_unsent_windows"] = json!(max_unsent_windows);
     let plan = Arc::new(compile_plan(accept_plan(&plan.to_string()).unwrap()));
     let clock = TestClock::new();
-    let mut window = Window::open(plan, clock.at(start));
+    let mut window = Window::open(plan, a_key(), clock.at(start));
     for path in paths {
         let call = post(path, BodyRead::Unread(Unread::NotSent));
         window.record(&call, clock.at(start + 1));
@@ -123,7 +123,7 @@ pub fn window_of(calls: u32) -> ClosedWindow {
     plan["budget"]["max_unsent_windows"] = json!(1_000);
     let plan = Arc::new(compile_plan(accept_plan(&plan.to_string()).unwrap()));
     let clock = TestClock::new();
-    let mut window = Window::open(plan, clock.at(0));
+    let mut window = Window::open(plan, a_key(), clock.at(0));
     let call = to_catch_all();
     for _ in 0..calls {
         window.record(&call, clock.at(1));

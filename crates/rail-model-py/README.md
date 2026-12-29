@@ -170,7 +170,8 @@ print(record["entry_id"], record["measures"])  # search {'call_count': 1}
 - **No call body for a rule:** `judge_sample` takes the endpoint key, not the request.
 - **No gateway's deny of a host that can't be read:** `judge_sample` reads it as `[unparseable]`, and a sample without a
   `host` header reads its host as absent, which a live call never does.
-- **No header lines in a simulated window:** the proxy reads none.
+- **No deployed hash key:** `simulate_window` makes a `keyed_hash` as a proxy without `RAIL_KEYED_HASH_KEY` does, so its
+  `keyed_hash_key_id` is always `3d35829e`.
 - **No limit of the proxy's on a simulated body:** its cap and its memory budget are the caller's to apply, by giving
   `body_unread` with the length the call declares.
 
