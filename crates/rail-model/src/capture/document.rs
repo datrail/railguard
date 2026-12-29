@@ -288,17 +288,19 @@ pub(super) enum KeyValue {
 pub(super) enum Loss {
     /// A path segment RailMon's rule redacted.
     Redacted,
-    /// Past 256 characters, or a vendor key's shape.
+    /// Past 256 characters, or a vendor key's shape; or an unlisted key that is no plain name, or
+    /// in a credential's shape.
     Replaced,
     Ambiguous,
     /// The host, the path or the query.
     Unparseable,
     /// The method.
     Other,
-    /// A list or an object.
+    /// A list or an object; for a key asking an unlisted key, any value but an object.
     NotText,
     BodyUnread,
-    /// The step budget spent, or the headers past the byte budget.
+    /// The step budget spent, a text past the longest judged as SQL, or the headers past the byte
+    /// budget.
     Budget,
 }
 

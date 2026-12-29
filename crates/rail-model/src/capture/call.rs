@@ -318,9 +318,9 @@ fn read_unlisted_key(
         Ok(_) => return PathReading::Found(KeptValue::NotText),
         Err(stop) => return PathReading::Stopped(stop),
     };
-    // Each key is read, then compared with each name listed.
-    let comparisons = object.members().count() as u64 * (1 + listed.len() as u64);
-    if let Err(stop) = budget.charge(comparisons) {
+    // A step for each key, however many names are listed: the sender picks how many it sends, and
+    // what it spends here the record's later reads don't have.
+    if let Err(stop) = budget.charge(object.members().count() as u64) {
         return PathReading::Stopped(stop);
     }
     // One that can't be told could be the first.

@@ -89,7 +89,8 @@ By module; the terms are the [main README's](../../README.md#concepts), the deta
 - **`sanitize`:** **`sanitize`**, **`sanitize_quoted`**, **`sanitize_unquoted`** and **`sanitize_for_json`** make text
   from a call safe to log.
 - **`sql`:** **`SqlKind::of`** tells whether a SQL text reads, writes or is neither as far as the rule can tell, and
-  doesn't judge one past **`MAX_CHARS`**. The rule is RailDash's, pinned by `tests/sql.rs` and not by a vector.
+  doesn't judge one past **`MAX_CHARS`**. The rule is RailDash's, pinned by `tests/sql.rs`; the vectors hold a few of
+  its cases.
 - **`keyed_hash`:** **`HashKey`** hashes a text so that only the key's holder can compute the hash, and names itself by
   an **`id`**. **`HashKey::parse`** reads a key written as hex digits; **`HashKey::keyless`** has none, so anyone can
   compute its hashes.

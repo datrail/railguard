@@ -3589,13 +3589,13 @@
     },
     {
       "id": "key-unlisted-within-the-step-limit",
-      "note": "Each of its ten keys is charged once, and once per name listed.",
+      "note": "Each of its ten keys is charged once, however many names are listed.",
       "environment": "capture-body-ten-members",
       "record": {
         "context_keys": [{"name": "k", "path": ["request", "body"], "function": "unlisted_key", "listed": ["a", "c"]}],
         "measures": []
       },
-      "step_limit": 40,
+      "step_limit": 10,
       "expect": {"context_keys": {"k": {"found": {"unlisted_key": "b"}}}, "measures": {}}
     },
     {
@@ -3605,7 +3605,20 @@
         "context_keys": [{"name": "k", "path": ["request", "body"], "function": "unlisted_key", "listed": ["a", "c"]}],
         "measures": []
       },
-      "step_limit": 25,
+      "step_limit": 9,
+      "expect": {"context_keys": {"k": {"stopped": "steps"}}, "measures": {}}
+    },
+    {
+      "id": "key-unlisted-past-the-step-limit-stopped-before-a-nul",
+      "note": "Finding the object takes 15 steps and its keys 2, charged before any is decoded: one that can't be told isn't reached.",
+      "environment": "capture-body-fields",
+      "record": {
+        "context_keys": [
+          {"name": "k", "path": ["request", "body", "nul"], "function": "unlisted_key", "listed": ["amount", "note"]}
+        ],
+        "measures": []
+      },
+      "step_limit": 16,
       "expect": {"context_keys": {"k": {"stopped": "steps"}}, "measures": {}}
     },
     {

@@ -1,6 +1,8 @@
 //! The name in a JSON object that a list of allowed ones doesn't hold: a field a call sends and its
 //! API's spec doesn't list. The name may leave the proxy, so only one that looks like a name is kept.
 
+use std::collections::HashSet;
+
 use crate::redaction::is_secret_token;
 
 /// The longest name kept, in characters.
@@ -20,15 +22,16 @@ impl UnlistedName {
     ///
     /// `names` are the object's own, decoded, in any order, repeats included. The first is chosen
     /// before it's judged, so one that isn't kept is never passed over for a later one. A name is
-    /// compared with each of `listed` at most once, so a caller can charge for it by the two counts.
+    /// looked up once, whatever `listed` holds, so a caller can charge for it by the count of names.
     pub fn find<N: AsRef<str>, L: AsRef<str>>(
         names: impl IntoIterator<Item = N>,
         listed: &[L],
     ) -> Option<Self> {
+        let listed: HashSet<&str> = listed.iter().map(AsRef::as_ref).collect();
         // `str`'s order is by UTF-8 bytes, which is by code point.
         let first = names
             .into_iter()
-            .filter(|name| !listed.iter().any(|each| each.as_ref() == name.as_ref()))
+            .filter(|name| !listed.contains(name.as_ref()))
             .min_by(|a, b| a.as_ref().cmp(b.as_ref()))?;
         let name = first.as_ref();
         Some(if is_plain(name) && !is_secret_token(name) {

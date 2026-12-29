@@ -139,15 +139,14 @@ fn test_headers_past_the_byte_budget_are_a_loss() {
     assert_eq!(document["truncated"]["path_unresolved"], 1);
 }
 
-// What a window's record holds of `sql`, a body's text, asked its kind, and its `path_unresolved`.
-fn sql_kind_of(sql: &str) -> (Value, u64) {
+// What a window's record holds of `body` asked `context_keys`, and its `path_unresolved`.
+fn read_body(context_keys: Value, body: &Value) -> (Value, u64) {
     let plans: Value = serde_json::from_str(PLANS).unwrap();
     let mut plan = plans["plans"]["worked-example"].clone();
-    plan["catch_all"]["record"]["context_keys"] =
-        json!([{"name": "kind", "path": ["request", "body", "sql"], "function": "sql_kind"}]);
+    plan["catch_all"]["record"]["context_keys"] = context_keys;
     let plan = Arc::new(compile_plan(accept_plan(&plan.to_string()).unwrap()));
     let mut window = Window::open(plan, Arc::new(HashKey::keyless()), time(0));
-    let body = json!({"sql": sql}).to_string();
+    let body = body.to_string();
     let bytes = body.len() as u64;
     let call = observed(
         "api.github.com",
@@ -160,9 +159,17 @@ fn sql_kind_of(sql: &str) -> (Value, u64) {
     let closed = window.close(time(1));
     let document = serde_json::to_value(closed.into_document(Uuid::nil(), time(1), 0)).unwrap();
     (
-        document["records"][0]["context_keys"]["kind"].clone(),
+        document["records"][0]["context_keys"].clone(),
         document["truncated"]["path_unresolved"].as_u64().unwrap(),
     )
+}
+
+// What it holds of `sql`, a body's text, asked its kind.
+fn sql_kind_of(sql: &str) -> (Value, u64) {
+    let kind =
+        json!([{"name": "kind", "path": ["request", "body", "sql"], "function": "sql_kind"}]);
+    let (keys, path_unresolved) = read_body(kind, &json!({"sql": sql}));
+    (keys["kind"].clone(), path_unresolved)
 }
 
 #[test]
@@ -174,4 +181,22 @@ fn test_a_text_too_long_to_judge_as_sql_is_a_loss() {
         let lost = (json!({"lost": "budget"}), 1);
         assert_eq!(sql_kind_of(&of_chars(count)), lost, "{count}");
     }
+}
+
+// Else an agent could hide a write behind fields of its own.
+#[test]
+fn test_many_unlisted_fields_leave_the_steps_to_judge_a_write() {
+    let listed: Vec<_> = (0..200).map(|at| format!("f{at}")).collect();
+    let context_keys = json!([
+        {"name": "unlisted", "path": ["request", "body"], "function": "unlisted_key", "listed": listed},
+        {"name": "kind", "path": ["request", "body", "sql"], "function": "sql_kind"},
+    ]);
+    let mut body = json!({"sql": "delete from b"});
+    for at in 0..10_000 {
+        body[format!("x{at}")] = 0.into();
+    }
+
+    let read = read_body(context_keys, &body);
+
+    assert_eq!(read, (json!({"unlisted": "sql", "kind": "write"}), 0));
 }
