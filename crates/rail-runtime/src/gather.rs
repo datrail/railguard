@@ -13,8 +13,8 @@ pub(crate) fn new_memory_budget() -> Arc<ByteBudget> {
     ByteBudget::new(MEMORY_BUDGET_BYTES)
 }
 
-/// A request as its host is sent it: its request line, declared length and the header lines it
-/// keeps from its headers, then its body, kept up to a cap within a budget.
+/// A request as its host is sent it: its request line, declared length and header lines from its
+/// headers, then its body, kept up to a cap within a budget.
 pub struct RequestGatherer {
     authority: Vec<u8>,
     method: Vec<u8>,
@@ -26,25 +26,19 @@ pub struct RequestGatherer {
     budget: Arc<ByteBudget>,
 }
 
-// What a gatherer keeps of a request, and whether it reads its declared length, as its use needs;
-// a request serving several uses (a proxy judging what it captures) needs the union of theirs.
+// What a gatherer keeps of a request's body, and whether it reads its declared length, as its use
+// needs; a request serving several uses (a proxy judging what it captures) needs the union of
+// theirs.
 #[derive(Clone, Copy)]
 pub(crate) enum Purpose {
-    // No header line, as capture reads none.
+    // No body past the budget.
     Capture,
-    // Every header line but the pseudo-headers, and a first body adopted past the budget, which
-    // its host sends back; its declared length read unless its host may decode the body.
+    // A first body adopted past the budget, which its host sends back; its declared length read
+    // unless its host may decode the body.
     Judging { checks_declared_length: bool },
 }
 
 impl Purpose {
-    fn keeps_header_lines(self) -> bool {
-        match self {
-            Self::Capture => false,
-            Self::Judging { .. } => true,
-        }
-    }
-
     fn keeps_body_past_budget(self) -> bool {
         match self {
             Self::Capture => false,
@@ -77,7 +71,9 @@ pub enum BodyEnding {
 impl RequestGatherer {
     /// From the header lines as sent, pseudo-headers included: the first non-empty `:authority`,
     /// `:method` and `:path` are its request line, the first `content-length` its declared length.
-    /// It keeps no header line: capture reads none.
+    /// It keeps every other header line but the pseudo-headers, whether or not the plan held now
+    /// reads one: the plan that counts the call may be a later one, to which a header not kept would
+    /// read as not sent.
     pub fn start<N, V>(
         lines: impl IntoIterator<Item = (N, V)>,
         cap_bytes: usize,
@@ -90,8 +86,8 @@ impl RequestGatherer {
         Self::read(lines, Purpose::Capture, cap_bytes, budget)
     }
 
-    /// From the header lines as `start` reads them, keeping what `purpose` asks and reading the
-    /// declared length if it does.
+    /// From the header lines as `start` reads them, keeping the body as `purpose` asks and reading
+    /// the declared length if it does.
     pub(crate) fn read<N, V>(
         lines: impl IntoIterator<Item = (N, V)>,
         purpose: Purpose,
@@ -117,9 +113,7 @@ impl RequestGatherer {
                         length_seen = true;
                         declared = read_length(value.as_ref());
                     }
-                    if purpose.keeps_header_lines() {
-                        header_lines.push((name.to_vec(), value.into()));
-                    }
+                    header_lines.push((name.to_vec(), value.into()));
                     continue;
                 }
             };

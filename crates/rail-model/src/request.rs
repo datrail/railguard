@@ -164,8 +164,18 @@ impl WireText {
 /// A call's headers as conditions read them: names matched without letter case, every value
 /// split on commas.
 /// Held as JSON strings, so a header's values read like a list in the ticket.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Default, PartialEq)]
 pub struct Headers(BTreeMap<FoldedKey, Vec<Value>>);
+
+// Its names only, as a value can be a credential.
+impl fmt::Debug for Headers {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "Headers(")?;
+        let names = self.0.keys().map(FoldedKey::as_str);
+        formatter.debug_list().entries(names).finish()?;
+        write!(formatter, ")")
+    }
+}
 
 impl Headers {
     /// From each line as sent, in order. Lines sharing a name pool their parts.

@@ -4,7 +4,7 @@ use serde_json::json;
 
 use crate::call_record_center::Center;
 use crate::capture_plans::{MINUTE, hash, ok, plan, start_on};
-use crate::captures::{a_plan, capture, post};
+use crate::captures::{a_key, a_plan, capture, post};
 use crate::holder::{TestClock, until};
 use crate::logs::{Logs, lines_with};
 use crate::scripted::Script;
@@ -74,6 +74,7 @@ async fn stopping_capture_after_its_thread_is_warned_of() {
         thread.runtime(),
         plans,
         center.start(&clock),
+        a_key(),
         clock.wall(),
         usize::MAX,
         ByteBudget::new(usize::MAX),

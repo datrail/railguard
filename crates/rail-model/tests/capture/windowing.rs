@@ -5,6 +5,7 @@ use rail_model::body::{BodyRead, Unread};
 use rail_model::capture::{
     CallOutcome, ClosedWindow, CompiledPlan, Held, Windowing, accept_plan, compile_plan,
 };
+use rail_model::keyed_hash::HashKey;
 use rail_model::request::ObservedRequest;
 use serde_json::Value;
 use uuid::Uuid;
@@ -63,7 +64,7 @@ fn read(closed: ClosedWindow) -> (usize, u64, u64, Vec<u64>, u64) {
 #[test]
 fn test_a_window_whose_end_is_past_the_latest_time_ends_only_by_its_plan() {
     let [plan, _] = plans();
-    let mut windowing = Windowing::default();
+    let mut windowing = Windowing::new(Arc::new(HashKey::keyless()));
     let last = UNIX_EPOCH + Duration::from_secs(i64::MAX as u64 - 1);
     let held = Held::Plan(plan);
     assert!(windowing.hold(Some(held.clone()), last).is_none());
@@ -98,7 +99,7 @@ fn test_windows_hold_every_call_in_order_within_their_span_whatever_the_clock_do
     let plans = plans();
     for seed in 0..50 {
         let mut random = Random(seed);
-        let mut windowing = Windowing::default();
+        let mut windowing = Windowing::new(Arc::new(HashKey::keyless()));
         let (mut clock, mut latest_seen, mut resets) = (200_000, 200_000, 0);
         // Each window closed, with the steps back past a minute before and after its closing.
         let mut closed = Vec::new();

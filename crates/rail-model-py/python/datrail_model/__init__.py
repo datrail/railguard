@@ -264,6 +264,8 @@ class SampleRequest:
     body_bytes: int | None = None
     # When the proxy receives it; `None` for the window's start.
     at: datetime | None = None
+    # Its header lines as the call sends them, in order, each a name and a value.
+    headers: Sequence[tuple[str | bytes, str | bytes]] = ()
 
 
 @dataclass(frozen=True)
@@ -345,9 +347,10 @@ def simulate_window(
     closes a window, and never past it); each request is received at its `at` (the window's start
     where `None`), within it. A body is read past any memory budget and the proxy's cap; one the
     proxy wouldn't have is given as `body_unread`, with the length the call declares as
-    `body_bytes`. What a sender fills: `document_id` (the nil UUID where `None`), `generated_at`
-    (the window's end where `None`), `windows_dropped`, always 0. A value out of range raises
-    `ValueError`.
+    `body_bytes`. A keyed hash is made as a proxy without `RAIL_KEYED_HASH_KEY` makes it, so
+    `keyed_hash_key_id` is never a deployed key's. What a sender fills: `document_id` (the nil UUID
+    where `None`), `generated_at` (the window's end where `None`), `windows_dropped`, always 0. A
+    value out of range raises `ValueError`.
     """
     if not 0 <= step_limit < _U64_LIMIT:
         raise ValueError(f"step_limit {step_limit}: not from 0 to 2**64 - 1")
@@ -383,6 +386,7 @@ def _build_call(request: SampleRequest) -> dict[str, Any]:
         "authority": _to_bytes(request.authority),
         "method": _to_bytes(request.method),
         "path": _to_bytes(request.path),
+        "headers": [(_to_bytes(name), _to_bytes(value)) for name, value in request.headers],
         "body": body,
         "body_bytes": body_bytes,
         "at": None if request.at is None else _to_nanos(request.at, "at"),

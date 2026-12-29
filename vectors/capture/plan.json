@@ -562,9 +562,9 @@
       "expect": {"refusal": "invalid_plan"}
     },
     {
-      "id": "a-context-keys-function-keyed-hash-not-built",
+      "id": "a-context-keys-function-keyed-hash",
       "patch": [{"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "keyed_hash"}],
-      "expect": {"refusal": "invalid_plan"}
+      "expect": {"conditions": ["valid", "valid", "valid", "valid"], "problems": []}
     },
     {
       "id": "a-context-keys-function-as-an-object",
@@ -1222,6 +1222,245 @@
         }
       ],
       "expect": {"problems": []}
+    },
+    {
+      "id": "schema-version-1-1",
+      "patch": [{"op": "replace", "path": "/schema_version", "value": "1.1"}],
+      "expect": {"conditions": ["valid", "valid", "valid", "valid"], "problems": []}
+    },
+    {
+      "id": "schema-version-1-1-asking-for-facts",
+      "patch": [
+        {"op": "replace", "path": "/schema_version", "value": "1.1"},
+        {
+          "op": "replace",
+          "path": "/entries/0/record/context_keys/0/path",
+          "value": ["request", "headers", "mcp-session-id"]
+        },
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "keyed_hash"}
+      ],
+      "expect": {"conditions": ["valid", "valid", "valid", "valid"], "problems": []}
+    },
+    {
+      "id": "a-context-keys-function-is-set",
+      "patch": [{"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "is_set"}],
+      "expect": {"conditions": ["valid", "valid", "valid", "valid"], "problems": []}
+    },
+    {
+      "id": "a-context-keys-function-unknown",
+      "patch": [{"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "hashed"}],
+      "expect": {"refusal": "invalid_plan"}
+    },
+    {
+      "id": "is-set-on-a-header",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/entries/0/record/context_keys/0/path",
+          "value": ["request", "headers", "x-api-key"]
+        },
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "is_set"}
+      ],
+      "expect": {"conditions": ["valid", "valid", "valid", "valid"], "problems": []}
+    },
+    {
+      "id": "keyed-hash-on-a-header-holding-a-credential",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/entries/0/record/context_keys/0/path",
+          "value": ["request", "headers", "authorization"]
+        },
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "keyed_hash"}
+      ],
+      "expect": {"conditions": ["valid", "valid", "valid", "valid"], "problems": []}
+    },
+    {
+      "id": "none-on-a-header",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/entries/0/record/context_keys/0/path",
+          "value": ["request", "headers", "mcp-session-id"]
+        },
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "none"}
+      ],
+      "expect": {"refusal": "invalid_plan"}
+    },
+    {
+      "id": "none-on-the-host-named-as-a-header",
+      "note": "It's read as `request.host`, so a header's rules don't apply.",
+      "patch": [
+        {"op": "replace", "path": "/entries/0/record/context_keys/0/path", "value": ["request", "headers", "host"]},
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "none"}
+      ],
+      "expect": {"conditions": ["valid", "valid", "valid", "valid"], "problems": []}
+    },
+    {
+      "id": "none-on-the-host-named-as-a-header-in-another-case",
+      "note": "It's read as `request.host`, so the rule on a header's letters doesn't apply.",
+      "patch": [
+        {"op": "replace", "path": "/entries/0/record/context_keys/0/path", "value": ["request", "headers", "Host"]},
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "none"}
+      ],
+      "expect": {"conditions": ["valid", "valid", "valid", "valid"], "problems": []}
+    },
+    {
+      "id": "sha256-on-a-header",
+      "note": "Anyone can guess a value back from a plain hash.",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/entries/0/record/context_keys/0/path",
+          "value": ["request", "headers", "mcp-session-id"]
+        },
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "sha256"}
+      ],
+      "expect": {"refusal": "invalid_plan"}
+    },
+    {
+      "id": "keyed-hash-on-cookie",
+      "patch": [
+        {"op": "replace", "path": "/entries/0/record/context_keys/0/path", "value": ["request", "headers", "cookie"]},
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "keyed_hash"}
+      ],
+      "expect": {"refusal": "invalid_plan"}
+    },
+    {
+      "id": "keyed-hash-on-proxy-authorization",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/entries/0/record/context_keys/0/path",
+          "value": ["request", "headers", "proxy-authorization"]
+        },
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "keyed_hash"}
+      ],
+      "expect": {"refusal": "invalid_plan"}
+    },
+    {
+      "id": "keyed-hash-on-cookie-spelled-with-a-kelvin-sign",
+      "note": "It folds to `cookie`, so it would read that header.",
+      "patch": [
+        {"op": "replace", "path": "/entries/0/record/context_keys/0/path", "value": ["request", "headers", "cooKie"]},
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "keyed_hash"}
+      ],
+      "expect": {"refusal": "invalid_plan"}
+    },
+    {
+      "id": "is-set-on-cookie",
+      "patch": [
+        {"op": "replace", "path": "/entries/0/record/context_keys/0/path", "value": ["request", "headers", "cookie"]},
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "is_set"}
+      ],
+      "expect": {"conditions": ["valid", "valid", "valid", "valid"], "problems": []}
+    },
+    {
+      "id": "is-set-on-proxy-authorization",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/entries/0/record/context_keys/0/path",
+          "value": ["request", "headers", "proxy-authorization"]
+        },
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "is_set"}
+      ],
+      "expect": {"conditions": ["valid", "valid", "valid", "valid"], "problems": []}
+    },
+    {
+      "id": "a-header-name-with-an-upper-case-letter",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/entries/0/record/context_keys/0/path",
+          "value": ["request", "headers", "Mcp-Session-Id"]
+        },
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "keyed_hash"}
+      ],
+      "expect": {"refusal": "invalid_plan"}
+    },
+    {
+      "id": "is-set-on-a-header-name-with-an-upper-case-letter",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/entries/0/record/context_keys/0/path",
+          "value": ["request", "headers", "Mcp-Session-Id"]
+        },
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "is_set"}
+      ],
+      "expect": {"refusal": "invalid_plan"}
+    },
+    {
+      "id": "a-header-with-an-empty-name",
+      "patch": [
+        {"op": "replace", "path": "/entries/0/record/context_keys/0/path", "value": ["request", "headers", ""]},
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "is_set"}
+      ],
+      "expect": {"refusal": "invalid_plan"}
+    },
+    {
+      "id": "keyed-hash-on-a-header-with-an-empty-name",
+      "patch": [
+        {"op": "replace", "path": "/entries/0/record/context_keys/0/path", "value": ["request", "headers", ""]},
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "keyed_hash"}
+      ],
+      "expect": {"refusal": "invalid_plan"}
+    },
+    {
+      "id": "a-transform-past-a-header",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/entries/0/record/context_keys/0/path",
+          "value": ["request", "headers", "authorization", {"op": "split", "on": " "}]
+        },
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "keyed_hash"}
+      ],
+      "expect": {"refusal": "invalid_plan"}
+    },
+    {
+      "id": "is-set-with-a-transform-past-a-header",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/entries/0/record/context_keys/0/path",
+          "value": ["request", "headers", "authorization", {"op": "split", "on": " "}]
+        },
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "is_set"}
+      ],
+      "expect": {"refusal": "invalid_plan"}
+    },
+    {
+      "id": "is-set-on-every-header",
+      "patch": [
+        {"op": "replace", "path": "/entries/0/record/context_keys/0/path", "value": ["request", "headers"]},
+        {"op": "add", "path": "/entries/0/record/context_keys/0/function", "value": "is_set"}
+      ],
+      "expect": {"refusal": "invalid_plan"}
+    },
+    {
+      "id": "a-measure-on-a-header",
+      "patch": [
+        {"op": "replace", "path": "/entries/0/record/measures/2/function", "value": "is_set"},
+        {
+          "op": "replace",
+          "path": "/entries/0/record/measures/2/paths",
+          "value": [["request", "headers", "authorization"]]
+        }
+      ],
+      "expect": {"refusal": "invalid_plan"}
+    },
+    {
+      "id": "a-catch-all-key-on-a-header",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/catch_all/record/context_keys/-",
+          "value": {"name": "session_id", "path": ["request", "headers", "mcp-session-id"], "function": "keyed_hash"}
+        }
+      ],
+      "expect": {"conditions": ["valid", "valid", "valid", "valid"], "problems": []}
     }
   ]
 }

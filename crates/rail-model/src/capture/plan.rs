@@ -128,7 +128,28 @@ pub enum KeyFunction {
     None,
     /// The SHA-256 of the text as found, never the text.
     Sha256,
+    /// The text's hash under the proxy's own key, never the text.
+    KeyedHash,
+    /// `true` for a value other than `null`, `false` for none, never the value; an empty header is
+    /// none.
+    IsSet,
 }
+
+impl KeyFunction {
+    /// Whether it may read a header, which can hold a credential: only a function that keeps
+    /// neither the value nor a plain hash of it. Where the proxy has a key, a keyed hash can't be
+    /// guessed at without it.
+    fn reads_headers(self) -> bool {
+        match self {
+            Self::None | Self::Sha256 => false,
+            Self::KeyedHash | Self::IsSet => true,
+        }
+    }
+}
+
+// Headers no hash is kept of: each holds credentials only, or several values in one, so its hash
+// tells nothing a rule reads.
+const UNHASHED_HEADERS: [&str; 2] = ["cookie", "proxy-authorization"];
 
 /// What a call adds to a measure, from the values its paths find.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -325,11 +346,11 @@ impl TryFrom<RawFields> for ContextKey {
         };
         let function = match fields.function {
             Some(function) => read_listed(function)
-                .ok_or_else(|| format!("{at}: its function isn't none or sha256"))?,
+                .ok_or_else(|| format!("{at}: its function is none this proxy knows"))?,
             None => KeyFunction::None,
         };
         Ok(Self {
-            path: read_record_path(&path).map_err(|why| format!("{at}: {why}"))?,
+            path: read_key_path(&path, function).map_err(|why| format!("{at}: {why}"))?,
             name,
             field_type,
             function,
@@ -426,6 +447,35 @@ fn is_record_path(path: &Path) -> bool {
                 | RequestField::Query { .. }
         )
     )
+}
+
+// What a context key of `function` may read: what a record may, or one header, by its lower-case
+// name with no step past it, where the function may.
+fn read_key_path(steps: &Value, function: KeyFunction) -> Result<Path, String> {
+    let path = steps.as_array().and_then(|steps| Path::from_steps(steps));
+    let Some(Path {
+        source: Source::Request(RequestField::Header(name)),
+        steps: past_name,
+    }) = path
+    else {
+        return read_record_path(steps);
+    };
+    // As written, since the path holds it folded.
+    let written = steps[2].as_str().unwrap_or_default();
+    let refusal = if !function.reads_headers() {
+        "a header, which only keyed_hash and is_set read"
+    } else if name.as_str().is_empty() {
+        "a header with an empty name"
+    } else if written.bytes().any(|byte| byte.is_ascii_uppercase()) {
+        "a header whose name isn't in lower case"
+    } else if !past_name.is_empty() {
+        "a step past a header's name"
+    } else if function == KeyFunction::KeyedHash && UNHASHED_HEADERS.contains(&name.as_str()) {
+        "a header keyed_hash doesn't read"
+    } else {
+        return Ok(Path::from(RequestField::Header(name)));
+    };
+    Err(refusal.to_owned())
 }
 
 pub(crate) fn read_record_path(steps: &Value) -> Result<Path, String> {

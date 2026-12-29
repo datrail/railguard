@@ -19,6 +19,7 @@ mod _native {
         Unanswered, ValueMarker, Verdict,
     };
     use rail_model::endpoint::Endpoint;
+    use rail_model::keyed_hash::HashKey;
     use rail_model::policy::{
         Decision, EnforcementMode, FallbackDenial, JudgingMode, TicketConfig, TicketState, Tracer,
         accept_bundle, judge_traced, parse_ticket,
@@ -113,7 +114,7 @@ mod _native {
         }
     }
 
-    /// A sample call as `simulate_window` takes it: its request line as sent, its body sent whole
+    /// A sample call as `simulate_window` takes it: its request line and headers as sent, its body sent whole
     /// or why it's unread, its declared length, and when it's received, in nanoseconds since the
     /// epoch (the window's start where `None`).
     #[derive(FromPyObject)]
@@ -122,6 +123,7 @@ mod _native {
         authority: Bound<'py, PyBytes>,
         method: Bound<'py, PyBytes>,
         path: Bound<'py, PyBytes>,
+        headers: Vec<(Bound<'py, PyBytes>, Bound<'py, PyBytes>)>,
         body: SampleBody<'py>,
         body_bytes: u64,
         at: Option<u64>,
@@ -152,7 +154,7 @@ mod _native {
             .parse()
             .map_err(|_| PyValueError::new_err("document_id: not a UUID"))?;
         let start = start.map_or_else(|| align(&plan.compiled, SystemTime::now()), to_time);
-        let mut window = Window::open(Arc::clone(&plan.compiled), start);
+        let mut window = open_window(&plan.compiled, start);
         let boundary = window
             .end()
             .expect("a start a u64 of nanoseconds holds has a boundary a time holds");
@@ -186,7 +188,10 @@ mod _native {
                 call.authority.as_bytes().to_vec(),
                 call.method.as_bytes().to_vec(),
                 call.path.as_bytes().to_vec(),
-                Vec::new(),
+                call.headers
+                    .iter()
+                    .map(|(name, value)| (name.as_bytes().to_vec(), value.as_bytes().to_vec()))
+                    .collect(),
                 body,
                 call.body_bytes,
                 &budget,
@@ -217,10 +222,15 @@ mod _native {
         Ok(unread)
     }
 
+    /// A window as a proxy with no `RAIL_KEYED_HASH_KEY` opens it.
+    fn open_window(plan: &Arc<rail_model::capture::CompiledPlan>, start: SystemTime) -> Window {
+        Window::open(Arc::clone(plan), Arc::new(HashKey::keyless()), start)
+    }
+
     /// The start of the window of `plan`'s `window_seconds` holding `now`, by `Window::end`'s rule.
     fn align(plan: &Arc<rail_model::capture::CompiledPlan>, now: SystemTime) -> SystemTime {
         let window = Duration::from_secs(u64::from(plan.plan().window_seconds));
-        let boundary = Window::open(Arc::clone(plan), now)
+        let boundary = open_window(plan, now)
             .end()
             .expect("now has a boundary a time holds");
         boundary - window

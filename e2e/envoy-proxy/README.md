@@ -61,7 +61,8 @@ flowchart LR
   the agent gets the upstream's answer; under the recommended configurations, with its `Content-Length`.
 - **Capture reads what Envoy sends,** under both callouts: Rail Center gets documents counting each call, a body within
   the cap read whole or chunked, and one past it, not JSON, not sent, or chunked and followed by trailers, counted
-  unread and why.
+  unread and why. A header's keyed hash and whether one was sent are kept from the headers Envoy reports, under a fixed
+  `RAIL_KEYED_HASH_KEY`, whose id each of `ext`'s documents names.
 
 ## Easy to get wrong
 

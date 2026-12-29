@@ -88,6 +88,8 @@ pub struct Document {
 /// was made and the windows dropped, so it holds its records and never its plan.
 #[derive(Debug, Serialize)]
 pub struct ClosedWindow {
+    // Which key its records' keyed hashes were made with, written whether or not it holds one.
+    keyed_hash_key_id: String,
     agent: AgentId,
     status: Status,
     // Each `None` only for a window not capturing; `plan_hash` names a plan refused.
@@ -109,26 +111,24 @@ pub struct ClosedWindow {
 }
 
 impl ClosedWindow {
-    // The window from `start` to `end` under `plan`.
+    // The window `window` spans under `plan`, its keyed hashes made with the key of that id.
     pub(super) fn new(
         plan: &Plan,
-        start: SystemTime,
-        end: SystemTime,
+        keyed_hash_key_id: String,
+        window: Span,
         truncated: Truncated,
         hosts: Vec<HostTotal>,
         records: Vec<CallRecord>,
         sequence: Vec<Step>,
     ) -> Self {
         Self {
+            keyed_hash_key_id,
             agent: plan.agent.clone(),
             status: Status::Capturing,
             plan_version: Some(plan.plan_version),
             plan_hash: Some(plan.content_hash.clone()),
             redaction_version: REDACTION_VERSION,
-            window: Span {
-                start: Timestamp(start),
-                end: Timestamp(end),
-            },
+            window,
             truncated,
             hosts,
             records,
@@ -137,8 +137,12 @@ impl ClosedWindow {
         }
     }
 
-    // The window from `start` to `end` with no plan applied, for why: nothing captured.
-    pub(super) fn not_capturing(held: &NotCapturing, start: SystemTime, end: SystemTime) -> Self {
+    // The window `window` spans with no plan applied, for why: nothing captured.
+    pub(super) fn not_capturing(
+        held: &NotCapturing,
+        keyed_hash_key_id: String,
+        window: Span,
+    ) -> Self {
         let (status, plan_hash) = match &held.why {
             NotApplied::NoPlan => (Status::NoPlan, None),
             NotApplied::PlanUnknown(hash) => (Status::PlanUnknown, Some(hash.clone())),
@@ -146,15 +150,13 @@ impl ClosedWindow {
             NotApplied::RedactionMismatch(hash) => (Status::RedactionMismatch, Some(hash.clone())),
         };
         Self {
+            keyed_hash_key_id,
             agent: held.agent.clone(),
             status,
             plan_version: None,
             plan_hash,
             redaction_version: REDACTION_VERSION,
-            window: Span {
-                start: Timestamp(start),
-                end: Timestamp(end),
-            },
+            window,
             truncated: Truncated::default(),
             hosts: Vec::new(),
             records: Vec::new(),
@@ -214,9 +216,9 @@ enum Status {
 }
 
 #[derive(Debug, Serialize)]
-struct Span {
-    start: Timestamp,
-    end: Timestamp,
+pub(super) struct Span {
+    pub(super) start: Timestamp,
+    pub(super) end: Timestamp,
 }
 
 /// Every count that applies, 0 when nothing was lost.
@@ -270,7 +272,8 @@ pub(super) struct CallRecord {
     pub(super) measures: IndexMap<String, u64>,
 }
 
-/// A context key's value: the string found, `null` for nothing there, or `{"lost": reason}`.
+/// A context key's value: the text its function keeps, `null` for nothing there, or
+/// `{"lost": reason}`.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize)]
 #[serde(untagged)]
 pub(super) enum KeyValue {
@@ -295,7 +298,7 @@ pub(super) enum Loss {
     /// A list or an object.
     NotText,
     BodyUnread,
-    /// The step budget spent.
+    /// The step budget spent, or the headers past the byte budget.
     Budget,
 }
 

@@ -6,10 +6,12 @@
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-use super::document::{BodyUnreadReason, ClosedWindow};
+use super::document::{BodyUnreadReason, ClosedWindow, Span};
 use super::held::{Held, NotCapturing};
 use super::window::{Window, end_of};
+use crate::keyed_hash::HashKey;
 use crate::request::ObservedRequest;
+use crate::timestamp::Timestamp;
 
 // A clock stepped back by up to this behind the latest time written is read as that time, so
 // windows never overlap; further back, it's read as it is, else the open window would stay open
@@ -18,8 +20,10 @@ const ABSORBED_STEP_BACK: Duration = Duration::from_secs(60);
 
 /// The open window, if anything is held; `hold` is told what's held and the time, and closes the
 /// window when its time is over.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Windowing {
+    // Every window's.
+    hash_key: Arc<HashKey>,
     state: State,
 }
 
@@ -55,6 +59,14 @@ impl Default for State {
 }
 
 impl Windowing {
+    /// With nothing held, each window it opens hashing under `hash_key` and naming it.
+    pub fn new(hash_key: Arc<HashKey>) -> Self {
+        Self {
+            hash_key,
+            state: State::default(),
+        }
+    }
+
     /// Whether a window capturing calls is open: a plan was applied at the last `hold`.
     pub fn is_capturing(&self) -> bool {
         matches!(self.state, State::Open(_))
@@ -91,16 +103,22 @@ impl Windowing {
                 (Some(closed), latest)
             }
             State::NotCapturing { held, start } => match end.filter(|end| *end <= at) {
-                Some(end) => (
-                    Some(ClosedWindow::not_capturing(&held, start, end)),
-                    Some(end),
-                ),
+                Some(end) => {
+                    let window = Span {
+                        start: Timestamp(start),
+                        end: Timestamp(end),
+                    };
+                    let closed = ClosedWindow::not_capturing(&held, self.hash_key.id(), window);
+                    (Some(closed), Some(end))
+                }
                 None => (None, Some(at)),
             },
             State::Idle(latest) => (None, latest),
         };
         self.state = match held {
-            Some(Held::Plan(plan)) => State::Open(Box::new(Window::open(plan, at))),
+            Some(Held::Plan(plan)) => {
+                State::Open(Box::new(Window::open(plan, Arc::clone(&self.hash_key), at)))
+            }
             Some(Held::NotCapturing(held)) => State::NotCapturing { held, start: at },
             None => State::Idle(latest),
         };

@@ -55,7 +55,8 @@ Envoy's configuration is the customer's, so we can only recommend it. The proxy 
   - Failing open, while it's down a protected host's requests go as the agent sent them, over plain HTTP, usually at
     port 80, so they usually fail to connect, and no ticket is sent;
 - every request header reported: no `allowed_headers` or `disallowed_headers` on ext_authz, no `forward_rules` on
-  ext_proc. Otherwise only `x-rail`, `x-rail-status` and `x-rail-upstream` are sure to be removed;
+  ext_proc. Otherwise only `x-rail`, `x-rail-status` and `x-rail-upstream` are sure to be removed, and capture reads a
+  header Envoy leaves out as not sent;
 - `allow_all_routing` (ext_authz's `decoder_header_mutation_rules`, ext_proc's `mutation_rules`), so it can rewrite
   `:authority`, and no rules that refuse its other changes, which Envoy may otherwise drop silently;
 - the route picked again after the callout: `clear_route_cache: true` on ext_authz; ext_proc's answer asks for it;
@@ -172,6 +173,16 @@ is applied is only logged, the one applied capturing on.
 Capture logs its faults as [repeats are](../../GATEWAY.md#what-it-logs): a call the catch-all took for its body unread,
 at `warn` per reason, and a recording that panicked, at `error`. An entry holding a condition the proxy can't use is
 said once per plan, at `error`.
+
+A plan can ask for two facts it doesn't ask the value for: `keyed_hash`, the value hashed under
+[`RAIL_KEYED_HASH_KEY`](../../CONFIGURATION.md#rail_keyed_hash_key), and `is_set`, whether the call sent one, written
+`"true"` or `"false"`. A header can be read for these two alone, `cookie` and `proxy-authorization` for `is_set` alone:
+
+- an empty header counts as not sent;
+- one sent twice, or holding a comma, as Envoy may join the two, is `{"lost": "ambiguous"}` hashed, and set.
+
+Every document names the key by its id, `keyed_hash_key_id`. Set the key, the same for all of an agent's proxies and out
+of the agent's reach: without one, anyone can guess a value back from its hash.
 
 The body read is the one Envoy sends, up to `RAIL_MAX_BODY_MB` (1 MiB by default): ext_authz's (`with_request_body`,
 with `pack_as_bytes: true`, so a body that isn't UTF-8 arrives unchanged), or ext_proc's `BUFFERED` or

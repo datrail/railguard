@@ -1,5 +1,7 @@
 """Sends requests through each Envoy, and asserts what reached each upstream."""
 
+import hashlib
+import hmac
 import http.client
 import json
 import socket
@@ -329,6 +331,24 @@ def _build_tool_call(repo, content=""):
 _LARGE = 3 * _MIB
 
 
+# `ext`'s `RAIL_KEYED_HASH_KEY` (compose.yml), and the id its documents name it by.
+_HASH_KEY = bytes(range(32))
+_HASH_KEY_ID = hmac.digest(_HASH_KEY, b"rail-capture-key-id-v1", hashlib.sha256).hex()[:8]
+
+# What a capture case with a `Content-Length` sends for the plan's keys on headers.
+_SESSION = "e2e-session"
+_FACTS = {"Mcp-Session-Id": _SESSION, "Authorization": "Bearer e2e-credential"}
+
+
+def _read_facts(sent):
+    """The entry's keys on the headers of a case sent so: the session's hash, `None` where no
+    session was sent, and whether a credential was."""
+    if sent != _WHOLE:
+        return None, "false"
+    text = b"rail-keyed-hash-v1\0" + _SESSION.encode()
+    return hmac.digest(_HASH_KEY, text, hashlib.sha256).hex()[:16], "true"
+
+
 # How a capture case's body is sent: with its `Content-Length`, chunked, or chunked then a trailer.
 _WHOLE, _CHUNKED, _TRAILED = "whole", "chunked", "trailed"
 
@@ -386,6 +406,7 @@ def _send_captured(via, what, body, sent):
             status, answer = _upload(via, marker, parts, sent == _TRAILED, host=_CAPTURED_HOST)
         else:
             headers = {"Host": _CAPTURED_HOST, "Content-Type": "application/json", _MARKER: marker}
+            headers |= _FACTS
             status, answer = _post(via, headers, body)
     except OSError as error:
         status, answer = repr(error), b""
@@ -415,7 +436,8 @@ def _read_documents():
 
 def _read_capture(documents):
     """What `documents` say of the capture host's calls: the entry's records' calls and bytes by
-    repository, the catch-all's calls, the host's total, and the bodies unread by why."""
+    repository, session hash and whether a credential was sent, the catch-all's calls, the host's
+    total, and the bodies unread by why."""
     host = _CAPTURED_HOST.split(":")[0]
     records, catch_all, total, unread = {}, 0, 0, {}
     for document in documents:
@@ -428,9 +450,12 @@ def _read_capture(documents):
             keys, measures = record["context_keys"], record["measures"]
             if record["entry_id"] == "e1":
                 # A loss is an object, not hashable: as text, it fails the comparison.
-                destination = str(keys["destination"])
-                calls, size = records.get(destination, (0, 0))
-                records[destination] = (
+                key = tuple(
+                    None if keys[name] is None else str(keys[name])
+                    for name in ("destination", "session", "credential_sent")
+                )
+                calls, size = records.get(key, (0, 0))
+                records[key] = (
                     calls + measures["call_count"],
                     size + measures["request_bytes"],
                 )
@@ -441,15 +466,16 @@ def _read_capture(documents):
 
 def _check_capture():
     """The capture host's calls through both callouts, in the documents Rail Center gets once
-    their windows close: each body read whole within the cap, else counted unread, and why."""
+    their windows close: each body read whole within the cap, else counted unread, and why; each
+    header key's fact; and the hash key named."""
     _wait_for_fetch("e2e-sandbox", "/v1/capture-plan")
     passed = True
     for via, what, body, sent, _ in _CAPTURE_CASES:
         passed = _send_captured(via, what, body, sent) and passed
     records, catch_all, unread = {}, 0, {}
-    for _, _, body, _, (kind, value) in _CAPTURE_CASES:
+    for _, _, body, sent, (kind, value) in _CAPTURE_CASES:
         if kind == "e1":
-            records[value] = (1, len(body))
+            records[(value, *_read_facts(sent))] = (1, len(body))
         else:
             catch_all += 1
         if kind == "unread":
@@ -458,7 +484,8 @@ def _check_capture():
     # The last call's window closes at the next boundary, and its document is sent then.
     until = (time.time() // _WINDOW_SECONDS + 1) * _WINDOW_SECONDS + _SEND_SECONDS
     while True:
-        read = _read_capture(_read_documents())
+        documents = _read_documents()
+        read = _read_capture(documents)
         if read == expected or time.time() > until:
             break
         time.sleep(2)
@@ -466,7 +493,12 @@ def _check_capture():
     _report(ok, f"capture's documents: (records, catch-all calls, host total, unread) {read}")
     if not ok:
         print(f"     expected {expected}")
-    return passed and ok
+    # Other extensions report to this stub too, and have no key.
+    ext = [each for each in documents if each["agent"]["sandbox_name"] == "e2e-sandbox"]
+    key_ids = {document["keyed_hash_key_id"] for document in ext}
+    key_named = key_ids == {_HASH_KEY_ID}
+    _report(key_named, f"capture's documents name the hash key {key_ids}")
+    return passed and ok and key_named
 
 
 def _main():

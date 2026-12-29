@@ -17,6 +17,7 @@ use crate::agent::AgentId;
 use crate::capture::{
     BodyUnreadReason, CallOutcome, ClosedWindow, Held, NotApplied, NotCapturing, Windowing,
 };
+use crate::keyed_hash::HashKey;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -138,7 +139,7 @@ fn run_case(case: &Case, plans: &NamedPlans) -> Result<Value, String> {
     let hold = |plan: &Option<HeldSpec>| plan.as_ref().map(|spec| held[spec].clone());
     let summary =
         |closed: Option<ClosedWindow>| closed.map(|closed| summarize(closed, &names)).transpose();
-    let mut windowing = Windowing::default();
+    let mut windowing = Windowing::new(Arc::new(HashKey::keyless()));
     let mut said = Vec::new();
     for event in &case.events {
         let mut out = match event {

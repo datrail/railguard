@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "content_hash": "sha256:e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2",
   "generated_at": "2026-11-25T00:00:00Z",
   "agent": {
@@ -66,6 +66,25 @@
               "repo"
             ],
             "field_type": "repository"
+          },
+          {
+            "name": "session",
+            "path": [
+              "request",
+              "headers",
+              "mcp-session-id"
+            ],
+            "field_type": "session_id",
+            "function": "keyed_hash"
+          },
+          {
+            "name": "credential_sent",
+            "path": [
+              "request",
+              "headers",
+              "authorization"
+            ],
+            "function": "is_set"
           }
         ],
         "measures": [

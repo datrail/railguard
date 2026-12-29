@@ -51,9 +51,12 @@ pub(super) struct CallSpec {
     authority: Bytes,
     method: Bytes,
     path: Bytes,
+    /// Its header lines as sent, in order; none where not given.
+    #[serde(default)]
+    headers: Vec<(String, String)>,
     body: BodySpec,
     body_bytes: u64,
-    /// The bytes a body and its tree share, where a case is about passing them.
+    /// The bytes a body, its tree and the headers share, where a case is about passing them.
     byte_budget: Option<usize>,
 }
 
@@ -95,7 +98,10 @@ impl CallSpec {
             self.authority.to_bytes()?,
             self.method.to_bytes()?,
             self.path.to_bytes()?,
-            Vec::new(),
+            self.headers
+                .iter()
+                .map(|(name, value)| (name.clone().into_bytes(), value.clone().into_bytes()))
+                .collect(),
             body,
             self.body_bytes,
             &budget,

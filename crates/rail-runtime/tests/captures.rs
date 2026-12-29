@@ -2,9 +2,11 @@
 // Shared by both test binaries, and each uses only part of it.
 #![allow(dead_code)]
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use rail_model::body::{BodyRead, ByteBudget, Unread};
+use rail_model::keyed_hash::HashKey;
 use rail_model::request::ObservedRequest;
 use rail_runtime::{Capture, CaptureSender};
 use serde_json::json;
@@ -52,10 +54,16 @@ pub fn capture_every(
         &Handle::current(),
         plans,
         center.start(clock),
+        a_key(),
         clock.wall(),
         usize::MAX,
         ByteBudget::new(usize::MAX),
     )
+}
+
+// A key for these tests alone, public as it is.
+pub fn a_key() -> Arc<HashKey> {
+    Arc::new(HashKey::new([7; 32]))
 }
 
 // The vectors' plan, with 900 s windows.

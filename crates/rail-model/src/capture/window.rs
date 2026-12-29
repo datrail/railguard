@@ -9,11 +9,12 @@ use indexmap::IndexMap;
 use super::call::{CallReader, KeptValue, MeasureReading, PathReading, Taken, Untaken};
 use super::compile::CompiledPlan;
 use super::document::{
-    BodyUnreadReason, CallRecord, ClosedWindow, HostTotal, KeyValue, Loss, Step, Truncated,
+    BodyUnreadReason, CallRecord, ClosedWindow, HostTotal, KeyValue, Loss, Span, Step, Truncated,
 };
 use super::plan::{ContextKey, Measure, OVERFLOW_ID, Plan, Record};
 use crate::body::{Unparsed, Unread};
 use crate::condition::{BodyUnread, Budget, Unanswered, Undecided};
+use crate::keyed_hash::HashKey;
 use crate::request::ObservedRequest;
 use crate::request_line::Marker;
 use crate::timestamp::Timestamp;
@@ -25,6 +26,8 @@ const OVERFLOW: &str = "[overflow]";
 #[derive(Debug)]
 pub struct Window {
     plan: Arc<CompiledPlan>,
+    /// What its records' keyed hashes are made with.
+    hash_key: Arc<HashKey>,
     start: SystemTime,
     /// Each group's measure totals, by what tells it apart, in the order opened, the overflow
     /// record among them: its record is built when the window closes.
@@ -112,7 +115,8 @@ impl Lost {
 }
 
 impl Window {
-    pub fn open(plan: Arc<CompiledPlan>, start: SystemTime) -> Self {
+    /// Opened at `start` under `plan`, its keyed hashes made with `hash_key`.
+    pub fn open(plan: Arc<CompiledPlan>, hash_key: Arc<HashKey>, start: SystemTime) -> Self {
         let truncated = Truncated {
             entries_skipped: plan.skipped_entries().count() as u64,
             steps_dropped: Some(0),
@@ -120,6 +124,7 @@ impl Window {
         };
         Self {
             plan,
+            hash_key,
             start,
             groups: IndexMap::new(),
             hosts: IndexMap::new(),
@@ -173,12 +178,12 @@ impl Window {
         reader: &mut CallReader,
         at_ceiling: bool,
     ) -> (GroupKey, Written) {
-        let (key, written) = written_at(taken, plan, reader);
+        let (key, written) = written_at(taken, plan, reader, &self.hash_key);
         if !at_ceiling || self.groups.contains_key(&key) {
             return (key, written);
         }
         let (key, written) = match taken {
-            RecordAt::Entry(_) => written_at(RecordAt::CatchAll, plan, reader),
+            RecordAt::Entry(_) => written_at(RecordAt::CatchAll, plan, reader, &self.hash_key),
             RecordAt::CatchAll | RecordAt::Overflow => (key, written),
         };
         if self.groups.contains_key(&key) {
@@ -264,8 +269,11 @@ impl Window {
         let end = end.max(self.latest);
         ClosedWindow::new(
             plan,
-            self.start,
-            end,
+            self.hash_key.id(),
+            Span {
+                start: Timestamp(self.start),
+                end: Timestamp(end),
+            },
             self.truncated,
             hosts,
             records,
@@ -377,9 +385,14 @@ fn body_unread_reason(taken: &Taken) -> Option<BodyUnreadReason> {
 
 // The group `record` reads the call as: its context keys' values, and its measures with what
 // they and the keys lost.
-fn written_at(record: RecordAt, plan: &Plan, reader: &mut CallReader) -> (GroupKey, Written) {
+fn written_at(
+    record: RecordAt,
+    plan: &Plan,
+    reader: &mut CallReader,
+    hash_key: &HashKey,
+) -> (GroupKey, Written) {
     let spec = record.record(plan);
-    let reading = reader.read(spec);
+    let reading = reader.read(spec, hash_key);
     debug_assert_eq!(spec.context_keys.len(), reading.context_keys.len());
     let mut written = Written::default();
     let lost = &mut written.keys_lost;
@@ -422,13 +435,15 @@ fn add_up<T>(paths: &[PathReading<T>], number: impl Fn(&T) -> u64, lost: &mut Lo
         .sum()
 }
 
-// A value found, kept or hashed; `null` for nothing found; else why it's lost. Nothing found, a list
-// or an object or a body unread counts as unresolved unless the catch-all's; the budget spent, always.
+// A value found, kept or hashed, or whether there's one; `null` for nothing found; else why it's
+// lost. Nothing found, a list or an object or a body unread counts as unresolved unless the
+// catch-all's; the budget spent, always.
 fn write_value(reading: &PathReading<KeptValue>, lost: &mut Lost) -> KeyValue {
     let loss = match reading {
         PathReading::Found(KeptValue::String(text) | KeptValue::Hashed(text)) => {
             return KeyValue::Text(text.clone());
         }
+        PathReading::Found(KeptValue::IsSet(set)) => return KeyValue::Text(set.to_string()),
         PathReading::Found(KeptValue::Replaced(_)) => {
             lost.values_replaced += 1;
             Loss::Replaced

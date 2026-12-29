@@ -315,6 +315,27 @@
       "body": "{\"method\": \"tools/call\", \"params\": {\"name\": \"a\"}}",
       "body_bytes": 49
     },
+    "capture-headers": {
+      "for": "capture",
+      "authority": "mcp.example.com",
+      "method": "POST",
+      "path": "/mcp",
+      "headers": [
+        ["Mcp-Session-Id", " session-1 "],
+        ["Authorization", "Bearer sk-abc_DEF-12"],
+        ["Cookie", "sid=1"],
+        ["X-Twice", "a"],
+        ["x-twice", "a"],
+        ["X-List", "a, b"],
+        ["X-Empty", ""],
+        ["X-Blank", " "],
+        ["X-Empty-Twice", ""],
+        ["x-empty-twice", ""],
+        ["X-Half-Empty", "a,"]
+      ],
+      "body": "{}",
+      "body_bytes": 2
+    },
     "capture-body-session": {
       "for": "capture",
       "authority": "mcp.example.com",

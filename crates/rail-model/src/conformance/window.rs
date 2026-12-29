@@ -10,6 +10,7 @@ use super::environment::CallSpec;
 use super::plans::{NamedPlans, PlanSpec};
 use super::{Outcome, build_budget, read_cases, run_each, to_time};
 use crate::capture::Window;
+use crate::keyed_hash::HashKey;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -55,7 +56,11 @@ pub(super) fn run_cases(text: &str, plans: &NamedPlans) -> Result<Vec<Outcome>, 
 
 fn run_case(case: &Case, plans: &NamedPlans) -> Result<Value, String> {
     let plan = plans.compile(&case.plan, case.entries.as_ref())?;
-    let mut window = Window::open(Arc::new(plan), to_time(case.start));
+    let mut window = Window::open(
+        Arc::new(plan),
+        Arc::new(HashKey::keyless()),
+        to_time(case.start),
+    );
     window.count_dropped(case.calls_dropped);
     for received in &case.calls {
         // What it says of the call is the windowing's layer.

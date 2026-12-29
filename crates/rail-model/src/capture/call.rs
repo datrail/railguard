@@ -6,10 +6,11 @@ use sha2::{Digest, Sha256};
 use super::compile::{CompiledEntry, CompiledPlan};
 use super::plan::{CatchAll, Entry, KeyFunction, Measure, MeasureFunction, Record};
 use crate::condition::{
-    BodyUnread, Budget, Environment, Items, Logic, Lookup, Path, RequestField, Resolved, Stop,
-    Unanswered, ValueMarker, Verdict, combine_verdicts, evaluate_condition, resolve_path,
+    BodyUnread, Budget, Environment, Items, Logic, Lookup, Path, RequestField, Resolved, Source,
+    Stop, Unanswered, ValueMarker, Verdict, combine_verdicts, evaluate_condition, resolve_path,
     split_unanswered,
 };
+use crate::keyed_hash::HashKey;
 use crate::redaction::is_secret_token;
 use crate::request::ObservedRequest;
 use crate::request_line::{Marker, Unmatchable};
@@ -63,12 +64,24 @@ pub(crate) enum PathReading<T> {
     Found(T),
     /// Nothing there, a JSON `null`, or a type mismatch.
     Absent,
-    /// A value that can't be told: readers differ on it; for a context key, a query parameter sent
-    /// several times; for a measure, what can't be read in the value's place.
+    /// A value that can't be told: readers differ on it; for a context key, a header or a query
+    /// parameter sent several times; for a measure, what can't be read in the value's place.
     Ambiguous,
     BodyUnread(BodyUnread),
-    /// The step budget spent.
+    /// The step budget spent, or the headers past the byte budget.
     Stopped(Stop),
+}
+
+impl<T> PathReading<T> {
+    fn map<U>(self, found: impl FnOnce(T) -> U) -> PathReading<U> {
+        match self {
+            Self::Found(value) => PathReading::Found(found(value)),
+            Self::Absent => PathReading::Absent,
+            Self::Ambiguous => PathReading::Ambiguous,
+            Self::BodyUnread(why) => PathReading::BodyUnread(why),
+            Self::Stopped(stop) => PathReading::Stopped(stop),
+        }
+    }
 }
 
 /// A context key's value found.
@@ -76,8 +89,10 @@ pub(crate) enum PathReading<T> {
 pub(crate) enum KeptValue {
     /// A string, or a number or a bool as the body writes it.
     String(String),
-    /// That text's SHA-256, as 64 lower-case hex digits.
+    /// That text's SHA-256, as 64 lower-case hex digits, or its hash under the proxy's key, as 16.
     Hashed(String),
+    /// Whether there's a value, for a key asking only that.
+    IsSet(bool),
     /// That text, not kept.
     Replaced(Replacement),
     /// A marker its path reads in the value's place, never hashed, written as a loss.
@@ -144,9 +159,9 @@ impl<'c> CallReader<'c> {
         }
     }
 
-    /// What `record` reads of the call.
-    pub(super) fn read(&mut self, record: &Record) -> RecordReading {
-        read_record(record, self.call, &mut self.budget)
+    /// What `record` reads of the call, its keyed hashes under `hash_key`.
+    pub(super) fn read(&mut self, record: &Record, hash_key: &HashKey) -> RecordReading {
+        read_record(record, self.call, hash_key, &mut self.budget)
     }
 }
 
@@ -172,6 +187,7 @@ pub(crate) fn answer(
 pub(crate) fn read_record(
     record: &Record,
     call: &ObservedRequest,
+    hash_key: &HashKey,
     budget: &mut Budget,
 ) -> RecordReading {
     let environment = &capture_environment(call);
@@ -179,7 +195,7 @@ pub(crate) fn read_record(
     let context_keys = record
         .context_keys
         .iter()
-        .map(|key| read_key(&key.path, key.function, environment, budget))
+        .map(|key| read_key(&key.path, key.function, environment, hash_key, budget))
         .collect();
     let measures = record
         .measures
@@ -213,8 +229,12 @@ fn read_key(
     path: &Path,
     function: KeyFunction,
     environment: &Environment,
+    hash_key: &HashKey,
     budget: &mut Budget,
 ) -> PathReading<KeptValue> {
+    if function == KeyFunction::IsSet {
+        return read_is_set(path, environment, budget).map(KeptValue::IsSet);
+    }
     let (lookup, node) = match resolve_for_record(path, environment, budget) {
         Ok(found) => found,
         Err(stop) => return PathReading::Stopped(stop),
@@ -223,8 +243,8 @@ fn read_key(
         (Lookup::String(text), _) => text,
         // A number or a bool as the body writes it, so a numeric id is kept.
         (Lookup::Number(_) | Lookup::Bool(_), Some(node)) => String::from_utf8_lossy(node.raw()),
-        // A parameter sent several times, or a split's parts: which one a server reads
-        // differs.
+        // A header or a parameter sent several times, or a split's parts: which one a server
+        // reads differs.
         (Lookup::List(Items::Values(_) | Items::Parts(_)), _) => return PathReading::Ambiguous,
         (Lookup::Marker { marker, .. }, _) => {
             return match marker {
@@ -246,10 +266,13 @@ fn read_key(
         KeyFunction::None => keep(&text),
         // Its bounds are on what leaves, and a hash leaves none of the text.
         KeyFunction::Sha256 => KeptValue::Hashed(hash(&text)),
+        KeyFunction::KeyedHash => KeptValue::Hashed(hash_key.hash(&text)),
+        KeyFunction::IsSet => KeptValue::IsSet(true),
     })
 }
 
-// Any value but a JSON `null`: a parameter sent several times is set, whichever a server reads.
+// Any value but a JSON `null`: a header or a parameter sent several times is set, whichever a server
+// reads.
 fn read_is_set(path: &Path, environment: &Environment, budget: &mut Budget) -> PathReading<bool> {
     let (lookup, node) = match resolve_for_record(path, environment, budget) {
         Ok(found) => found,
@@ -270,17 +293,30 @@ fn read_is_set(path: &Path, environment: &Environment, budget: &mut Budget) -> P
     }
 }
 
-// `null` and `type_mismatch` read as absent.
+// `null`, `type_mismatch` and an empty header read as absent.
 fn resolve_for_record<'a>(
     path: &Path,
     environment: &Environment<'a>,
     budget: &mut Budget,
 ) -> Result<Resolved<'a>, Stop> {
     let (lookup, node) = resolve_path(path, environment, budget)?;
-    if matches!(lookup, Lookup::Null) || lookup.marker() == Some(ValueMarker::TypeMismatch) {
+    let is_header = matches!(path.source, Source::Request(RequestField::Header(_)));
+    if matches!(lookup, Lookup::Null)
+        || lookup.marker() == Some(ValueMarker::TypeMismatch)
+        || (is_header && holds_only_empty_text(&lookup))
+    {
         return Ok((Lookup::ABSENT, None));
     }
     Ok((lookup, node))
+}
+
+// One empty string, or several and nothing else, as a header sent empty reads.
+fn holds_only_empty_text(lookup: &Lookup) -> bool {
+    match lookup {
+        Lookup::String(text) => text.is_empty(),
+        Lookup::List(items) => items.iter().all(|item| holds_only_empty_text(&item)),
+        _ => false,
+    }
 }
 
 fn keep(text: &str) -> KeptValue {
