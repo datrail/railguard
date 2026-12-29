@@ -4,12 +4,15 @@
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
+use rail_model::keyed_hash::HashKey;
+
 use crate::call_record::{CallRecordReporter, RailCenterCallRecords};
 use crate::capture::{Capture, CaptureSender, CaptureThread};
 use crate::capture_plan::{RailCenterCapturePlans, read_capture_plan_refresh};
 use crate::capture_plan_holder::CapturePlanHolder;
 use crate::config::{Refused, Settings};
 use crate::gather::new_memory_budget;
+use crate::hash_key::read_hash_key;
 use crate::rail_center::RailCenterSettings;
 use crate::retry::Jitter;
 use crate::role::{RoleStop, start_rail_center};
@@ -22,9 +25,11 @@ pub struct ProxySettings {
     pub ticket: TicketSettings,
     /// How often the capture plan is fetched again, before jitter.
     pub capture_plan_refresh: Duration,
+    /// What a plan's keyed hashes are made under. No plan can ask for one, so nothing reads it.
+    pub hash_key: HashKey,
 }
 
-/// The ticket's settings and the plan's refresh, judged whether or not Rail Center is used, which
+/// The ticket's settings, the plan's refresh and the hash key, judged whether or not Rail Center is used, which
 /// `required` says; `None` if the host or sandbox is missing.
 pub fn read_proxy_settings(
     settings: &mut Settings,
@@ -33,10 +38,12 @@ pub fn read_proxy_settings(
     let ticket = read_ticket_settings(settings, required);
     let used = matches!(ticket, Ok(Some(_)));
     let capture_plan_refresh = read_capture_plan_refresh(settings, used);
-    let (ticket, capture_plan_refresh) = (ticket?, capture_plan_refresh?);
+    let hash_key = read_hash_key(settings, required);
+    let (ticket, capture_plan_refresh, hash_key) = (ticket?, capture_plan_refresh?, hash_key?);
     Ok(ticket.map(|ticket| ProxySettings {
         ticket,
         capture_plan_refresh,
+        hash_key,
     }))
 }
 

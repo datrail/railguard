@@ -4,9 +4,11 @@ use rail_envoy::{ProxyConfig, read_gateway_config};
 use rail_runtime::{Level, Source, Startup};
 
 const TOKEN: &str = "rc_svc_abcdefghijklmnopqrstuvwxyzABCDEFGHIJK-_0123";
+// For these tests alone, public as it is.
+const HASH_KEY: &str = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f";
 
 // Every setting, set.
-const COMPLETE: [(&str, &str); 10] = [
+const COMPLETE: [(&str, &str); 11] = [
     ("RAIL_EXT_SOCKET", "/tmp/rail/ext.sock"),
     ("RAIL_DISABLED", "false"),
     ("RAIL_CENTER_URL", "http://rail-center.internal:8080"),
@@ -20,15 +22,17 @@ const COMPLETE: [(&str, &str); 10] = [
         "RAIL_PROXY_PROTECTED_HOSTS",
         "mcp.example.com:8443,http://gw.internal",
     ),
+    ("RAIL_KEYED_HASH_KEY", HASH_KEY),
 ];
 
-const ENABLED: [(&str, &str); 6] = [
+const ENABLED: [(&str, &str); 7] = [
     ("RAIL_CENTER_URL", "https://rail-center.example"),
     ("RAIL_PROXY_PROTECTED_HOSTS", "mcp.example.com:8443"),
     ("RAIL_HOST_ID", "host-1"),
     ("RAIL_SANDBOX_NAME", "sandbox-1"),
     ("RAIL_TICKET_REFRESH_SECONDS", "600"),
     ("RAIL_CAPTURE_PLAN_REFRESH_SECONDS", "120"),
+    ("RAIL_KEYED_HASH_KEY", HASH_KEY),
 ];
 
 // Where a case names no listener, the socket: one is required.
@@ -164,6 +168,7 @@ fn the_description_says_each_value_as_used_and_never_the_token() {
             ("RAIL_SANDBOX_NAME", "sandbox-1", Level::Info),
             ("RAIL_TICKET_REFRESH_SECONDS", "600", Level::Info),
             ("RAIL_CAPTURE_PLAN_REFRESH_SECONDS", "300", Level::Info),
+            ("RAIL_KEYED_HASH_KEY", "set, key id f8f0dd96", Level::Info),
             (
                 "RAIL_PROXY_PROTECTED_HOSTS",
                 "gw.internal, at the agent's port (HTTP)",
@@ -215,6 +220,23 @@ fn the_defaults_are_described_as_used_and_disabled_as_a_warning() {
 }
 
 #[test]
+fn disabled_warns_of_no_hash_key_though_its_group_is_complete() {
+    let set = [("RAIL_KEYED_HASH_KEY", "set".to_owned(), Level::Info)];
+    for (key, expected) in [(" ", &[][..]), ("random", &set), (HASH_KEY, &set)] {
+        let pairs = COMPLETE.map(|(name, value)| match name {
+            "RAIL_DISABLED" => (name, "true"),
+            "RAIL_KEYED_HASH_KEY" => (name, key),
+            _ => (name, value),
+        });
+
+        let mut entries = describe(&pairs);
+
+        entries.retain(|(name, ..)| *name == "RAIL_KEYED_HASH_KEY");
+        assert_eq!(entries, expected, "{key:?}");
+    }
+}
+
+#[test]
 fn a_rail_variable_set_and_never_read_is_found() {
     let mut pairs = COMPLETE.to_vec();
     pairs.extend([
@@ -262,6 +284,7 @@ fn rail_center_and_the_ticket_are_read_together() {
     assert_eq!(ticket.agent.sandbox_name, "sandbox-1");
     assert_eq!(ticket.refresh_interval, Duration::from_secs(600));
     assert_eq!(proxy.capture_plan_refresh, Duration::from_secs(120));
+    assert_eq!(proxy.hash_key.id(), "f8f0dd96");
     let protected = config.protected_hosts.get("mcp.example.com").unwrap();
     assert_eq!((protected.tls, protected.port), (true, Some(8443)));
 }
@@ -413,10 +436,11 @@ fn every_refusal_is_listed_at_once() {
         ("RAIL_CENTER_URL", "http://rail-center"),
         ("RAIL_TICKET_REFRESH_SECONDS", "0"),
         ("RAIL_EXT_SOCKET", "x.sock"),
+        ("RAIL_KEYED_HASH_KEY", "x"),
     ])
     .unwrap_err();
 
-    assert_eq!(errors.len(), 6, "{errors:#?}");
+    assert_eq!(errors.len(), 7, "{errors:#?}");
 }
 
 // Both roles hand the shared reader the message as the body's bound.

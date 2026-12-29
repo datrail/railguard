@@ -1,5 +1,6 @@
 //! A text as a hash that only the holder of a key can compute, so equal texts can be told equal
 //! without being learnt, even by guessing: HMAC-SHA-256 under the proxy's own key, cut short.
+//! Under [`HashKey::keyless`] anyone can compute it, and so guess.
 //!
 //! The key is never displayed, and no refusal quotes what was given for one.
 
@@ -27,6 +28,12 @@ impl HashKey {
     /// A key of these bytes, which must be random: its [`id`](Self::id) lets anyone check a guess.
     pub fn new(bytes: [u8; KEY_BYTES]) -> Self {
         Self(bytes)
+    }
+
+    /// HMAC's empty key: every proxy without a key hashes alike, and anyone can check a guess.
+    // The same as 32 zeros, as HMAC fills a key with zeros to a block.
+    pub fn keyless() -> Self {
+        Self([0; KEY_BYTES])
     }
 
     /// Reads a key of 32 bytes written as 64 hex digits, in either case, with nothing around them.
